@@ -45,6 +45,8 @@ const flowCurrent = computed(() => {
   if (s === 'DRAFT') return 1
   if (s === 'PENDING' || s === 'EFFECTIVE') return 2
   if (s === 'EXECUTING') return 3
+  // 付款结清自动完成合同后，凭证已过账、账表数据已形成，步骤条走完账表节点
+  if (s === 'COMPLETED' && Number(detail.value?.paidAmount || 0) > 0) return flowSteps.value.length
   return 4
 })
 
