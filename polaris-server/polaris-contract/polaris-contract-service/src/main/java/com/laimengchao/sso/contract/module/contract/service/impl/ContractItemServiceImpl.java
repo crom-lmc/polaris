@@ -179,9 +179,18 @@ public class ContractItemServiceImpl implements ContractItemService {
             throw new BizException(ContractErrorCode.ACCEPTANCE_DATE_REQUIRED);
         }
         BigDecimal delivered = item.getDeliveredQty() == null ? BigDecimal.ZERO : item.getDeliveredQty();
+        BigDecimal signed = item.getSignedQty() == null ? BigDecimal.ZERO : item.getSignedQty();
         BigDecimal ordered = item.getQty() == null ? BigDecimal.ZERO : item.getQty();
-        if (delivered.add(req.getQty()).compareTo(ordered) > 0) {
-            throw new BizException(ContractErrorCode.ACCEPTANCE_QTY_INVALID);
+        // 签收是验收的前置环节：该行未签收且从未验收过（存量数据）时不允许验收。
+        // 存量兼容：签收功能上线前已验收过的行 delivered>0，允许继续验收完，避免历史数据卡死。
+        if (signed.signum() <= 0 && delivered.signum() <= 0) {
+            throw new BizException(ContractErrorCode.SIGN_REQUIRED, "该清单行尚未签收，请先签收再验收");
+        }
+        // 验收数量不得超过已签收数量；存量行以已验收数量为下限兜底
+        BigDecimal ceiling = signed.max(delivered).min(ordered);
+        if (delivered.add(req.getQty()).compareTo(ceiling) > 0) {
+            throw new BizException(ContractErrorCode.ACCEPTANCE_QTY_INVALID,
+                    "验收数量不能超过已签收数量 " + ceiling.subtract(delivered));
         }
         boolean sales = ContractServiceImpl.SALES.equals(header.getType());
         // 结果归一化：采购「合格/不合格」，销售「通过/不通过」；通过/合格才累加交付

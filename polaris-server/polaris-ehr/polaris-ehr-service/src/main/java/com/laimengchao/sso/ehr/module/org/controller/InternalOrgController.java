@@ -153,12 +153,19 @@ public class InternalOrgController {
             }
             return orgNodeMapper.selectById(emp.getOrgId());
         }
-        // ORG：数字当 ID，其余当名称
+        // ORG：数字当 ID；其余先按名称匹配，匹配不到再按组织编码匹配。
+        // 业务表（如 contract_project.org_code）多存组织编码 XCxxxx，审批人 FIELD:xxx:ORG 会把编码传进来，
+        // 只按 name 匹配会定位不到、导致审批人解析为空；先 name 后 code 兼容存量按名称传值的模板。
         if (s.matches("\\d+")) {
             return orgNodeMapper.selectById(Long.valueOf(s));
         }
-        return orgNodeMapper.selectOne(new LambdaQueryWrapper<OrgNode>()
+        OrgNode byName = orgNodeMapper.selectOne(new LambdaQueryWrapper<OrgNode>()
                 .eq(OrgNode::getName, s).last("limit 1"));
+        if (byName != null) {
+            return byName;
+        }
+        return orgNodeMapper.selectOne(new LambdaQueryWrapper<OrgNode>()
+                .eq(OrgNode::getCode, s).last("limit 1"));
     }
 
     /** 节点负责人 → 账号引用；节点空 / 未设负责人 / 未开户都返回 null */

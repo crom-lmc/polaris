@@ -76,12 +76,16 @@ public class ApproverResolver {
         }
         if (!allowSelf && applicantId != null) {
             ApproverRef self = merged.remove(applicantId);
-            // 「负责人自己请假」这类场景：本级负责人就是申请人，allow_self=0 把他排掉后
-            // 节点无人可审。旧行为交给 onEmpty=SKIP 静默跳过（整单可能被自动判通过），
-            // 现在逐级上溯到上级组织负责人，实在找不到人再由 onEmpty=BLOCK 明确报错。
-            // 只在「确实移除了本人且没有其它审批人」时上溯，避免影响正常单据的审批人选。
-            if (self != null && merged.isEmpty() && orgId != null) {
-                addAll(merged, resolveUpwardLeader(applicantId, orgId));
+            // 「负责人本人发起」这类场景：本级负责人就是申请人，allow_self=0 把他排掉后节点无人可审。
+            // 从规则实际使用的组织来源（FIELD:xxx:ORG 取表单里的业务组织，否则申请人组织）逐级上溯，
+            // 找第一个不是本人的上级负责人；到顶仍只有本人则由本人审批（用户口径：没有上一级组织就自己审），
+            // 避免 onEmpty=BLOCK 直接卡死。只在确实移除了本人且没有其它审批人时才处理，不影响正常单据。
+            if (self != null && merged.isEmpty()) {
+                addAll(merged, resolveUpwardLeader(applicantId, rules, orgId, vars));
+                if (merged.isEmpty()) {
+                    log.info("审批人是申请人本人且逐级上溯无其他负责人，回退由本人审批 applicant={}", applicantId);
+                    merged.put(self.getId(), self);
+                }
             }
         }
         return new ArrayList<>(merged.values());
@@ -92,16 +96,42 @@ public class ApproverResolver {
 
     /**
      * 从上一级组织开始向上找「不是申请人本人」的负责人。
-     * EHR 的 /internal/orgs/{id}/leader?levelOffset=N 本身会从该级继续向上找
-     * 第一个设了负责人的节点，所以这里只需递增 offset，并过滤掉仍是本人的结果。
+     * 起点用规则的真实组织来源：FIELD:xxx:ORG 取表单里的业务组织（如项目归属组织编码），
+     * 否则用申请人组织 ID。走 EHR 的 org-leader 接口，它支持数字 ID / 组织编码 / 名称，
+     * 且会从指定级继续向上找第一个设负责人的节点，所以这里只需递增 offset 并过滤仍是本人的结果。
      */
-    private List<ApproverRef> resolveUpwardLeader(Long applicantId, Long orgId) {
+    private List<ApproverRef> resolveUpwardLeader(Long applicantId, List<ApproverRule> rules,
+                                                  Long applicantOrgId, Map<String, Object> vars) {
+        String subject = null;
+        String subjectType = "ORG";
+        if (rules != null) {
+            for (ApproverRule rule : rules) {
+                if (rule == null || !"ORG_LEADER".equalsIgnoreCase(rule.getType())) {
+                    continue;
+                }
+                String[] fieldSource = resolveFieldSource(rule.getSource(), vars);
+                if (fieldSource != null) {
+                    subject = fieldSource[0];
+                    subjectType = fieldSource[1];
+                    break;
+                }
+            }
+        }
+        // 无表单来源时回退申请人组织 ID（数字）
+        if (subject == null && applicantOrgId != null) {
+            subject = String.valueOf(applicantOrgId);
+        }
+        if (subject == null || subject.isBlank()) {
+            return List.of();
+        }
         for (int offset = 1; offset <= MAX_UPWARD_LEVELS; offset++) {
             List<ApproverRef> upper;
             try {
-                upper = resolveOrgLeader(orgId, offset);
+                String url = ehrBaseUrl + "/internal/orgs/org-leader?subject=" + subject
+                        + "&subjectType=" + subjectType + "&levelOffset=" + offset + "&toRoot=false";
+                upper = parseApproverList(http.getData(url));
             } catch (Exception e) {
-                log.warn("上溯审批人失败 orgId={} levelOffset={}：{}", orgId, offset, e.getMessage());
+                log.warn("上溯审批人失败 subject={} levelOffset={}：{}", subject, offset, e.getMessage());
                 break;
             }
             if (upper.isEmpty()) {
@@ -111,12 +141,34 @@ public class ApproverResolver {
                     .filter(r -> r != null && !applicantId.equals(r.getId()))
                     .toList();
             if (!others.isEmpty()) {
-                log.info("审批人是申请人本人，改由上级组织负责人审批 orgId={} levelOffset={} count={}",
-                        orgId, offset, others.size());
+                log.info("审批人是申请人本人，从业务组织上溯到上级负责人审批 subject={} levelOffset={} count={}",
+                        subject, offset, others.size());
                 return others;
             }
         }
         return List.of();
+    }
+
+    /**
+     * FIELD:xxx:ORG / FIELD:xxx:USER 规则从表单快照里取组织/人员来源，返回 [值, subjectType]。
+     * 值原样返回（编码 / 名称 / 工号由 EHR 判别），与 resolveFieldOrgLeader 同口径；取不到返回 null。
+     */
+    private String[] resolveFieldSource(String source, Map<String, Object> vars) {
+        if (source == null || !source.startsWith(FIELD_PREFIX)) {
+            return null;
+        }
+        String rest = source.substring(FIELD_PREFIX.length());
+        int sep = rest.indexOf(':');
+        if (sep <= 0) {
+            return null;
+        }
+        String ftype = rest.substring(sep + 1).toUpperCase();
+        Object raw = vars == null ? null : vars.get(rest.substring(0, sep));
+        if (raw == null || (raw instanceof String s && s.isBlank())) {
+            return null;
+        }
+        String value = raw instanceof Number n ? String.valueOf(n.longValue()) : raw.toString();
+        return new String[]{value, "USER".equals(ftype) ? "EMPLOYEE" : "ORG"};
     }
 
     /**
