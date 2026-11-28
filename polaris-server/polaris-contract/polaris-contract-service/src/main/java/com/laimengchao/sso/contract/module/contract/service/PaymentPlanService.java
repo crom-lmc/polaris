@@ -9,6 +9,9 @@ public interface PaymentPlanService {
 
     List<ContractVOs.PaymentPlanVO> list(String contractNo);
 
+    /** 合同下已被付款申请占用的清单行 ID（非 REJECTED，排除自身）；雪花 ID 以 String 下发 */
+    List<String> appliedItemIds(String contractNo, Long excludePlanId);
+
     ContractVOs.PaymentPlanVO detail(Long id);
 
     ContractPaymentPlan require(Long id);

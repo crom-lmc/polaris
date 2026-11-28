@@ -78,6 +78,35 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         return mapper.selectList(qw).stream().map(this::toVO).toList();
     }
 
+    /**
+     * 已被付款申请占用的清单行：非 REJECTED 计划引用的行都算占用（WAITING 也占用，驳回释放）。
+     * excludePlanId 用于编辑待申请计划时排除自身，避免把自己已选的行过滤掉。
+     */
+    @Override
+    public List<String> appliedItemIds(String contractNo, Long excludePlanId) {
+        ContractHeader header = contractService.requireByNo(contractNo);
+        LambdaQueryWrapper<ContractPaymentPlan> qw = new LambdaQueryWrapper<ContractPaymentPlan>()
+                .eq(ContractPaymentPlan::getContractNo, header.getNo())
+                .in(ContractPaymentPlan::getStatus, TERM_APPLIED_STATUS)
+                .isNotNull(ContractPaymentPlan::getItemIds);
+        dataScopeService.applyOrgScope(qw, ContractPaymentPlan::getOrgCode);
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        for (ContractPaymentPlan p : mapper.selectList(qw)) {
+            if (excludePlanId != null && excludePlanId.equals(p.getId())) {
+                continue;
+            }
+            if (p.getItemIds() == null || p.getItemIds().isBlank()) {
+                continue;
+            }
+            for (String part : p.getItemIds().split(",")) {
+                if (part != null && !part.isBlank()) {
+                    ids.add(part.trim());
+                }
+            }
+        }
+        return new java.util.ArrayList<>(ids);
+    }
+
     public ContractVOs.PaymentPlanVO detail(Long id) {
         return toVO(require(id));
     }
@@ -110,7 +139,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         // GOODS 必须选清单行，且都属本合同；其余阶段忽略 itemIds
         String itemIds = "";
         if ("GOODS".equals(stage)) {
-            itemIds = validateGoodsItems(header, req.getItemIds());
+            itemIds = validateGoodsItems(header, req.getItemIds(), null);
         }
         BigDecimal limit = availableLimit(term, stage, itemIds, null, header);
         // 额度被已发起申请占满时优先说明原因，不让「金额必须大于 0」掩盖真实情况
@@ -180,8 +209,9 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     }
 
     /**
-     * 可申请金额上限：GOODS 阶段按「所选清单行金额 × 节点比例 − 该节点已申请额」计算，
-     * 且不超过节点可用余额；其他阶段沿用节点余额；存量无节点沿用合同剩余额。
+     * 可申请金额上限：GOODS 阶段按「所选清单行金额 × 节点比例」计算，且不超过节点可用余额。
+     * 节点余额本身已扣除该节点全部已申请额，不得再减一次，否则最后一行额度会被扣成 0 而无法发起。
+     * 其他阶段沿用节点余额；存量无节点沿用合同剩余额。
      */
     private BigDecimal availableLimit(ContractPaymentTerm term, String stage, String itemIds,
                                       Long excludePlanId, ContractHeader header) {
@@ -192,11 +222,9 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         if (!"GOODS".equals(stage)) {
             return termAvail;
         }
-        BigDecimal applied = (term.getAmount() == null ? BigDecimal.ZERO : term.getAmount()).subtract(termAvail).max(BigDecimal.ZERO);
         BigDecimal ratio = term.getRatio() == null ? BigDecimal.ZERO : term.getRatio();
         BigDecimal byItems = goodsItemsAmount(itemIds).multiply(ratio)
-                .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP)
-                .subtract(applied);
+                .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
         return termAvail.min(byItems.max(BigDecimal.ZERO));
     }
 
@@ -253,8 +281,8 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         return "GOODS".equals(stage) ? "超出所选清单行可申请金额 " : "超出该付款节点可申请金额 ";
     }
 
-    /** GOODS 清单行校验：非空、逗号分隔均为数字、都属本合同且已签收数量 > 0；返回规范化 ID 串 */
-    private String validateGoodsItems(ContractHeader header, String itemIds) {
+    /** GOODS 清单行校验：非空、属本合同、已签收且未被其它付款申请占用；excludePlanId 排除自身 */
+    private String validateGoodsItems(ContractHeader header, String itemIds, Long excludePlanId) {
         if (itemIds == null || itemIds.isBlank()) {
             throw new BizException(ContractErrorCode.GOODS_ITEMS_REQUIRED);
         }
@@ -276,6 +304,8 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         if (items == null || items.size() != ids.size()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "所选清单行不存在");
         }
+        // 已被其它付款申请占用的清单行不允许重复引用（编辑时排除自身已选的行）
+        java.util.Set<String> applied = new java.util.HashSet<>(appliedItemIds(header.getNo(), excludePlanId));
         for (ContractItem item : items) {
             if (!header.getNo().equals(item.getContractNo())) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "所选清单行不属于该合同");
@@ -283,6 +313,10 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
             BigDecimal signed = item.getSignedQty() == null ? BigDecimal.ZERO : item.getSignedQty();
             if (signed.signum() <= 0) {
                 throw new BizException(ContractErrorCode.SIGN_REQUIRED, "所选清单行尚未到货签收");
+            }
+            if (applied.contains(String.valueOf(item.getId()))) {
+                throw new BizException(ContractErrorCode.PAYMENT_TERM_LIMIT,
+                        "清单行 " + item.getMaterialCode() + " 已发起付款申请，请重新选择清单行");
             }
         }
         return ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
@@ -310,7 +344,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         String itemIds = entity.getItemIds() == null ? "" : entity.getItemIds();
         if ("GOODS".equals(stage)) {
             String requested = req.getItemIds() != null ? req.getItemIds() : entity.getItemIds();
-            itemIds = validateGoodsItems(header, requested);
+            itemIds = validateGoodsItems(header, requested, id);
         }
         BigDecimal limit = availableLimit(term, stage, itemIds, id, header);
         if (limit.signum() <= 0) {
@@ -378,7 +412,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
                 }
             } else {
                 // 到货款：所选清单行已到货签收（signedQty > 0），按行/按批放行；与验收独立，不要求验收单
-                validateGoodsItems(header, entity.getItemIds());
+                validateGoodsItems(header, entity.getItemIds(), entity.getId());
             }
             // 埋点 contract.acceptance.required-before-pay 仅对 ACCEPT / 存量生效；
             // GOODS 已由签收单放行（签收独立于验收），不再要求合格验收单。

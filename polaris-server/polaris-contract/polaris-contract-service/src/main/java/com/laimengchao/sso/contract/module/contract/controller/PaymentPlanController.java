@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,6 +28,14 @@ public class PaymentPlanController {
     @Permit(PermissionCodes.CONTRACT_PAYMENT_LIST)
     public R<?> list(@PathVariable("contractNo") String contractNo) {
         return R.ok(planService.list(contractNo));
+    }
+
+    /** 已被付款申请占用的清单行（前端到货清单行下拉据此过滤，雪花 ID 用 String） */
+    @GetMapping("/contract/{contractNo}/applied-items")
+    @Permit(PermissionCodes.CONTRACT_PAYMENT_LIST)
+    public R<?> appliedItems(@PathVariable("contractNo") String contractNo,
+                             @RequestParam(value = "excludeId", required = false) Long excludeId) {
+        return R.ok(planService.appliedItemIds(contractNo, excludeId));
     }
 
     @PostMapping("/contract/{contractNo}")
