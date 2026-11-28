@@ -27,6 +27,8 @@ public class FinArAp extends BaseEntity {
     private LocalDate date;
     private String subject;
     private String summary;
+    /** 附件 file_id 列表（逗号分隔） */
+    private String fileIds;
     private String paymentStage;
     /** 发票号 */
     private String invoiceNo;

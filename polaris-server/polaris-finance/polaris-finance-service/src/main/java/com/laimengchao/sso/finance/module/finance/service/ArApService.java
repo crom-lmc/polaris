@@ -14,6 +14,9 @@ public interface ArApService {
 
     FinanceVOs.ArApVO create(FinanceRequests.ArApSave req);
 
+    /** 手工建单：除摘要外全部必填；内部自动建单走宽松的 create */
+    FinanceVOs.ArApVO create(FinanceRequests.ArApSave req, boolean strict);
+
     void approve(Long id);
 
     void post(Long id);

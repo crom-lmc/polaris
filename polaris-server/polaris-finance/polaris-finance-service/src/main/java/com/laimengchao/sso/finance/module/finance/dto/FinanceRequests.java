@@ -83,6 +83,8 @@ public final class FinanceRequests {
         private String contractNo;
         private String subject;
         private String summary;
+        /** 附件 file_id 列表 */
+        private java.util.List<String> fileIds;
         private LocalDate date;
         private String dept;
         /** 发票号 */

@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS `fin_ar_ap` (
   `date` DATE DEFAULT NULL,
   `subject` VARCHAR(128) DEFAULT '',
   `summary` VARCHAR(512) DEFAULT '',
+  `file_ids` VARCHAR(1000) DEFAULT NULL COMMENT '附件 file_id 列表（逗号分隔）',
   `payment_stage` VARCHAR(64) DEFAULT NULL,
   `invoice_no` VARCHAR(64) DEFAULT '' COMMENT '发票号',
   `invoice_type` VARCHAR(64) DEFAULT '' COMMENT '发票类型（settings 字典 finance.invoice_type）',

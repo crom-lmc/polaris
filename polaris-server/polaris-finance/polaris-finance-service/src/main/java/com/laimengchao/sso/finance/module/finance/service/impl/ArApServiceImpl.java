@@ -51,6 +51,9 @@ public class ArApServiceImpl implements ArApService {
     private final VoucherService voucherService;
     private final DataScopeService dataScopeService;
     private final AcceptanceApi acceptanceApi;
+    private final com.laimengchao.sso.file.client.api.FileApi fileApi;
+
+    private static final long SIGN_EXPIRE_SECONDS = 900L;
 
     public R.Page<FinanceVOs.ArApVO> page(String type, String status, String keyword, String contractNo,
                                            LocalDate from, LocalDate to, int page, int size) {
@@ -92,9 +95,19 @@ public class ArApServiceImpl implements ArApService {
 
     @Transactional(rollbackFor = Exception.class)
     public FinanceVOs.ArApVO create(FinanceRequests.ArApSave req) {
+        return create(req, false);
+    }
+
+    /** strict=true 用于手工建单：除摘要外全部必填；内部自动建单沿用基础校验 */
+    @Transactional(rollbackFor = Exception.class)
+    public FinanceVOs.ArApVO create(FinanceRequests.ArApSave req, boolean strict) {
         validate(req);
+        if (strict) {
+            validateStrict(req);
+        }
         FinArAp a = build(req.getType(), req.getParty(), req.getAmount(), req.getContractNo(),
                 req.getSubject(), req.getSummary(), req.getDate(), req.getDept(), req.getOrgCode());
+        a.setFileIds(normalizeFileIds(req.getFileIds()));
         a.setInvoiceNo(StringUtils.hasText(req.getInvoiceNo()) ? req.getInvoiceNo().trim() : "");
         a.setInvoiceType(StringUtils.hasText(req.getInvoiceType()) ? req.getInvoiceType().trim() : "");
         a.setCreditDays(req.getCreditDays());
@@ -332,6 +345,23 @@ public class ArApServiceImpl implements ArApService {
         arApMapper.deleteById(id);
     }
 
+    /** 前端 file_id 列表去重去空，落库为逗号分隔串 */
+    private static String normalizeFileIds(java.util.List<String> fileIds) {
+        if (fileIds == null || fileIds.isEmpty()) {
+            return "";
+        }
+        return fileIds.stream().filter(StringUtils::hasText).map(String::trim)
+                .distinct().collect(java.util.stream.Collectors.joining(","));
+    }
+
+    /** 逗号分隔 file_ids 还原为列表 */
+    private static java.util.List<String> splitFileIds(String raw) {
+        return StringUtils.hasText(raw)
+                ? java.util.Arrays.stream(raw.split(",")).map(String::trim)
+                        .filter(s -> !s.isEmpty()).distinct().toList()
+                : java.util.List.of();
+    }
+
     private void validate(FinanceRequests.ArApSave req) {
         if (req == null || !StringUtils.hasText(req.getParty()) || !StringUtils.hasText(req.getType())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "往来单位与类型不能为空");
@@ -341,6 +371,34 @@ public class ArApServiceImpl implements ArApService {
         }
         if (req.getAmount() == null || req.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BizException(ErrorCode.PARAM_ERROR, "金额必须大于零");
+        }
+    }
+
+    /** 手工建单必填校验（2026-11-28 用户定稿）：除摘要外全部必填，防止绕过前端 */
+    private void validateStrict(FinanceRequests.ArApSave req) {
+        if (!StringUtils.hasText(req.getContractNo())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择关联合同");
+        }
+        if (!StringUtils.hasText(req.getSubject())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择会计科目");
+        }
+        if (!StringUtils.hasText(req.getInvoiceNo())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请填写发票号");
+        }
+        if (!StringUtils.hasText(req.getInvoiceType())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择发票类型");
+        }
+        if (req.getCreditDays() == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择账期天数");
+        }
+        if (req.getDueDate() == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择到期日");
+        }
+        if (req.getDate() == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择发生日期");
+        }
+        if (!StringUtils.hasText(req.getDept())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择归属部门");
         }
     }
 
@@ -399,6 +457,24 @@ public class ArApServiceImpl implements ArApService {
         vo.setDate(a.getDate());
         vo.setSubject(a.getSubject());
         vo.setSummary(a.getSummary());
+        java.util.List<String> fileIds = splitFileIds(a.getFileIds());
+        vo.setFileIds(fileIds);
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        com.laimengchao.sso.file.client.dto.SignUrlRequest signReq =
+                new com.laimengchao.sso.file.client.dto.SignUrlRequest();
+        signReq.setPurpose("VIEW");
+        signReq.setExpiresSeconds(SIGN_EXPIRE_SECONDS);
+        for (String fileId : fileIds) {
+            try {
+                var resp = fileApi.sign(fileId, signReq);
+                if (resp != null && resp.ok() && resp.getData() != null && resp.getData().getUrl() != null) {
+                    urls.add(resp.getData().getUrl());
+                }
+            } catch (Exception ignored) {
+                // 签名失败不影响应收应付单主流程
+            }
+        }
+        vo.setAttachmentUrls(urls);
         vo.setPaymentStage(a.getPaymentStage());
         vo.setInvoiceNo(a.getInvoiceNo());
         vo.setInvoiceType(a.getInvoiceType());

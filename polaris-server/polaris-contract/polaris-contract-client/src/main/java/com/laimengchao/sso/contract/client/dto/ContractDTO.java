@@ -16,6 +16,8 @@ public class ContractDTO {
     private String type;
     private String name;
     private String partnerCode;
+    /** 往来单位名称：财务单据选合同后自动带出客户/供应商 */
+    private String partnerName;
     private String projectNo;
     private String dept;
     private String owner;

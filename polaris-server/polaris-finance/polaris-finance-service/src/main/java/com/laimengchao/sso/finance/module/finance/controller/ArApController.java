@@ -58,7 +58,7 @@ public class ArApController {
     @PostMapping
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
     public R<FinanceVOs.ArApVO> create(@RequestBody FinanceRequests.ArApSave req) {
-        return R.ok(arApService.create(req));
+        return R.ok(arApService.create(req, true));
     }
 
     @PostMapping("/{id}/approve")

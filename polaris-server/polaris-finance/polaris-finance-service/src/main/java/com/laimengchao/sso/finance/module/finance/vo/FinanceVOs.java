@@ -128,6 +128,10 @@ public final class FinanceVOs {
         private LocalDate date;
         private String subject;
         private String summary;
+        /** 附件 file_id 列表 */
+        private java.util.List<String> fileIds;
+        /** 后端签发的临时预览 URL，与 fileIds 顺序一致 */
+        private java.util.List<String> attachmentUrls;
         private String paymentStage;
         /** 发票号 */
         private String invoiceNo;

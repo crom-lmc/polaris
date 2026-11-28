@@ -121,8 +121,27 @@ public class ContractServiceImpl implements ContractService {
         LambdaQueryWrapper<ContractHeader> qw = new LambdaQueryWrapper<ContractHeader>()
                 .orderByDesc(ContractHeader::getId);
         dataScopeService.applyOrgScope(qw, ContractHeader::getOrgCode, scopeCode);
-        // 下拉只要编号与名称，纯字段映射即可；decorate 会按当前请求上下文查子表，internal 调用无意义
-        return mapper.selectList(qw).stream().map(this::toVO).collect(Collectors.toList());
+        List<ContractHeader> headers = mapper.selectList(qw);
+        if (headers == null || headers.isEmpty()) {
+            return java.util.List.of();
+        }
+        // 财务单据选合同后要按 type 过滤并带出往来单位，这里批量补 partnerName（不调 decorate，避免 internal 无上下文查子表）
+        Set<String> partnerCodes = headers.stream().map(ContractHeader::getPartnerCode)
+                .filter(c -> c != null && !c.isBlank()).collect(Collectors.toSet());
+        Map<String, String> partnerNames = new LinkedHashMap<>();
+        if (!partnerCodes.isEmpty()) {
+            LambdaQueryWrapper<ContractPartner> pq = new LambdaQueryWrapper<ContractPartner>()
+                    .in(ContractPartner::getCode, partnerCodes);
+            dataScopeService.applyOrgScope(pq, ContractPartner::getOrgCode, scopeCode);
+            for (ContractPartner p : partnerMapper.selectList(pq)) {
+                partnerNames.put(p.getCode(), p.getName());
+            }
+        }
+        return headers.stream().map(h -> {
+            ContractVOs.ContractVO vo = toVO(h);
+            vo.setPartnerName(partnerNames.get(h.getPartnerCode()));
+            return vo;
+        }).collect(Collectors.toList());
     }
 
     private LambdaQueryWrapper<ContractHeader> query(String type, String status, String keyword,

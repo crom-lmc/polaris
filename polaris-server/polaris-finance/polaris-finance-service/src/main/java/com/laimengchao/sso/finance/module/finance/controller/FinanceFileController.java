@@ -45,6 +45,13 @@ public class FinanceFileController {
         return upload(body, "FIN_PAYMENT");
     }
 
+    /** 应收应付单附件：沿用应收应付写权限 */
+    @PostMapping("/ar-ap/upload")
+    @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
+    public R<Map<String, Object>> uploadArAp(@RequestBody UploadBody body) {
+        return upload(body, "FIN_AR_AP");
+    }
+
     private R<Map<String, Object>> upload(UploadBody body, String ownerType) {
         if (body == null || !org.springframework.util.StringUtils.hasText(body.getContent())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "文件内容不能为空");
