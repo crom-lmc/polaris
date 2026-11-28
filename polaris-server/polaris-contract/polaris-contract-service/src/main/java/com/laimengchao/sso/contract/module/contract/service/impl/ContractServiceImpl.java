@@ -592,6 +592,7 @@ public class ContractServiceImpl implements ContractService {
         Map<String, Integer> countByNo = new LinkedHashMap<>();
         Map<String, Boolean> acceptanceDoneByNo = new LinkedHashMap<>();
         Map<String, Boolean> signDoneByNo = new LinkedHashMap<>();
+        Map<String, Boolean> acceptReadyByNo = new LinkedHashMap<>();
         LambdaQueryWrapper<ContractItem> iw = new LambdaQueryWrapper<ContractItem>()
                 .in(ContractItem::getContractNo, nos);
         dataScopeService.applyOrgScope(iw, ContractItem::getOrgCode);
@@ -607,6 +608,10 @@ public class ContractServiceImpl implements ContractService {
             BigDecimal signedQty = item.getSignedQty() == null ? BigDecimal.ZERO : item.getSignedQty();
             boolean signDone = qty.compareTo(BigDecimal.ZERO) <= 0 || signedQty.compareTo(qty) >= 0;
             signDoneByNo.merge(item.getContractNo(), signDone, (a, b) -> a && b);
+            // 可验收入口：任一行已签收（或存量已验收）即可进入逐行验收，某一行签收完可单独验收该行
+            boolean deliverable = signedQty.compareTo(BigDecimal.ZERO) > 0
+                    || (item.getDeliveredQty() != null && item.getDeliveredQty().compareTo(BigDecimal.ZERO) > 0);
+            acceptReadyByNo.merge(item.getContractNo(), deliverable, (a, b) -> a || b);
         }
         Map<String, BigDecimal> paidByNo = new LinkedHashMap<>();
         Map<String, BigDecimal> inFlightByNo = new LinkedHashMap<>();
@@ -689,6 +694,8 @@ public class ContractServiceImpl implements ContractService {
                     && Boolean.TRUE.equals(acceptanceDoneByNo.get(h.getNo())));
             vo.setSignDone(countByNo.getOrDefault(h.getNo(), 0) > 0
                     && Boolean.TRUE.equals(signDoneByNo.get(h.getNo())));
+            // 存在任一行已签收/存量已验收即可进入验收入口（按行单独验收，不要求整单签完）
+            vo.setAcceptReady(Boolean.TRUE.equals(acceptReadyByNo.get(h.getNo())));
             vo.setPlanCount(planCountByNo.getOrDefault(h.getNo(), 0));
             vo.setPaymentTermList(termsByNo.getOrDefault(h.getNo(), java.util.List.of()));
             vo.setChangeCount(changeCountByNo.getOrDefault(h.getNo(), 0));

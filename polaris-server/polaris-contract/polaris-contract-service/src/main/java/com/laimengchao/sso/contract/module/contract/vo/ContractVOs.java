@@ -150,6 +150,8 @@ public final class ContractVOs {
         private Boolean acceptanceDone;
         /** 清单是否全部签收完成（派生：全部行 signedQty >= qty），前端据此隐藏「签收」入口 */
         private Boolean signDone;
+        /** 是否存在可验收行（派生：任一行 signedQty > 0 或存量 deliveredQty > 0），前端据此显示「验收」入口；按行签收后即可单独验收该行 */
+        private Boolean acceptReady;
         private Integer planCount;
         private Integer changeCount;
         /** 附件 file_id 列表，顺序与 attachmentUrls 一致 */
