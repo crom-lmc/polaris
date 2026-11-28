@@ -97,7 +97,8 @@ watch([type, status, keyword, contractNo, range], () => { page.value = 1; load()
 const invoiceTypeOptions = ref<{ label: string; value: string }[]>([])
 const creditPeriodOptions = ref<{ label: string; value: number }[]>([])
 const partnerOptions = ref<{ label: string; value: string }[]>([])
-const contractOptions = ref<{ label: string; value: string; type?: string; partnerName?: string; no: string }[]>([])
+const contractOptions = ref<{ label: string; value: string; type?: string; partnerName?: string; no: string;
+  amount?: number; paidAmount?: number; inFlightAmount?: number; pendingAmount?: number }[]>([])
 const accountSubjectOptions = ref<{ label: string; value: string }[]>([])
 
 async function loadPartners() {
@@ -111,7 +112,8 @@ async function loadFormOptions() {
   await loadPartners()
   try {
     contractOptions.value = (await fetchContractOptions() || [])
-      .map((c) => ({ label: `${c.no} · ${c.name}`, value: c.no, no: c.no, type: c.type, partnerName: c.partnerName }))
+      .map((c) => ({ label: `${c.no} · ${c.name}`, value: c.no, no: c.no, type: c.type, partnerName: c.partnerName,
+        amount: c.amount, paidAmount: c.paidAmount, inFlightAmount: c.inFlightAmount, pendingAmount: c.pendingAmount }))
   } catch { contractOptions.value = [] }
   try {
     accountSubjectOptions.value = (await subjectOptions() || [])
@@ -186,21 +188,37 @@ const form = reactive<ArApSave>({
   invoiceNo: '', invoiceType: '', creditDays: undefined, dueDate: undefined,
   date: dayjs().format('YYYY-MM-DD'), dept: ''
 })
-/** 类型切换：合同候选跟着切销售/采购，已选合同与带出的往来单位一并清空，避免串类型 */
-watch(() => form.type, () => { form.contractNo = ''; form.party = '' })
+/** 类型切换：合同候选跟着切销售/采购，已选合同与带出的往来单位、金额一并清空，避免串类型 */
+watch(() => form.type, () => { form.contractNo = ''; form.party = ''; form.amount = 0 })
 /** 应付选采购合同、应收选销售合同 */
 const filteredContractOptions = computed(() => {
   const expected = form.type === 'AR' ? 'SALES' : 'PURCHASE'
   return contractOptions.value.filter((c) => c.type === expected)
 })
-/** 选合同后自动带出往来单位（只读），合同没维护往来单位则提示去合同台账补充 */
+const payableWord = computed(() => form.type === 'AR' ? '应收' : '应付')
+const paidWord = computed(() => form.type === 'AR' ? '实收' : '实付')
+/** 当前应收/应付 = 合同清单合计 - 已付款 - 在途付款，与付款申请「合同剩余金额」同口径 */
+const currentPayable = computed(() => {
+  const c = contractOptions.value.find((x) => x.no === form.contractNo)
+  return c?.pendingAmount == null ? undefined : Number(c.pendingAmount)
+})
+/** 剩余应收/应付 = 当前应收/应付 - 本次实收/实付，纯展示派生字段不落库 */
+const remainingPayable = computed(() => {
+  if (currentPayable.value == null) return undefined
+  return Math.round((currentPayable.value - Number(form.amount || 0)) * 100) / 100
+})
+/** 选合同后自动带出往来单位（只读）与当前应付，本次实付默认填满当前应付 */
 function onContractChange(no?: string) {
   form.contractNo = no || ''
+  form.amount = currentPayable.value || 0
   if (!no) { form.party = ''; return }
   const c = contractOptions.value.find((x) => x.no === no)
   form.party = c?.partnerName || ''
   if (!form.party) {
     message.warning('该合同未维护往来单位，请先到合同台账补充后再建单')
+  }
+  if (!currentPayable.value) {
+    message.warning('该合同当前应付金额为 0，请检查合同清单与付款进度')
   }
 }
 
@@ -232,7 +250,7 @@ async function submitCreate() {
   if (!form.type) missing.push('类型')
   if (!form.contractNo) missing.push('关联合同')
   if (!form.party?.trim()) missing.push('往来单位')
-  if (!form.amount || form.amount <= 0) missing.push('金额')
+  if (!form.amount || form.amount <= 0) missing.push(`本次${paidWord.value}`)
   if (!form.subject?.trim()) missing.push('会计科目')
   if (!form.invoiceNo?.trim()) missing.push('发票号')
   if (!form.invoiceType?.trim()) missing.push('发票类型')
@@ -241,6 +259,10 @@ async function submitCreate() {
   if (!form.date) missing.push('发生日期')
   if (!form.dept?.trim()) missing.push('归属部门')
   if (missing.length) { message.warning(`请填写：${missing.join('、')}`); return }
+  if (currentPayable.value != null && Number(form.amount) > currentPayable.value) {
+    message.warning(`本次${paidWord.value}不能超过当前${payableWord.value} ${yuan(currentPayable.value)}`)
+    return
+  }
   saving.value = true
   try {
     await createArAp({ ...form, amount: Number(form.amount) })
@@ -371,8 +393,17 @@ async function submitCreate() {
         <a-form-item :label="partnerLabel" required extra="由所选合同自动带出，不可修改">
           <a-input :value="form.party" readonly placeholder="选择合同后自动带出" style="width: 100%" />
         </a-form-item>
-        <a-form-item label="金额" required>
-          <a-input-number v-model:value="form.amount" :min="0" :precision="2" style="width: 100%" addon-before="¥" />
+        <a-form-item :label="`当前${payableWord}`">
+          <a-input-number :value="currentPayable" :controls="false" :precision="2" readonly
+                          placeholder="选择合同后自动带出" style="width: 100%" addon-before="¥" />
+        </a-form-item>
+        <a-form-item :label="`本次${paidWord}`" required>
+          <a-input-number v-model:value="form.amount" :min="0" :max="currentPayable || undefined" :precision="2"
+                          style="width: 100%" addon-before="¥" />
+        </a-form-item>
+        <a-form-item :label="`剩余${payableWord}`">
+          <a-input-number :value="remainingPayable" :controls="false" :precision="2" readonly
+                          placeholder="自动计算：当前金额 - 本次金额" style="width: 100%" addon-before="¥" />
         </a-form-item>
         <a-form-item label="会计科目" required>
           <a-select v-model:value="form.subject" :options="accountSubjectOptions" placeholder="从财务会计科目选择"

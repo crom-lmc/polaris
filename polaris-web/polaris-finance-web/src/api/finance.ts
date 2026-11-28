@@ -548,6 +548,11 @@ export interface ContractOptionVO {
   type?: string
   /** 往来单位名称：选合同后自动带出客户/供应商 */
   partnerName?: string
+  /** 合同清单合计 / 已付款 / 在途付款 / 当前应付（清单合计 - 已付款 - 在途） */
+  amount?: number
+  paidAmount?: number
+  inFlightAmount?: number
+  pendingAmount?: number
 }
 export const fetchContractOptions = () => request.get<never, ContractOptionVO[]>('/api/finance/contracts/options')
 
