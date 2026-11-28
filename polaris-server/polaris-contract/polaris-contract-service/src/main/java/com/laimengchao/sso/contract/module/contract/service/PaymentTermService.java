@@ -9,8 +9,8 @@ import java.util.List;
 /** 合同付款节点：草稿阶段配置，比例合计 100%、必含验收款。 */
 public interface PaymentTermService {
 
-    /** 合同付款节点列表（含已申请/可申请金额） */
-    List<ContractVOs.PaymentTermVO> list(String contractNo);
+    /** 合同付款节点列表（含已申请/可申请金额）；excludePlanId 用于编辑付款计划时排除自身占用 */
+    List<ContractVOs.PaymentTermVO> list(String contractNo, Long excludePlanId);
 
     /** 内部使用：按合同取节点实体（供付款申请引用校验），不套 dataScope（调用方已校验合同） */
     List<ContractPaymentTerm> entities(String contractNo);

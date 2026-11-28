@@ -47,9 +47,9 @@ public class PaymentTermServiceImpl implements PaymentTermService {
     private final ContractService contractService;
     private final DataScopeService dataScopeService;
 
-    public List<ContractVOs.PaymentTermVO> list(String contractNo) {
+    public List<ContractVOs.PaymentTermVO> list(String contractNo, Long excludePlanId) {
         ContractHeader header = contractService.requireByNo(contractNo);
-        return decorate(entities(header.getNo()));
+        return decorate(entities(header.getNo()), excludePlanId);
     }
 
     public List<ContractPaymentTerm> entities(String contractNo) {
@@ -144,7 +144,7 @@ public class PaymentTermServiceImpl implements PaymentTermService {
             del.notIn(ContractPaymentTerm::getId, keepIds);
         }
         mapper.update(null, del);
-        return list(contractNo);
+        return list(contractNo, null);
     }
 
     /** 合同清单金额合计（与 ContractServiceImpl.decorate 同口径） */
@@ -157,7 +157,7 @@ public class PaymentTermServiceImpl implements PaymentTermService {
     }
 
     /** 节点列表 → VO，带出已申请/可申请金额 */
-    private List<ContractVOs.PaymentTermVO> decorate(List<ContractPaymentTerm> entities) {
+    private List<ContractVOs.PaymentTermVO> decorate(List<ContractPaymentTerm> entities, Long excludePlanId) {
         if (entities == null || entities.isEmpty()) {
             return new ArrayList<>();
         }
@@ -166,6 +166,10 @@ public class PaymentTermServiceImpl implements PaymentTermService {
                 .in(ContractPaymentPlan::getTermId, entities.stream().map(ContractPaymentTerm::getId).toList()));
         if (plans != null) {
             for (ContractPaymentPlan p : plans) {
+                // 编辑待申请计划时排除自身占用，否则节点余额被自己的金额占满显示为 0
+                if (excludePlanId != null && excludePlanId.equals(p.getId())) {
+                    continue;
+                }
                 if (p.getTermId() != null && p.getAmount() != null && APPLIED_STATUS.contains(p.getStatus())) {
                     applied.merge(p.getTermId(), p.getAmount(), BigDecimal::add);
                 }

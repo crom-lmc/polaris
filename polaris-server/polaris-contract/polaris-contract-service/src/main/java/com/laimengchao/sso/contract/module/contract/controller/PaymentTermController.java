@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,8 +24,9 @@ public class PaymentTermController {
 
     @GetMapping
     @Permit(PermissionCodes.CONTRACT_LEDGER_LIST)
-    public R<?> list(@PathVariable("contractNo") String contractNo) {
-        return R.ok(termService.list(contractNo));
+    public R<?> list(@PathVariable("contractNo") String contractNo,
+                     @RequestParam(value = "excludePlanId", required = false) Long excludePlanId) {
+        return R.ok(termService.list(contractNo, excludePlanId));
     }
 
     /** 一次性替换该合同全部付款节点（仅草稿） */
