@@ -107,18 +107,18 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         if (req.getDueDate() == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择应付日期");
         }
-        if (req.getAmount() == null || req.getAmount().signum() <= 0) {
-            throw new BizException(ErrorCode.PARAM_ERROR, "本期付款金额必须大于 0");
-        }
         // GOODS 必须选清单行，且都属本合同；其余阶段忽略 itemIds
         String itemIds = "";
         if ("GOODS".equals(stage)) {
             itemIds = validateGoodsItems(header, req.getItemIds());
         }
         BigDecimal limit = availableLimit(term, stage, itemIds, null, header);
+        // 额度被已发起申请占满时优先说明原因，不让「金额必须大于 0」掩盖真实情况
         if (limit.signum() <= 0) {
-            throw new BizException(ContractErrorCode.PAYMENT_TERM_LIMIT,
-                    "GOODS".equals(stage) ? "所选清单行可申请金额为 0，请重新选择清单行" : "该付款节点可申请金额为 0，不能新增付款计划");
+            throw new BizException(ContractErrorCode.PAYMENT_TERM_LIMIT, noAvailableMessage(term, stage, null));
+        }
+        if (req.getAmount() == null || req.getAmount().signum() <= 0) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "本期付款金额必须大于 0");
         }
         if (req.getAmount().compareTo(limit) > 0) {
             throw new BizException(term != null ? ContractErrorCode.PAYMENT_TERM_LIMIT : ErrorCode.PARAM_ERROR,
@@ -232,6 +232,19 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         return total;
     }
 
+    /** 可申请额度为 0 的提示：说明是否已被付款申请占用，与前端「已发起付款申请」口径一致 */
+    private String noAvailableMessage(ContractPaymentTerm term, String stage, Long excludePlanId) {
+        if (term == null) {
+            return "合同剩余金额为 0，不能再新增付款计划";
+        }
+        BigDecimal applied = (term.getAmount() == null ? BigDecimal.ZERO : term.getAmount())
+                .subtract(termAvailable(term, excludePlanId)).max(BigDecimal.ZERO);
+        String reason = applied.signum() > 0
+                ? "该付款节点已发起付款申请（已占用 " + applied.stripTrailingZeros().toPlainString() + " 元），当前可申请金额为 0，"
+                : "该付款节点可申请金额为 0，";
+        return reason + ("GOODS".equals(stage) ? "请重新选择清单行或到付款计划列表查看" : "不能新增付款计划");
+    }
+
     /** 金额超限提示前缀：GOODS 按所选清单行口径，其余按节点/合同口径 */
     private String limitLabel(ContractPaymentTerm term, String stage) {
         if (term == null) {
@@ -300,6 +313,9 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
             itemIds = validateGoodsItems(header, requested);
         }
         BigDecimal limit = availableLimit(term, stage, itemIds, id, header);
+        if (limit.signum() <= 0) {
+            throw new BizException(ContractErrorCode.PAYMENT_TERM_LIMIT, noAvailableMessage(term, stage, id));
+        }
         if (amount.compareTo(limit) > 0) {
             throw new BizException(term != null ? ContractErrorCode.PAYMENT_TERM_LIMIT : ErrorCode.PARAM_ERROR,
                     limitLabel(term, stage) + limit);
@@ -387,6 +403,9 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         // PREPAY：仅合同状态校验（上面已做），生效即可发起，跳过验收
         // 金额上限复核（防节点金额/清单变动后旧计划超额）：GOODS 按所选清单行额度，其余按节点余额，存量按合同剩余
         BigDecimal cap = availableLimit(term, stage, entity.getItemIds(), entity.getId(), header);
+        if (cap.signum() <= 0) {
+            throw new BizException(ContractErrorCode.PAYMENT_TERM_LIMIT, noAvailableMessage(term, stage, entity.getId()));
+        }
         if (entity.getAmount() != null && entity.getAmount().compareTo(cap) > 0) {
             throw new BizException(term != null ? ContractErrorCode.PAYMENT_TERM_LIMIT : ErrorCode.PARAM_ERROR,
                     "本期付款金额 " + entity.getAmount() + " 超出" + limitLabel(term, stage).trim() + " " + cap);
