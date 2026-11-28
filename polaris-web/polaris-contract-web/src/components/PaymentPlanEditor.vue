@@ -106,6 +106,20 @@ const unpaidAmount = computed(() => {
   if (appliableAmount.value == null) return undefined
   return Math.round((appliableAmount.value - Number(form.amount ?? 0)) * 100) / 100
 })
+/** 节点已被付款申请占用的额度（节点金额 - 可申请余额） */
+const termApplied = computed(() => {
+  const t = selectedTerm.value
+  if (!t) return 0
+  return Math.max(0, Number(t.amount ?? 0) - Number(t.availableAmount ?? 0))
+})
+/** 额度被已发起申请占满时的提交提示：直接说明原因，避免只报「本期付款金额必填」 */
+const noAvailableHint = computed(() => {
+  if (!termMode.value || !selectedTerm.value || appliableAmount.value > 0) return ''
+  if (termApplied.value > 0) {
+    return `该付款节点已发起付款申请（已占用 ${yuan(termApplied.value)}），当前可申请金额为 0，请重新选择清单行或到付款计划列表查看`
+  }
+  return '该付款节点可申请金额为 0，请重新选择付款节点'
+})
 async function openCreate() {
   form.termId = undefined
   form.stage = undefined
@@ -133,6 +147,7 @@ function onTermChange() {
   form.itemIds = []
 }
 async function submit() {
+  if (noAvailableHint.value) { message.warning(noAvailableHint.value); return }
   const amount = form.amount
   const missing: string[] = []
   if (termMode.value && !form.termId) missing.push('付款节点')
@@ -252,6 +267,7 @@ onMounted(() => {
           <a-input-number :value="appliableAmount" :controls="false" :precision="2" readonly
                           style="width: 100%" addon-before="¥" />
         </a-form-item>
+        <a-alert v-if="noAvailableHint" type="warning" show-icon style="margin-bottom: 12px" :message="noAvailableHint" />
         <a-form-item label="本期付款金额" required>
           <a-input-number v-model:value="form.amount" :min="0" :max="appliableAmount || undefined" :precision="2"
                           style="width: 100%" addon-before="¥" />
