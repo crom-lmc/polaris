@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -163,5 +164,16 @@ public class InternalContractController {
             @RequestParam(value = "voucherNo", required = false) String voucherNo,
             @RequestParam(value = "status", required = false) String status) {
         return R.ok(paymentPlanService.writeBack(id, sourceDocNo, voucherNo, status));
+    }
+
+    /** 财务域按 FK 单号回写累计入账金额与状态（支持同一申请分批建应付单） */
+    @PostMapping("/payment-plans/by-no/{no}/writeback")
+    public R<ContractVOs.PaymentPlanVO> paymentPlanWriteBackByNo(
+            @PathVariable("no") String no,
+            @RequestParam(value = "sourceDocNo", required = false) String sourceDocNo,
+            @RequestParam(value = "voucherNo", required = false) String voucherNo,
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "settledAmount", required = false) BigDecimal settledAmount) {
+        return R.ok(paymentPlanService.writeBackByNo(no, sourceDocNo, voucherNo, status, settledAmount));
     }
 }

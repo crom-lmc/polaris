@@ -162,6 +162,9 @@ public class VoucherServiceImpl implements VoucherService {
         }
         FinVoucher v = build(BizNoServiceImpl.TABLE_VOUCHER, sourceType, sourceNo, summary, subject,
                 amount, date == null ? LocalDate.now() : date, creator, dept, contractNo, orgCode);
+        // 业务单据自动生成凭证：无独立人工审核环节，审核人记 system，过账人同制单人
+        v.setReviewer("system");
+        v.setPoster(trim(v.getCreator()));
         v.setStatus(POSTED);
         voucherMapper.insert(v);
         return v;
@@ -212,7 +215,8 @@ public class VoucherServiceImpl implements VoucherService {
         v.setSubject(subject == null ? "" : subject.trim());
         v.setAmount(amount);
         v.setDate(date);
-        v.setCreator(creator == null ? "" : creator.trim());
+        String maker = creator == null ? "" : creator.trim();
+        v.setCreator(maker.isEmpty() ? currentUser() : maker);
         v.setDept(dept == null ? "" : dept.trim());
         v.setContractNo(contractNo == null || contractNo.isBlank() ? null : contractNo.trim());
         v.setOrgCode(dataScopeService.orgCodeOf(orgCode));

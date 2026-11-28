@@ -26,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -34,7 +36,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 应收应付单：过账 / 核销（FIFO 或 MANUAL）/ 销售验收推应收。 */
+/** 应收应付单：过账 / 核销（仅结清当前单据）/ 销售验收推应收。 */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -204,11 +206,12 @@ public class ArApServiceImpl implements ArApService {
                 .eq(FinArAp::getId, a.getId())
                 .set(FinArAp::getVoucherNo, voucher.getNo())
                 .set(FinArAp::getStatus, POSTED));
+        afterCommit(() -> writeBackPaymentPlan(a.getId()));
     }
 
     /**
-     * 核销：FIFO 按日期从早到晚冲抵同单位未核销单据；MANUAL 指定目标单号。
-     * 全部核销完的单据状态置 PAID，不再计入往来余额与账龄。
+     * 核销：只结清当前单据本身，按核销金额累加已核销额，全额核销后状态置 PAID。
+     * 不冲抵同单位其它单据（FIFO/MANUAL 目标单冲抵会误伤无关单据，2026-11-28 已废弃）。
      */
     @Transactional(rollbackFor = Exception.class)
     public void writeOff(Long id, FinanceRequests.WriteOffRequest req) {
@@ -224,58 +227,12 @@ public class ArApServiceImpl implements ArApService {
         if (req.getAmount().compareTo(left) > 0) {
             throw new BizException(FinanceErrorCode.WRITEOFF_AMOUNT_INVALID);
         }
-
-        List<FinArAp> targets;
-        if ("MANUAL".equals(embedPointService.writeoffMode())) {
-            if (!StringUtils.hasText(req.getTargetNo())) {
-                throw new BizException(ErrorCode.PARAM_ERROR, "MANUAL 核销模式必须指定目标单号");
-            }
-            FinArAp target = arApMapper.selectOne(new LambdaQueryWrapper<FinArAp>()
-                    .eq(FinArAp::getNo, req.getTargetNo().trim())
-                    .ne(FinArAp::getId, source.getId())
-                    .last("limit 1"));
-            if (target == null || !source.getType().equals(target.getType())
-                    || !source.getParty().equals(target.getParty())) {
-                throw new BizException(FinanceErrorCode.ACCEPTANCE_INVALID, "目标单号与核销单据不匹配");
-            }
-            targets = List.of(target);
-        } else {
-            targets = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
-                    .eq(FinArAp::getType, source.getType())
-                    .eq(FinArAp::getParty, source.getParty())
-                    .in(FinArAp::getStatus, APPROVED, POSTED)
-                    .ne(FinArAp::getId, source.getId())
-                    .orderByAsc(FinArAp::getDate)
-                    .orderByAsc(FinArAp::getId));
+        source.setWrittenOffAmount(nvl(source.getWrittenOffAmount()).add(req.getAmount()));
+        if (source.getWrittenOffAmount().compareTo(nvl(source.getAmount())) >= 0) {
+            source.setStatus(PAID);
         }
-
-        BigDecimal remain = req.getAmount();
-        for (FinArAp t : targets) {
-            if (remain.compareTo(BigDecimal.ZERO) <= 0) {
-                break;
-            }
-            BigDecimal available = balanceOf(t);
-            if (available.compareTo(BigDecimal.ZERO) <= 0) {
-                continue;
-            }
-            BigDecimal used = remain.min(available);
-            t.setWrittenOffAmount(nvl(t.getWrittenOffAmount()).add(used));
-            if (t.getWrittenOffAmount().compareTo(nvl(t.getAmount())) >= 0) {
-                t.setStatus(PAID);
-            }
-            arApMapper.updateById(t);
-            remain = remain.subtract(used);
-        }
-        if (remain.compareTo(BigDecimal.ZERO) > 0) {
-            throw new BizException(FinanceErrorCode.WRITEOFF_AMOUNT_INVALID, "可核销余额不足");
-        }
-        // 源单据本身也按核销金额推进状态
-        FinArAp refresh = require(id);
-        refresh.setWrittenOffAmount(nvl(refresh.getWrittenOffAmount()).add(req.getAmount()));
-        if (refresh.getWrittenOffAmount().compareTo(nvl(refresh.getAmount())) >= 0) {
-            refresh.setStatus(PAID);
-        }
-        arApMapper.updateById(refresh);
+        arApMapper.updateById(source);
+        afterCommit(() -> writeBackPaymentPlan(id));
     }
 
     /** 跨服核销入口：按单号定位后复用同一套核销规则 */
@@ -504,7 +461,7 @@ public class ArApServiceImpl implements ArApService {
         a.setSummary(StringUtils.hasText(summary) ? summary.trim() : "");
         a.setDate(date == null ? LocalDate.now() : date);
         a.setDept(StringUtils.hasText(dept) ? dept.trim() : "");
-        a.setCreator(orgCode == null ? "" : "system");
+        a.setCreator(currentUser());
         a.setWrittenOffAmount(BigDecimal.ZERO);
         a.setOrgCode(dataScopeService.orgCodeOf(orgCode));
         return a;
@@ -522,6 +479,49 @@ public class ArApServiceImpl implements ArApService {
         BigDecimal total = nvl(a.getAmount());
         BigDecimal done = nvl(a.getWrittenOffAmount());
         return done.compareTo(total) >= 0 ? BigDecimal.ZERO : total.subtract(done);
+    }
+
+    /**
+     * 过账 / 核销成功后回写合同付款申请：累计入账金额取该 FK 单下所有已入账 / 已付款应付单金额之和。
+     * 回写失败只记日志，不回滚财务过账 / 核销；合同侧保持原状态，下次操作会重新累计覆盖。
+     */
+    private void writeBackPaymentPlan(Long arApId) {
+        FinArAp a = arApMapper.selectById(arApId);
+        if (a == null || !AP.equals(a.getType()) || !StringUtils.hasText(a.getPaymentPlanNo())) {
+            return;
+        }
+        BigDecimal settled = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
+                        .eq(FinArAp::getPaymentPlanNo, a.getPaymentPlanNo().trim())
+                        .in(FinArAp::getStatus, POSTED, PAID))
+                .stream().map(FinArAp::getAmount).filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        try {
+            contractApi.writeBackByNo(a.getPaymentPlanNo().trim(), a.getNo(), a.getVoucherNo(),
+                    a.getStatus(), settled);
+        } catch (Exception e) {
+            log.warn("回写合同付款申请 {} 入账状态失败：{}", a.getPaymentPlanNo(), e.getMessage());
+        }
+    }
+
+    /** 业务落库后再跨服务回写，避免合同域读到尚未提交的数据；无事务时立即执行。 */
+    private void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
+    }
+
+    /** 制单人取当前登录账号；内部自动建单无登录上下文时回落 system */
+    private String currentUser() {
+        var info = AccountContext.get();
+        return info == null || !StringUtils.hasText(info.getUsername())
+                ? "system" : info.getUsername().trim();
     }
 
     private BigDecimal nvl(BigDecimal v) {

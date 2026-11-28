@@ -572,25 +572,79 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
      * internal token 准入，无登录上下文，故不套 dataScope assert；按 status 白名单幂等推进。
      */
     @Transactional(rollbackFor = Exception.class)
+    @Override
     public ContractVOs.PaymentPlanVO writeBack(Long id, String sourceDocNo, String voucherNo, String status) {
         ContractPaymentPlan entity = id == null ? null : mapper.selectById(id);
         if (entity == null) {
             throw new BizException(ContractErrorCode.PAYMENT_PLAN_NOT_FOUND);
         }
+        String normalized = status == null || status.isBlank() ? null : status.trim();
+        BigDecimal settled = normalized != null && PAID_STATUS.contains(normalized)
+                ? amountOf(entity) : amount(entity.getSettledAmount());
+        return applyWriteBack(entity, sourceDocNo, voucherNo, normalized, settled);
+    }
+
+    /**
+     * 财务按 FK 单号回写累计入账金额：同一付款申请分批建应付单时，累计未达申请金额只更新已结算金额，
+     * 达到后才推进 POSTED / PAID，避免第一批小额应付就把整笔申请计为已付。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public ContractVOs.PaymentPlanVO writeBackByNo(String no, String sourceDocNo, String voucherNo,
+                                                   String status, BigDecimal settledAmount) {
+        if (no == null || no.isBlank()) {
+            throw new BizException(ContractErrorCode.PAYMENT_PLAN_NOT_FOUND);
+        }
+        ContractPaymentPlan entity = mapper.selectOne(new LambdaQueryWrapper<ContractPaymentPlan>()
+                .eq(ContractPaymentPlan::getNo, no.trim()).last("limit 1"));
+        if (entity == null) {
+            throw new BizException(ContractErrorCode.PAYMENT_PLAN_NOT_FOUND);
+        }
+        String normalized = status == null || status.isBlank() ? null : status.trim();
+        return applyWriteBack(entity, sourceDocNo, voucherNo, normalized, settledAmount);
+    }
+
+    private ContractVOs.PaymentPlanVO applyWriteBack(ContractPaymentPlan entity, String sourceDocNo,
+                                                     String voucherNo, String status, BigDecimal settledAmount) {
+        BigDecimal amount = amountOf(entity);
+        BigDecimal settled = settledAmount == null
+                ? (status != null && PAID_STATUS.contains(status) ? amount : amount(entity.getSettledAmount()))
+                : amount(settledAmount);
+        if (settled.compareTo(amount) > 0) {
+            settled = amount;
+        }
+        entity.setSettledAmount(settled);
         if (sourceDocNo != null && !sourceDocNo.isBlank()) {
             entity.setSourceDocNo(sourceDocNo.trim());
         }
         if (voucherNo != null && !voucherNo.isBlank()) {
             entity.setVoucherNo(voucherNo.trim());
         }
-        if (status != null && !status.isBlank()) {
-            entity.setStatus(status.trim());
+        // 分批建单只有累计入账金额覆盖整笔申请才改状态；未覆盖时保持 APPROVED，剩余额度仍在途。
+        if (amount.compareTo(BigDecimal.ZERO) > 0 && settled.compareTo(amount) >= 0
+                && status != null && PAID_STATUS.contains(status)) {
+            entity.setStatus(status);
         }
         entity.setUpdatedAt(LocalDateTime.now());
         mapper.updateById(entity);
         // 付款结清自动完成：合同所有付款计划均 PAID/POSTED 且清单全部验收完成时，EXECUTING → COMPLETED
         tryCompleteOnSettled(entity.getContractNo());
         return toVO(entity);
+    }
+
+    private BigDecimal amountOf(ContractPaymentPlan plan) {
+        return amount(plan.getAmount());
+    }
+
+    private BigDecimal amount(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    /** 结清判定：状态已入账/已付款，或财务回写的累计入账金额覆盖申请金额 */
+    private boolean isSettled(ContractPaymentPlan plan) {
+        BigDecimal total = amountOf(plan);
+        return (plan.getStatus() != null && PAID_STATUS.contains(plan.getStatus()))
+                || (total.compareTo(BigDecimal.ZERO) > 0 && amount(plan.getSettledAmount()).compareTo(total) >= 0);
     }
 
     /** 清单行是否验收完成：数量已交付 >= 合同数量（无数量视为完成，避免 0 数量行卡住付款）。 */
@@ -613,7 +667,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         if (plans == null || plans.isEmpty()) {
             return;
         }
-        boolean allSettled = plans.stream().allMatch(p -> PAID_STATUS.contains(p.getStatus()));
+        boolean allSettled = plans.stream().allMatch(this::isSettled);
         if (!allSettled) {
             return;
         }
@@ -642,6 +696,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         }
         vo.setItemIds(e.getItemIds());
         vo.setAmount(e.getAmount());
+        vo.setSettledAmount(e.getSettledAmount());
         vo.setSummary(e.getSummary());
         vo.setSourceDocNo(e.getSourceDocNo());
         vo.setVoucherNo(e.getVoucherNo());

@@ -232,6 +232,8 @@ public final class ContractVOs {
         private String warrantyDueDate;
         private String dueDate;
         private BigDecimal amount;
+        /** 财务已回写的入账金额（同一付款申请可分批建单） */
+        private BigDecimal settledAmount;
         /** 付款事由 */
         private String summary;
         private String sourceDocNo;

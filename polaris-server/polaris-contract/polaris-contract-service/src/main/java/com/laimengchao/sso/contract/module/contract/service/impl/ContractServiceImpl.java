@@ -153,12 +153,8 @@ public class ContractServiceImpl implements ContractService {
                 .in(ContractPaymentPlan::getContractNo, nos);
         dataScopeService.applyOrgScope(pw, ContractPaymentPlan::getOrgCode, scopeCode);
         for (ContractPaymentPlan plan : planMapper.selectList(pw)) {
-            BigDecimal amount = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
-            if (PAID_STATUS.contains(plan.getStatus())) {
-                paidByNo.merge(plan.getContractNo(), amount, BigDecimal::add);
-            } else if (IN_FLIGHT_STATUS.contains(plan.getStatus())) {
-                inFlightByNo.merge(plan.getContractNo(), amount, BigDecimal::add);
-            }
+            paidByNo.merge(plan.getContractNo(), settledAmountOf(plan), BigDecimal::add);
+            inFlightByNo.merge(plan.getContractNo(), inFlightAmountOf(plan), BigDecimal::add);
         }
         return headers.stream().map(h -> {
             ContractVOs.ContractVO vo = toVO(h);
@@ -669,13 +665,9 @@ public class ContractServiceImpl implements ContractService {
                 .in(ContractPaymentPlan::getContractNo, nos);
         dataScopeService.applyOrgScope(pw, ContractPaymentPlan::getOrgCode);
         for (ContractPaymentPlan plan : planMapper.selectList(pw)) {
-            BigDecimal amount = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
             planCountByNo.merge(plan.getContractNo(), 1, Integer::sum);
-            if (PAID_STATUS.contains(plan.getStatus())) {
-                paidByNo.merge(plan.getContractNo(), amount, BigDecimal::add);
-            } else if (IN_FLIGHT_STATUS.contains(plan.getStatus())) {
-                inFlightByNo.merge(plan.getContractNo(), amount, BigDecimal::add);
-            }
+            paidByNo.merge(plan.getContractNo(), settledAmountOf(plan), BigDecimal::add);
+            inFlightByNo.merge(plan.getContractNo(), inFlightAmountOf(plan), BigDecimal::add);
         }
         Set<String> partnerCodes = headers.stream().map(ContractHeader::getPartnerCode)
                 .filter(c -> c != null && !c.isBlank()).collect(Collectors.toSet());
@@ -817,6 +809,25 @@ public class ContractServiceImpl implements ContractService {
         if (req.getFileIds() != null) {
             e.setFileIds(ContractAttachments.join(req.getFileIds()));
         }
+    }
+
+    /** 已入账金额：状态已入账/已付款按整笔申请计；分批建单按财务回写的累计入账金额计 */
+    private BigDecimal settledAmountOf(ContractPaymentPlan plan) {
+        BigDecimal amount = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
+        if (plan.getStatus() != null && PAID_STATUS.contains(plan.getStatus())) {
+            return amount;
+        }
+        BigDecimal settled = plan.getSettledAmount() == null ? BigDecimal.ZERO : plan.getSettledAmount();
+        return settled.min(amount).max(BigDecimal.ZERO);
+    }
+
+    /** 在途金额：在途申请剩余未入账部分，已入账部分不再重复计在途 */
+    private BigDecimal inFlightAmountOf(ContractPaymentPlan plan) {
+        if (plan.getStatus() == null || !IN_FLIGHT_STATUS.contains(plan.getStatus())) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal amount = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
+        return amount.subtract(settledAmountOf(plan)).max(BigDecimal.ZERO);
     }
 
     private String nvl(String value, String fallback) {

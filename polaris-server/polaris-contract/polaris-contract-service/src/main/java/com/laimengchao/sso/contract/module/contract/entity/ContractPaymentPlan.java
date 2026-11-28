@@ -24,6 +24,8 @@ public class ContractPaymentPlan extends BaseEntity {
     private String itemIds;
     private LocalDate dueDate;
     private BigDecimal amount;
+    /** 财务已入账金额：同一 FK 单可分批建应付单，按累计过账/核销金额回写 */
+    private BigDecimal settledAmount;
     /** 付款事由 */
     private String summary;
     /** 财务域来源单据号，可为空 */

@@ -3,6 +3,8 @@ package com.laimengchao.sso.contract.module.contract.service;
 import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
 import com.laimengchao.sso.contract.module.contract.entity.ContractPaymentPlan;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
+
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface PaymentPlanService {
@@ -39,5 +41,11 @@ public interface PaymentPlanService {
 
     /** 财务域回写来源单据号、凭证号与状态（internal token 准入） */
     ContractVOs.PaymentPlanVO writeBack(Long id, String sourceDocNo, String voucherNo, String status);
+
+    /**
+     * 财务域按 FK 单号回写入账金额与状态；同一付款申请分批建单时累计未达申请金额只更新金额、不改状态。
+     */
+    ContractVOs.PaymentPlanVO writeBackByNo(String no, String sourceDocNo, String voucherNo,
+                                            String status, BigDecimal settledAmount);
 
 }

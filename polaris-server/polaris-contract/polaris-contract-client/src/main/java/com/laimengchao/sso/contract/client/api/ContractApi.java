@@ -7,8 +7,10 @@ import com.laimengchao.sso.contract.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -43,4 +45,15 @@ public interface ContractApi {
     @GetMapping("/internal/contract/payment-plans/payable-options")
     R<List<PaymentPlanOptionDTO>> payableOptions(@RequestParam("contractNo") String contractNo,
                                                  @RequestParam(value = "accountId", required = false) Long accountId);
+
+    /**
+     * 财务应付单过账 / 核销后回写付款申请：按 FK 单号定位，settledAmount 为该 FK 单累计已入账金额。
+     * 累计未达申请金额时保留原状态，只更新已结算金额；达到后推进 POSTED / PAID。
+     */
+    @PostMapping("/internal/contract/payment-plans/by-no/{no}/writeback")
+    R<Void> writeBackByNo(@PathVariable("no") String no,
+                          @RequestParam(value = "sourceDocNo", required = false) String sourceDocNo,
+                          @RequestParam(value = "voucherNo", required = false) String voucherNo,
+                          @RequestParam(value = "status", required = false) String status,
+                          @RequestParam(value = "settledAmount", required = false) BigDecimal settledAmount);
 }

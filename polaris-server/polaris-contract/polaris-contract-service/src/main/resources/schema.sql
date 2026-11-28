@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS `contract_payment_plan` (
   `stage` varchar(64) NOT NULL DEFAULT '' COMMENT '付款阶段（settings 字典 contract.payment_stage）',
   `due_date` date DEFAULT NULL COMMENT '计划付款日期',
   `amount` decimal(18,2) NOT NULL DEFAULT 0.00 COMMENT '计划金额',
+  `settled_amount` decimal(18,2) NOT NULL DEFAULT 0.00 COMMENT '财务已入账金额（同一付款申请分批建单按累计回写）',
   `summary` varchar(500) NOT NULL DEFAULT '' COMMENT '付款事由',
   `source_doc_no` varchar(32) DEFAULT NULL COMMENT '财务域来源单据号（YS/FK，由财务域生成）',
   `voucher_no` varchar(32) DEFAULT NULL COMMENT '财务域过账生成的凭证号（回写）',
