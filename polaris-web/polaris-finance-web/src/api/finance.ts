@@ -315,6 +315,7 @@ export interface ArApSave {
   contractNo?: string
   subject?: string
   summary?: string
+  fileIds?: string[]
   date: string
   dept?: string
   /** 发票号 */
@@ -454,6 +455,19 @@ export const listArAp = (params: ArApQuery) =>
 export const listAging = () => request.get<never, AgingBucketVO[]>('/api/finance/ar-ap/aging')
 export const getArAp = (id: string) => request.get<never, ArApVO>(`/api/finance/ar-ap/${id}`)
 export const createArAp = (data: ArApSave) => request.post<never, ArApVO>('/api/finance/ar-ap', data)
+/** 应收应付单附件 base64 上传代理，业务表只存 file_id */
+export const uploadArApAttachment = (file: File) =>
+  new Promise<AttachmentUploadResult>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const content = String(reader.result || '').split(',')[1] || ''
+      request.post<never, AttachmentUploadResult>('/api/finance/files/ar-ap/upload', {
+        originalName: file.name, contentType: file.type, content
+      }).then(resolve).catch(reject)
+    }
+    reader.onerror = () => reject(new Error('读取附件文件失败'))
+    reader.readAsDataURL(file)
+  })
 export const approveArAp = (id: string) => request.post<never, void>(`/api/finance/ar-ap/${id}/approve`)
 export const postArAp = (id: string) => request.post<never, void>(`/api/finance/ar-ap/${id}/post`)
 export const writeOffArAp = (id: string, data: WriteOffRequest) =>
@@ -526,10 +540,14 @@ export const fetchOrgTree = () => request.get<never, OrgNodeVO[]>('/api/finance/
 /** 全部已开户、未离职员工，人员下拉候选（姓名/工号） */
 export const fetchActiveEmployees = () => request.get<never, OrgEmployeeVO[]>('/api/finance/orgs/employees/active')
 
-/** 合同下拉候选（经财务服务代理合同域，只取编号与名称） */
+/** 合同下拉候选（经财务服务代理合同域，带合同类型与往来单位） */
 export interface ContractOptionVO {
   no: string
   name: string
+  /** PURCHASE 采购合同 / SALES 销售合同 */
+  type?: string
+  /** 往来单位名称：选合同后自动带出客户/供应商 */
+  partnerName?: string
 }
 export const fetchContractOptions = () => request.get<never, ContractOptionVO[]>('/api/finance/contracts/options')
 

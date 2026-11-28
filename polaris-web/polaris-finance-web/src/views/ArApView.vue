@@ -3,14 +3,15 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
-  listArAp, listAging, createArAp, approveArAp, postArAp, writeOffArAp, deleteArAp,
+  listArAp, listAging, createArAp, approveArAp, postArAp, writeOffArAp, deleteArAp, uploadArApAttachment,
   fetchPublicDict, fetchPartnerOptions, fetchContractOptions, subjectOptions,
   type ArApVO, type ArApSave, type AgingBucketVO, type WriteOffRequest, type DictOption
 } from '@/api/finance'
+import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
 import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
-import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
+import EntityPickerModal, { type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import { arApTypeColor, arApTypeLabel, dateOf, fmtDate, statusColor, statusLabel, yuan, yuanOrMasked } from '@/utils/format'
 
 const store = useUserStore()
@@ -96,7 +97,7 @@ watch([type, status, keyword, contractNo, range], () => { page.value = 1; load()
 const invoiceTypeOptions = ref<{ label: string; value: string }[]>([])
 const creditPeriodOptions = ref<{ label: string; value: number }[]>([])
 const partnerOptions = ref<{ label: string; value: string }[]>([])
-const contractOptions = ref<{ label: string; value: string }[]>([])
+const contractOptions = ref<{ label: string; value: string; type?: string; partnerName?: string; no: string }[]>([])
 const accountSubjectOptions = ref<{ label: string; value: string }[]>([])
 
 async function loadPartners() {
@@ -110,7 +111,7 @@ async function loadFormOptions() {
   await loadPartners()
   try {
     contractOptions.value = (await fetchContractOptions() || [])
-      .map((c) => ({ label: `${c.no} · ${c.name}`, value: c.no }))
+      .map((c) => ({ label: `${c.no} · ${c.name}`, value: c.no, no: c.no, type: c.type, partnerName: c.partnerName }))
   } catch { contractOptions.value = [] }
   try {
     accountSubjectOptions.value = (await subjectOptions() || [])
@@ -181,33 +182,35 @@ async function submitWriteOff() {
 const createOpen = ref(false)
 const saving = ref(false)
 const form = reactive<ArApSave>({
-  party: '', type: 'AR', amount: 0, contractNo: '', subject: '', summary: '',
+  party: '', type: 'AR', amount: 0, contractNo: '', subject: '', summary: '', fileIds: [],
   invoiceNo: '', invoiceType: '', creditDays: undefined, dueDate: undefined,
   date: dayjs().format('YYYY-MM-DD'), dept: ''
 })
-/** 类型切换后往来单位候选跟着切客户 / 供应商，已选单位清空避免串类型 */
-watch(() => form.type, () => { form.party = '' })
+/** 类型切换：合同候选跟着切销售/采购，已选合同与带出的往来单位一并清空，避免串类型 */
+watch(() => form.type, () => { form.contractNo = ''; form.party = '' })
+/** 应付选采购合同、应收选销售合同 */
+const filteredContractOptions = computed(() => {
+  const expected = form.type === 'AR' ? 'SALES' : 'PURCHASE'
+  return contractOptions.value.filter((c) => c.type === expected)
+})
+/** 选合同后自动带出往来单位（只读），合同没维护往来单位则提示去合同台账补充 */
+function onContractChange(no?: string) {
+  form.contractNo = no || ''
+  if (!no) { form.party = ''; return }
+  const c = contractOptions.value.find((x) => x.no === no)
+  form.party = c?.partnerName || ''
+  if (!form.party) {
+    message.warning('该合同未维护往来单位，请先到合同台账补充后再建单')
+  }
+}
 
-/* ===== 主数据弹窗选择：往来单位 / 归属部门 ===== */
-const partnerPickerOpen = ref(false)
+/* ===== 主数据弹窗选择：归属部门（往来单位改由合同带出，不再手工选） ===== */
 const deptPickerOpen = ref(false)
 const partnerLabel = computed(() => form.type === 'AR' ? '客户' : '供应商')
-const partnerColumns: PickerColumn[] = [
-  { title: '编码', dataIndex: 'code', width: 150 },
-  { title: '名称', dataIndex: 'name', ellipsis: true }
-]
 
-async function loadPartnerPicker(params: PickerLoadParams): Promise<PickerResult> {
-  const role = form.type === 'AR' ? 'CUSTOMER' : 'SUPPLIER'
-  try {
-    const opts = await fetchPartnerOptions(role) || []
-    return paginatePicker(opts.map((p) => ({ code: p.code, name: p.name, raw: p })), params)
-  } catch { return { records: [], total: 0 } }
-}
 async function loadDeptPicker(params: PickerLoadParams): Promise<PickerResult> {
   return paginatePicker(orgRows(orgNodes.value, pathOf), params)
 }
-function onPartnerPicked(row: PickerRow) { form.party = row.name }
 function onDeptPicked(row: PickerRow) { form.dept = row.name }
 /** 账期或发生日期变化即推算到期日；账期清空时到期日一并清空，由后端再做最终派生 */
 watch([() => form.creditDays, () => form.date], () => {
@@ -217,17 +220,27 @@ watch([() => form.creditDays, () => form.date], () => {
 })
 function openCreate() {
   Object.assign(form, {
-    party: '', type: type.value || 'AR', amount: 0, contractNo: '', subject: '', summary: '',
+    party: '', type: type.value || 'AR', amount: 0, contractNo: '', subject: '', summary: '', fileIds: [],
     invoiceNo: '', invoiceType: '', creditDays: undefined, dueDate: undefined,
     date: dayjs().format('YYYY-MM-DD'), dept: ''
   })
   createOpen.value = true
 }
 async function submitCreate() {
-  if (!form.party?.trim() || !form.type || !form.amount || form.amount <= 0 || !form.date) {
-    message.warning('请填写往来单位、类型、金额与发生日期')
-    return
-  }
+  // 除摘要外全部必填；逐项列出缺失字段，避免用户反复提交
+  const missing: string[] = []
+  if (!form.type) missing.push('类型')
+  if (!form.contractNo) missing.push('关联合同')
+  if (!form.party?.trim()) missing.push('往来单位')
+  if (!form.amount || form.amount <= 0) missing.push('金额')
+  if (!form.subject?.trim()) missing.push('会计科目')
+  if (!form.invoiceNo?.trim()) missing.push('发票号')
+  if (!form.invoiceType?.trim()) missing.push('发票类型')
+  if (form.creditDays == null) missing.push('账期天数')
+  if (!form.dueDate) missing.push('到期日')
+  if (!form.date) missing.push('发生日期')
+  if (!form.dept?.trim()) missing.push('归属部门')
+  if (missing.length) { message.warning(`请填写：${missing.join('、')}`); return }
   saving.value = true
   try {
     await createArAp({ ...form, amount: Number(form.amount) })
@@ -348,44 +361,45 @@ async function submitCreate() {
 
     <a-drawer v-model:open="createOpen" title="新增应收应付单" :width="520" placement="right">
       <a-form layout="vertical">
-        <a-form-item :label="partnerLabel" required>
-          <a-input :value="form.party" readonly placeholder="点击选择" style="width: 100%; cursor: pointer"
-                   @click="partnerPickerOpen = true" />
+        <a-form-item label="类型" required>
+          <a-select v-model:value="form.type" :options="typeOptions" placeholder="先选应收或应付" style="width: 100%" />
         </a-form-item>
-        <a-form-item label="类型" required><a-select v-model:value="form.type" :options="typeOptions" /></a-form-item>
+        <a-form-item :label="form.type === 'AR' ? '销售合同' : '采购合同'" required>
+          <a-select v-model:value="form.contractNo" :options="filteredContractOptions" placeholder="选择合同后自动带出往来单位"
+                    allow-clear show-search option-filter-prop="label" style="width: 100%" @change="onContractChange" />
+        </a-form-item>
+        <a-form-item :label="partnerLabel" required extra="由所选合同自动带出，不可修改">
+          <a-input :value="form.party" readonly placeholder="选择合同后自动带出" style="width: 100%" />
+        </a-form-item>
         <a-form-item label="金额" required>
-          <a-input-number v-model:value="form.amount" :min="0" :precision="2" style="width: 100%" />
+          <a-input-number v-model:value="form.amount" :min="0" :precision="2" style="width: 100%" addon-before="¥" />
         </a-form-item>
-        <a-form-item label="关联合同号">
-          <a-select v-model:value="form.contractNo" :options="contractOptions" placeholder="从合同主数据选择（选填）"
+        <a-form-item label="会计科目" required>
+          <a-select v-model:value="form.subject" :options="accountSubjectOptions" placeholder="从财务会计科目选择"
                     allow-clear show-search option-filter-prop="label" style="width: 100%" />
         </a-form-item>
-        <a-form-item label="会计科目">
-          <a-select v-model:value="form.subject" :options="accountSubjectOptions" placeholder="从财务会计科目选择（选填）"
-                    allow-clear show-search option-filter-prop="label" style="width: 100%" />
-        </a-form-item>
-        <a-form-item label="摘要"><a-textarea v-model:value="form.summary" :rows="3" /></a-form-item>
+        <a-form-item label="摘要"><a-textarea v-model:value="form.summary" :rows="3" placeholder="选填" /></a-form-item>
         <a-row :gutter="12">
           <a-col :span="12">
-            <a-form-item label="发票号"><a-input v-model:value="form.invoiceNo" placeholder="选填" /></a-form-item>
+            <a-form-item label="发票号" required><a-input v-model:value="form.invoiceNo" placeholder="请输入发票号" /></a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="发票类型">
-              <a-select v-model:value="form.invoiceType" :options="invoiceTypeOptions" placeholder="从字典选择（选填）"
+            <a-form-item label="发票类型" required>
+              <a-select v-model:value="form.invoiceType" :options="invoiceTypeOptions" placeholder="从字典选择"
                         allow-clear show-search option-filter-prop="label" style="width: 100%" />
             </a-form-item>
           </a-col>
         </a-row>
         <a-row :gutter="12">
           <a-col :span="12">
-            <a-form-item label="账期天数">
-              <a-select v-model:value="form.creditDays" :options="creditPeriodOptions" placeholder="从字典选择（选填）"
+            <a-form-item label="账期天数" required>
+              <a-select v-model:value="form.creditDays" :options="creditPeriodOptions" placeholder="从字典选择"
                         allow-clear style="width: 100%" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="到期日">
-              <a-date-picker v-model:value="form.dueDate" value-format="YYYY-MM-DD" style="width: 100%" />
+            <a-form-item label="到期日" required>
+              <a-date-picker v-model:value="form.dueDate" value-format="YYYY-MM-DD" placeholder="选账期自动带出" style="width: 100%" />
             </a-form-item>
           </a-col>
         </a-row>
@@ -396,12 +410,14 @@ async function submitCreate() {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="归属部门">
-              <a-input :value="form.dept" readonly placeholder="点击选择（选填）" style="width: 100%; cursor: pointer"
+            <a-form-item label="归属部门" required>
+              <a-input :value="form.dept" readonly placeholder="点击选择" style="width: 100%; cursor: pointer"
                        @click="deptPickerOpen = true" />
             </a-form-item>
           </a-col>
         </a-row>
+        <AttachmentUpload v-model="form.fileIds" label="附件" :upload="uploadArApAttachment"
+                          button-text="上传附件" @error="(msg: string) => message.error(msg)" />
       </a-form>
       <template #footer>
         <div class="drawer-footer">
@@ -411,9 +427,6 @@ async function submitCreate() {
       </template>
     </a-drawer>
 
-    <EntityPickerModal v-model:open="partnerPickerOpen" :title="`选择${partnerLabel}`" :columns="partnerColumns"
-                       row-key="code" :initial-value="form.party" placeholder="编码 / 名称"
-                       :load="loadPartnerPicker" @confirm="onPartnerPicked" />
     <EntityPickerModal v-model:open="deptPickerOpen" title="选择归属部门" :columns="financeDeptColumns"
                        row-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"
                        :load="loadDeptPicker" @confirm="onDeptPicked" />

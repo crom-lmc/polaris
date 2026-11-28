@@ -133,7 +133,8 @@ agent_created: true
 - 付款计划列表页按钮口径（2026-11-27 追加）：MUST NOT 同时放「新增计划」与「发起付款申请」两个都打开同一抽屉的按钮；列表页只保留「发起付款申请」，点击后保存计划并立即发起申请（保存到 WAITING 后调 apply），抽屉标题/按钮文案与行为一致。仅生成待申请计划（WAITING）的入口放合同详情的付款计划编辑器，再由列表行「发起申请」推进；发起失败（如验收未完成/合同状态不符）时保留已存的 WAITING 计划供重试。付款申请不以验收单过账（POSTED）为前提——验收登记完成即可发起，过账在应付单之后发生。
 - 凭证：凭证类型读字典 `finance.voucher_type`，状态草稿/待审核/已入账（DRAFT/REVIEW/POSTED），列表展示审核人/过账人、附件列，新增/详情可上传凭证附件；操作列按状态给 提交审核/审核/过账。
 - 报销（2026-11-27 追加）：报销类型读 `finance.expense_type` 并映射会计科目；「报销事由（字典）」`finance.expense_reason` 与类型重复，MUST NOT 出现在新建表单（历史列与字典保留兼容存量数据），自由文本「费用事由」保留用于凭证摘要/搜索。发票类型/税率读公共字典；**税额 = 金额 × 税率（字典值为百分数）自动计算且只读**，金额或税率变化即重算，MUST NOT 提供手输位。字典项走 `fetchPublicDict(typeCode)`，新增字典 MUST 已在 `PublicReferenceController.DICT_ALLOWED` 白名单，否则返回空数组。
-- 应收应付（2026-11-27 追加）：新增单里的往来单位、关联合同号、会计科目、账期天数 MUST 用下拉，MUST NOT 手输——往来单位取 `/api/finance/partners/options?role=CUSTOMER|SUPPLIER`（合同域主数据经财务代理），合同取 `fetchContractOptions()`，会计科目取 `subjectOptions()`，账期取 settings 字典 `finance.credit_period`（30/60/90/180/365 天）。类型切换时清空并重拉往来单位；账期或发生日期变化即推算到期日（`date + creditDays`），日期仍可手工微调。
+- 应收应付旧口径（2026-11-27，已被下条覆盖）：往来单位曾取 `/api/finance/partners/options?role=...` 手工选。
+- 应收应付新增单（2026-11-28 用户定稿）：字段顺序 MUST 为 类型 → 合同 → 往来单位 → 金额 → 会计科目 → 摘要 → 发票号/发票类型 → 账期天数/到期日 → 发生日期/归属部门 → 附件。**除摘要外全部必填**（前端逐项列缺失字段 + 后端 `validateStrict` 双重校验）。先选类型再选合同：应付只出 PURCHASE 合同、应收只出 SALES 合同（`filteredContractOptions` 按 `c.type` 过滤）；选中合同自动带出 `partnerName` 且往来单位只读，MUST NOT 再提供手工选择弹窗；类型切换清空合同与往来单位。账期或发生日期变化推算到期日（`date + creditDays`），到期日必填且可手改。附件用 `_shared/components/AttachmentUpload.vue`，上传函数注入 `uploadArApAttachment`（`/api/finance/files/ar-ap/upload`）。会计科目取 `subjectOptions()`，账期取字典 `finance.credit_period`。
 
 ## 资源索引
 
