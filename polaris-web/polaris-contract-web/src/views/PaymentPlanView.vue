@@ -196,7 +196,7 @@ async function onContractChange(no?: string, excludePlanId?: string) {
   if (!no) { terms.value = []; items.value = []; appliedItemIds.value = []; return }
   try {
     const [t, i, a] = await Promise.all([
-      listPaymentTerms(no), listItems(no), listAppliedPaymentItems(no, excludePlanId)
+      listPaymentTerms(no, excludePlanId), listItems(no), listAppliedPaymentItems(no, excludePlanId)
     ])
     terms.value = t || []
     items.value = i || []

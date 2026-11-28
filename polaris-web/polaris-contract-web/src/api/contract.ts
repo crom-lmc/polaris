@@ -334,8 +334,9 @@ export interface PaymentTermSave {
   dueDate?: string
   remark?: string
 }
-export const listPaymentTerms = (contractNo: string) =>
-  request.get<never, PaymentTermVO[]>(`/api/contract/contracts/${contractNo}/payment-terms`)
+export const listPaymentTerms = (contractNo: string, excludePlanId?: string) =>
+  request.get<never, PaymentTermVO[]>(`/api/contract/contracts/${contractNo}/payment-terms`,
+    { params: excludePlanId ? { excludePlanId } : {} })
 export const savePaymentTerms = (contractNo: string, terms: PaymentTermSave[]) =>
   request.post<never, PaymentTermVO[]>(`/api/contract/contracts/${contractNo}/payment-terms`, { terms })
 
