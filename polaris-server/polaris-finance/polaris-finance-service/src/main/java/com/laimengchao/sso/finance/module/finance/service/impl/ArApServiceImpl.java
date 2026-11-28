@@ -234,7 +234,39 @@ public class ArApServiceImpl implements ArApService {
             source.setStatus(PAID);
         }
         arApMapper.updateById(source);
-        afterCommit(() -> writeBackPaymentPlan(id));
+        afterCommit(() -> {
+            writeBackPaymentPlan(id);
+            notifyArSettled(id);
+        });
+    }
+
+    /**
+     * 销售应收全部结清后回调合同域推进完成态。合同侧 tryCompleteOnArSettled 不校验应收核销状态，
+     * 故「全部结清」由财务侧判定：该合同下不存在未结清（非 PAID / REJECTED）的应收单才投递。
+     * 失败只记日志，不回滚核销；下次核销会重新判定。
+     */
+    private void notifyArSettled(Long arApId) {
+        FinArAp a = arApMapper.selectById(arApId);
+        if (a == null || !AR.equals(a.getType()) || !StringUtils.hasText(a.getContractNo())) {
+            return;
+        }
+        String contractNo = a.getContractNo().trim();
+        Long openCount = arApMapper.selectCount(new LambdaQueryWrapper<FinArAp>()
+                .eq(FinArAp::getContractNo, contractNo)
+                .eq(FinArAp::getType, AR)
+                .notIn(FinArAp::getStatus, PAID, REJECTED));
+        if (openCount != null && openCount > 0) {
+            return;
+        }
+        try {
+            var resp = contractApi.arSettled(contractNo);
+            if (resp == null || !resp.ok()) {
+                log.warn("回调合同域应收核销完成 {} 未成功：{}", contractNo,
+                        resp == null ? "无响应" : resp.getMessage());
+            }
+        } catch (Exception e) {
+            log.warn("回调合同域应收核销完成 {} 失败：{}", contractNo, e.getMessage());
+        }
     }
 
     /** 跨服核销入口：按单号定位后复用同一套核销规则 */

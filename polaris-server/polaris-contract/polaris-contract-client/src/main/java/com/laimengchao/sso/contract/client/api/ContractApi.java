@@ -56,4 +56,11 @@ public interface ContractApi {
                           @RequestParam(value = "voucherNo", required = false) String voucherNo,
                           @RequestParam(value = "status", required = false) String status,
                           @RequestParam(value = "settledAmount", required = false) BigDecimal settledAmount);
+
+    /**
+     * 销售合同应收核销完成回调：财务域在该合同全部应收单结清后投递，触发合同 EXECUTING→COMPLETED。
+     * 幂等；条件不满足（清单未全验收 / 有验收单未推应收）时合同侧静默跳过。
+     */
+    @PostMapping("/internal/contract/contracts/{no}/ar-settled")
+    R<Void> arSettled(@PathVariable("no") String no);
 }
