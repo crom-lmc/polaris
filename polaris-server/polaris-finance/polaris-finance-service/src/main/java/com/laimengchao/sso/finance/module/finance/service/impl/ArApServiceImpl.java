@@ -129,7 +129,7 @@ public class ArApServiceImpl implements ArApService {
         return toVO(a);
     }
 
-    /** 下拉候选：合同域已审批待付的付款申请，剔除已建应付单的，避免重复建单 */
+    /** 下拉候选：合同域已审批待付的付款申请，按已建应付金额算剩余额度，剩余>0 才可选 */
     @Override
     public List<PaymentPlanOptionDTO> payableOptions(String contractNo) {
         if (!StringUtils.hasText(contractNo)) {
@@ -141,22 +141,38 @@ public class ArApServiceImpl implements ArApService {
             if (resp == null || !resp.ok() || resp.getData() == null) {
                 return List.of();
             }
-            return resp.getData().stream()
-                    .filter(p -> p != null && StringUtils.hasText(p.getNo()) && !paymentPlanUsed(p.getNo()))
-                    .toList();
+            List<PaymentPlanOptionDTO> out = new ArrayList<>();
+            for (PaymentPlanOptionDTO p : resp.getData()) {
+                if (p == null || !StringUtils.hasText(p.getNo())) {
+                    continue;
+                }
+                BigDecimal created = paymentPlanCreatedAmount(p.getNo());
+                BigDecimal total = p.getAmount() == null ? BigDecimal.ZERO : p.getAmount();
+                BigDecimal remain = total.subtract(created).max(BigDecimal.ZERO);
+                p.setCreatedAmount(created);
+                p.setRemainAmount(remain);
+                if (remain.compareTo(BigDecimal.ZERO) > 0) {
+                    out.add(p);
+                }
+            }
+            return out;
         } catch (Exception e) {
             log.warn("读取合同付款申请候选失败：{}", e.getMessage());
             return List.of();
         }
     }
 
+    /** 该付款申请已建应付单金额合计（逻辑删除记录不计入） */
     @Override
-    public boolean paymentPlanUsed(String paymentPlanNo) {
+    public BigDecimal paymentPlanCreatedAmount(String paymentPlanNo) {
         if (!StringUtils.hasText(paymentPlanNo)) {
-            return false;
+            return BigDecimal.ZERO;
         }
-        return arApMapper.selectCount(new LambdaQueryWrapper<FinArAp>()
-                .eq(FinArAp::getPaymentPlanNo, paymentPlanNo.trim())) > 0;
+        java.util.List<FinArAp> rows = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
+                .eq(FinArAp::getPaymentPlanNo, paymentPlanNo.trim()));
+        return rows.stream().map(FinArAp::getAmount)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -445,12 +461,9 @@ public class ArApServiceImpl implements ArApService {
         }
     }
 
-    /** AP 按单笔付款申请建单：校验同合同、审批状态、金额上限与未重复建单 */
+    /** AP 按单笔付款申请建单：校验同合同、审批状态、金额上限（申请金额 - 已建金额） */
     private void validatePaymentPlan(FinanceRequests.ArApSave req) {
         String planNo = req.getPaymentPlanNo().trim();
-        if (paymentPlanUsed(planNo)) {
-            throw new BizException(ErrorCode.PARAM_ERROR, "该付款申请已生成应付单，请勿重复建单");
-        }
         try {
             var resp = contractApi.payableOptions(req.getContractNo().trim(), AccountContext.getAccountId());
             if (resp == null || !resp.ok() || resp.getData() == null) {
@@ -462,10 +475,15 @@ public class ArApServiceImpl implements ArApService {
             if (plan == null) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "付款申请不存在、状态不是已审批待付，或不属于该合同");
             }
-            if (req.getAmount() != null && plan.getAmount() != null
-                    && req.getAmount().compareTo(plan.getAmount()) > 0) {
+            BigDecimal created = paymentPlanCreatedAmount(planNo);
+            BigDecimal total = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
+            BigDecimal remain = total.subtract(created).max(BigDecimal.ZERO);
+            if (remain.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "该付款申请已建满应付单，请勿重复建单");
+            }
+            if (req.getAmount() != null && req.getAmount().compareTo(remain) > 0) {
                 throw new BizException(ErrorCode.PARAM_ERROR,
-                        "本次实付不能超过付款申请 " + planNo + " 的金额 " + plan.getAmount());
+                        "本次实付不能超过付款申请 " + planNo + " 的剩余可建金额 " + remain);
             }
         } catch (BizException e) {
             throw e;

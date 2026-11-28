@@ -21,4 +21,8 @@ public class PaymentPlanOptionDTO {
     private String dueDate;
     /** APPROVED（已审批待付） */
     private String status;
+    /** 已建应付单金额合计（财务域填充，合同域不填） */
+    private BigDecimal createdAmount;
+    /** 剩余可建应付金额 = amount - createdAmount（财务域填充） */
+    private BigDecimal remainAmount;
 }

@@ -4,6 +4,7 @@ import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
 import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -18,11 +19,11 @@ public interface ArApService {
     /** 手工建单：除摘要外全部必填；内部自动建单走宽松的 create */
     FinanceVOs.ArApVO create(FinanceRequests.ArApSave req, boolean strict);
 
-    /** 合同下已审批待付、且尚未建应付单的付款申请候选 */
+    /** 合同下已审批待付、且尚未建满应付单的付款申请候选（含已建/剩余金额） */
     List<PaymentPlanOptionDTO> payableOptions(String contractNo);
 
-    /** 该付款申请是否已建应付单（按 FK 单号，防重复建单） */
-    boolean paymentPlanUsed(String paymentPlanNo);
+    /** 该付款申请已建应付单金额合计（按 FK 单号，按剩余额度防重复建单） */
+    BigDecimal paymentPlanCreatedAmount(String paymentPlanNo);
 
     void approve(Long id);
 
