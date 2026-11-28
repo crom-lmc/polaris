@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS `fin_ar_ap` (
   `type` VARCHAR(8) NOT NULL COMMENT 'AR 应收 / AP 应付',
   `amount` DECIMAL(18,2) NOT NULL,
   `contract_no` VARCHAR(64) DEFAULT NULL,
+  `payment_plan_no` VARCHAR(40) DEFAULT NULL COMMENT '来源付款申请单号 FK-yyyy-XXXXXX',
   `voucher_no` VARCHAR(40) DEFAULT NULL,
   `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING',
   `date` DATE DEFAULT NULL,

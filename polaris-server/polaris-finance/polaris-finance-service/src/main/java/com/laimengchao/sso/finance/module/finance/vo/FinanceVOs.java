@@ -123,6 +123,8 @@ public final class FinanceVOs {
         private BigDecimal balance;
         private Integer ageDays;
         private String contractNo;
+        /** 来源付款申请单号 FK-yyyy-XXXXXX（应付单按单笔申请建单） */
+        private String paymentPlanNo;
         private String voucherNo;
         private String status;
         private LocalDate date;

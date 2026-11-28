@@ -81,6 +81,8 @@ public final class FinanceRequests {
         private String type;
         private BigDecimal amount;
         private String contractNo;
+        /** AP 必填：来源付款申请单号 FK-yyyy-XXXXXX */
+        private String paymentPlanNo;
         private String subject;
         private String summary;
         /** 附件 file_id 列表 */

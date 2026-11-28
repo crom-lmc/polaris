@@ -10,7 +10,10 @@ import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.client.api.AcceptanceApi;
+import com.laimengchao.sso.contract.client.api.ContractApi;
 import com.laimengchao.sso.contract.client.dto.AcceptanceDTO;
+import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
+import com.laimengchao.sso.utils.AccountContext;
 import com.laimengchao.sso.finance.common.BizNoService;
 import com.laimengchao.sso.finance.common.EmbedPointService;
 import com.laimengchao.sso.finance.common.FinanceErrorCode;
@@ -51,6 +54,7 @@ public class ArApServiceImpl implements ArApService {
     private final VoucherService voucherService;
     private final DataScopeService dataScopeService;
     private final AcceptanceApi acceptanceApi;
+    private final ContractApi contractApi;
     private final com.laimengchao.sso.file.client.api.FileApi fileApi;
 
     private static final long SIGN_EXPIRE_SECONDS = 900L;
@@ -107,6 +111,9 @@ public class ArApServiceImpl implements ArApService {
         }
         FinArAp a = build(req.getType(), req.getParty(), req.getAmount(), req.getContractNo(),
                 req.getSubject(), req.getSummary(), req.getDate(), req.getDept(), req.getOrgCode());
+        if (StringUtils.hasText(req.getPaymentPlanNo())) {
+            a.setPaymentPlanNo(req.getPaymentPlanNo().trim());
+        }
         a.setFileIds(normalizeFileIds(req.getFileIds()));
         a.setInvoiceNo(StringUtils.hasText(req.getInvoiceNo()) ? req.getInvoiceNo().trim() : "");
         a.setInvoiceType(StringUtils.hasText(req.getInvoiceType()) ? req.getInvoiceType().trim() : "");
@@ -120,6 +127,36 @@ public class ArApServiceImpl implements ArApService {
         a.setStatus(APPROVED);
         arApMapper.insert(a);
         return toVO(a);
+    }
+
+    /** 下拉候选：合同域已审批待付的付款申请，剔除已建应付单的，避免重复建单 */
+    @Override
+    public List<PaymentPlanOptionDTO> payableOptions(String contractNo) {
+        if (!StringUtils.hasText(contractNo)) {
+            return List.of();
+        }
+        try {
+            com.laimengchao.sso.contract.client.dto.R<List<PaymentPlanOptionDTO>> resp =
+                    contractApi.payableOptions(contractNo.trim(), AccountContext.getAccountId());
+            if (resp == null || !resp.ok() || resp.getData() == null) {
+                return List.of();
+            }
+            return resp.getData().stream()
+                    .filter(p -> p != null && StringUtils.hasText(p.getNo()) && !paymentPlanUsed(p.getNo()))
+                    .toList();
+        } catch (Exception e) {
+            log.warn("读取合同付款申请候选失败：{}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    @Override
+    public boolean paymentPlanUsed(String paymentPlanNo) {
+        if (!StringUtils.hasText(paymentPlanNo)) {
+            return false;
+        }
+        return arApMapper.selectCount(new LambdaQueryWrapper<FinArAp>()
+                .eq(FinArAp::getPaymentPlanNo, paymentPlanNo.trim())) > 0;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -400,6 +437,41 @@ public class ArApServiceImpl implements ArApService {
         if (!StringUtils.hasText(req.getDept())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择归属部门");
         }
+        if (AP.equals(req.getType())) {
+            if (!StringUtils.hasText(req.getPaymentPlanNo())) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "请选择付款申请");
+            }
+            validatePaymentPlan(req);
+        }
+    }
+
+    /** AP 按单笔付款申请建单：校验同合同、审批状态、金额上限与未重复建单 */
+    private void validatePaymentPlan(FinanceRequests.ArApSave req) {
+        String planNo = req.getPaymentPlanNo().trim();
+        if (paymentPlanUsed(planNo)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "该付款申请已生成应付单，请勿重复建单");
+        }
+        try {
+            var resp = contractApi.payableOptions(req.getContractNo().trim(), AccountContext.getAccountId());
+            if (resp == null || !resp.ok() || resp.getData() == null) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "无法校验付款申请，请稍后重试");
+            }
+            PaymentPlanOptionDTO plan = resp.getData().stream()
+                    .filter(p -> p != null && planNo.equals(p.getNo()))
+                    .findFirst().orElse(null);
+            if (plan == null) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "付款申请不存在、状态不是已审批待付，或不属于该合同");
+            }
+            if (req.getAmount() != null && plan.getAmount() != null
+                    && req.getAmount().compareTo(plan.getAmount()) > 0) {
+                throw new BizException(ErrorCode.PARAM_ERROR,
+                        "本次实付不能超过付款申请 " + planNo + " 的金额 " + plan.getAmount());
+            }
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "校验付款申请失败，请稍后重试");
+        }
     }
 
     private FinArAp build(String type, String party, BigDecimal amount, String contractNo,
@@ -452,6 +524,7 @@ public class ArApServiceImpl implements ArApService {
         vo.setAgeDays(a.getDate() == null ? 0
                 : (int) ChronoUnit.DAYS.between(a.getDate(), LocalDate.now()));
         vo.setContractNo(a.getContractNo());
+        vo.setPaymentPlanNo(a.getPaymentPlanNo());
         vo.setVoucherNo(a.getVoucherNo());
         vo.setStatus(a.getStatus());
         vo.setDate(a.getDate());

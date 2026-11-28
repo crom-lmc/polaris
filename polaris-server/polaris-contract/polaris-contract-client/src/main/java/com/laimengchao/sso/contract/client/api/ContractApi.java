@@ -2,6 +2,7 @@ package com.laimengchao.sso.contract.client.api;
 
 import com.laimengchao.sso.contract.client.config.ContractFeignConfig;
 import com.laimengchao.sso.contract.client.dto.ContractDTO;
+import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
 import com.laimengchao.sso.contract.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,4 +38,9 @@ public interface ContractApi {
      */
     @GetMapping("/internal/contract/contract-options")
     R<List<ContractDTO>> options(@RequestParam(value = "accountId", required = false) Long accountId);
+
+    /** 合同下已审批待付的付款申请候选：财务手工建应付单按单笔关联，显式传账号解析数据范围 */
+    @GetMapping("/internal/contract/payment-plans/payable-options")
+    R<List<PaymentPlanOptionDTO>> payableOptions(@RequestParam("contractNo") String contractNo,
+                                                 @RequestParam(value = "accountId", required = false) Long accountId);
 }

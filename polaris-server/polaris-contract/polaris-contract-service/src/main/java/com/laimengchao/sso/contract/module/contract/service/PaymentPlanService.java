@@ -9,6 +9,9 @@ public interface PaymentPlanService {
 
     List<ContractVOs.PaymentPlanVO> list(String contractNo);
 
+    /** 财务手工建应付单用：合同下已审批待付的付款申请候选，按显式账号解析数据范围 */
+    List<ContractVOs.PaymentPlanOptionVO> payableOptions(String contractNo, Long accountId);
+
     /** 合同下已被付款申请占用的清单行 ID（非 REJECTED，排除自身）；雪花 ID 以 String 下发 */
     List<String> appliedItemIds(String contractNo, Long excludePlanId);
 

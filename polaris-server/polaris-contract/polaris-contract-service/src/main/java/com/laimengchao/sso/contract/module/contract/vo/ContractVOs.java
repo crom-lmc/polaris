@@ -251,6 +251,17 @@ public final class ContractVOs {
         private int remindDays;
     }
 
+    /** 财务手工建应付单的付款申请候选（已审批待付），字段与 contract-client.PaymentPlanOptionDTO 对齐 */
+    @Data
+    public static class PaymentPlanOptionVO {
+        private String no;
+        private String contractNo;
+        private String stage;
+        private BigDecimal amount;
+        private String dueDate;
+        private String status;
+    }
+
     /** 付款计划发起审批后的只读审批信息（复用 settings 审批中心，雪花 ID 按 String 下发） */
     @Data
     public static class ApprovalInfoVO {

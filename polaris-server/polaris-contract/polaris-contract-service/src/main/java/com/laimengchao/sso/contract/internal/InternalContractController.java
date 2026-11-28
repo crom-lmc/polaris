@@ -58,6 +58,14 @@ public class InternalContractController {
         return R.ok(contractService.optionsForAccount(accountId));
     }
 
+    /** 财务手工建应付单：按合同列出已审批待付的付款申请，显式账号解析数据范围 */
+    @GetMapping("/payment-plans/payable-options")
+    public R<List<ContractVOs.PaymentPlanOptionVO>> payableOptions(
+            @RequestParam("contractNo") String contractNo,
+            @RequestParam(value = "accountId", required = false) Long accountId) {
+        return R.ok(paymentPlanService.payableOptions(contractNo, accountId));
+    }
+
     @GetMapping("/contracts/{no}")
     public R<ContractVOs.ContractVO> getByNo(@PathVariable("no") String no) {
         return R.ok(contractService.getByNo(no));

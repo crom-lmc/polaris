@@ -1,0 +1,24 @@
+package com.laimengchao.sso.contract.client.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+/**
+ * 付款申请候选：财务手工建应付单时按单笔 FK 单带出金额。
+ */
+@Data
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class PaymentPlanOptionDTO {
+
+    /** 付款申请单号 FK-yyyy-XXXXXX */
+    private String no;
+    private String contractNo;
+    /** PREPAY / GOODS / ACCEPT / WARRANTY */
+    private String stage;
+    private BigDecimal amount;
+    private String dueDate;
+    /** APPROVED（已审批待付） */
+    private String status;
+}

@@ -21,6 +21,8 @@ public class FinArAp extends BaseEntity {
     private String type;
     private BigDecimal amount;
     private String contractNo;
+    /** 来源付款申请单号 FK-yyyy-XXXXXX（应付单按单笔申请建单，防重复） */
+    private String paymentPlanNo;
     private String voucherNo;
     /** DRAFT/PENDING/APPROVED/REJECTED/POSTED/PAID */
     private String status;

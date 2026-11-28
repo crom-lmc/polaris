@@ -78,6 +78,30 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         return mapper.selectList(qw).stream().map(this::toVO).toList();
     }
 
+    /** 跨服务只读：internal Feign 无 X-Account-Id，显式传账号解析范围；只出 APPROVED（已审批待付） */
+    @Override
+    public List<ContractVOs.PaymentPlanOptionVO> payableOptions(String contractNo, Long accountId) {
+        if (contractNo == null || contractNo.isBlank()) {
+            return List.of();
+        }
+        String scopeCode = accountId == null ? null : dataScopeService.scopeCodeOf(accountId);
+        LambdaQueryWrapper<ContractPaymentPlan> qw = new LambdaQueryWrapper<ContractPaymentPlan>()
+                .eq(ContractPaymentPlan::getContractNo, contractNo.trim())
+                .eq(ContractPaymentPlan::getStatus, "APPROVED")
+                .orderByAsc(ContractPaymentPlan::getDueDate);
+        dataScopeService.applyOrgScope(qw, ContractPaymentPlan::getOrgCode, scopeCode);
+        return mapper.selectList(qw).stream().map(p -> {
+            ContractVOs.PaymentPlanOptionVO vo = new ContractVOs.PaymentPlanOptionVO();
+            vo.setNo(p.getNo());
+            vo.setContractNo(p.getContractNo());
+            vo.setStage(p.getStage());
+            vo.setAmount(p.getAmount());
+            vo.setDueDate(p.getDueDate() == null ? null : p.getDueDate().toString());
+            vo.setStatus(p.getStatus());
+            return vo;
+        }).toList();
+    }
+
     /**
      * 已被付款申请占用的清单行：非 REJECTED 计划引用的行都算占用（WAITING 也占用，驳回释放）。
      * excludePlanId 用于编辑待申请计划时排除自身，避免把自己已选的行过滤掉。

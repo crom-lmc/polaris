@@ -2,6 +2,7 @@ package com.laimengchao.sso.finance.module.finance.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
+import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
 import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.service.ArApService;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
@@ -40,6 +41,13 @@ public class ArApController {
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
         return R.ok(arApService.page(type, status, keyword, contractNo, from, to, page, size));
+    }
+
+    /** 合同下可建应付单的付款申请：已审批待付且尚未建单 */
+    @GetMapping("/payment-plan-options")
+    @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
+    public R<List<PaymentPlanOptionDTO>> payableOptions(@RequestParam("contractNo") String contractNo) {
+        return R.ok(arApService.payableOptions(contractNo));
     }
 
     /** 账龄分档：区间由埋点 finance.aging.buckets 决定 */
