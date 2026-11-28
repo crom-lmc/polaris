@@ -55,6 +55,7 @@ agent_created: true
 ## 主数据弹窗选择口径（合同/财务所有模块统一，MUST）
 
 - 往来单位、所属项目、负责人、归属部门等主数据字段 MUST 用弹窗选择（表格 + 搜索 + 分页 + 单选），MUST NOT 用 `a-select` 下拉或 `a-input` 手输。统一用 `_shared/components/EntityPickerModal.vue`：组件 API 无关，调用方注入 `load(params) => {records,total}` 与动态列 `columns`，`rowKey` 指定唯一字段，`confirm` 回传完整行对象（便于联动带出其它字段）。
+  - **弹窗 rowKey MUST 用唯一编码，MUST NOT 用名称（2026-11-28 bug，MUST）**：`row-key="name"` 会让同名实体（两个公司下都有「研发部」、同名人员）在 `a-table` radio 选择时被一起勾选。部门用 `code`（`orgRows` 已带）、负责人用 `empNo`。库存字段只存名称时，回填用组件的可选 `initial-match-key="name"`（内部按该字段匹配 `initialValue` 再高亮），落库仍存名称，口径不变。已改：finance 的 ArApView/BudgetView/VoucherView 归属部门、contract 的 ContractFormDrawer 负责人。
 - 表单里用 `a-input readonly`（`cursor:pointer`）点击打开弹窗，不再渲染下拉箭头；选中后把所需字段写入表单（value 存名称/编码与库中一致）。
 - **弹窗保持紧凑（2026-11-27 截图反馈，MUST）**：`EntityPickerModal` 搜索栏右侧 MUST NOT 放「单击行选中，确定后回填」等常驻提示（`ep-tip`），操作说明只经按钮 `title` 或 hover 呈现。
 - **详情空值不写解释性提示（2026-11-28 截图反馈，MUST）**：`a-descriptions-item` 等只读详情字段为空统一显示 `-`，MUST NOT 把「尚未生成（审批通过后由财务域建单回写）」这类流程说明塞进字段值里；需要解释时只放 tooltip 或帮助入口。

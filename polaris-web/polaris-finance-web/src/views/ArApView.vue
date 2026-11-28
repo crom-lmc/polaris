@@ -55,11 +55,6 @@ const columns = [
   { title: '日期', dataIndex: 'date', key: 'date', width: 110 },
   { title: '操作', key: 'action', width: 180 }
 ]
-const pagination = () => ({
-  current: page.value, pageSize: size.value, total: total.value,
-  showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`
-})
-
 const query = (p: number, s: number) => ({
   type: type.value || undefined, status: status.value || undefined,
   keyword: keyword.value || undefined, contractNo: contractNo.value || undefined,
@@ -82,10 +77,10 @@ async function loadStats() {
     aging.value = buckets || []
   } catch { /* 统计失败不影响列表 */ }
 }
-function onTableChange(p: any) {
-  const changed = p.pageSize !== size.value
-  page.value = changed ? 1 : p.current
-  size.value = p.pageSize
+function onPagerChange(p: number, s: number) {
+  const changed = s !== size.value
+  page.value = changed ? 1 : p
+  size.value = s
   load()
 }
 function reset() {
@@ -365,7 +360,7 @@ async function submitCreate() {
       </a-card>
       <a-card class="panel-card" title="往来明细（合同 → 应收应付单 → 会计凭证）" size="small">
         <a-table class="ft-table" style="--ft-min-width: 1970px" row-key="id" :columns="columns" :data-source="displayRows"
-                 :loading="loading" :pagination="pagination()" @change="onTableChange"
+                 :loading="loading" :pagination="false"
                  :class="{ 'tbl-empty-mode': !loading && !displayRows.length }"
                  :scroll="displayRows.length ? { x: 1970 } : undefined">
           <template #bodyCell="{ column, record }">
@@ -422,6 +417,10 @@ async function submitCreate() {
         </a-table>
       </a-card>
     </section>
+    <footer class="ft-pager-bar">
+      <a-pagination :current="page" :page-size="size" :total="total"
+                    show-size-changer :show-total="(t: number) => `共 ${t} 条`" @change="onPagerChange" />
+    </footer>
 
     <a-modal v-model:open="writeOffOpen" title="核销应收应付单" :centered="true" @ok="submitWriteOff" ok-text="确定核销">
       <a-alert v-if="writeOffTarget" type="info" show-icon class="drawer-alert"
@@ -524,7 +523,7 @@ async function submitCreate() {
     </a-drawer>
 
     <EntityPickerModal v-model:open="deptPickerOpen" title="选择归属部门" :columns="financeDeptColumns"
-                       row-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"
+                       row-key="code" initial-match-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"
                        :load="loadDeptPicker" @confirm="onDeptPicked" />
   </section>
 </template>

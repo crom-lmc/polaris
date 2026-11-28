@@ -214,7 +214,7 @@ function onDelete(row: BudgetVO) {
     </a-drawer>
 
     <EntityPickerModal v-model:open="deptPickerOpen" title="选择归属部门" :columns="financeDeptColumns"
-                       row-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"
+                       row-key="code" initial-match-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"
                        :load="loadDeptPicker" @confirm="onDeptPicked" />
   </section>
 </template>

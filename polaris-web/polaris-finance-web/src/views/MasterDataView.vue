@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
-  listSubjects, createSubject, updateSubject, toggleSubject, deleteSubject,
+  listSubjects, createSubject, updateSubject, toggleSubject, deleteSubject, subjectOptions,
   listBudgetSubjects, createBudgetSubject, updateBudgetSubject, toggleBudgetSubject, deleteBudgetSubject,
   type SubjectVO, type BudgetSubjectVO, type SubjectSave, type BudgetSubjectSave
 } from '@/api/finance'
@@ -26,6 +26,7 @@ const categoryOptions = [
   { label: '权益', value: 'EQUITY' }, { label: '收入', value: 'INCOME' }, { label: '费用', value: 'EXPENSE' }
 ]
 const statusOptions = [{ label: '启用', value: 'ENABLED' }, { label: '停用', value: 'DISABLED' }]
+const accountSubjectOptions = ref<Array<{ label: string; value: string }>>([])
 
 const loading = ref(false)
 const keyword = ref('')
@@ -108,7 +109,16 @@ watch(() => route.path, (p) => {
   if (next !== kind.value) kind.value = next
 })
 watch(kind, () => { page.value = 1; resetFilter() })
-onMounted(load)
+
+async function loadSubjectOptions() {
+  try {
+    const list = await subjectOptions()
+    accountSubjectOptions.value = list.map((s) => ({ label: `${s.code} · ${s.name}`, value: s.code }))
+  } catch {
+    accountSubjectOptions.value = []
+  }
+}
+onMounted(() => { load(); loadSubjectOptions() })
 
 async function onToggle(row: SubjectVO | BudgetSubjectVO) {
   const next = row.status === 'ENABLED' ? 'DISABLED' : 'ENABLED'
@@ -169,6 +179,7 @@ async function submit() {
     finally { saving.value = false }
   } else {
     if (!budgetForm.code?.trim() || !budgetForm.name?.trim() || !budgetForm.year) { message.warning('请填写科目编码、名称与年度'); return }
+    if (!budgetForm.accountSubjectCode) { message.warning('请选择关联会计科目'); return }
     saving.value = true
     try {
       if (editing.value) await updateBudgetSubject(editing.value, { ...budgetForm })
@@ -198,11 +209,6 @@ async function submit() {
       <a-button v-if="canEdit()" type="primary" @click="openCreate">＋ 新增{{ title }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
-      <a-alert type="info" show-icon class="drawer-alert"
-               :message="title"
-               :description="kind === 'subject'
-                 ? '会计科目按编码与级次维护，余额方向与科目类别使用后端统一枚举；启停后不可再被新单据选用。'
-                 : '预算科目按年度维护额度与关联会计科目，供预算占用与合同域只读引用。'" />
       <a-table class="ft-table" style="--ft-min-width: 1240px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="pagination()" @change="onTableChange"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }"
@@ -276,8 +282,9 @@ async function submit() {
               </a-form-item>
             </a-col>
           </a-row>
-          <a-form-item label="关联会计科目编码">
-            <a-input v-model:value="budgetForm.accountSubjectCode" placeholder="如 6602" />
+          <a-form-item label="关联会计科目" required>
+            <a-select v-model:value="budgetForm.accountSubjectCode" :options="accountSubjectOptions"
+                      placeholder="请选择会计科目" show-search option-filter-prop="label" allow-clear />
           </a-form-item>
         </template>
         <a-form-item v-if="kind === 'subject'" label="状态">

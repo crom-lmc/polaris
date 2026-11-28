@@ -36,10 +36,12 @@ const props = defineProps<{
   title?: string
   /** 表格列定义 */
   columns: PickerColumn[]
-  /** 行唯一标识字段名（如 code / id / name） */
+  /** 行唯一标识字段名（如 code / id / empNo）；同名实体 MUST 用编码，MUST NOT 用 name */
   rowKey: string
-  /** 当前选中值（按 rowKey 匹配），用于打开时回填高亮 */
+  /** 当前选中值，用于打开时回填高亮 */
   initialValue?: string | null
+  /** 回填按哪个字段匹配 initialValue（缺省 rowKey）；库存只存名称时传 name，选中态仍以 rowKey 唯一标识 */
+  initialMatchKey?: string
   /** 搜索框占位文案 */
   placeholder?: string
   /** 单选；返回完整行对象 */
@@ -124,7 +126,8 @@ watch(() => props.open, async (open) => {
   selected.value = null
   await loadRows()
   if (props.initialValue) {
-    const hit = rows.value.find((r) => String(r[props.rowKey] ?? '') === String(props.initialValue))
+    const matchKey = props.initialMatchKey || props.rowKey
+    const hit = rows.value.find((r) => String(r[matchKey] ?? '') === String(props.initialValue))
     if (hit) selected.value = hit
   }
 })

@@ -30,6 +30,11 @@
 .ft-scroll.ft-bottom .ant-table-wrapper .ant-table .ant-table-content {
   flex: 1 1 auto; min-height: 0;
 }
+/* 卡片 + 表格混合滚动区：分页条置于滚动区外，固定在页面底部不随内容滚动 */
+.ft-pager-bar {
+  flex: 0 0 auto; display: flex; justify-content: flex-end;
+  padding: 10px 14px; background: var(--panel-bg); border-top: 1px solid var(--panel-border);
+}
 
 /* ---------------- 基础防溢出（所有宽度） ---------------- */
 .shell {
