@@ -62,7 +62,7 @@ function columnsFor(k: Kind) {
     common[0], common[1],
     { title: '年度', dataIndex: 'year', key: 'year', align: 'center' as const, width: 80 },
     { title: '年度额度', key: 'annualAmount', align: 'right' as const, width: 140 },
-    { title: '关联会计科目', dataIndex: 'accountSubjectCode', key: 'accountSubjectCode', width: 180 },
+    { title: '关联会计科目', dataIndex: 'accountSubjectCode', key: 'accountSubjectCode', width: 220 },
     common[2], common[3], common[4]
   ]
 }
@@ -117,6 +117,12 @@ async function loadSubjectOptions() {
   } catch {
     accountSubjectOptions.value = []
   }
+}
+/** 列表展示关联会计科目：编码 · 名称，停用科目查不到时回落编码 */
+function subjectDisplay(code?: string): string {
+  if (!code) return '-'
+  const hit = accountSubjectOptions.value.find((s) => s.value === code)
+  return hit ? hit.label : code
 }
 onMounted(() => { load(); loadSubjectOptions() })
 
@@ -209,7 +215,7 @@ async function submit() {
       <a-button v-if="canEdit()" type="primary" @click="openCreate">＋ 新增{{ title }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
-      <a-table class="ft-table" style="--ft-min-width: 1240px" row-key="id" :columns="columns" :data-source="rows"
+      <a-table class="ft-table" style="--ft-min-width: 1280px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="pagination()" @change="onTableChange"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }"
                :scroll="rows.length ? { x: 1240 } : undefined">
@@ -224,7 +230,7 @@ async function submit() {
             <a-tag :color="statusColor(record.status)">{{ statusLabel(record.status) }}</a-tag>
           </template>
           <template v-else-if="column.key === 'accountSubjectCode'">
-            <a-tooltip :title="record.accountSubjectCode"><span class="cell-ellipsis">{{ record.accountSubjectCode || '-' }}</span></a-tooltip>
+            <a-tooltip :title="subjectDisplay(record.accountSubjectCode)"><span class="cell-ellipsis">{{ subjectDisplay(record.accountSubjectCode) }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'createdAt'">{{ fmtDateTime(record.createdAt) }}</template>
           <template v-else-if="column.key === 'action'">
