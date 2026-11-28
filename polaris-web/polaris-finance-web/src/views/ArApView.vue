@@ -108,7 +108,15 @@ const paymentPlanSelectOptions = computed(() => paymentPlanOptions.value.map((p)
   label: `${p.no} · ${paymentStageText[p.stage || ''] || p.stage || '付款'} · ¥${Number(p.amount || 0).toLocaleString('zh-CN')}`,
   value: p.no
 })))
-const accountSubjectOptions = ref<{ label: string; value: string }[]>([])
+/** 原始会计科目（含类别），下拉按单据类型过滤；value 用编码避免同名科目撞车 */
+const allSubjects = ref<{ code: string; name: string; category: string }[]>([])
+/** 应收单取资产类往来科目、应付单取负债类往来科目，杜绝把费用类科目挂在往来单上 */
+const accountSubjectOptions = computed(() => {
+  const category = form.type === 'AR' ? 'ASSET' : 'LIABILITY'
+  return allSubjects.value
+    .filter((s) => s.category === category)
+    .map((s) => ({ label: `${s.code} · ${s.name}`, value: s.code }))
+})
 
 async function loadPartners() {
   const role = form.type === 'AR' ? 'CUSTOMER' : 'SUPPLIER'
@@ -125,9 +133,9 @@ async function loadFormOptions() {
         amount: c.amount, paidAmount: c.paidAmount, inFlightAmount: c.inFlightAmount, pendingAmount: c.pendingAmount }))
   } catch { contractOptions.value = [] }
   try {
-    accountSubjectOptions.value = (await subjectOptions() || [])
-      .map((s) => ({ label: `${s.code} · ${s.name}`, value: s.name }))
-  } catch { accountSubjectOptions.value = [] }
+    allSubjects.value = (await subjectOptions() || [])
+      .map((s) => ({ code: s.code, name: s.name, category: s.category }))
+  } catch { allSubjects.value = [] }
   try {
     const periods: DictOption[] = await fetchPublicDict('finance.credit_period') || []
     creditPeriodOptions.value = periods.map((d) => ({ label: d.label, value: Number(d.value) }))
@@ -201,6 +209,7 @@ const form = reactive<ArApSave>({
 watch(() => form.type, () => {
   form.contractNo = ''; form.party = ''; form.amount = 0
   form.paymentPlanNo = undefined; paymentPlanOptions.value = []
+  form.subject = '' // 科目按类型过滤，切换时清空避免跨类残留
 })
 /** 应付选采购合同、应收选销售合同 */
 const filteredContractOptions = computed(() => {
@@ -301,9 +310,11 @@ async function submitCreate() {
     message.warning(`本次${paidWord.value}不能超过当前${payableWord.value} ${yuan(currentPayable.value)}`)
     return
   }
+  // 下拉 value 是编码，落库仍存科目名称（凭证/账龄沿用名称口径）
+  const subjectName = allSubjects.value.find((s) => s.code === form.subject)?.name || form.subject
   saving.value = true
   try {
-    await createArAp({ ...form, amount: Number(form.amount) })
+    await createArAp({ ...form, subject: subjectName, amount: Number(form.amount) })
     createOpen.value = false
     message.success('应收应付单已创建')
     page.value = 1; load(); loadStats()

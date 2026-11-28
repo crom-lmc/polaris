@@ -137,6 +137,7 @@ agent_created: true
 - 应收应付新增单（2026-11-28 用户定稿）：字段顺序 MUST 为 类型 → 合同 → 往来单位 → 当前应收/应付 + 本次实收/实付 + 剩余应收/应付 → 会计科目 → 摘要 → 发票号/发票类型 → 账期天数/到期日 → 发生日期/归属部门 → 附件。**除摘要外全部必填**（前端逐项列缺失字段 + 后端 `validateStrict` 双重校验）。先选类型再选合同：应付只出 PURCHASE 合同、应收只出 SALES 合同（`filteredContractOptions` 按 `c.type` 过滤）；选中合同自动带出 `partnerName` 且往来单位只读，MUST NOT 再提供手工选择弹窗；类型切换清空合同、往来单位与金额。账期或发生日期变化推算到期日（`date + creditDays`），到期日必填且可手改。附件用 `_shared/components/AttachmentUpload.vue`，上传函数注入 `uploadArApAttachment`（`/api/finance/files/ar-ap/upload`）。会计科目取 `subjectOptions()`，账期取字典 `finance.credit_period`。
 - 应收应付金额三栏（2026-11-28 用户追加）：AR **当前应收**取合同选项 `pendingAmount`（合同清单合计 − 已付款 − 在途付款，只读）；AP **当前应付**取所选付款申请金额而非合同余额。本次实收/实付为可输金额且选中后默认自动填满当前金额，剩余应收/应付 = 当前 − 本次（只读派生不落库）；标签随类型切换（AR 应收/实收，AP 应付/实付），本次金额 `:max` 为当前金额且提交时二次校验不超限。数据源由合同域透出，MUST NOT 在前端自行虚构金额。
 - 应付单付款申请选择（2026-11-28 定稿）：AP 表单在合同后增加「付款申请」下拉（`fetchPayablePaymentPlans`，`/api/finance/ar-ap/payment-plan-options`，仅列已审批待付且未建单的 FK 单），必选；选中后金额三栏按该笔金额联动。服务端按 `payment_plan_no` 防重并校验金额上限，前端提交亦拦截重复/超限。列表加「付款申请」列，表格 `--ft-min-width` 与 `scroll.x` 同步加到 1970。AR 不显示该字段。
+- 应收应付会计科目下拉（2026-11-28 定稿）：MUST NOT 用科目**名称**作 `a-select` 的 value——同名科目（如销售费用 660101 与管理费用 660201 都叫「职工薪酬」）会撞车导致 AntDV 重复渲染。原始科目存 `allSubjects`（code/name/category），下拉 `accountSubjectOptions` 为 computed：value = `s.code`（唯一）、label = `${code} · ${name}`，按单据类型过滤 category（AR=ASSET 资产类往来科目如 1122 应收账款/112201 销售客户款；AP=LIABILITY 负债类往来科目如 2202 应付账款/220201 供应商货款），杜绝把费用类科目挂到往来单。类型切换清空已选科目；提交时按 code 反查 name 再落库，`fin_ar_ap.subject` 仍存名称（凭证/账龄口径不变）。凭证页 VoucherView 需全部科目且存名称语义不同，本次不动。
 
 ## 资源索引
 
