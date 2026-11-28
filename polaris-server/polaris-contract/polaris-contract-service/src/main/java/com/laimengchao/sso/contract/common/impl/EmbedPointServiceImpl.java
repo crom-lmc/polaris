@@ -25,6 +25,7 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     public static final String MATERIAL_CODE_PATTERN = "contract.material.code-pattern";
     public static final String PURCHASE_APPROVAL_AMOUNT = "contract.purchase.approval-amount";
     public static final String PAYMENT_APPROVAL_AMOUNT = "contract.payment.approval-amount";
+    public static final String RECEIPT_APPROVAL_AMOUNT = "contract.receipt.approval-amount";
     public static final String SALES_CREDIT_CHECK = "contract.sales.credit-check";
     public static final String CHANGE_MAX_TIMES = "contract.change.max-times";
 
@@ -40,6 +41,12 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     /** 付款计划审批升级线（元），默认 50000；非法回退默认 */
     public int paymentApprovalAmount() {
         int amount = number(PAYMENT_APPROVAL_AMOUNT, 50000);
+        return amount >= 0 ? amount : 50000;
+    }
+
+    /** 收款计划审批升级线（元），默认 50000；非法回退默认 */
+    public int receiptApprovalAmount() {
+        int amount = number(RECEIPT_APPROVAL_AMOUNT, 50000);
         return amount >= 0 ? amount : 50000;
     }
 

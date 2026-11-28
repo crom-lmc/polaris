@@ -33,6 +33,8 @@ public class BizNoServiceImpl implements BizNoService {
     public static final String TABLE_SIGN = "contract_sign";
     /** 付款申请单 FK-yyyy-XXXXXX */
     public static final String TABLE_PAYMENT_PLAN = "contract_payment_plan";
+    /** 收款计划单 SK-yyyy-XXXXXX（物理仍写 contract_payment_plan，独立单号规则） */
+    public static final String TABLE_RECEIPT_PLAN = "contract_receipt_plan";
     /** 合同变更单 BG-yyyyMMdd-XXXXXX */
     public static final String TABLE_CONTRACT_CHANGE = "contract_change_log";
     /** 往来单位（供应商/客户/两者）GYS-yyyy-XXXXXX */

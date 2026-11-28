@@ -219,8 +219,10 @@ public final class ContractVOs {
     public static class PaymentPlanVO {
         @JsonSerialize(using = ToStringSerializer.class)
         private Long id;
-        /** 付款申请单号 FK-yyyy-XXXXXX */
+        /** 单号：FK 付款申请 / SK 收款计划 */
         private String no;
+        /** PURCHASE=付款计划 / SALES=收款计划 */
+        private String direction;
         private String contractNo;
         private String contractName;
         private String stage;

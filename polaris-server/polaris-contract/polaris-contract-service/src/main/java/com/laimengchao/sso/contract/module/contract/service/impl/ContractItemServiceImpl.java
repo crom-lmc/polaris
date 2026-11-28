@@ -15,11 +15,13 @@ import com.laimengchao.sso.contract.module.contract.entity.ContractAcceptance;
 import com.laimengchao.sso.contract.module.contract.entity.ContractHeader;
 import com.laimengchao.sso.contract.module.contract.entity.ContractItem;
 import com.laimengchao.sso.contract.module.contract.entity.ContractMaterial;
+import com.laimengchao.sso.contract.module.contract.entity.ContractPaymentPlan;
 import com.laimengchao.sso.contract.module.contract.entity.ContractProject;
 import com.laimengchao.sso.contract.module.contract.entity.ContractSign;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractAcceptanceMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractItemMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractMaterialMapper;
+import com.laimengchao.sso.contract.module.contract.mapper.ContractPaymentPlanMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractProjectMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractSignMapper;
 import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
@@ -49,6 +51,7 @@ public class ContractItemServiceImpl implements ContractItemService {
 
     private final ContractItemMapper mapper;
     private final ContractAcceptanceMapper acceptanceMapper;
+    private final ContractPaymentPlanMapper paymentPlanMapper;
     private final ContractSignMapper signMapper;
     private final ContractMaterialMapper materialMapper;
     private final ContractProjectMapper projectMapper;
@@ -219,22 +222,8 @@ public class ContractItemServiceImpl implements ContractItemService {
                 header.getNo(), item.getId(), req.getQty(), acceptance.getNo(), result, sales);
         // 首次验收自动推进：已生效 → 执行中；乐观锁保证幂等，后续验收不会再触发
         contractService.advanceIfStatus(header.getNo(), "EFFECTIVE", "EXECUTING");
-        // 销售验收通过：事务提交后推应收（不通过不推），失败不回滚验收
-        if (sales && accepted) {
-            final Long acceptanceId = acceptance.getId();
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        @Override
-                        public void afterCommit() {
-                            try {
-                                pushReceivable(acceptanceId);
-                            } catch (RuntimeException e) {
-                                // 验收已落库：推应收失败只记录，用户可在验收记录里重试
-                                log.error("销售验收推应收失败：acceptanceId={} no={}", acceptanceId, acceptance.getNo(), e);
-                            }
-                        }
-                    });
-        }
+        // 2026-11-28：停用验收自动推应收，销售收款统一走「收款计划（SK）→ 审批 → 财务按计划建应收」。
+        // 验收只累加交付数量；pushReceivable 仅保留给存量 ar_error 重试端点手动调用，不再自动触发。
         return toAcceptanceVO(acceptance);
     }
 
@@ -376,9 +365,10 @@ public class ContractItemServiceImpl implements ContractItemService {
     }
 
     /**
-     * 销售合同完成推进：财务应收全部核销后回调本方法。
-     * 条件：清单全部验收完成 + 所有通过的验收单都已推应收（arNo 非空）；未达条件幂等跳过。
-     * 注意：财务侧核销回调明天对接，本方法先就位，internal 端点由财务核销完成后投递。
+     * 销售合同完成推进：财务应收核销后回调本方法（兜底路径）。
+     * 条件：清单全部验收完成 + 该合同下 SALES 收款计划全部结清（SK 单 PAID/POSTED 或已结算额覆盖）；
+     * 未达条件幂等跳过。收款计划回写主路径在 PaymentPlanServiceImpl.tryCompleteOnSettled。
+     * 2026-11-28：停用验收推应收后不再以「验收单 arNo 非空」为条件。
      */
     public void tryCompleteOnArSettled(String contractNo) {
         if (contractNo == null || contractNo.isBlank()) {
@@ -398,16 +388,19 @@ public class ContractItemServiceImpl implements ContractItemService {
         if (items == null || items.isEmpty() || !items.stream().allMatch(this::fullyAccepted)) {
             return;
         }
-        List<ContractAcceptance> acceptances = acceptanceMapper.selectList(new LambdaQueryWrapper<ContractAcceptance>()
-                .eq(ContractAcceptance::getContractNo, contractNo));
-        if (acceptances == null || acceptances.isEmpty()) {
-            return;
+        List<ContractPaymentPlan> plans = paymentPlanMapper.selectList(new LambdaQueryWrapper<ContractPaymentPlan>()
+                .eq(ContractPaymentPlan::getContractNo, contractNo)
+                .eq(ContractPaymentPlan::getDirection, "SALES"));
+        if (plans == null || plans.isEmpty()) {
+            return; // 无收款计划不推进（避免空集 allMatch 为真）
         }
-        // 所有「通过」的验收单都必须已推应收；有未推的（含失败）不推进
-        boolean allPushed = acceptances.stream()
-                .filter(a -> "通过".equals(a.getResult()))
-                .allMatch(a -> a.getArNo() != null && !a.getArNo().isBlank());
-        if (!allPushed) {
+        boolean allSettled = plans.stream().allMatch((ContractPaymentPlan p) -> {
+            BigDecimal total = p.getAmount() == null ? BigDecimal.ZERO : p.getAmount();
+            BigDecimal settled = p.getSettledAmount() == null ? BigDecimal.ZERO : p.getSettledAmount();
+            return ("PAID".equals(p.getStatus()) || "POSTED".equals(p.getStatus()))
+                    || (total.compareTo(BigDecimal.ZERO) > 0 && settled.compareTo(total) >= 0);
+        });
+        if (!allSettled) {
             return;
         }
         contractService.advanceIfStatus(contractNo, "EXECUTING", "COMPLETED");

@@ -22,11 +22,11 @@ public interface ArApService {
     /** 合同下已审批待付、且尚未建满应付单的付款申请候选（含已建/剩余金额） */
     List<PaymentPlanOptionDTO> payableOptions(String contractNo);
 
-    /** 该付款申请已建应付单金额合计（按 FK 单号，按剩余额度防重复建单） */
-    BigDecimal paymentPlanCreatedAmount(String paymentPlanNo);
+    /** 销售合同下已审批待收、且尚未建满应收单的收款计划候选（含已建/剩余金额） */
+    List<PaymentPlanOptionDTO> receivableOptions(String contractNo);
 
-    /** 合同下已建应收单金额合计（逻辑删除不计）：销售合同按剩余额度建应收，防止重复建单 */
-    BigDecimal createdArAmount(String contractNo);
+    /** 该计划单号已建单据金额合计（FK 付款申请 / SK 收款计划，按剩余额度防重复建单） */
+    BigDecimal paymentPlanCreatedAmount(String paymentPlanNo);
 
     void approve(Long id);
 

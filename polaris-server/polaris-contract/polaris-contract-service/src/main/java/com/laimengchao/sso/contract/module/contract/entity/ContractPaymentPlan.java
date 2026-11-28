@@ -17,6 +17,8 @@ public class ContractPaymentPlan extends BaseEntity {
     /** 付款申请单号 FK-yyyy-XXXXXX（settings 单号规则，创建时生成） */
     private String no;
     private String contractNo;
+    /** PURCHASE=付款计划（FK 单）/ SALES=收款计划（SK 单） */
+    private String direction;
     private String stage;
     /** contract_payment_term.id；空表示存量自由录入 */
     private Long termId;

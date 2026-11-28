@@ -166,6 +166,39 @@ public class ArApServiceImpl implements ArApService {
         }
     }
 
+    /** 下拉候选：合同域已审批待收的收款计划，按已建应收金额算剩余额度，剩余>0 才可选 */
+    @Override
+    public List<PaymentPlanOptionDTO> receivableOptions(String contractNo) {
+        if (!StringUtils.hasText(contractNo)) {
+            return List.of();
+        }
+        try {
+            com.laimengchao.sso.contract.client.dto.R<List<PaymentPlanOptionDTO>> resp =
+                    contractApi.receivableOptions(contractNo.trim(), AccountContext.getAccountId());
+            if (resp == null || !resp.ok() || resp.getData() == null) {
+                return List.of();
+            }
+            List<PaymentPlanOptionDTO> out = new ArrayList<>();
+            for (PaymentPlanOptionDTO p : resp.getData()) {
+                if (p == null || !StringUtils.hasText(p.getNo())) {
+                    continue;
+                }
+                BigDecimal created = paymentPlanCreatedAmount(p.getNo());
+                BigDecimal total = p.getAmount() == null ? BigDecimal.ZERO : p.getAmount();
+                BigDecimal remain = total.subtract(created).max(BigDecimal.ZERO);
+                p.setCreatedAmount(created);
+                p.setRemainAmount(remain);
+                if (remain.compareTo(BigDecimal.ZERO) > 0) {
+                    out.add(p);
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            log.warn("读取合同收款计划候选失败：{}", e.getMessage());
+            return List.of();
+        }
+    }
+
     /** 该付款申请已建应付单金额合计（逻辑删除记录不计入） */
     @Override
     public BigDecimal paymentPlanCreatedAmount(String paymentPlanNo) {
@@ -174,20 +207,6 @@ public class ArApServiceImpl implements ArApService {
         }
         java.util.List<FinArAp> rows = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
                 .eq(FinArAp::getPaymentPlanNo, paymentPlanNo.trim()));
-        return rows.stream().map(FinArAp::getAmount)
-                .filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    /** 合同下已建应收单金额合计（逻辑删除记录由 @TableLogic 自动过滤，不区分状态） */
-    @Override
-    public BigDecimal createdArAmount(String contractNo) {
-        if (!StringUtils.hasText(contractNo)) {
-            return BigDecimal.ZERO;
-        }
-        java.util.List<FinArAp> rows = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
-                .eq(FinArAp::getType, AR)
-                .eq(FinArAp::getContractNo, contractNo.trim()));
         return rows.stream().map(FinArAp::getAmount)
                 .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -463,6 +482,42 @@ public class ArApServiceImpl implements ArApService {
                 throw new BizException(ErrorCode.PARAM_ERROR, "请选择付款申请");
             }
             validatePaymentPlan(req);
+        } else if (AR.equals(req.getType())) {
+            if (!StringUtils.hasText(req.getPaymentPlanNo())) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "请选择收款计划");
+            }
+            validateReceivablePlan(req);
+        }
+    }
+
+    /** AR 按单笔收款计划建单：校验同合同、审批状态、金额上限（计划金额 − 已建金额） */
+    private void validateReceivablePlan(FinanceRequests.ArApSave req) {
+        String planNo = req.getPaymentPlanNo().trim();
+        try {
+            var resp = contractApi.receivableOptions(req.getContractNo().trim(), AccountContext.getAccountId());
+            if (resp == null || !resp.ok() || resp.getData() == null) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "无法校验收款计划，请稍后重试");
+            }
+            PaymentPlanOptionDTO plan = resp.getData().stream()
+                    .filter(p -> p != null && planNo.equals(p.getNo()))
+                    .findFirst().orElse(null);
+            if (plan == null) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "收款计划不存在、状态不是已审批待收，或不属于该合同");
+            }
+            BigDecimal created = paymentPlanCreatedAmount(planNo);
+            BigDecimal total = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
+            BigDecimal remain = total.subtract(created).max(BigDecimal.ZERO);
+            if (remain.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "该收款计划已建满应收单，请勿重复建单");
+            }
+            if (req.getAmount() != null && req.getAmount().compareTo(remain) > 0) {
+                throw new BizException(ErrorCode.PARAM_ERROR,
+                        "本次实收不能超过收款计划 " + planNo + " 的剩余可建金额 " + remain);
+            }
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "校验收款计划失败，请稍后重试");
         }
     }
 
@@ -530,16 +585,18 @@ public class ArApServiceImpl implements ArApService {
     }
 
     /**
-     * 过账 / 核销成功后回写合同付款申请：累计入账金额取该 FK 单下所有已入账 / 已付款应付单金额之和。
+     * 过账 / 核销成功后回写合同计划：累计入账金额取该单号下所有已入账 / 已付款单据金额之和。
+     * AP 单按 FK 单号回写付款计划；AR 单按 SK 单号回写收款计划（2026-11-28 收款计划上线）。
      * 回写失败只记日志，不回滚财务过账 / 核销；合同侧保持原状态，下次操作会重新累计覆盖。
      */
     private void writeBackPaymentPlan(Long arApId) {
         FinArAp a = arApMapper.selectById(arApId);
-        if (a == null || !AP.equals(a.getType()) || !StringUtils.hasText(a.getPaymentPlanNo())) {
+        if (a == null || !StringUtils.hasText(a.getPaymentPlanNo())) {
             return;
         }
         BigDecimal settled = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
                         .eq(FinArAp::getPaymentPlanNo, a.getPaymentPlanNo().trim())
+                        .eq(FinArAp::getType, a.getType())
                         .in(FinArAp::getStatus, POSTED, PAID))
                 .stream().map(FinArAp::getAmount).filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

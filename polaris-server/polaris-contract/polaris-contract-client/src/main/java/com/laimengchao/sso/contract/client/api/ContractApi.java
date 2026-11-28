@@ -46,6 +46,11 @@ public interface ContractApi {
     R<List<PaymentPlanOptionDTO>> payableOptions(@RequestParam("contractNo") String contractNo,
                                                  @RequestParam(value = "accountId", required = false) Long accountId);
 
+    /** 销售合同下已审批待收的收款计划候选：财务手工建应收单按单笔关联，显式传账号解析数据范围 */
+    @GetMapping("/internal/contract/payment-plans/receivable-options")
+    R<List<PaymentPlanOptionDTO>> receivableOptions(@RequestParam("contractNo") String contractNo,
+                                                    @RequestParam(value = "accountId", required = false) Long accountId);
+
     /**
      * 财务应付单过账 / 核销后回写付款申请：按 FK 单号定位，settledAmount 为该 FK 单累计已入账金额。
      * 累计未达申请金额时保留原状态，只更新已结算金额；达到后推进 POSTED / PAID。

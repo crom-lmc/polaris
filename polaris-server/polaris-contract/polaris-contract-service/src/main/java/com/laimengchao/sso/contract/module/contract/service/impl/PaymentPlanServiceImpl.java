@@ -52,6 +52,11 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     /** 付款计划审批 bizType；超升级线用 senior 模板多一级审批 */
     public static final String BIZ_PAYMENT = "contract.payment";
     public static final String BIZ_PAYMENT_SENIOR = "contract.payment.senior";
+    /** 收款计划审批 bizType（销售合同，对称付款计划） */
+    public static final String BIZ_RECEIPT = "contract.receipt";
+    public static final String BIZ_RECEIPT_SENIOR = "contract.receipt.senior";
+    public static final String DIR_PURCHASE = "PURCHASE";
+    public static final String DIR_SALES = "SALES";
 
     private final ContractPaymentPlanMapper mapper;
     private final ContractAcceptanceMapper acceptanceMapper;
@@ -81,12 +86,23 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     /** 跨服务只读：internal Feign 无 X-Account-Id，显式传账号解析范围；只出 APPROVED（已审批待付） */
     @Override
     public List<ContractVOs.PaymentPlanOptionVO> payableOptions(String contractNo, Long accountId) {
+        return approvedOptions(contractNo, accountId, DIR_PURCHASE);
+    }
+
+    /** 财务手工建应收单用：销售合同已审批待收的收款计划候选 */
+    @Override
+    public List<ContractVOs.PaymentPlanOptionVO> receivableOptions(String contractNo, Long accountId) {
+        return approvedOptions(contractNo, accountId, DIR_SALES);
+    }
+
+    private List<ContractVOs.PaymentPlanOptionVO> approvedOptions(String contractNo, Long accountId, String direction) {
         if (contractNo == null || contractNo.isBlank()) {
             return List.of();
         }
         String scopeCode = accountId == null ? null : dataScopeService.scopeCodeOf(accountId);
         LambdaQueryWrapper<ContractPaymentPlan> qw = new LambdaQueryWrapper<ContractPaymentPlan>()
                 .eq(ContractPaymentPlan::getContractNo, contractNo.trim())
+                .eq(ContractPaymentPlan::getDirection, direction)
                 .eq(ContractPaymentPlan::getStatus, "APPROVED")
                 .orderByAsc(ContractPaymentPlan::getDueDate);
         dataScopeService.applyOrgScope(qw, ContractPaymentPlan::getOrgCode, scopeCode);
@@ -178,7 +194,9 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
                     limitLabel(term, stage) + limit);
         }
         ContractPaymentPlan entity = new ContractPaymentPlan();
-        entity.setNo(bizNoService.next(BizNoServiceImpl.TABLE_PAYMENT_PLAN));
+        boolean sales = ContractServiceImpl.SALES.equals(header.getType());
+        entity.setDirection(sales ? DIR_SALES : DIR_PURCHASE);
+        entity.setNo(bizNoService.next(sales ? BizNoServiceImpl.TABLE_RECEIPT_PLAN : BizNoServiceImpl.TABLE_PAYMENT_PLAN));
         entity.setContractNo(header.getNo());
         entity.setStage(stage);
         entity.setTermId(term == null ? null : term.getId());
@@ -500,11 +518,14 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     /** 构造付款计划审批发起请求；dept 取自合同归口部门（组织名或编码均可） */
     private ApprovalStartDTO buildApprovalStart(ContractPaymentPlan entity, ContractHeader header) {
         ApprovalStartDTO dto = new ApprovalStartDTO();
+        boolean sales = DIR_SALES.equals(entity.getDirection());
         boolean senior = entity.getAmount().compareTo(
-                BigDecimal.valueOf(embedPointService.paymentApprovalAmount())) > 0;
-        dto.setBizType(senior ? BIZ_PAYMENT_SENIOR : BIZ_PAYMENT);
+                BigDecimal.valueOf(sales ? embedPointService.receiptApprovalAmount()
+                        : embedPointService.paymentApprovalAmount())) > 0;
+        dto.setBizType(sales ? (senior ? BIZ_RECEIPT_SENIOR : BIZ_RECEIPT)
+                : (senior ? BIZ_PAYMENT_SENIOR : BIZ_PAYMENT));
         dto.setBizId(String.valueOf(entity.getId()));
-        dto.setBizNo(entity.getContractNo() + "-" + entity.getId());
+        dto.setBizNo(entity.getNo() == null ? entity.getContractNo() + "-" + entity.getId() : entity.getNo());
         // applicant_id 在 appr_instance 非空无默认值；不传会让 settings 侧 INSERT 失败返回 500
         Long applicantId = com.laimengchao.sso.utils.AccountContext.getAccountId();
         if (applicantId == null) {
@@ -512,7 +533,8 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         }
         dto.setApplicantId(applicantId);
         dto.setApplicantName(com.laimengchao.sso.utils.AccountContext.getUsername());
-        dto.setTitle("付款计划 " + entity.getContractNo() + " " + nvl(entity.getStage(), "") + " "
+        String docWord = DIR_SALES.equals(entity.getDirection()) ? "收款计划" : "付款计划";
+        dto.setTitle(docWord + " " + entity.getContractNo() + " " + nvl(entity.getStage(), "") + " "
                 + entity.getAmount() + " 元");
         dto.setSubjectId(String.valueOf(header.getId()));
         dto.setBizIdKind("DOC");
@@ -562,8 +584,11 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         require(id); // 复用数据权限校验，未发起的付款计划也允许查（返回 null）
         // 同一付款计划可能因金额是否超升级线走 contract.payment / contract.payment.senior 两套模板，
         // 共享 Support 两处都查并取雪花 ID 最大的那张。
+        ContractPaymentPlan plan = require(id);
+        String biz1 = DIR_SALES.equals(plan.getDirection()) ? BIZ_RECEIPT : BIZ_PAYMENT;
+        String biz2 = DIR_SALES.equals(plan.getDirection()) ? BIZ_RECEIPT_SENIOR : BIZ_PAYMENT_SENIOR;
         com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO found =
-                approvalInfoSupport.latest(String.valueOf(id), BIZ_PAYMENT, BIZ_PAYMENT_SENIOR);
+                approvalInfoSupport.latest(String.valueOf(id), biz1, biz2);
         return approvalInfoSupport.toVO(found);
     }
 
@@ -662,8 +687,17 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         if (contractNo == null || contractNo.isBlank()) {
             return;
         }
+        // 只按本合同所属方向的计划判定：销售合同看 SK 收款计划、采购合同看 FK 付款计划，互不串。
+        String direction;
+        try {
+            direction = ContractServiceImpl.SALES.equals(contractService.requireByNo(contractNo).getType())
+                    ? DIR_SALES : DIR_PURCHASE;
+        } catch (BizException e) {
+            return;
+        }
         List<ContractPaymentPlan> plans = mapper.selectList(new LambdaQueryWrapper<ContractPaymentPlan>()
-                .eq(ContractPaymentPlan::getContractNo, contractNo));
+                .eq(ContractPaymentPlan::getContractNo, contractNo)
+                .eq(ContractPaymentPlan::getDirection, direction));
         if (plans == null || plans.isEmpty()) {
             return;
         }
@@ -684,6 +718,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         ContractVOs.PaymentPlanVO vo = new ContractVOs.PaymentPlanVO();
         vo.setId(e.getId());
         vo.setNo(e.getNo());
+        vo.setDirection(e.getDirection());
         vo.setContractNo(e.getContractNo());
         vo.setStage(e.getStage());
         vo.setDueDate(e.getDueDate() == null ? null : e.getDueDate().toString());

@@ -50,6 +50,13 @@ public class ArApController {
         return R.ok(arApService.payableOptions(contractNo));
     }
 
+    /** 销售合同下可建应收单的收款计划：已审批待收且尚未建满，含已建/剩余金额 */
+    @GetMapping("/receivable-plan-options")
+    @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
+    public R<List<PaymentPlanOptionDTO>> receivableOptions(@RequestParam("contractNo") String contractNo) {
+        return R.ok(arApService.receivableOptions(contractNo));
+    }
+
     /** 账龄分档：区间由埋点 finance.aging.buckets 决定 */
     @GetMapping("/aging")
     @Permit(PermissionCodes.FINANCE_AR_AP_LIST)

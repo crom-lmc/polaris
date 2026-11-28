@@ -29,6 +29,8 @@ public class InternalApprovalCallbackController {
     private static final String BIZ_PURCHASE_SENIOR = "contract.purchase.senior";
     private static final String BIZ_PAYMENT = "contract.payment";
     private static final String BIZ_PAYMENT_SENIOR = "contract.payment.senior";
+    private static final String BIZ_RECEIPT = "contract.receipt";
+    private static final String BIZ_RECEIPT_SENIOR = "contract.receipt.senior";
     private static final String BIZ_SALES = "contract.sales";
     private static final String BIZ_PLAN = "contract.plan";
     private static final String BIZ_PROJECT = "contract.project";
@@ -48,7 +50,8 @@ public class InternalApprovalCallbackController {
             } else if (BIZ_PURCHASE.equals(req.getBizType()) || BIZ_PURCHASE_SENIOR.equals(req.getBizType())
                     || BIZ_SALES.equals(req.getBizType())) {
                 contractService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
-            } else if (BIZ_PAYMENT.equals(req.getBizType()) || BIZ_PAYMENT_SENIOR.equals(req.getBizType())) {
+            } else if (BIZ_PAYMENT.equals(req.getBizType()) || BIZ_PAYMENT_SENIOR.equals(req.getBizType())
+                    || BIZ_RECEIPT.equals(req.getBizType()) || BIZ_RECEIPT_SENIOR.equals(req.getBizType())) {
                 paymentPlanService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
             } else if (BIZ_PLAN.equals(req.getBizType())) {
                 purchasePlanService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
