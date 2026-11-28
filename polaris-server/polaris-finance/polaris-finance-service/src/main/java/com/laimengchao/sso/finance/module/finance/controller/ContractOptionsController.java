@@ -54,9 +54,13 @@ public class ContractOptionsController {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("no", c.getNo());
                     m.put("name", c.getName());
-                    // 财务单据按类型过滤合同（应付=PURCHASE / 应收=SALES），并自动带出往来单位
+                    // 财务单据按类型过滤合同（应付=PURCHASE / 应收=SALES），并自动带出往来单位与当前应付
                     m.put("type", c.getType());
                     m.put("partnerName", c.getPartnerName());
+                    m.put("amount", c.getAmount());
+                    m.put("paidAmount", c.getPaidAmount());
+                    m.put("inFlightAmount", c.getInFlightAmount());
+                    m.put("pendingAmount", c.getPendingAmount());
                     out.add(m);
                 }
                 return R.ok(out);

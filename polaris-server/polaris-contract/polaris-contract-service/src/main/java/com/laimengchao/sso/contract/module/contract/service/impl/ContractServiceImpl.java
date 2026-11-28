@@ -137,9 +137,39 @@ public class ContractServiceImpl implements ContractService {
                 partnerNames.put(p.getCode(), p.getName());
             }
         }
+        // 当前应付口径与台账 decorate 一致：清单合计 - 已付款 - 在途付款；只查金额子表，不调 decorate（避免附件签名等无关开销）
+        Set<String> nos = headers.stream().map(ContractHeader::getNo).collect(Collectors.toSet());
+        Map<String, BigDecimal> amountByNo = new LinkedHashMap<>();
+        LambdaQueryWrapper<ContractItem> iw = new LambdaQueryWrapper<ContractItem>()
+                .in(ContractItem::getContractNo, nos);
+        dataScopeService.applyOrgScope(iw, ContractItem::getOrgCode, scopeCode);
+        for (ContractItem item : itemMapper.selectList(iw)) {
+            amountByNo.merge(item.getContractNo(),
+                    item.getAmount() == null ? BigDecimal.ZERO : item.getAmount(), BigDecimal::add);
+        }
+        Map<String, BigDecimal> paidByNo = new LinkedHashMap<>();
+        Map<String, BigDecimal> inFlightByNo = new LinkedHashMap<>();
+        LambdaQueryWrapper<ContractPaymentPlan> pw = new LambdaQueryWrapper<ContractPaymentPlan>()
+                .in(ContractPaymentPlan::getContractNo, nos);
+        dataScopeService.applyOrgScope(pw, ContractPaymentPlan::getOrgCode, scopeCode);
+        for (ContractPaymentPlan plan : planMapper.selectList(pw)) {
+            BigDecimal amount = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
+            if (PAID_STATUS.contains(plan.getStatus())) {
+                paidByNo.merge(plan.getContractNo(), amount, BigDecimal::add);
+            } else if (IN_FLIGHT_STATUS.contains(plan.getStatus())) {
+                inFlightByNo.merge(plan.getContractNo(), amount, BigDecimal::add);
+            }
+        }
         return headers.stream().map(h -> {
             ContractVOs.ContractVO vo = toVO(h);
             vo.setPartnerName(partnerNames.get(h.getPartnerCode()));
+            BigDecimal amount = amountByNo.getOrDefault(h.getNo(), BigDecimal.ZERO);
+            BigDecimal paid = paidByNo.getOrDefault(h.getNo(), BigDecimal.ZERO);
+            BigDecimal inFlight = inFlightByNo.getOrDefault(h.getNo(), BigDecimal.ZERO);
+            vo.setAmount(amount);
+            vo.setPaidAmount(paid);
+            vo.setInFlightAmount(inFlight);
+            vo.setPendingAmount(amount.subtract(paid).subtract(inFlight).max(BigDecimal.ZERO));
             return vo;
         }).collect(Collectors.toList());
     }
