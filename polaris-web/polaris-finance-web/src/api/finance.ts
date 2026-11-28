@@ -471,6 +471,9 @@ export interface PaymentPlanOptionVO {
 }
 export const fetchPayablePaymentPlans = (contractNo: string) =>
   request.get<never, PaymentPlanOptionVO[]>('/api/finance/ar-ap/payment-plan-options', { params: { contractNo } })
+/** 销售合同下可建应收单的收款计划（已审批待收、按剩余额度） */
+export const fetchReceivablePaymentPlans = (contractNo: string) =>
+  request.get<never, PaymentPlanOptionVO[]>('/api/finance/ar-ap/receivable-plan-options', { params: { contractNo } })
 export const listAging = () => request.get<never, AgingBucketVO[]>('/api/finance/ar-ap/aging')
 export const getArAp = (id: string) => request.get<never, ArApVO>(`/api/finance/ar-ap/${id}`)
 export const createArAp = (data: ArApSave) => request.post<never, ArApVO>('/api/finance/ar-ap', data)

@@ -81,19 +81,21 @@ async function load() {
 function resetPage() { localPage.value = 1 }
 
 const columns = [
-  { title: '付款申请单号', dataIndex: 'no', key: 'no', width: 170 },
+  { title: '计划单号', dataIndex: 'no', key: 'no', width: 170 },
   { title: '合同编号', dataIndex: 'contractNo', key: 'contractNo', width: 240 },
   { title: '合同名称', key: 'contractName', width: 220 },
-  { title: '付款阶段', dataIndex: 'stage', key: 'stage', width: 140 },
-  { title: '本期付款金额', key: 'amount', align: 'right' as const, width: 140 },
-  { title: '应付日期', dataIndex: 'dueDate', key: 'dueDate', width: 110 },
+  { title: '阶段', dataIndex: 'stage', key: 'stage', width: 140 },
+  { title: '本期金额', key: 'amount', align: 'right' as const, width: 140 },
+  { title: '计划日期', dataIndex: 'dueDate', key: 'dueDate', width: 110 },
   { title: '到期提醒', key: 'reminder', align: 'center' as const, width: 120 },
-  { title: '付款状态', key: 'status', align: 'center' as const, width: 120 },
+  { title: '计划状态', key: 'status', align: 'center' as const, width: 120 },
   { title: '操作', key: 'action', width: 340 }
 ]
+/** 收款计划行（销售合同）显示「收款」措辞，付款计划行仍用「付款」 */
+function planWord(row?: PaymentPlanVO | null) { return row?.direction === 'SALES' ? '收款' : '付款' }
 
 async function apply(row: PaymentPlanVO) {
-  try { await applyPaymentPlan(row.id); message.success('付款申请已发起，等待审批'); await load() }
+  try { await applyPaymentPlan(row.id); message.success(`${planWord(row)}计划已发起，等待审批`); await load() }
   catch (e: any) { message.error(e?.message || '发起申请失败') }
 }
 
@@ -295,15 +297,15 @@ onMounted(() => {
     <section class="ft-head toolbar">
       <a-select v-model:value="query.contractNo" :options="contractOptions" placeholder="全部合同" style="width: 240px"
                 allow-clear show-search @change="resetPage" />
-      <a-select v-model:value="query.status" :options="statusOptions" placeholder="付款状态" style="width: 130px" allow-clear @change="resetPage" />
+      <a-select v-model:value="query.status" :options="statusOptions" placeholder="计划状态" style="width: 130px" allow-clear @change="resetPage" />
       <a-input-search v-model:value="query.keyword" placeholder="阶段 / 单据号" style="width: 200px" allow-clear @search="resetPage" />
       <span class="grow" />
-      <a-button v-if="store.can('contract:payment:edit')" type="primary" @click="openApply">＋ 发起付款申请</a-button>
+      <a-button v-if="store.can('contract:payment:edit')" type="primary" @click="openApply">＋ 发起收付款计划</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
-        <div class="stat-card"><span class="st-label">付款计划</span><strong class="st-value">{{ stats.count }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
-        <div class="stat-card"><span class="st-label">本期付款金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>按筛选条件合计</b></span></div>
+        <div class="stat-card"><span class="st-label">收付款计划</span><strong class="st-value">{{ stats.count }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
+        <div class="stat-card"><span class="st-label">本期金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>按筛选条件合计</b></span></div>
         <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 笔</strong><span class="st-foot"><b>需财务确认</b></span></div>
         <div class="stat-card"><span class="st-label">已发起申请</span><strong class="st-value">{{ stats.applied }} 笔</strong><span class="st-foot"><b>含已入账 / 已付款</b></span></div>
       </div>
@@ -356,7 +358,7 @@ onMounted(() => {
             </a-space>
           </template>
         </template>
-        <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无付款计划" /></div></template>
+        <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无收付款计划" /></div></template>
       </a-table>
     </section>
 

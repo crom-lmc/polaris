@@ -591,8 +591,10 @@ export const uploadContractAttachment = (file: File, owner: ContractAttachmentOw
 
 export interface PaymentPlanVO {
   id: string
-  /** 付款申请单号 FK-yyyy-XXXXXX */
+  /** 单号：FK 付款申请 / SK 收款计划 */
   no?: string
+  /** PURCHASE=付款计划 / SALES=收款计划 */
+  direction?: 'PURCHASE' | 'SALES'
   contractNo: string
   contractName: string
   stage: string
