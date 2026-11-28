@@ -378,6 +378,8 @@ export interface ContractVO {
   acceptanceDone?: boolean
   /** 清单是否全部签收完成（派生字段，前端据此隐藏「签收」入口） */
   signDone?: boolean
+  /** 是否存在可验收行（任一行已签收/存量已验收），前端据此显示「验收」入口 */
+  acceptReady?: boolean
   planCount: number
   /** 变更次数（来自 contract_change_log） */
   changeCount: number

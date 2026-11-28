@@ -94,7 +94,7 @@ agent_created: true
 - **合同编辑抽屉不显示付款计划区（2026-11-28 用户定稿）**：付款节点取代手工付款计划后，`ContractFormDrawer` 编辑态 MUST NOT 渲染 `PaymentPlanEditor`（原空区块无意义，用户截图要求去掉）；付款计划只在「付款申请」页发起时创建，`ContractDetailDrawer` 仍传 `readonly` 只读展示。删区块时同步移除未用的 import。
 - **到期提醒独立列（2026-11-28 截图反馈）**：付款计划列表的 `overdue` / `dueSoon`（「已逾期」红色 / 「临近到期」橙色）MUST 单独成列展示，MUST NOT 混在「应付日期」列里；新增列后必须同步加宽 `scroll.x`（1410→1530）与列宽合计，避免 sticky 操作列被挤压。
 - **销售客户验收**：`ContractItemsEditor` MUST 收 `contractType`，`SALES` 时弹窗标题「客户验收」、结果「通过/不通过」、显示「客户验收单号」选填；提交 `customerNo`。验收记录弹窗在销售下列出客户验收单号、应收单号、推应收失败原因（hover tooltip）与「重试推应收」按钮（`pushAcceptanceAr`），只读态隐藏重试。验收记录按钮只读态也要可见，便于合同详情查看应收状态；财务核销回调尚未接通，MUST NOT 前端自行推断核销状态。
-- **权限与显隐**：验收按钮统一 `EFFECTIVE/EXECUTING` 且 `deliveredQty < qty` 且 `!acceptanceDone`（列表由 `acceptanceDone` 派生字段隐藏），销售验收通过后同样隐藏，不再显示「验收完」的中间状态或手工完成按钮。**签收是验收前置（2026-11-28 定稿）**：列表「验收」按钮 MUST 再加 `record.signDone`（清单全部签收后才出现，之前只显示「签收」）；`ContractItemsEditor` 逐行验收按钮 MUST 再加 `signedReady(row)`（该行 `signedQty > 0`，存量已验收行兼容），验收抽屉「本次验收数量」上限 = `min(qty, max(signedQty, deliveredQty)) - deliveredQty`，并展示「已签收」只读字段与前置提示。所有调用 `ContractItemsEditor` 的地方（合同编辑抽屉、合同台账验收抽屉、合同详情抽屉）MUST 传 `contractType`，否则销售会误显示采购的「合格/不合格」。
+- **权限与显隐**：验收按钮统一 `EFFECTIVE/EXECUTING` 且 `deliveredQty < qty` 且 `!acceptanceDone`（列表由 `acceptanceDone` 派生字段隐藏），销售验收通过后同样隐藏，不再显示「验收完」的中间状态或手工完成按钮。**签收是验收前置（2026-11-28 定稿）**：列表「验收」按钮 MUST 再加 `record.acceptReady`（存在任一行已签收即出现，按行单独验收；MUST NOT 用整单 `signDone` 卡验收，签收入口仍由 `!signDone` 控制）；`ContractItemsEditor` 逐行验收按钮 MUST 再加 `signedReady(row)`（该行 `signedQty > 0`，存量已验收行兼容），验收抽屉「本次验收数量」上限 = `min(qty, max(signedQty, deliveredQty)) - deliveredQty`，并展示「已签收」只读字段与前置提示。所有调用 `ContractItemsEditor` 的地方（合同编辑抽屉、合同台账验收抽屉、合同详情抽屉）MUST 传 `contractType`，否则销售会误显示采购的「合格/不合格」。
 
 ## 当前登录人/部门默认带出口径（合同/财务所有模块统一，MUST）
 

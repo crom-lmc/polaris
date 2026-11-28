@@ -275,7 +275,7 @@ onMounted(() => { load(); loadOptions() })
               <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
               <a v-if="store.can('contract:ledger:edit') && record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
               <a v-if="store.can('contract:sign:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && !record.signDone" @click="openSign(record)">签收</a>
-              <a v-if="store.can('contract:item:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && record.signDone && !record.acceptanceDone" @click="openAccept(record)">验收</a>
+              <a v-if="store.can('contract:item:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && record.acceptReady && !record.acceptanceDone" @click="openAccept(record)">验收</a>
               <template v-if="store.can('contract:ledger:edit')">
                 <a v-for="action in statusActionsOf(record)" :key="action.target" @click="requestStatusAction(action, record)">{{ action.label }}</a>
               </template>
@@ -296,7 +296,7 @@ onMounted(() => { load(); loadOptions() })
       <template v-if="acceptContract">
         <a-alert type="info" show-icon style="margin-bottom: 12px"
                  :message="`${acceptContract.no} · ${acceptContract.name}`"
-                 description="清单全部签收后可逐行登记验收；清单已锁定，如需变更请走合同变更流程。" />
+                 description="已签收的清单行可逐行登记验收，未签收的行请先签收；清单已锁定，如需变更请走合同变更流程。" />
         <ContractItemsEditor :contract-no="acceptContract.no" :contract-status="acceptContract.status" :contract-type="acceptContract.type" />
       </template>
       <template #footer><div class="drawer-footer"><a-button @click="acceptOpen = false">关闭</a-button></div></template>
