@@ -250,9 +250,9 @@
         v-model:value="batch.note"
         :rows="3"
         :maxlength="200"
-        show-count
         :placeholder="batch.pass ? '审批意见（可选）' : '请填写驳回意见（可选）'"
       />
+      <div class="batch-count">{{ (batch.note || '').length }}/200</div>
       <template #footer>
         <div class="batch-footer">
           <a-button :disabled="batch.loading" @click="batch.open = false">取消</a-button>
@@ -882,11 +882,20 @@ onMounted(load)
   margin-bottom: 10px;
   color: var(--muted);
 }
-/* 批量审批弹窗：按钮组往右下角移，与文本框右下角的“0/200”计数拉开距离。
-   Modal 内容 teleport 到 body，scoped/:deep 选择器拿不到 data-v 属性，必须用 :global 全局选择器；
-   自定义 footer 撑满宽度才能真正右对齐，上边距加大让按钮另起一行。 */
+/* 批量审批弹窗：计数走文档流独立一行（不用 textarea show-count 的绝对定位），
+   按钮在 footer 正常右对齐，两者结构上不可能重叠。
+   Modal 内容 teleport 到 body，antd 自带类名必须用 :global 才能选中。 */
+.batch-count {
+  margin-top: 4px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 :global(.batch-modal .ant-modal-footer) {
-  padding: 30px 16px 18px !important;
+  margin-top: 16px;
+  padding: 12px 16px 16px !important;
+  border-top: 1px solid #f0f0f0;
 }
 :global(.batch-modal .batch-footer) {
   display: flex;

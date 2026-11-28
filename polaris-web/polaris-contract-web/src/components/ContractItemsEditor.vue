@@ -172,7 +172,17 @@ const resultOptions = computed(() => isSales.value
   ? [{ value: '通过', label: '通过' }, { value: '不通过', label: '不通过' }]
   : [{ value: '合格', label: '合格' }, { value: '不合格', label: '不合格' }])
 const acceptRow = computed(() => rows.value.find((r) => r.id === acceptId.value) || null)
-const acceptRemain = computed(() => acceptRow.value ? Math.max(0, Number(acceptRow.value.qty || 0) - Number(acceptRow.value.deliveredQty || 0)) : 0)
+/** 验收前置：该行已签收后才能验收；存量已验收行（签收功能上线前）兼容继续验收完 */
+const signedReady = (row: ItemVO) => Number(row.signedQty || 0) > 0 || Number(row.deliveredQty || 0) > 0
+/** 可验收数量 = min(已签收量, 清单量) - 已验收量；存量行以已验收量为下限兜底 */
+const acceptRemain = computed(() => {
+  const row = acceptRow.value
+  if (!row) return 0
+  const qty = Number(row.qty || 0)
+  const signed = Number(row.signedQty || 0)
+  const delivered = Number(row.deliveredQty || 0)
+  return Math.max(0, Math.min(qty, Math.max(signed, delivered)) - delivered)
+})
 function openAccept(row: ItemVO) {
   acceptId.value = row.id
   acceptForm.qty = Math.max(1, acceptRemain.value || 1)
@@ -333,7 +343,7 @@ onMounted(() => { load() })
           <a-space :size="4">
             <template v-if="isSignMode ? store.can('contract:sign:edit') : store.can('contract:item:edit')">
               <a v-if="isSignMode && canAccept && Number(record.signedQty || 0) < Number(record.qty || 0)" @click="openSign(record)">签收</a>
-              <a v-if="!isSignMode && canAccept && Number(record.deliveredQty || 0) < Number(record.qty || 0)" @click="openAccept(record)">验收</a>
+              <a v-if="!isSignMode && canAccept && signedReady(record) && Number(record.deliveredQty || 0) < Number(record.qty || 0)" @click="openAccept(record)">验收</a>
               <a v-if="canEditItems" @click="openEdit(record)">编辑</a>
               <a-tooltip v-if="canEditItems && isFromPlan(record)" title="由采购计划转入的清单行不允许删除，可编辑数量与单价">
                 <span class="link-disabled">删除</span>
@@ -381,9 +391,11 @@ onMounted(() => { load() })
       <a-form layout="vertical">
         <a-form-item label="物料"><a-input :value="acceptRow ? `${acceptRow.materialName} · ${acceptRow.spec}` : ''" readonly /></a-form-item>
         <a-form-item label="合同数量"><a-input :value="acceptRow ? `${acceptRow.qty} ${acceptRow.unit || ''}` : ''" readonly /></a-form-item>
+        <a-form-item label="已签收"><a-input :value="acceptRow ? String(acceptRow.signedQty || 0) : ''" readonly /></a-form-item>
         <a-form-item :label="isSales ? '客户已验收' : '已交付'"><a-input :value="acceptRow ? String(acceptRow.deliveredQty || 0) : ''" readonly /></a-form-item>
-        <a-form-item :label="isSales ? '本次验收数量' : '本次验收数量'" required>
+        <a-form-item label="本次验收数量" required>
           <a-input-number v-model:value="acceptForm.qty" :min="1" :max="acceptRemain" style="width: 100%" />
+          <div class="field-hint">须先签收该清单行，验收数量不超过已签收数量</div>
         </a-form-item>
         <a-form-item :label="isSales ? '客户验收日期' : '验收日期'" required><a-date-picker v-model:value="acceptForm.date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" style="width: 100%" placeholder="请选择验收日期" /></a-form-item>
         <a-form-item v-if="isSales" label="客户验收单号">
@@ -487,4 +499,5 @@ onMounted(() => { load() })
 .contract-items-editor { margin-top: 4px; }
 .items-toolbar { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
 .text-danger { color: #dc2626; }
+.field-hint { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.4; }
 </style>
