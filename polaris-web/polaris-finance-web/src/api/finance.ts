@@ -456,12 +456,16 @@ export interface ArApQuery {
 }
 export const listArAp = (params: ArApQuery) =>
   request.get<never, Page<ArApVO>>('/api/finance/ar-ap', { params })
-/** 合同下可建应付单的付款申请：已审批待付且未重复建单 */
+/** 合同下可建应付单的付款申请：已审批待付且尚未建满应付单 */
 export interface PaymentPlanOptionVO {
   no: string
   contractNo: string
   stage?: string
   amount?: number
+  /** 已建应付单金额合计 */
+  createdAmount?: number
+  /** 剩余可建金额 = amount - createdAmount */
+  remainAmount?: number
   dueDate?: string
   status?: string
 }
