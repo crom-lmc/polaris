@@ -5,7 +5,7 @@ import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import {
   listPaymentPlans, savePaymentPlan, applyPaymentPlan, deletePaymentPlan, uploadContractAttachment,
-  listPaymentTerms, listItems, paymentStageLabel,
+  listPaymentTerms, listItems, listAppliedPaymentItems, paymentStageLabel,
   type PaymentPlanVO, type PaymentTermVO, type ItemVO
 } from '@/api/contract'
 import { yuan } from '@/utils/format'
@@ -29,6 +29,8 @@ const statusColor: Record<string, string> = {
 /** 付款节点：有节点时申请必须引用节点，阶段由节点决定；存量无节点仍可自由选阶段 */
 const terms = ref<PaymentTermVO[]>([])
 const items = ref<ItemVO[]>([])
+/** 已被付款申请占用的清单行 ID；到货清单行下拉据此过滤 */
+const appliedItemIds = ref<string[]>([])
 const stageOptions = [
   { value: 'PREPAY', label: '预付款' }, { value: 'GOODS', label: '到货款' },
   { value: 'ACCEPT', label: '验收款' }, { value: 'WARRANTY', label: '质保金' }
@@ -83,7 +85,8 @@ const selectedItemAmount = computed(() => items.value
   .filter((i) => form.itemIds.includes(String(i.id)))
   .reduce((s, i) => s + Number(i.amount || 0), 0))
 /**
- * 可申请金额：到货款节点按「所选行金额 × 节点比例 − 该节点已申请额」带出，且不超过节点余额；
+ * 可申请金额：到货款节点按「所选行金额 × 节点比例」带出，且不超过节点余额；
+ * 节点余额本身已扣除该节点全部已申请额，不得再减一次，否则最后一行额度会被扣成 0 无法发起。
  * 其余阶段沿用节点余额；存量无节点沿用合同剩余额。
  */
 const appliableAmount = computed(() => {
@@ -91,12 +94,12 @@ const appliableAmount = computed(() => {
   if (!term) return Number(form.remainingAmount ?? 0)
   const available = Number(term.availableAmount ?? 0)
   if (form.stage !== 'GOODS' || !form.itemIds.length) return available
-  const applied = Math.max(0, Number(term.amount ?? 0) - available)
-  const byItems = selectedItemAmount.value * Number(term.ratio ?? 0) / 100 - applied
+  const byItems = selectedItemAmount.value * Number(term.ratio ?? 0) / 100
   return Math.max(0, Math.min(available, Math.round(byItems * 100) / 100))
 })
-/** GOODS 阶段可付款的清单行：已到货签收（signedQty > 0）才可作为到货款依据 */
-const goodsRows = computed(() => items.value.filter((i) => Number(i.signedQty || 0) > 0))
+/** GOODS 阶段可付款的清单行：已到货签收且未被其它付款申请占用 */
+const goodsRows = computed(() => items.value.filter((i) =>
+  Number(i.signedQty || 0) > 0 && !appliedItemIds.value.includes(String(i.id))))
 /** 清单行变化后：未填金额或原金额超过新上限时，自动带出可申请金额 */
 watch(appliableAmount, (v) => {
   if (form.amount == null || form.amount > v) form.amount = v
@@ -131,11 +134,12 @@ async function openCreate() {
   form.fileIds = []
   // 加载节点与清单行（节点模式由节点带出阶段与金额）
   try {
-    const [t, i] = await Promise.all([
-      listPaymentTerms(props.contractNo), listItems(props.contractNo)
+    const [t, i, a] = await Promise.all([
+      listPaymentTerms(props.contractNo), listItems(props.contractNo), listAppliedPaymentItems(props.contractNo)
     ])
     terms.value = t || []
     items.value = i || []
+    appliedItemIds.value = a || []
   } catch (e: any) { message.error(e?.message || '付款节点/清单加载失败') }
   createOpen.value = true
 }

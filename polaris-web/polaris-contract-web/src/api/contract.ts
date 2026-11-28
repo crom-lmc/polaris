@@ -640,6 +640,10 @@ export interface PaymentPlanSave {
 
 export const listPaymentPlans = (contractNo: string) =>
   request.get<never, PaymentPlanVO[]>(`/api/contract/payment-plans/contract/${contractNo}`)
+/** 已被付款申请占用的清单行 ID（雪花 ID 用 String 下发）；编辑时排除自身计划 */
+export const listAppliedPaymentItems = (contractNo: string, excludeId?: string) =>
+  request.get<never, string[]>(`/api/contract/payment-plans/contract/${contractNo}/applied-items`,
+    { params: excludeId ? { excludeId } : {} })
 export const savePaymentPlan = (contractNo: string, data: PaymentPlanSave) =>
   request.post<never, PaymentPlanVO>(`/api/contract/payment-plans/contract/${contractNo}`, data)
 export const updatePaymentPlan = (id: string, data: PaymentPlanSave) =>
