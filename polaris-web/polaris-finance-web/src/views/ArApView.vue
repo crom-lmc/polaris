@@ -429,9 +429,6 @@ async function submitCreate() {
         <a-form-item label="核销金额" required>
           <a-input-number v-model:value="writeOffForm.amount" :min="0" :precision="2" style="width: 100%" />
         </a-form-item>
-        <a-form-item label="目标单号（MANUAL 模式必填）">
-          <a-input v-model:value="writeOffForm.targetNo" placeholder="核销模式由后端埋点决定" />
-        </a-form-item>
         <a-form-item label="核销日期">
           <a-date-picker v-model:value="writeOffForm.date" value-format="YYYY-MM-DD" style="width: 100%" />
         </a-form-item>

@@ -90,8 +90,8 @@ function close() { emit('update:open', false) }
               <a-tag :color="detail.contractSource === 'FROM_PLAN' ? 'blue' : 'default'">
                 {{ sourceLabel[detail.contractSource] || detail.contractSource || '直接新建' }}
               </a-tag>
-              <span v-if="detail.planNo" class="muted" style="margin-left: 8px">计划号 {{ detail.planNo }}</span>
             </a-descriptions-item>
+            <a-descriptions-item label="计划号">{{ detail.planNo || '-' }}</a-descriptions-item>
             <a-descriptions-item label="合同金额">{{ yuan(detail.amount) }}</a-descriptions-item>
             <a-descriptions-item label="已入账 / 在途 / 待支付">{{ yuan(detail.paidAmount) }} / {{ yuan(detail.inFlightAmount) }} / {{ yuan(detail.pendingAmount) }}</a-descriptions-item>
             <a-descriptions-item label="执行进度">{{ detail.progress }}%</a-descriptions-item>

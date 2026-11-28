@@ -362,7 +362,7 @@ onMounted(() => { loadOrgDirectory() })
                      row-key="code" :initial-value="createForm.projectNo" placeholder="项目编号 / 名称"
                      :load="loadProjectPicker" @confirm="onProjectPicked" />
   <EntityPickerModal v-model:open="ownerPickerOpen" title="选择负责人" :columns="ownerColumns"
-                     row-key="name" :initial-value="createForm.owner" placeholder="姓名 / 工号（自动带出部门）"
+                     row-key="empNo" initial-match-key="name" :initial-value="createForm.owner" placeholder="姓名 / 工号（自动带出部门）"
                      :load="loadOwnerPicker" @confirm="onOwnerPicked" />
 </template>
 
