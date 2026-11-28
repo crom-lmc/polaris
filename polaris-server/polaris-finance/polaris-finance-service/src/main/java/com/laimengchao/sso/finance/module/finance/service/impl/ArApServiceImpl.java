@@ -179,6 +179,20 @@ public class ArApServiceImpl implements ArApService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /** 合同下已建应收单金额合计（逻辑删除记录由 @TableLogic 自动过滤，不区分状态） */
+    @Override
+    public BigDecimal createdArAmount(String contractNo) {
+        if (!StringUtils.hasText(contractNo)) {
+            return BigDecimal.ZERO;
+        }
+        java.util.List<FinArAp> rows = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
+                .eq(FinArAp::getType, AR)
+                .eq(FinArAp::getContractNo, contractNo.trim()));
+        return rows.stream().map(FinArAp::getAmount)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public void approve(Long id) {
         FinArAp a = require(id);

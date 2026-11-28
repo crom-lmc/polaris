@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.laimengchao.sso.finance.module.finance.service.ArApService;
+
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -30,7 +33,10 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ContractOptionsController {
 
+    private static final String SALES = "SALES";
+
     private final ContractApi contractApi;
+    private final ArApService arApService;
 
     /**
      * 合同下拉：value=合同编号，label=编号 · 名称；失败返回空列表，不拖垮表单。
@@ -60,7 +66,15 @@ public class ContractOptionsController {
                     m.put("amount", c.getAmount());
                     m.put("paidAmount", c.getPaidAmount());
                     m.put("inFlightAmount", c.getInFlightAmount());
-                    m.put("pendingAmount", c.getPendingAmount());
+                    // 销售合同按已建应收单扣减剩余可建金额（清单合计 − 已建应收），
+                    // 合同侧 pendingAmount 只扣付款计划，销售合同无付款计划会恒等于清单合计。
+                    BigDecimal pending = c.getPendingAmount();
+                    if (SALES.equals(c.getType())) {
+                        BigDecimal created = arApService.createdArAmount(c.getNo());
+                        pending = (c.getAmount() == null ? BigDecimal.ZERO : c.getAmount())
+                                .subtract(created).max(BigDecimal.ZERO);
+                    }
+                    m.put("pendingAmount", pending);
                     out.add(m);
                 }
                 return R.ok(out);

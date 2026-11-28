@@ -25,6 +25,9 @@ public interface ArApService {
     /** 该付款申请已建应付单金额合计（按 FK 单号，按剩余额度防重复建单） */
     BigDecimal paymentPlanCreatedAmount(String paymentPlanNo);
 
+    /** 合同下已建应收单金额合计（逻辑删除不计）：销售合同按剩余额度建应收，防止重复建单 */
+    BigDecimal createdArAmount(String contractNo);
+
     void approve(Long id);
 
     void post(Long id);

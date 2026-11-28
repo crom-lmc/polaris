@@ -61,7 +61,7 @@ public class InternalFinanceController {
         req.setAmount(dec(body.get("amount")));
         req.setContractNo(str(body.get("contractNo")));
         req.setSummary(str(body.get("summary")));
-        req.setType("应收");
+        req.setType("AR");
         req.setSubject("主营业务收入");
         req.setDate(parseDate(body.get("date")));
         req.setOrgCode(str(body.get("orgCode")));
