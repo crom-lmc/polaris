@@ -20,6 +20,7 @@ import com.laimengchao.sso.finance.common.FinanceErrorCode;
 import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.entity.FinArAp;
 import com.laimengchao.sso.finance.module.finance.mapper.FinArApMapper;
+import com.laimengchao.sso.finance.module.finance.support.CurrentUserSupport;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,7 @@ public class ArApServiceImpl implements ArApService {
     private final DataScopeService dataScopeService;
     private final AcceptanceApi acceptanceApi;
     private final ContractApi contractApi;
+    private final CurrentUserSupport currentUserSupport;
     private final com.laimengchao.sso.file.client.api.FileApi fileApi;
 
     private static final long SIGN_EXPIRE_SECONDS = 900L;
@@ -517,11 +519,9 @@ public class ArApServiceImpl implements ArApService {
         });
     }
 
-    /** 制单人取当前登录账号；内部自动建单无登录上下文时回落 system */
+    /** 制单人取当前登录人姓名（账号中心昵称），无登录上下文时回落 system */
     private String currentUser() {
-        var info = AccountContext.get();
-        return info == null || !StringUtils.hasText(info.getUsername())
-                ? "system" : info.getUsername().trim();
+        return currentUserSupport.displayName();
     }
 
     private BigDecimal nvl(BigDecimal v) {

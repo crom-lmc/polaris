@@ -13,6 +13,7 @@ import com.laimengchao.sso.finance.common.FinanceErrorCode;
 import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.entity.FinVoucher;
 import com.laimengchao.sso.finance.module.finance.mapper.FinVoucherMapper;
+import com.laimengchao.sso.finance.module.finance.support.CurrentUserSupport;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
 import com.laimengchao.sso.file.client.api.FileApi;
@@ -43,6 +44,7 @@ public class VoucherServiceImpl implements VoucherService {
     private final DataScopeService dataScopeService;
     private final EmbedPointService embedPointService;
     private final FileApi fileApi;
+    private final CurrentUserSupport currentUserSupport;
 
     /** 列表：来源追溯 + 数据范围 */
     public R.Page<FinanceVOs.VoucherVO> page(String sourceType, String sourceNo, String status,
@@ -310,8 +312,7 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     private String currentUser() {
-        var info = com.laimengchao.sso.utils.AccountContext.get();
-        return info == null ? "" : (info.getUsername() == null ? "" : info.getUsername());
+        return currentUserSupport.displayName();
     }
 
     private String trim(String s) {
