@@ -181,6 +181,8 @@ export interface ArApVO {
   balance: number | null
   ageDays: number
   contractNo?: string
+  /** 来源付款申请单号（应付单按单笔申请建单） */
+  paymentPlanNo?: string
   voucherNo?: string
   status: string
   date: string
@@ -313,6 +315,8 @@ export interface ArApSave {
   type: string
   amount: number
   contractNo?: string
+  /** AP 必填：来源付款申请单号 FK-yyyy-XXXXXX */
+  paymentPlanNo?: string
   subject?: string
   summary?: string
   fileIds?: string[]
@@ -452,6 +456,17 @@ export interface ArApQuery {
 }
 export const listArAp = (params: ArApQuery) =>
   request.get<never, Page<ArApVO>>('/api/finance/ar-ap', { params })
+/** 合同下可建应付单的付款申请：已审批待付且未重复建单 */
+export interface PaymentPlanOptionVO {
+  no: string
+  contractNo: string
+  stage?: string
+  amount?: number
+  dueDate?: string
+  status?: string
+}
+export const fetchPayablePaymentPlans = (contractNo: string) =>
+  request.get<never, PaymentPlanOptionVO[]>('/api/finance/ar-ap/payment-plan-options', { params: { contractNo } })
 export const listAging = () => request.get<never, AgingBucketVO[]>('/api/finance/ar-ap/aging')
 export const getArAp = (id: string) => request.get<never, ArApVO>(`/api/finance/ar-ap/${id}`)
 export const createArAp = (data: ArApSave) => request.post<never, ArApVO>('/api/finance/ar-ap', data)

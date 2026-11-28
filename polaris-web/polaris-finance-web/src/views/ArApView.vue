@@ -4,8 +4,8 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
   listArAp, listAging, createArAp, approveArAp, postArAp, writeOffArAp, deleteArAp, uploadArApAttachment,
-  fetchPublicDict, fetchPartnerOptions, fetchContractOptions, subjectOptions,
-  type ArApVO, type ArApSave, type AgingBucketVO, type WriteOffRequest, type DictOption
+  fetchPublicDict, fetchPartnerOptions, fetchContractOptions, subjectOptions, fetchPayablePaymentPlans,
+  type ArApVO, type ArApSave, type AgingBucketVO, type WriteOffRequest, type DictOption, type PaymentPlanOptionVO
 } from '@/api/finance'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
 import { useUserStore } from '@/stores/user'
@@ -47,6 +47,7 @@ const columns = [
   { title: '未核销余额', key: 'balance', align: 'right' as const, width: 130 },
   { title: '账龄', key: 'ageDays', align: 'right' as const, width: 90 },
   { title: '关联合同', key: 'contract', width: 160 },
+  { title: '付款申请', key: 'paymentPlan', width: 170 },
   { title: '关联凭证', key: 'voucher', width: 160 },
   { title: '发票号', dataIndex: 'invoiceNo', key: 'invoiceNo', width: 150 },
   { title: '到期日', dataIndex: 'dueDate', key: 'dueDate', width: 110 },
@@ -99,6 +100,14 @@ const creditPeriodOptions = ref<{ label: string; value: number }[]>([])
 const partnerOptions = ref<{ label: string; value: string }[]>([])
 const contractOptions = ref<{ label: string; value: string; type?: string; partnerName?: string; no: string;
   amount?: number; paidAmount?: number; inFlightAmount?: number; pendingAmount?: number }[]>([])
+const paymentPlanOptions = ref<PaymentPlanOptionVO[]>([])
+const paymentStageText: Record<string, string> = {
+  PREPAY: '预付款', GOODS: '到货款', ACCEPT: '验收款', WARRANTY: '质保金'
+}
+const paymentPlanSelectOptions = computed(() => paymentPlanOptions.value.map((p) => ({
+  label: `${p.no} · ${paymentStageText[p.stage || ''] || p.stage || '付款'} · ¥${Number(p.amount || 0).toLocaleString('zh-CN')}`,
+  value: p.no
+})))
 const accountSubjectOptions = ref<{ label: string; value: string }[]>([])
 
 async function loadPartners() {
@@ -188,8 +197,11 @@ const form = reactive<ArApSave>({
   invoiceNo: '', invoiceType: '', creditDays: undefined, dueDate: undefined,
   date: dayjs().format('YYYY-MM-DD'), dept: ''
 })
-/** 类型切换：合同候选跟着切销售/采购，已选合同与带出的往来单位、金额一并清空，避免串类型 */
-watch(() => form.type, () => { form.contractNo = ''; form.party = ''; form.amount = 0 })
+/** 类型切换：合同候选跟着切销售/采购，已选合同、付款申请与带出的往来单位、金额一并清空，避免串类型 */
+watch(() => form.type, () => {
+  form.contractNo = ''; form.party = ''; form.amount = 0
+  form.paymentPlanNo = undefined; paymentPlanOptions.value = []
+})
 /** 应付选采购合同、应收选销售合同 */
 const filteredContractOptions = computed(() => {
   const expected = form.type === 'AR' ? 'SALES' : 'PURCHASE'
@@ -197,8 +209,15 @@ const filteredContractOptions = computed(() => {
 })
 const payableWord = computed(() => form.type === 'AR' ? '应收' : '应付')
 const paidWord = computed(() => form.type === 'AR' ? '实收' : '实付')
-/** 当前应收/应付 = 合同清单合计 - 已付款 - 在途付款，与付款申请「合同剩余金额」同口径 */
+/**
+ * 当前金额：AP 取所选付款申请金额（按单建应付）；AR 取合同清单合计 - 已付款 - 在途付款。
+ * 未选付款申请时 AP 不展示合同余额，避免把「合同剩余额度」误当「某笔应付」。
+ */
 const currentPayable = computed(() => {
+  if (form.type === 'AP') {
+    const p = paymentPlanOptions.value.find((x) => x.no === form.paymentPlanNo)
+    return p?.amount == null ? undefined : Number(p.amount)
+  }
   const c = contractOptions.value.find((x) => x.no === form.contractNo)
   return c?.pendingAmount == null ? undefined : Number(c.pendingAmount)
 })
@@ -207,18 +226,34 @@ const remainingPayable = computed(() => {
   if (currentPayable.value == null) return undefined
   return Math.round((currentPayable.value - Number(form.amount || 0)) * 100) / 100
 })
-/** 选合同后自动带出往来单位（只读）与当前应付，本次实付默认填满当前应付 */
-function onContractChange(no?: string) {
-  form.contractNo = no || ''
+/** 选中付款申请后带出该笔金额，本次实付默认填满 */
+function onPaymentPlanChange(no?: string) {
+  form.paymentPlanNo = no || undefined
   form.amount = currentPayable.value || 0
+}
+/** 选合同后带出往来单位；AP 同时加载该合同可建应付的付款申请候选 */
+async function onContractChange(no?: string) {
+  form.contractNo = no || ''
+  form.paymentPlanNo = undefined
+  paymentPlanOptions.value = []
+  form.amount = 0
   if (!no) { form.party = ''; return }
   const c = contractOptions.value.find((x) => x.no === no)
   form.party = c?.partnerName || ''
   if (!form.party) {
     message.warning('该合同未维护往来单位，请先到合同台账补充后再建单')
   }
-  if (!currentPayable.value) {
-    message.warning('该合同当前应付金额为 0，请检查合同清单与付款进度')
+  if (form.type === 'AP') {
+    try {
+      paymentPlanOptions.value = await fetchPayablePaymentPlans(no) || []
+    } catch {
+      paymentPlanOptions.value = []
+    }
+    if (!paymentPlanOptions.value.length) {
+      message.warning('该合同暂无可建应付单的付款申请（需已审批待付且未重复建单）')
+    }
+  } else if (!currentPayable.value) {
+    message.warning('该合同当前应收金额为 0，请检查合同清单与收款进度')
   }
 }
 
@@ -238,10 +273,12 @@ watch([() => form.creditDays, () => form.date], () => {
 })
 function openCreate() {
   Object.assign(form, {
-    party: '', type: type.value || 'AR', amount: 0, contractNo: '', subject: '', summary: '', fileIds: [],
+    party: '', type: type.value || 'AR', amount: 0, contractNo: '', paymentPlanNo: undefined,
+    subject: '', summary: '', fileIds: [],
     invoiceNo: '', invoiceType: '', creditDays: undefined, dueDate: undefined,
     date: dayjs().format('YYYY-MM-DD'), dept: ''
   })
+  paymentPlanOptions.value = []
   createOpen.value = true
 }
 async function submitCreate() {
@@ -249,6 +286,7 @@ async function submitCreate() {
   const missing: string[] = []
   if (!form.type) missing.push('类型')
   if (!form.contractNo) missing.push('关联合同')
+  if (form.type === 'AP' && !form.paymentPlanNo) missing.push('付款申请')
   if (!form.party?.trim()) missing.push('往来单位')
   if (!form.amount || form.amount <= 0) missing.push(`本次${paidWord.value}`)
   if (!form.subject?.trim()) missing.push('会计科目')
@@ -312,10 +350,10 @@ async function submitCreate() {
         </div>
       </a-card>
       <a-card class="panel-card" title="往来明细（合同 → 应收应付单 → 会计凭证）" size="small">
-        <a-table class="ft-table" style="--ft-min-width: 1800px" row-key="id" :columns="columns" :data-source="displayRows"
+        <a-table class="ft-table" style="--ft-min-width: 1970px" row-key="id" :columns="columns" :data-source="displayRows"
                  :loading="loading" :pagination="pagination()" @change="onTableChange"
                  :class="{ 'tbl-empty-mode': !loading && !displayRows.length }"
-                 :scroll="displayRows.length ? { x: 1800 } : undefined">
+                 :scroll="displayRows.length ? { x: 1970 } : undefined">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'party'">
               <a-tooltip :title="record.party"><span class="cell-ellipsis">{{ record.party }}</span></a-tooltip>
@@ -337,6 +375,12 @@ async function submitCreate() {
             <template v-else-if="column.key === 'contract'">
               <a-tooltip v-if="record.contractNo" :title="record.contractNo">
                 <a class="cell-ellipsis" @click="message.info(`合同号 ${record.contractNo}`)">{{ record.contractNo }}</a>
+              </a-tooltip>
+              <span v-else class="muted">-</span>
+            </template>
+            <template v-else-if="column.key === 'paymentPlan'">
+              <a-tooltip v-if="record.paymentPlanNo" :title="record.paymentPlanNo">
+                <span class="cell-ellipsis">{{ record.paymentPlanNo }}</span>
               </a-tooltip>
               <span v-else class="muted">-</span>
             </template>
@@ -389,6 +433,11 @@ async function submitCreate() {
         <a-form-item :label="form.type === 'AR' ? '销售合同' : '采购合同'" required>
           <a-select v-model:value="form.contractNo" :options="filteredContractOptions" placeholder="选择合同后自动带出往来单位"
                     allow-clear show-search option-filter-prop="label" style="width: 100%" @change="onContractChange" />
+        </a-form-item>
+        <a-form-item v-if="form.type === 'AP'" label="付款申请" required>
+          <a-select v-model:value="form.paymentPlanNo" :options="paymentPlanSelectOptions"
+                    placeholder="选择该合同已审批待付的付款申请" show-search option-filter-prop="label"
+                    style="width: 100%" @change="onPaymentPlanChange" />
         </a-form-item>
         <a-form-item :label="partnerLabel" required extra="由所选合同自动带出，不可修改">
           <a-input :value="form.party" readonly placeholder="选择合同后自动带出" style="width: 100%" />
