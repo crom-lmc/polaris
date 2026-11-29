@@ -15,7 +15,23 @@
  * 没写类型的历史业务点按「不限」处理，避免把已有条件判成非法。
  */
 
-export type BizPointType = 'NUMBER' | 'STRING' | 'DATE' | 'USER' | 'ORG' | 'DICT'
+export type BizPointType = 'NUMBER' | 'STRING' | 'DATE' | 'USER' | 'ORG' | 'DICT' | 'ATTACHMENT'
+
+/** 业务点的值来源：声明"去哪取候选值"，存在 formSchema 的 valueSource 字段里 */
+export interface ValueSource {
+  /** DICT=字典/主数据（下拉选中文存编码）；ATTACHMENT 不配此项 */
+  kind: 'DICT' | 'ENTITY'
+  /** kind=DICT 时：settings 字典类型编码 */
+  dictType?: string
+  /** kind=ENTITY 时：跨库主数据表定义 */
+  entity?: {
+    appCode: string
+    table: string
+    valueField: string
+    labelField: string
+    keywordField?: string
+  }
+}
 
 export interface BizPointTypeMeta {
   value: BizPointType
@@ -31,7 +47,8 @@ export const BIZ_POINT_TYPES: BizPointTypeMeta[] = [
   { value: 'DATE', label: '日期', color: 'cyan', hint: '如入职日期、最后工作日；按 yyyy-MM-dd 比较先后' },
   { value: 'USER', label: '人员', color: 'purple', hint: '人员标识（工号或账号ID）；判断「是不是某人」' },
   { value: 'ORG', label: '组织', color: 'geekblue', hint: '组织标识（ID 或名称）；判断「是不是某组织」' },
-  { value: 'DICT', label: '字典', color: 'orange', hint: '枚举/字典值，如 annual、是/否；只做等于/不等于' }
+  { value: 'DICT', label: '字典', color: 'orange', hint: '枚举/字典值，如 annual、是/否；只做等于/不等于' },
+  { value: 'ATTACHMENT', label: '附件', color: 'magenta', hint: '一组 file_id（逗号串）；不参与分支条件，只在审批详情渲染成可下载链接' }
 ]
 
 /** 错误提示里用的类型名 */
@@ -50,7 +67,8 @@ export function normalizePointType(raw?: string): BizPointType | '' {
     DATE: 'DATE', DATETIME: 'DATE', TIME: 'DATE',
     USER: 'USER', PERSON: 'USER', EMPLOYEE: 'USER',
     ORG: 'ORG', ORG_NODE: 'ORG', DEPARTMENT: 'ORG',
-    DICT: 'DICT', ENUM: 'DICT', BOOL: 'DICT', BOOLEAN: 'DICT'
+    DICT: 'DICT', ENUM: 'DICT', BOOL: 'DICT', BOOLEAN: 'DICT',
+    ATTACHMENT: 'ATTACHMENT', FILE: 'ATTACHMENT', FILES: 'ATTACHMENT'
   }
   return alias[v] || ''
 }
@@ -91,7 +109,9 @@ const TYPE_OPS: Record<BizPointType, string[]> = {
   DATE: ['after', 'before', 'eq', 'notBefore', 'notAfter'],
   USER: ['eq', 'neq'],
   ORG: ['eq', 'neq'],
-  DICT: ['eq', 'neq']
+  DICT: ['eq', 'neq'],
+  /** 附件值是 file_id 串，不做等值判断——空白名单让条件构建器不给判断符 */
+  ATTACHMENT: []
 }
 
 /** 未指定类型（历史数据）：保留全部判断符，别把存量条件锁死 */
@@ -119,7 +139,9 @@ export function valueHint(type?: string): { placeholder: string; extra?: string 
     case 'ORG':
       return { placeholder: '组织ID或组织名称', extra: '与单据里『所属组织』字段的取值保持一致' }
     case 'DICT':
-      return { placeholder: '字典值，如 annual', extra: '填字典编码而不是中文名（如 annual 而非 年假）' }
+      return { placeholder: '选择字典值', extra: '从绑定的字典 / 主数据里选中文，保存时自动转编码' }
+    case 'ATTACHMENT':
+      return { placeholder: '附件不参与条件', extra: '附件类型只用于详情页展示，不参与分支判断' }
     case 'STRING':
       return { placeholder: '文本，如 研发部' }
     default:

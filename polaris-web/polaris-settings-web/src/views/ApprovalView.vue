@@ -138,174 +138,9 @@
           </a-form>
         </section>
 
-        <!-- 编辑模式切换：流程图（默认） / 表单 -->
-        <a-radio-group v-model:value="editorMode" size="small" button-style="solid" class="mode-switch">
-          <a-radio-button value="flow">流程图</a-radio-button>
-          <a-radio-button value="form">表单</a-radio-button>
-        </a-radio-group>
-
-        <!-- 流程图模式：钉钉式可视化，编辑同一份 editSteps -->
-        <ApprovalFlowEditor v-if="editorMode === 'flow'" :steps="editSteps" :points="bizPoints"
-                            :biz-label="bizSceneName" @pick-user="openUserPicker" />
-
-        <!-- 表单模式：步骤列表 -->
-        <template v-else>
-        <section v-for="(item, si) in flatEditSteps" :key="item.step.cid" class="card step-card"
-                 :style="{ marginLeft: item.depth * 16 + 'px' }">
-          <div class="card-title step-title">
-            <span>
-              步骤 {{ si + 1 }} · {{ kindText(item.step.kind) }}
-              <span v-if="item.depth" class="muted small">· 第 {{ item.depth }} 层分支子链</span>
-              <span v-if="item.branchName" class="muted small">· {{ item.branchName }}</span>
-              ：{{ item.step.name || '（未命名）' }}
-            </span>
-            <a-popconfirm
-              v-if="store.can('approval:manage') && item.depth === 0 && editSteps.length > 1"
-              title="删除该步骤及其全部分支？"
-              @confirm="removeFlowStep(item.step)"
-            >
-              <a class="danger">删除步骤</a>
-            </a-popconfirm>
-          </div>
-
-          <div class="step-toolbar">
-            <a-input v-model:value="item.step.name" placeholder="步骤名，如 部门负责人审批" style="width: 220px" />
-            <a-tag color="blue">驳回 = 整单终止（整单 END）</a-tag>
-          </div>
-          <div class="expr-row">
-            <a-input
-              v-model:value="item.step.conditionExpr"
-              placeholder="进入本步骤的条件（SpEL，空 = 总是进入），如 days > 3"
-            />
-            <a-button :loading="checking === `s${si}`" @click="checkExpr(item.step.conditionExpr, `s${si}`)">校验</a-button>
-          </div>
-          <div v-if="exprTip[`s${si}`]" class="expr-tip" :class="{ err: !exprTip[`s${si}`].ok }">
-            {{ exprTip[`s${si}`].text }}
-          </div>
-
-          <!-- 条件网关的分支：名称 / 条件 / 兜底 -->
-          <template v-if="item.step.kind === 'gateway'">
-            <div v-for="(b, bi) in (item.step.branches || [])" :key="b.cid" class="branch-form">
-              <span class="node-badge">分支 {{ bi + 1 }}</span>
-              <a-input v-model:value="b.name" size="small" placeholder="分支名" style="width: 150px" />
-              <a-input v-model:value="b.conditionExpr" size="small" placeholder="SpEL，如 days > 3"
-                       style="flex: 1 1 0%; min-width: 0" :disabled="b.isFallback" />
-              <a-checkbox v-model:checked="b.isFallback" @change="onFormFallback(item.step, b)">兜底</a-checkbox>
-            </div>
-          </template>
-
-          <!-- 审批节点：网关取各分支审批卡，其余取 nodes -->
-          <div v-for="(nd, ni) in formNodes(item.step)" :key="nd.cid" class="node-card">
-            <div class="node-head">
-              <span class="node-badge">分支 {{ ni + 1 }}</span>
-              <a-input v-model:value="nd.name" placeholder="分支名，如 HRBP 加签" style="width: 200px" size="small" />
-              <a-space :size="6">
-                <a-select v-model:value="nd.approveMode" size="small" style="width: 120px">
-                  <a-select-option value="ANY">或签（一人过）</a-select-option>
-                  <a-select-option value="ALL">会签（全过）</a-select-option>
-                  <a-select-option value="SEQ">依次审批</a-select-option>
-                </a-select>
-                <a-tooltip title="分支条件不满足时：跳过 / 阻塞整单">
-                  <a-select v-model:value="nd.onEmpty" size="small" style="width: 128px">
-                    <a-select-option value="SKIP">无审批人则跳过</a-select-option>
-                    <a-select-option value="BLOCK">无审批人则阻塞</a-select-option>
-                  </a-select>
-                </a-tooltip>
-                <a-checkbox v-model:checked="nd.allowSelf" :disabled="nd.approveMode !== 'ANY'">允许自审</a-checkbox>
-                <a-checkbox v-model:checked="nd.skipSame">同人只审一次</a-checkbox>
-                <a-popconfirm title="删除该分支？" @confirm="removeFormNode(item.step, nd)">
-                  <a class="danger">删除</a>
-                </a-popconfirm>
-              </a-space>
-            </div>
-            <div v-if="item.step.kind !== 'gateway'" class="expr-row">
-              <a-input
-                v-model:value="nd.conditionExpr"
-                placeholder="本分支生效条件（SpEL，空 = 总是生效），如 type == 'annual'"
-                size="small"
-              />
-              <a-button size="small" :loading="checking === `n${si}-${ni}`" @click="checkExpr(nd.conditionExpr, `n${si}-${ni}`)">
-                校验
-              </a-button>
-            </div>
-            <div v-if="exprTip[`n${si}-${ni}`]" class="expr-tip" :class="{ err: !exprTip[`n${si}-${ni}`].ok }">
-              {{ exprTip[`n${si}-${ni}`].text }}
-            </div>
-
-            <!-- 审批人规则 -->
-            <div class="rules">
-              <div v-for="(r, ri) in nd.approvers" :key="ri" class="rule-row">
-                <a-select v-model:value="r.type" size="small" style="width: 132px" @change="onRuleType(r)">
-                  <a-select-option value="ORG_LEADER">组织负责人</a-select-option>
-                  <a-select-option value="ORG_LEADER_BY_NAME">指定组织负责人</a-select-option>
-                  <a-select-option value="ROLE">角色</a-select-option>
-                  <a-select-option value="USER">指定账号</a-select-option>
-                  <a-select-option value="APPLICANT">发起人本人</a-select-option>
-                </a-select>
-                <template v-if="r.type === 'ORG_LEADER'">
-                  <a-select
-                    v-model:value="r.source"
-                    size="small"
-                    style="width: 210px"
-                    :options="orgLeaderSourceOptions"
-                    placeholder="取谁的组织"
-                  />
-                  <a-checkbox v-model:checked="r.toRoot" :disabled="!r.source">审批到集团负责人</a-checkbox>
-                  <a-input-number
-                    v-if="!r.toRoot"
-                    v-model:value="r.levelOffset"
-                    :min="0"
-                    :max="10"
-                    size="small"
-                    style="width: 130px"
-                    :placeholder="`上溯 ${r.levelOffset ?? 0} 级`"
-                  />
-                  <span class="muted small">{{ sourceHint(r) }}</span>
-                </template>
-                <template v-if="r.type === 'ORG_LEADER_BY_NAME'">
-                  <a-button size="small" @click="openOrgPicker(r)">
-                    {{ r.code ? '更换组织' : '选择组织' }}
-                  </a-button>
-                  <a-tooltip :title="r.code || ''">
-                    <span class="small org-val" :class="{ muted: !r.code }">
-                      {{ r.code || '未选择' }}
-                    </span>
-                  </a-tooltip>
-                  <a v-if="r.code" class="danger small" @click="clearOrg(r)">清除</a>
-                </template>
-                <a-select
-                  v-if="r.type === 'ROLE'"
-                  v-model:value="r.code"
-                  size="small"
-                  style="width: 280px"
-                  show-search
-                  option-filter-prop="label"
-                  :options="roleOptions"
-                  placeholder="选择角色"
-                />
-                <template v-if="r.type === 'USER'">
-                  <a-button size="small" @click="openUserPicker(r)">
-                    {{ r.userId ? '更换人员' : '选择人员' }}
-                  </a-button>
-                  <span class="small" :class="{ muted: !r.userName }">
-                    {{ r.userName || (r.userId ? `账号 ${r.userId}` : '未选择') }}
-                  </span>
-                  <a v-if="r.userId" class="danger small" @click="clearUser(r)">清除</a>
-                </template>
-                <span v-if="r.type === 'APPLICANT'" class="muted small">审批单由发起人自己确认</span>
-                <a class="danger small" @click="nd.approvers.splice(ri, 1)">移除</a>
-              </div>
-              <a-button size="small" type="dashed" block @click="addRule(nd)">+ 添加审批人规则（多条取并集）</a-button>
-            </div>
-          </div>
-
-          <a-button size="small" type="dashed" block @click="addNode(item.step)">
-            + {{ item.step.kind === 'gateway' ? '添加条件分支' : '添加并行分支' }}
-          </a-button>
-        </section>
-
-        <a-button type="dashed" block @click="addStep">+ 添加主干节点</a-button>
-        </template>
+        <!-- 审批流程编辑器：仅保留流程图模式 -->
+        <ApprovalFlowEditor :steps="editSteps" :points="bizPoints"
+                            :all-points="allPoints" :biz-label="bizSceneName" @pick-user="openUserPicker" />
       </div>
 
       <template #footer>
@@ -441,13 +276,6 @@
       </a-button>
     </div>
     </a-modal>
-
-    <!-- ==================== 选组织弹窗（指定组织负责人） ==================== -->
-    <OrgPickerModal
-      v-model:open="orgPickOpen"
-      :current="orgPickCurrent"
-      @confirm="confirmOrg"
-    />
   </a-layout>
 </template>
 
@@ -458,30 +286,23 @@ import { message, Modal } from 'ant-design-vue'
 import {
   type AppBrief,
   type ApprovalTemplate,
-  type ApproverRule,
   type BizScene,
   type BusinessPoint,
-  type FlowBranch,
   type FlowStep,
   type NodeEdit,
   type OrgNodeLite,
   type OrgUser,
-  type RoleBrief,
   type TableBinding,
   type TemplateSaveBody,
   columnFormat,
   fetchEntityColumns,
-  flatFlow,
   fromWireSteps,
-  orgLeaderSources,
-  parseOrgLeaderSource,
   toSaveSteps,
   createTemplate,
   deleteTemplate,
   fetchApps,
   fetchOrgTree,
   fetchOrgUsers,
-  fetchRoles,
   getTemplate,
   listScenes,
   listTemplates,
@@ -492,7 +313,6 @@ import {
 } from '@/api/approval'
 import ApprovalFlowEditor from '@/components/ApprovalFlowEditor.vue'
 import ApprovalPageDesigner from '@/components/ApprovalPageDesigner.vue'
-import OrgPickerModal from '@/components/OrgPickerModal.vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 
@@ -647,40 +467,30 @@ function removeTpl(record: ApprovalTemplate) {
   })
 }
 
-/* ---------------- 条件校验 ---------------- */
-
-const checking = ref('')
-const exprTip = reactive<Record<string, { ok: boolean; text: string }>>({})
-
-async function checkExpr(expr: string, key: string) {
-  checking.value = key
-  try {
-    const r = await validateCondition(expr || '')
-    if (!expr || !expr.trim()) {
-      exprTip[key] = { ok: true, text: '空条件 = 总是生效' }
-    } else if (r.ok) {
-      exprTip[key] = { ok: true, text: `编译通过，空变量试算结果：${r.result}` }
-    } else {
-      exprTip[key] = { ok: false, text: r.error || '表达式不合法' }
-    }
-  } catch (e) {
-    exprTip[key] = { ok: false, text: (e as Error).message }
-  } finally {
-    checking.value = ''
-  }
-}
-
 /* ---------------- 模板编辑 ---------------- */
 
 const editorOpen = ref(false)
 const editingId = ref<string | null>(null)
-/** 编辑器视图：流程图（默认，钉钉式） / 表单（传统逐项填写），两者编辑同一份数据 */
-const editorMode = ref<'flow' | 'form'>('flow')
 const saving = ref(false)
 const editForm = reactive({ code: '', name: '', appCode: '', bizType: '', bizName: '', remark: '' })
-/** v5：编辑器持有流程树；保存时按 DFS 展平，加载时按 parentNodeId 还原 */
+/** 编辑器持有流程树；保存时按 DFS 展平，加载时按 parentNodeId 还原 */
 const editSteps = ref<FlowStep[]>([])
-const flatEditSteps = computed(() => flatFlow(editSteps.value))
+
+/**
+ * 所有场景的业务点并集：只用于把存量模板里的 FIELD:xxx:TYPE 编码翻回中文名。
+ * 存量模板可能引用了当前场景没配置的业务点（如付款计划模板引用 dept），
+ * 只查当前场景会漏、下拉退回显示编码；这里聚合全部场景保证能查到中文名。
+ * 注意：它只用于「显示」，可选业务点仍以 bizPoints 为准（跨场景不允许选）。
+ */
+const allPoints = computed<BusinessPoint[]>(() => {
+  const map = new Map<string, BusinessPoint>()
+  for (const s of scenes.value) {
+    let arr: BusinessPoint[] = []
+    try { arr = JSON.parse(s.formSchema || '[]') } catch { arr = [] }
+    for (const p of arr) if (p?.code && !map.has(p.code)) map.set(p.code, p)
+  }
+  return [...map.values()]
+})
 
 /** 条件构建器的业务点池：只取当前模板所属业务场景配置的业务点，跨场景的业务点不允许选 */
 const bizPoints = computed<BusinessPoint[]>(() => {
@@ -702,18 +512,6 @@ const bizSceneName = computed(() => {
   return hit?.bizName || bt
 })
 
-/** ORG_LEADER「取谁的组织」下拉：申请人本人 + 当前业务场景的 USER/ORG 业务点 */
-const orgLeaderSourceOptions = computed(() => orgLeaderSources(bizPoints.value))
-
-/** ORG_LEADER 来源提示文案 */
-function sourceHint(r: ApproverRule): string {
-  if (!r.source) return '取申请人本人所在组织的负责人'
-  const p = parseOrgLeaderSource(r.source)
-  const key = p?.key || ''
-  if (r.toRoot) return `从「${key}」当前节点审批到集团（根）负责人这一人`
-  return `取「${key}」${r.levelOffset ? `上溯 ${r.levelOffset} 级` : '直属'}组织的负责人`
-}
-
 let flowSeq = 0
 function newCid() { return `v${Date.now().toString(36)}${(++flowSeq).toString(36)}` }
 
@@ -723,45 +521,11 @@ function emptyNode(name = '审批人'): NodeEdit {
     allowSelf: false, skipSame: true, onEmpty: 'SKIP', approvers: []
   }
 }
-function emptyBranch(i: number): FlowBranch {
-  return { cid: newCid(), nodeCid: newCid(), name: `条件${i}`, conditionExpr: '', isFallback: false, card: emptyNode(), chain: [] }
-}
 function emptyStep(): FlowStep {
   return { cid: newCid(), kind: 'approver', name: '', conditionExpr: '', slaHours: 24, nodes: [emptyNode()] }
 }
-function addStep() { editSteps.value.push(emptyStep()) }
-function addNode(st: FlowStep) {
-  if (st.kind === 'gateway') {
-    st.branches = st.branches || []
-    st.branches.push(emptyBranch(st.branches.length + 1))
-  } else {
-    st.nodes.push(emptyNode(`审批人${st.nodes.length + 1}`))
-  }
-}
 function formNodes(st: FlowStep): NodeEdit[] {
   return st.kind === 'gateway' ? (st.branches || []).map((b) => b.card) : st.nodes
-}
-function removeFormNode(st: FlowStep, nd: NodeEdit) {
-  if (st.kind === 'gateway') {
-    st.branches = (st.branches || []).filter((b) => b.card.cid !== nd.cid)
-  } else {
-    st.nodes = st.nodes.filter((n) => n.cid !== nd.cid)
-  }
-}
-function removeFlowStep(st: FlowStep) {
-  const i = editSteps.value.findIndex((s) => s.cid === st.cid)
-  if (i >= 0) editSteps.value.splice(i, 1)
-}
-function kindText(k: string) {
-  return ({ approver: '审批人', parallel: '并行会签', gateway: '条件分流' } as Record<string, string>)[k] || k
-}
-function onFormFallback(st: FlowStep, b: FlowBranch) {
-  if (!b.isFallback || st.kind !== 'gateway') return
-  b.conditionExpr = ''
-  for (const x of st.branches || []) if (x.cid !== b.cid) x.isFallback = false
-}
-function addRule(nd: NodeEdit) {
-  nd.approvers.push({ type: 'ORG_LEADER', levelOffset: 0 })
 }
 
 /** 保存前的结构校验：递归覆盖所有分支子链，深度上限 3 层 */
@@ -856,20 +620,6 @@ function exprVars(expr: string): string[] {
     if (!SPEL_KEYWORDS.has(name.toLowerCase())) found.add(name)
   }
   return [...found]
-}
-
-function onRuleType(r: { type: string; userId?: unknown; code?: string; levelOffset?: number; source?: string; toRoot?: boolean }) {
-  delete r.userId
-  delete (r as { userName?: string }).userName
-  delete r.code
-  if (r.type === 'ORG_LEADER') {
-    r.levelOffset = r.levelOffset ?? 0
-    if (r.source === undefined) r.source = ''
-    if (r.toRoot === undefined) r.toRoot = false
-  } else {
-    delete r.source
-    delete r.toRoot
-  }
 }
 
 /* ---------------- 选人弹窗：组织树 + 成员 ---------------- */
@@ -994,14 +744,8 @@ function confirmUser() {
   userPickOpen.value = false
 }
 
-function clearUser(r: { userId?: number | string | null; userName?: string }) {
-  r.userId = null
-  delete r.userName
-}
-
 async function openEditor(record?: ApprovalTemplate) {
   editingId.value = record?.id ?? null
-  editorMode.value = 'flow'
   Object.assign(editForm, {
     code: record?.code || '',
     name: record?.name || '',
@@ -1021,8 +765,6 @@ async function openEditor(record?: ApprovalTemplate) {
       return
     }
   }
-  // 清掉上一次的校验提示
-  Object.keys(exprTip).forEach((k) => delete exprTip[k])
   editorOpen.value = true
 }
 
@@ -1306,45 +1048,6 @@ async function loadApps() {
   }
 }
 
-/** 角色下拉（全量角色、不按应用过滤；label 带应用归属方便辨认） */
-const roles = ref<RoleBrief[]>([])
-const roleOptions = computed(() =>
-  roles.value.map((r) => ({
-    value: r.code,
-    label: r.appCode ? `${r.name}（${r.code} · ${r.appCode}）` : `${r.name}（${r.code}）`
-  }))
-)
-
-async function loadRoles() {
-  try {
-    roles.value = (await fetchRoles()) || []
-  } catch (e) {
-    message.error((e as Error).message || '角色列表加载失败')
-  }
-}
-
-/* ---------------- 选组织弹窗（指定组织负责人） ---------------- */
-
-/**
- * 组织完整层级路径太长，下拉里放不下，改成弹窗按组织树选择。
- * 只回传组织名称，保持后端 leader-by-name 契约、存量模板与在途单兼容；
- * 存量模板引用的旧组织名直接显示在这里，关闭弹窗即保留，不会被冲掉。
- */
-const orgPickOpen = ref(false)
-const orgPickTarget = ref<{ code?: string } | null>(null)
-const orgPickCurrent = computed(() => orgPickTarget.value?.code || '')
-
-function openOrgPicker(r: { code?: string }) {
-  orgPickTarget.value = r
-  orgPickOpen.value = true
-}
-function confirmOrg(name: string) {
-  if (orgPickTarget.value) orgPickTarget.value.code = name
-}
-function clearOrg(r: { code?: string }) {
-  delete r.code
-}
-
 /** 选了业务类型：业务名称 / 所属应用自动带出（可手改） */
 function onScenePick(bizType: string) {
   const s = scenes.value.find((x) => x.bizType === bizType)
@@ -1356,7 +1059,7 @@ function onScenePick(bizType: string) {
 
 onMounted(async () => {
   // 默认不选中任何应用：右侧展示全部模板，点左侧树才按应用过滤
-  await Promise.all([loadAll(), loadApps(), loadRoles()])
+  await Promise.all([loadAll(), loadApps()])
 })
 </script>
 
@@ -1436,82 +1139,6 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 0 12px;
-}
-
-.step-card .step-toolbar {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.expr-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.expr-tip {
-  font-size: 12px;
-  color: #52c41a;
-  margin-bottom: 6px;
-}
-
-.expr-tip.err {
-  color: #ff4d4f;
-}
-
-.node-card {
-  border: 1px dashed var(--panel-border);
-  border-radius: 6px;
-  padding: 8px 10px;
-  margin: 8px 0;
-  background: rgba(127, 127, 127, 0.04);
-}
-
-.node-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
-.node-badge {
-  font-size: 12px;
-  font-weight: 600;
-  color: #7c5cff;
-  white-space: nowrap;
-}
-
-.branch-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  margin: 6px 0;
-  border: 1px dashed var(--panel-border);
-  border-radius: 6px;
-  background: rgba(127, 127, 127, 0.04);
-}
-
-.rules {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.rule-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.org-val {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .page-alert {

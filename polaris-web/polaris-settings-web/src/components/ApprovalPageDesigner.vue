@@ -370,6 +370,7 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 const formatOptions = [
   'text', 'date', 'datetime', 'money', 'enum',
   'tag', 'tags', 'progress', 'duration', 'link', 'richText', 'json',
+  'attachment', // 附件：值来自 file_ids 逗号串，详情渲染成可下载链接
   'table' // 表格控件：画布里占满整行，列由用户从字段池逐列选入
 ]
 const allActions = ['APPROVE', 'REJECT', 'TRANSFER', 'ADD_SIGN', 'VIEW_LOG']

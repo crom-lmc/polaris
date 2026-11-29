@@ -102,7 +102,7 @@
       :confirm-loading="saving"
       @ok="save"
       @cancel="modalOpen = false"
-      width="520"
+      :width="480"
     >
       <a-form layout="vertical" class="bp-form">
         <a-form-item label="所属业务类型" required>
@@ -132,10 +132,53 @@
             v-model:value="form.dataType"
             :options="typeOptions"
             placeholder="选择数据类型，决定分支条件可用的判断符"
+            @change="onDataTypeChange"
           />
           <div class="muted small">
             {{ form.dataType ? typeMeta(form.dataType).hint : '数字只能比大小；字符串可判包含；日期比先后；人员/组织判断是不是；字典值只做等于/不等于。' }}
           </div>
+        </a-form-item>
+
+        <!-- 值来源：DICT / ENTITY 绑字典类型或主数据表，配置时下拉显示中文 -->
+        <a-form-item v-if="form.dataType === 'DICT'" label="值来源">
+          <div class="vs-box">
+            <a-radio-group v-model:value="vsKind" size="small" @change="onVsKindChange">
+              <a-radio-button value="DICT">字典</a-radio-button>
+              <a-radio-button value="ENTITY">主数据</a-radio-button>
+            </a-radio-group>
+
+            <template v-if="vsKind === 'DICT'">
+              <a-select
+                v-model:value="vsDictType" size="small" show-search option-filter-prop="label"
+                :options="dictTypeOptions" placeholder="选择字典类型" class="vs-field"
+              />
+              <div v-if="dictTypeOptions.length" class="muted small">
+                配置条件时从该字典选中文，保存时自动转成编码。
+              </div>
+            </template>
+
+            <template v-else>
+              <a-select v-model:value="vsAppCode" size="small" show-search option-filter-prop="label"
+                        :options="vsAppOptions" placeholder="所属应用" class="vs-field"
+                        @change="onVsAppChange" />
+              <a-select v-model:value="vsTable" size="small" show-search option-filter-prop="label"
+                        :options="vsTableOptions" placeholder="数据表" class="vs-field"
+                        :disabled="!vsAppCode" @change="onVsTableChange" />
+              <div class="vs-cols">
+                <a-select v-model:value="vsValueField" size="small" :options="vsColumnOptions"
+                          placeholder="落库值列" :disabled="!vsTable" class="vs-col" />
+                <a-select v-model:value="vsLabelField" size="small" :options="vsColumnOptions"
+                          placeholder="显示列" :disabled="!vsTable" class="vs-col" />
+                <a-select v-model:value="vsKeywordField" size="small" :options="vsColumnOptions"
+                          placeholder="搜索列(选填)" :disabled="!vsTable" class="vs-col" allow-clear />
+              </div>
+              <div class="muted small">值列存编码，显示列出中文；搜索列留空同显示列。</div>
+            </template>
+          </div>
+        </a-form-item>
+
+        <a-form-item v-if="form.dataType === 'ATTACHMENT'" label="附件说明">
+          <div class="muted small">附件类型不参与分支条件；在审批页面配置里把字段格式设为「附件」，审批详情即可显示可下载链接。</div>
         </a-form-item>
         <a-form-item label="备注">
           <a-textarea v-model:value="form.remark" :rows="2" :maxlength="120" />
@@ -153,12 +196,16 @@ import {
   listScenes,
   registerScene,
   fetchBizPointRefs,
+  fetchValueDictTypes,
+  fetchValueEntityTables,
+  fetchValueEntityColumns,
+  fetchEntityApps,
   type ApprovalTemplate,
   type BizScene,
   type BusinessPoint,
   type AppBrief
 } from '@/api/approval'
-import { BIZ_POINT_TYPES, pointType, type BizPointType } from '@/utils/bizpoint'
+import { BIZ_POINT_TYPES, pointType, type BizPointType, type ValueSource } from '@/utils/bizpoint'
 import { useThemeStore } from '@/stores/theme'
 
 interface TreeNode {
@@ -443,12 +490,121 @@ const editingCode = ref('')
 const editingBizType = ref('')
 const form = reactive({ code: '', name: '', remark: '', bizType: '', dataType: '' as BizPointType | '' })
 
+/* ---------------- 值来源配置 ---------------- */
+const vsKind = ref<'DICT' | 'ENTITY'>('DICT')
+const vsDictType = ref<string | undefined>(undefined)
+const vsAppCode = ref<string | undefined>(undefined)
+const vsTable = ref<string | undefined>(undefined)
+const vsValueField = ref<string | undefined>(undefined)
+const vsLabelField = ref<string | undefined>(undefined)
+const vsKeywordField = ref<string | undefined>(undefined)
+const dictTypeOptions = ref<{ value: string; label: string }[]>([])
+const vsAppOptions = ref<{ value: string; label: string }[]>([])
+const vsTableOptions = ref<{ value: string; label: string }[]>([])
+const vsColumnOptions = ref<{ value: string; label: string }[]>([])
+
+async function loadDictTypes() {
+  try {
+    const list = await fetchValueDictTypes()
+    dictTypeOptions.value = list.map((t) => ({ value: t.code, label: `${t.name}（${t.code}）` }))
+  } catch { dictTypeOptions.value = [] }
+}
+
+async function loadVsApps() {
+  try {
+    const apps = await fetchEntityApps()
+    vsAppOptions.value = Object.keys(apps || {}).map((code) => ({ value: code, label: code }))
+  } catch { vsAppOptions.value = [] }
+}
+
+async function onVsAppChange(code: string) {
+  vsTable.value = undefined
+  vsTableOptions.value = []
+  vsColumnOptions.value = []
+  if (!code) return
+  try {
+    const tables = await fetchValueEntityTables(code)
+    vsTableOptions.value = tables.map((t) => ({ value: t.table, label: `${t.comment || t.table}（${t.table}）` }))
+  } catch { vsTableOptions.value = [] }
+}
+
+async function onVsTableChange(table: string) {
+  vsValueField.value = undefined
+  vsLabelField.value = undefined
+  vsKeywordField.value = undefined
+  vsColumnOptions.value = []
+  if (!table || !vsAppCode.value) return
+  try {
+    const cols = await fetchValueEntityColumns(vsAppCode.value, table)
+    vsColumnOptions.value = cols.map((c) => ({ value: c.name, label: `${c.comment || c.name}（${c.name}）` }))
+  } catch { vsColumnOptions.value = [] }
+}
+
+function onDataTypeChange() {
+  // 切走 DICT 时清掉值来源，避免保存残留
+  if (form.dataType !== 'DICT') clearValueSource()
+}
+
+function onVsKindChange() {
+  clearValueSource()
+}
+
+function clearValueSource() {
+  vsKind.value = 'DICT'
+  vsDictType.value = undefined
+  vsAppCode.value = undefined
+  vsTable.value = undefined
+  vsValueField.value = undefined
+  vsLabelField.value = undefined
+  vsKeywordField.value = undefined
+}
+
+/** 把弹窗里的值来源状态打包成 valueSource；未配完整返回 undefined */
+function buildValueSource(): ValueSource | undefined {
+  if (form.dataType !== 'DICT') return undefined
+  if (vsKind.value === 'DICT') {
+    return vsDictType.value ? { kind: 'DICT', dictType: vsDictType.value } : undefined
+  }
+  if (vsAppCode.value && vsTable.value && vsValueField.value && vsLabelField.value) {
+    return {
+      kind: 'ENTITY',
+      entity: {
+        appCode: vsAppCode.value,
+        table: vsTable.value,
+        valueField: vsValueField.value,
+        labelField: vsLabelField.value,
+        keywordField: vsKeywordField.value || undefined
+      }
+    }
+  }
+  return undefined
+}
+
+/** 编辑时把业务点的 valueSource 回填到弹窗状态 */
+function restoreValueSource(src?: ValueSource) {
+  clearValueSource()
+  if (!src) return
+  vsKind.value = src.kind === 'ENTITY' ? 'ENTITY' : 'DICT'
+  if (src.kind === 'DICT') {
+    vsDictType.value = src.dictType
+  } else if (src.entity) {
+    vsAppCode.value = src.entity.appCode
+    vsTable.value = src.entity.table
+    vsValueField.value = src.entity.valueField
+    vsLabelField.value = src.entity.labelField
+    vsKeywordField.value = src.entity.keywordField
+    // 异步补齐下拉选项，回填才有中文 label
+    void onVsAppChange(src.entity.appCode).then(() => onVsTableChange(src.entity!.table))
+  }
+}
+
 function resetForm() {
   form.code = ''
   form.name = ''
   form.remark = ''
   form.bizType = ''
   form.dataType = ''
+  clearValueSource()
 }
 
 function openCreate() {
@@ -458,6 +614,8 @@ function openCreate() {
   // 选中应用分组且组内只有一个场景（如内容中心）时直接预选，省掉一次必选下拉
   form.bizType =
     selectedBizType.value || (bizTypeOptions.value.length === 1 ? bizTypeOptions.value[0].value : '')
+  void loadDictTypes()
+  void loadVsApps()
   modalOpen.value = true
 }
 
@@ -471,6 +629,9 @@ function openEdit(record: PointRow) {
     bizType: record.bizType,
     dataType: pointType(record) || ''
   })
+  void loadDictTypes()
+  void loadVsApps()
+  restoreValueSource(record.valueSource)
   modalOpen.value = true
 }
 
@@ -502,6 +663,12 @@ function save() {
     message.warning(`编码 ${form.code} 已存在`)
     return
   }
+  // 字典类型必须绑了值来源，否则配置时仍是一堆编码，等于没解决用户的问题
+  const vs = buildValueSource()
+  if (form.dataType === 'DICT' && !vs) {
+    message.warning('字典类型必须选择值来源（字典类型或主数据表）')
+    return
+  }
   const info = bizIndex.value.get(targetBiz)
   const idx = points.value.findIndex(
     (p) => p.bizType === editingBizType.value && p.code === editingCode.value
@@ -511,7 +678,8 @@ function save() {
         ...points.value[idx],
         name: form.name.trim(),
         dataType: form.dataType,
-        remark: (form.remark || '').trim()
+        remark: (form.remark || '').trim(),
+        valueSource: vs
       }
     : {
         code: form.code,
@@ -520,7 +688,8 @@ function save() {
         remark: (form.remark || '').trim(),
         bizType: targetBiz,
         bizName: info?.bizName || targetBiz,
-        appCode: info?.appCode || ''
+        appCode: info?.appCode || '',
+        valueSource: vs
       }
   if (idx >= 0) points.value[idx] = next
   else points.value.push(next)
@@ -628,4 +797,15 @@ async function fetchAppsSafe(): Promise<AppBrief[]> {
 .small {
   font-size: 12px;
 }
+/* 值来源配置块 */
+.vs-box {
+  width: 100%;
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--color-background-secondary, rgba(127,127,127,.04));
+}
+.vs-field { width: 100%; margin-top: 8px; }
+.vs-cols { display: flex; gap: 6px; margin-top: 8px; }
+.vs-col { flex: 1 1 0%; min-width: 0; }
 </style>

@@ -10,34 +10,33 @@
     </div>
 
     <div class="flow-main">
-    <div class="canvas">
-      <div class="canvas-inner">
-        <div class="node-wrap">
-          <div class="card start">
-            <div class="card-head h-start">发起人</div>
-            <div class="card-body"><span class="nm">所有人</span><span class="ar">›</span></div>
-          </div>
-        </div>
-        <div class="conn">
-          <a-dropdown :trigger="['click']">
-            <button class="plus" title="在最上方添加节点">+</button>
-            <template #overlay>
-              <a-menu @click="(e: MenuInfo) => onAddAt('main', '', e.key as AddKind, 0)">
-                <a-menu-item key="approver">审批人节点</a-menu-item>
-                <a-menu-item key="parallel">并行会签</a-menu-item>
-                <a-menu-item key="gateway">条件分流</a-menu-item>
-              </a-menu>
-            </template>
-          </a-dropdown>
-        </div>
-
-        <FlowNode :items="steps" :depth="0" scope="main" :selected="sel" @action="onAction" />
-
-        <div class="node-wrap">
-          <div class="card end"><div class="card-body center"><span class="nm">流程结束</span></div></div>
-        </div>
-        <div class="canvas-tip">条件分流最多嵌套 3 层；分支铺开后画布可左右滚动</div>
+    <div class="canvas-col">
+      <!-- 画布工具条：在画布外，避免被 LogicFlow 遮挡 -->
+      <div class="add-bar">
+        <span class="add-label">添加节点</span>
+        <a-dropdown :trigger="['click']">
+          <a-button size="small" type="dashed">+ 主干节点</a-button>
+          <template #overlay>
+            <a-menu @click="(e: MenuInfo) => onAddAt('main', lastMainCid, e.key as AddKind, 0)">
+              <a-menu-item key="approver">审批人节点</a-menu-item>
+              <a-menu-item key="parallel">并行会签</a-menu-item>
+              <a-menu-item key="gateway">条件分流</a-menu-item>
+            </a-menu>
+          </template>
+        </a-dropdown>
+        <a-dropdown :trigger="['click']" v-if="current">
+          <a-button size="small" type="dashed">{{ addAtLabel }}</a-button>
+          <template #overlay>
+            <a-menu @click="(e: MenuInfo) => onAddAfterSelected(e.key as AddKind)">
+              <a-menu-item key="approver">审批人节点</a-menu-item>
+              <a-menu-item key="parallel">并行会签</a-menu-item>
+              <a-menu-item key="gateway">条件分流</a-menu-item>
+            </a-menu>
+          </template>
+        </a-dropdown>
+        <span class="add-tip">在右侧属性面板配置节点、增删分支与审批人</span>
       </div>
+      <ApprovalFlowCanvas :steps="steps" :selected="sel" @select="onAction({ type: 'select', cid: $event })" />
     </div>
 
     <!-- ==================== 属性面板 ==================== -->
@@ -101,7 +100,7 @@
               </a-select>
               <template v-if="r.type === 'ORG_LEADER'">
                 <a-select v-model:value="r.source" size="small" style="width: 158px"
-                          :options="orgLeaderSourceOptions" placeholder="取谁的组织" />
+                          :options="sourceOptions(r)" placeholder="取谁的组织" />
                 <a-checkbox v-model:checked="r.toRoot" :disabled="!r.source">审批到集团</a-checkbox>
                 <a-input-number v-if="!r.toRoot" v-model:value="r.levelOffset" :min="0" :max="10"
                                 size="small" style="width: 96px" />
@@ -177,18 +176,24 @@
 import { computed, onMounted, ref } from 'vue'
 import type { Key } from 'ant-design-vue/es/_util/type'
 import { message } from 'ant-design-vue'
-import FlowNode from './FlowNode.vue'
+import ApprovalFlowCanvas from './ApprovalFlowCanvas.vue'
 import FlowConditionBuilder from './FlowConditionBuilder.vue'
 import OrgPickerModal from './OrgPickerModal.vue'
 import {
   type ApproverRule, type BusinessPoint, type FlowAction, type FlowBranch, type FlowStep, type NodeEdit,
-  type RoleBrief, fetchRoles, orgLeaderSources, parseOrgLeaderSource, validateCondition
+  type RoleBrief, fetchRoles, orgLeaderSources, sourceLabel, validateCondition, withCurrentSource
 } from '@/api/approval'
 
 interface MenuInfo { key: Key }
 type AddKind = 'approver' | 'parallel' | 'gateway'
 
-const props = defineProps<{ steps: FlowStep[]; points?: BusinessPoint[]; bizLabel?: string }>()
+const props = defineProps<{
+  steps: FlowStep[]
+  points?: BusinessPoint[]
+  /** 所有场景的业务点并集：存量模板引用了当前场景未配置的业务点时，用它把编码翻回中文名 */
+  allPoints?: BusinessPoint[]
+  bizLabel?: string
+}>()
 const emit = defineEmits<{ (e: 'pick-user', r: ApproverRule): void }>()
 
 /** 顶部状态条统计：网关数、分支数、最深嵌套层数 */
@@ -322,14 +327,20 @@ const nodeProxy = computed<NodeEdit | undefined>(() => {
 
 /** ORG_LEADER「取谁的组织」下拉：申请人本人 + 当前业务场景的 USER/ORG 业务点 */
 const orgLeaderSourceOptions = computed(() => orgLeaderSources(points.value))
+/** 所有场景业务点并集，用于把存量模板里的 FIELD:xxx:TYPE 编码翻回中文名 */
+const allPoints = computed(() => props.allPoints || points.value)
 
-/** ORG_LEADER 来源提示文案 */
+/** 下拉选项补当前值：存量模板引用了当前场景没配的业务点时，避免把编码直接显示出来 */
+function sourceOptions(r: ApproverRule) {
+  return withCurrentSource(orgLeaderSourceOptions.value, r.source, allPoints.value)
+}
+
+/** ORG_LEADER 来源提示文案：用中文名，不显示业务点编码 */
 function sourceHint(r: ApproverRule): string {
   if (!r.source) return '申请人本人组织'
-  const p = parseOrgLeaderSource(r.source)
-  const key = p?.key || ''
-  if (r.toRoot) return `→ 审批到集团(${key})`
-  return `${key}${r.levelOffset ? ` 上溯${r.levelOffset}级` : ' 直属'}`
+  const name = sourceLabel(r.source, allPoints.value)
+  if (r.toRoot) return `→ 审批到集团(${name})`
+  return `${name}${r.levelOffset ? ` 上溯${r.levelOffset}级` : ' 直属'}`
 }
 const branchProxy = computed<FlowBranch>(() => {
   const c = current.value
@@ -378,6 +389,56 @@ function onAddAt(scope: 'main' | 'branch', afterCid: string, kind: AddKind, dept
   if (!list) return
   const at = afterCid ? list.findIndex((s) => s.cid === afterCid) + 1 : 0
   list.splice(at <= 0 ? 0 : at, 0, newStep(kind))
+}
+
+/** 主干最后一个节点 cid：用于「+ 主干节点」追加到末尾 */
+const lastMainCid = computed(() => props.steps?.[props.steps.length - 1]?.cid || '')
+
+/** 当前选中节点的追加提示文案 */
+const addAtLabel = computed(() => {
+  const c = current.value
+  if (!c) return '+ 在选中节点后添加'
+  if (c.kind === 'step') return `在「${c.o.name || '节点'}」后加`
+  if (c.kind === 'branch') return `在分支「${c.o.name}」链首加`
+  return '在选中节点后添加'
+})
+
+/** 在选中节点之后插入：主干 / 分支子链都能定位 */
+function onAddAfterSelected(kind: AddKind) {
+  const c = current.value
+  if (!c) { onAddAt('main', lastMainCid.value, kind, 0); return }
+  if (c.kind === 'step') {
+    // 找到所在链（主干或某分支子链）并计算深度
+    const ctx = locateStep(c.o.cid)
+    onAddAt(ctx.scope, c.o.cid, kind, ctx.depth, ctx.branchCid)
+    return
+  }
+  if (c.kind === 'branch') {
+    // 分支卡：插到该分支子链的最前面
+    onAddAt('branch', '', kind, 1, c.o.cid)
+    return
+  }
+  if (c.kind === 'node' || c.kind === 'lane' || c.kind === 'branchCard') {
+    const ctx = locateStep(c.parent.cid)
+    onAddAt(ctx.scope, c.parent.cid, kind, ctx.depth, ctx.branchCid)
+  }
+}
+
+/** 定位某个 step 所在的链、深度与分支 cid */
+function locateStep(stepCid: string): { scope: 'main' | 'branch'; depth: number; branchCid: string } {
+  const walk = (list: FlowStep[], depth: number, branchCid: string): { scope: 'main' | 'branch'; depth: number; branchCid: string } | null => {
+    for (const s of list || []) {
+      if (s.cid === stepCid) return { scope: branchCid ? 'branch' : 'main', depth, branchCid }
+      if (s.kind === 'gateway') {
+        for (const b of s.branches || []) {
+          const r = walk(b.chain || [], depth + 1, b.cid)
+          if (r) return r
+        }
+      }
+    }
+    return null
+  }
+  return walk(props.steps || [], 0, '') || { scope: 'main', depth: 0, branchCid: '' }
 }
 
 function removeByCid(cid: string) {
@@ -549,38 +610,10 @@ async function checkExpr(expr: string) {
   border: 1px solid #e3e8ef; border-radius: 999px; padding: 2px 10px; white-space: nowrap;
 }
 .flow-main { display: flex; gap: 12px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
-.canvas {
-  flex: 1 1 0%; min-width: 0; height: calc(100vh - 330px); min-height: 460px; overflow: auto;
-  background: #f7f8fa; border: 1px solid var(--panel-border, #e3e8ef); border-radius: 10px;
-  --card-w: 220px; --line: #a9bad0; --line-strong: #8da3be;
-}
-.canvas-inner { display: flex; flex-direction: column; align-items: center; padding: 18px 16px 24px; min-width: min-content; }
-.canvas-tip { margin-top: 16px; font-size: 12px; color: #94a3b8; }
-.node-wrap { display: flex; flex-direction: column; align-items: center; }
-.card {
-  width: var(--card-w); background: #fff; border: 1px solid var(--panel-border, #e3e8ef);
-  border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
-}
-.card.start, .card.end { width: 168px; }
-.card-head {
-  display: flex; align-items: center; justify-content: center; background: #f8fafc;
-  padding: 5px 10px; font-size: 12px; font-weight: 600; color: #475569;
-  border-left: 3px solid #7c8aa5;
-}
-.card-body { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; font-size: 13px; gap: 8px; }
-.card-body.center { justify-content: center; color: #94a3b8; }
-.card-body .nm { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-body .ar { color: #94a3b8; flex: none; }
-.conn {
-  width: 2px; height: 30px; min-height: 30px; background: var(--line, #a9bad0);
-  display: flex; align-items: center; justify-content: center; position: relative; flex: none;
-}
-.plus {
-  width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #a1b4cd; background: #fff;
-  color: #1677ff; font-size: 12px; line-height: 1; cursor: pointer; padding: 0;
-  display: flex; align-items: center; justify-content: center;
-}
-.plus:hover { background: #1677ff; color: #fff; border-color: #1677ff; }
+.canvas-col { display: flex; flex-direction: column; gap: 8px; flex: 1 1 0%; min-width: 0; }
+.add-bar { display: flex; align-items: center; gap: 8px; }
+.add-label { font-size: 12px; color: #475569; font-weight: 600; }
+.add-tip { font-size: 12px; color: #94a3b8; margin-left: auto; }
 
 /* ---------- 属性面板 ---------- */
 .props {

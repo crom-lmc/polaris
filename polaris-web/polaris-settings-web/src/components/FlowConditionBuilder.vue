@@ -28,9 +28,17 @@
           <a-date-picker v-if="typeOf(r.point) === 'DATE'" v-model:value="r.value" size="small"
                          value-format="YYYY-MM-DD" placeholder="选择日期" class="fcb-val"
                          @change="emitExpr" />
-          <a-input v-else v-model:value="r.value" size="small" class="fcb-val"
+          <a-select v-else-if="valueSourceOf(r.point)" v-model:value="r.value" size="small"
+                    class="fcb-val" show-search option-filter-prop="label"
+                    :options="optionsOf(r)" :loading="loadingOptions === r"
+                    :filter-option="undefined" placeholder="搜索并选择"
+                    :not-found-content="null" @change="emitExpr" @search="(v: string) => searchOptions(r, v)">
+            <template #notFoundContent><span class="fcb-hint">输入关键字搜索</span></template>
+          </a-select>
+          <a-input v-else-if="typeOf(r.point) !== 'ATTACHMENT'" v-model:value="r.value" size="small" class="fcb-val"
                    :placeholder="hintOf(r.point).placeholder"
                    @change="emitExpr" @press-enter="emitExpr" />
+          <span v-else class="fcb-val muted-inline">附件不参与分支条件</span>
         </div>
         <div v-if="hintOf(r.point).extra" class="fcb-hint">{{ hintOf(r.point).extra }}</div>
         <div v-if="r.point && !pointSet.has(r.point)" class="fcb-bad">
@@ -71,13 +79,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { BusinessPoint } from '@/api/approval'
+import { fetchValueOptions } from '@/api/approval'
 import {
   BIZ_POINT_TYPES,
   operatorMeta,
   operatorsFor,
   pointType,
   valueHint,
-  type BizPointType
+  type BizPointType,
+  type ValueSource
 } from '@/utils/bizpoint'
 
 /**
@@ -101,6 +111,44 @@ const pointOptions = computed(() => (props.points || []).map((p) => ({
 })))
 const pointSet = computed(() => new Set((props.points || []).map((p) => p.code)))
 const pointMap = computed(() => new Map((props.points || []).map((p) => [p.code, p])))
+
+/* ---------------- 值来源中文下拉 ---------------- */
+const loadingOptions = ref<CondRow | null>(null)
+/** 每行已加载的选项：中文 label + 编码 value，供下拉与已选值回显共用 */
+const optionCache = ref<Map<string, { value: string; label: string }[]>>(new Map())
+
+function valueSourceOf(code: string): ValueSource | undefined {
+  return pointMap.value.get(code)?.valueSource
+}
+
+function optionsOf(r: CondRow): { value: string; label: string }[] {
+  const src = valueSourceOf(r.point)
+  if (!src) return []
+  const key = JSON.stringify(src)
+  const list = optionCache.value.get(key) || []
+  // 已选值不在列表里（存量编码 / 字典项停用）时补一项，避免把编码直接显示出来
+  if (r.value && !list.some((o) => o.value === r.value)) {
+    return [...list, { value: r.value, label: `${r.value}（已停用或未找到）` }]
+  }
+  return list
+}
+
+/** 下拉聚焦 / 搜索时按关键字拉候选；结果按 source 缓存，避免重复请求 */
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+function searchOptions(r: CondRow, keyword: string) {
+  const src = valueSourceOf(r.point)
+  if (!src) return
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(async () => {
+    loadingOptions.value = r
+    try {
+      const list = await fetchValueOptions(src, { keyword: keyword || '', limit: 50 })
+      optionCache.value.set(JSON.stringify(src), list.map((o) => ({ value: o.value, label: o.label })))
+    } finally {
+      loadingOptions.value = null
+    }
+  }, 250)
+}
 
 function typeOf(code: string): BizPointType | '' {
   return pointType(pointMap.value.get(code))
@@ -139,6 +187,15 @@ function onPointChange(r: CondRow, v: string) {
 
 const rows = ref<CondRow[]>([])
 const logic = ref<'&&' | '||'>('&&')
+
+/** 行首次渲染 / 切业务点时，预拉一页候选值；已有缓存跳过 */
+watch(() => rows.value.map((r) => `${r.point}:${!!valueSourceOf(r.point)}`).join('|'), () => {
+  for (const r of rows.value) {
+    const src = valueSourceOf(r.point)
+    if (!src || optionCache.value.has(JSON.stringify(src))) continue
+    void searchOptions(r, '')
+  }
+})
 const manual = ref(false)
 const manualText = ref('')
 
@@ -300,4 +357,5 @@ watch(() => props.modelValue, (v) => {
 .fcb-expr code { flex: 1 1 0%; min-width: 0; word-break: break-all; font-family: var(--mono, monospace); }
 .fcb-label { color: var(--muted); white-space: nowrap; }
 .fcb-note { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.muted-inline { font-size: 12px; color: var(--muted); }
 </style>

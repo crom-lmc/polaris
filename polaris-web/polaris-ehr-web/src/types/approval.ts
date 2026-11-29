@@ -95,7 +95,7 @@ export interface ApprovalPageField {
    * table = 表格控件：values[key] 是行数组（List<Map>），由 ApprovalDetailDrawer 渲染成 a-table。
    * key 是场景表绑定里的子表名（非主表，按外键反查出多行）。
    */
-  format?: 'text' | 'date' | 'datetime' | 'money' | 'enum' | 'tag' | 'tags' | 'progress' | 'duration' | 'link' | 'richText' | 'json' | 'table'
+  format?: 'text' | 'date' | 'datetime' | 'money' | 'enum' | 'tag' | 'tags' | 'progress' | 'duration' | 'link' | 'richText' | 'json' | 'attachment' | 'table'
   /**
    * format='table' 时用户在配置器里逐列选入的列（会写进页面配置）。
    * key=物理列名（取 row[key]）、label=表头；为空则退回按真实数据行推导全部列。
@@ -141,6 +141,10 @@ export interface ApprovalContext {
    * 只有 FK_LIST 允许，BIZ_ROW/MAIN_ROW 用服务端铺好的扁平键。老单无该字段。
    */
   tableModes?: Record<string, string>
+  /** 字段 key → 中文展示名（字典 / 主数据编码翻译） */
+  labels?: Record<string, string>
+  /** 字段 key → 附件链接（file_id 签名 URL） */
+  attachmentUrls?: Record<string, { fileId: string; name: string; url?: string | null }[]>
   page?: ApprovalPageConfig | null
   renderMode?: string
   actions?: string[]

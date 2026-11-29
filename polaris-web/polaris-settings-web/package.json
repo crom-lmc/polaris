@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
+    "@logicflow/core": "^2.2.5",
+    "@logicflow/extension": "^2.3.1",
     "ant-design-vue": "^4.2.6",
     "axios": "^1.7.7",
     "dayjs": "^1.11.13",

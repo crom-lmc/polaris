@@ -63,7 +63,7 @@ export interface ApprovalPageField {
   key: string
   label: string
   source?: string
-  format?: 'text' | 'date' | 'datetime' | 'money' | 'enum' | 'tag' | 'tags' | 'progress' | 'duration' | 'link' | 'richText' | 'json' | 'table'
+  format?: 'text' | 'date' | 'datetime' | 'money' | 'enum' | 'tag' | 'tags' | 'progress' | 'duration' | 'link' | 'richText' | 'json' | 'attachment' | 'table'
   tableColumns?: { key: string; label: string; code?: string }[]
   path?: string
   span?: number
@@ -87,6 +87,10 @@ export interface ApprovalContext {
   statusName?: string
   values: Record<string, unknown>
   tableModes?: Record<string, string>
+  /** 字段 key → 中文展示名（字典 / 主数据编码翻译） */
+  labels?: Record<string, string>
+  /** 字段 key → 附件链接（file_id 签名 URL） */
+  attachmentUrls?: Record<string, { fileId: string; name: string; url?: string | null }[]>
   page?: { titleTpl?: string; sections?: ApprovalPageSection[] } | null
 }
 

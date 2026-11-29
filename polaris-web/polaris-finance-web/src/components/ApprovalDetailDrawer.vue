@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { fetchApprovalContext, fetchApprovalDetail, withdrawApproval, type ApprovalContext, type ApprovalInstance, type ApprovalPageField, type ApprovalPageSection, type ApprovalTask } from '@/api/approvals'
 import { useUserStore } from '@/stores/user'
+import AttachmentLinks from '@shared/components/AttachmentLinks.vue'
 
 const props = withDefaults(
   defineProps<{ open: boolean; instanceId: string | null; width?: number | string }>(),
@@ -135,9 +136,26 @@ function valueOf(f: { key: string }): unknown {
   const rows = asRows(values.value[tableName])
   return rows.length ? rows[0][column] : direct
 }
+/** 服务端翻译好的中文（字典 / 主数据），取不到再走原值 */
+function displayLabel(key: string): string | undefined {
+  return ctx.value?.labels?.[key]
+}
+
+function attachmentLinksOf(key: string) {
+  return ctx.value?.attachmentUrls?.[key] || []
+}
+
+function attachmentFallback(key: string) {
+  const v = valueOf({ key })
+  const n = Array.isArray(v) ? v.length : String(v || '').split(',').filter(Boolean).length
+  return n ? `${n} 个附件（签名不可用）` : '无附件'
+}
+
 function display(f: ApprovalPageField | { key: string; label: string; format?: string }) {
   const v = valueOf(f)
   if (isEmpty(v)) return '—'
+  const label = displayLabel(f.key)
+  if (label) return label
   if (f.format === 'money') {
     const n = Number(v)
     return Number.isFinite(n) ? n.toFixed(2) : String(v)
@@ -258,7 +276,10 @@ watch(() => [props.open, props.instanceId], ([o, id]) => { if (o && id) load() }
           <div v-if="sec.title" class="card-title">{{ sec.title }}</div>
           <a-descriptions v-if="descFields(sec).length" :column="sec.columns || 3" size="small" :colon="false" bordered class="desc">
             <a-descriptions-item v-for="f in descFields(sec)" :key="f.key" :label="f.label" :span="f.span || 1">
-              <span :class="{ muted: isEmpty(valueOf(f)) }">{{ display(f) }}</span>
+              <AttachmentLinks v-if="f.format === 'attachment'"
+                               :links="attachmentLinksOf(f.key)"
+                               :fallback="attachmentFallback(f.key)" />
+              <span v-else :class="{ muted: isEmpty(valueOf(f)) }">{{ display(f) }}</span>
             </a-descriptions-item>
           </a-descriptions>
           <template v-for="f in tableFields(sec)" :key="f.key">

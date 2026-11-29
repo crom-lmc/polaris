@@ -1,5 +1,5 @@
 import request from './request'
-import { type BizPointType, pointType } from '@/utils/bizpoint'
+import { type BizPointType, type ValueSource, pointType } from '@/utils/bizpoint'
 
 /* ============================ 类型 ============================ */
 
@@ -406,6 +406,8 @@ export interface BusinessPoint {
   remark?: string
   /** 样例值（老数据里有，保留不覆盖） */
   sample?: unknown
+  /** 值来源：声明去哪取候选值；DICT/ENTITY 用，ATTACHMENT 不配 */
+  valueSource?: ValueSource
 }
 
 /**
@@ -432,6 +434,33 @@ export function parseOrgLeaderSource(source?: string): { key: string; ftype: 'US
   const i = rest.lastIndexOf(':')
   if (i <= 0) return null
   return { key: rest.slice(0, i), ftype: rest.slice(i + 1).toUpperCase() === 'USER' ? 'USER' : 'ORG' }
+}
+
+/**
+ * ORG_LEADER source 的可读文案：<业务点中文名>（组织/人员）。
+ * source 存的是 FIELD:<code>:<TYPE> 编码（如 FIELD:dept:ORG），直接回显就是一串英文；
+ * namePoints 用所有场景业务点的并集——存量模板可能引用了当前场景没有配置的业务点，
+ * 只查当前场景会漏，退回到 code 依旧显示为编码。
+ */
+export function sourceLabel(source: string | undefined, namePoints: BusinessPoint[] = []): string {
+  const p = parseOrgLeaderSource(source)
+  if (!p) return '申请人本人组织'
+  const name = namePoints.find((x) => x.code === p.key)?.name || p.key
+  return `${name}（${p.ftype === 'USER' ? '人员' : '组织'}）`
+}
+
+/**
+ * 给「取谁的组织」下拉补当前值：存量模板引用了当前场景未配置的业务点时，
+ * options 里没有对应项，Ant Design 会把原始编码（FIELD:dept:ORG）直接显示出来。
+ * 补一项只影响显示，不改变保存值。
+ */
+export function withCurrentSource(
+  options: { value: string; label: string }[],
+  current: string | undefined,
+  namePoints: BusinessPoint[] = []
+): { value: string; label: string }[] {
+  if (!current || options.some((o) => o.value === current)) return options
+  return [...options, { value: current, label: sourceLabel(current, namePoints) }]
 }
 
 /* ============================ 接口 ============================ */
@@ -554,7 +583,7 @@ export interface EntityColumnMeta {
   primaryKey?: boolean
 }
 
-/** 业务库表清单：按 appCode 路由到对应业务方（ehr / cms / sso-center / settings） */
+/** 业务库表清单：按 appCode 路由到对应业务方（所有独立业务库，portal 等纯展示站未开通） */
 export function fetchEntityTables(appCode: string) {
   // 元数据接口带时间戳破缓存：建表/改表注释后必须立刻看到最新清单，
   // 否则浏览器会复用旧响应（曾出现同一张表渲染两遍的现象）。
@@ -626,4 +655,48 @@ export function saveTableBindings(bizType: string, dto: TableBinding) {
     `/api/settings/approval/scenes/${encodeURIComponent(bizType)}/table-bindings`,
     dto
   )
+}
+
+/* ============================ 值来源（字典 / 主数据） ============================ */
+
+export interface DictTypeBrief {
+  id: string
+  code: string
+  name: string
+  appCode?: string | null
+}
+
+/** 可作值来源的字典类型（复用字典服务，审批配置权限即可读） */
+export function fetchValueDictTypes(keyword?: string) {
+  return request.get<never, DictTypeBrief[]>('/api/settings/approval/value-sources/dict-types', {
+    params: { keyword }
+  })
+}
+
+/** 某应用下可选的主数据表 */
+export function fetchValueEntityTables(appCode: string) {
+  return request.get<never, EntityTableMeta[]>('/api/settings/approval/value-sources/entity-tables', {
+    params: { appCode, _t: Date.now() }
+  })
+}
+
+/** 某表的列元数据（挑值列 / 显示列 / 搜索列） */
+export function fetchValueEntityColumns(appCode: string, table: string) {
+  return request.get<never, EntityColumnMeta[]>(
+    '/api/settings/approval/value-sources/entity-columns',
+    { params: { appCode, table, _t: Date.now() } }
+  )
+}
+
+export interface ValueOption {
+  value: string
+  label: string
+}
+
+/**
+ * 统一选项查询：keyword 搜候选 / values 反查中文。
+ * source 是业务点的 valueSource 原样透传，前端不解释。
+ */
+export function fetchValueOptions(source: ValueSource, params: { keyword?: string; values?: string; limit?: number }) {
+  return request.post<never, ValueOption[]>('/api/settings/approval/options', { source, ...params })
 }

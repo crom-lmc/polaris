@@ -215,7 +215,7 @@ export interface ApprovalPageField {
   /** FORM 快照 / ENTITY 实体 / DERIVED 派生 / SYSTEM 系统 */
   source?: string
   /** table = 表格控件：values[key] 是行数组，由审批详情抽屉渲染成 a-table */
-  format?: 'text' | 'date' | 'datetime' | 'money' | 'enum' | 'tag' | 'tags' | 'progress' | 'duration' | 'link' | 'richText' | 'json' | 'table'
+  format?: 'text' | 'date' | 'datetime' | 'money' | 'enum' | 'tag' | 'tags' | 'progress' | 'duration' | 'link' | 'richText' | 'json' | 'attachment' | 'table'
   /** format='table' 时配置器里逐列选入的列：key=物理列名、label=表头 */
   tableColumns?: { key: string; label: string; code?: string }[]
   path?: string
@@ -257,6 +257,10 @@ export interface ApprovalContext {
   values: Record<string, unknown>
   /** 表名 → 定位模式（MAIN_ROW / BIZ_ROW / FK_LIST）；只有 FK_LIST 允许首行降级，老单无该字段 */
   tableModes?: Record<string, string>
+  /** 字段 key → 中文展示名（字典 / 主数据编码翻译） */
+  labels?: Record<string, string>
+  /** 字段 key → 附件链接（file_id 签名 URL） */
+  attachmentUrls?: Record<string, { fileId: string; name: string; url?: string | null }[]>
   page?: ApprovalPageConfig | null
   renderMode?: string
   actions?: string[]
