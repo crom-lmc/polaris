@@ -192,8 +192,8 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     @Transactional(rollbackFor = Exception.class)
     public void update(Long id, ContractRequests.PurchasePlanSave req) {
         ContractPurchasePlan entity = require(id);
-        if (CONVERTED.equals(entity.getStatus())) {
-            throw new BizException(ContractErrorCode.PLAN_STATUS_INVALID, "已转合同的采购计划禁止修改");
+        if (!DRAFT.equals(entity.getStatus()) && !REJECTED.equals(entity.getStatus())) {
+            throw new BizException(ContractErrorCode.PLAN_STATUS_INVALID, "仅草稿或已驳回的采购计划可修改");
         }
         if (req == null || req.getTitle() == null || req.getTitle().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "采购计划标题不能为空");
