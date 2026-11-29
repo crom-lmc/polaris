@@ -37,7 +37,7 @@
               :pagination="false"
               :locale="{ emptyText: '暂无数据' }"
               :columns="tableColumnsOf(f, asRows(values[f.key]))"
-              :data-source="asRows(values[f.key]).map((r, i) => ({ ...r, __rk: i }))"
+              :data-source="asRows(values[f.key]).map((r, i) => ({ ...r, __rk: i, __tk: f.key }))"
               class="sub-table"
             >
               <template #bodyCell="{ column, record }">
@@ -443,7 +443,13 @@ function cellText(v: unknown): string {
 function cellOf(column: { key?: unknown; dataIndex?: unknown }, record: Record<string, unknown>) {
   const k = String(column.dataIndex ?? column.key ?? '')
   const v = record[k]
-  return { text: cellText(v), empty: isEmpty(v) }
+  // 表格行内字典 / 主数据翻译：rowLabels[表格key][行下标][列key] 优先，取不到回退原值
+  const tk = String(record.__tk ?? '')
+  const rk = Number(record.__rk ?? -1)
+  const rowLabelMap = tk && rk >= 0 ? ctx.value?.rowLabels?.[tk]?.[rk] : undefined
+  const label = rowLabelMap?.[k]
+  const text: string = label && !isEmpty(v) ? String(label) : cellText(v)
+  return { text, empty: isEmpty(v) }
 }
 
 /** 普通字段（非数据表块）：走描述列表渲染 */

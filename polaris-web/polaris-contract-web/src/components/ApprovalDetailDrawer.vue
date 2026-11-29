@@ -107,7 +107,13 @@ function cellText(v: unknown): string {
 function cellOf(column: { key?: unknown; dataIndex?: unknown }, record: Record<string, unknown>) {
   const k = String(column.dataIndex ?? column.key ?? '')
   const v = record[k]
-  return { text: cellText(v), empty: isEmpty(v) }
+  // 表格行内字典 / 主数据翻译：rowLabels[表格key][行下标][列key] 优先，取不到回退原值
+  const tk = String(record.__tk ?? '')
+  const rk = Number(record.__rk ?? -1)
+  const rowLabelMap = tk && rk >= 0 ? ctx.value?.rowLabels?.[tk]?.[rk] : undefined
+  const label = rowLabelMap?.[k]
+  const text: string = label && !isEmpty(v) ? String(label) : cellText(v)
+  return { text, empty: isEmpty(v) }
 }
 function descFields(sec: ApprovalPageSection) { return (sec.fields || []).filter((f) => f.format !== 'table') }
 function tableFields(sec: ApprovalPageSection) { return (sec.fields || []).filter((f) => f.format === 'table') }
@@ -286,7 +292,7 @@ watch(() => [props.open, props.instanceId], ([o, id]) => { if (o && id) load() }
             <a-table size="small" bordered table-layout="fixed" row-key="__rk" :pagination="false"
                      :locale="{ emptyText: '暂无数据' }"
                      :columns="tableColumnsOf(f, asRows(values[f.key]))"
-                     :data-source="asRows(values[f.key]).map((r, i) => ({ ...r, __rk: i }))" class="sub-table">
+                     :data-source="asRows(values[f.key]).map((r, i) => ({ ...r, __rk: i, __tk: f.key }))" class="sub-table">
               <template #bodyCell="{ column, record }">
                 <span class="cell-val" :class="{ 'cell-empty': cellOf(column, record).empty }" :title="cellOf(column, record).text">
                   {{ cellOf(column, record).text }}

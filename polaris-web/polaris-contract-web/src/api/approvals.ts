@@ -89,6 +89,8 @@ export interface ApprovalContext {
   tableModes?: Record<string, string>
   /** 字段 key → 中文展示名（字典 / 主数据编码翻译） */
   labels?: Record<string, string>
+  /** 表格 key → 行下标 → 列 key → 中文展示名（表格行内字典 / 主数据翻译） */
+  rowLabels?: Record<string, Record<string, Record<string, string>>[]>
   /** 字段 key → 附件链接（file_id 签名 URL） */
   attachmentUrls?: Record<string, { fileId: string; name: string; url?: string | null }[]>
   page?: { titleTpl?: string; sections?: ApprovalPageSection[] } | null
