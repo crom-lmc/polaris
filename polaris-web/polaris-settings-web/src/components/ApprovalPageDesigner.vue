@@ -236,13 +236,30 @@
             </a-form-item>
             <a-form-item>
               <template #label>
-                <a-tooltip title="text 文本 / date 日期 / amount 金额 / table 一对多子表等">
+                <a-tooltip placement="left">
+                  <template #title>
+                    <div class="apd-fmt-tip">
+                      <div class="apd-fmt-tip-h">格式决定字段在审批详情里如何展示</div>
+                      <table>
+                        <thead>
+                          <tr><th>格式</th><th>含义</th><th>典型用途</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="d in formatDocs" :key="d.value">
+                            <td class="mono">{{ d.value }}</td>
+                            <td>{{ d.name }}</td>
+                            <td>{{ d.usage }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </template>
                   <span class="prop-label-tip">格式</span>
                 </a-tooltip>
               </template>
               <a-select v-model:value="currentField.format" size="small">
                 <a-select-option v-for="fmt in formatOptions" :key="fmt" :value="fmt">
-                  {{ fmt === 'table' ? 'table · 一对多子表（整行表格）' : fmt }}
+                  {{ fmt }}（{{ formatName(fmt) }}）
                 </a-select-option>
               </a-select>
             </a-form-item>
@@ -454,6 +471,24 @@ const formatOptions = [
   'attachment', // 附件：值来自 file_ids 逗号串，详情渲染成可下载链接
   'table' // 表格控件：画布里占满整行，列由用户从字段池逐列选入
 ]
+/** 格式说明：下拉显示中英对照，标签悬浮时用表格集中介绍 */
+const formatDocs: { value: string; name: string; usage: string }[] = [
+  { value: 'text', name: '字符串', usage: '普通文字，如名称、编号、部门' },
+  { value: 'date', name: '日期', usage: '如入职日期、到期日' },
+  { value: 'datetime', name: '日期时间', usage: '带时分秒的时间点' },
+  { value: 'money', name: '金额', usage: '金额，自动保留两位小数' },
+  { value: 'enum', name: '枚举', usage: '字典编码值，配值来源后显示中文' },
+  { value: 'tag', name: '标签', usage: '单个状态标签' },
+  { value: 'tags', name: '多标签', usage: '逗号分隔的多个标签' },
+  { value: 'progress', name: '进度', usage: '百分比进度，如完成率' },
+  { value: 'duration', name: '时长', usage: '天数或小时数' },
+  { value: 'link', name: '链接', usage: '可点击的 URL' },
+  { value: 'richText', name: '富文本', usage: '带格式的正文内容' },
+  { value: 'json', name: 'JSON', usage: '结构化对象，原样展示' },
+  { value: 'attachment', name: '附件', usage: 'file_ids，详情渲染成下载链接' },
+  { value: 'table', name: '一对多子表', usage: '整行表格，列从左侧字段池选入' }
+]
+const formatName = (v: string) => formatDocs.find((d) => d.value === v)?.name || v
 const allActions = ['APPROVE', 'REJECT', 'TRANSFER', 'ADD_SIGN', 'VIEW_LOG']
 const actionLabel = (a: string) =>
   ({ APPROVE: '通过', REJECT: '驳回', TRANSFER: '转办', ADD_SIGN: '加签', VIEW_LOG: '查看流水' } as Record<string, string>)[a] || a
@@ -933,6 +968,39 @@ function toggleAction(a: string, on: boolean) {
 loadFromProp()
 defineExpose({ loadFromProp })
 </script>
+
+<!-- 格式说明浮层挂在 body 下，需全局样式 -->
+<style>
+.apd-fmt-tip {
+  width: 460px;
+  max-height: 70vh;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.apd-fmt-tip-h {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.apd-fmt-tip table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.apd-fmt-tip th,
+.apd-fmt-tip td {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.apd-fmt-tip th {
+  background: rgba(255, 255, 255, 0.1);
+}
+.apd-fmt-tip .mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: nowrap;
+}
+</style>
 
 <style scoped>
 .apd {
