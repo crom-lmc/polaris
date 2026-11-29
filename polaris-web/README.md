@@ -1,6 +1,6 @@
 # Polaris Web（前端）
 
-Polaris 一体化企业平台前端，包含统一账号中心、EHR、配置与审批中心、CMS、门户、调度中心、论坛、**接口开放平台管理端**、**统一文件服务**、**统一审计中心**和**北极星会（会议室管理）**共 12 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
+Polaris 一体化企业平台前端，包含统一账号中心、EHR、配置与审批中心、CMS、门户、调度中心、论坛、**接口开放平台管理端**、**统一文件服务**、**统一审计中心**、**北极星会（会议室管理）**、**财务中心（北极星账）**和**合同中心（北极星契）**共 14 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
 
 技术栈：Vue 3 + TypeScript + Vite 5 + Pinia 2 + Ant Design Vue 4 + axios + vue-router。
 
@@ -24,6 +24,8 @@ Polaris 一体化企业平台前端，包含统一账号中心、EHR、配置与
 | 统一文件服务（北极星云） | https://polaris-file.laimengchao.site/ |
 | 审计中心（北极星眼） | https://polaris-audit.laimengchao.site/ |
 | 北极星会（会议室管理） | https://poraris-meeting.laimengchao.site/ |
+| 财务中心（北极星账） | https://polaris-finance.laimengchao.site/ |
+| 合同中心（北极星契） | https://polaris-contract.laimengchao.site/ |
 
 **演示账号**：`yanshi` / `yanshi`（全部菜单可查看；写操作由网关拦截，提示「演示账户不能进行操作」）。
 
@@ -110,7 +112,7 @@ sudo mkdir -p /opt/polaris/www/openapi
 sudo cp -r dist/. /opt/polaris/www/openapi/
 ```
 
-其余应用同理，站点目录建议：`sso`、`ehr`、`settings`、`cms`、`portal`、`job`、`forum`、`admin`、`openapi`、`file`、`audit`、`meeting`。构建产物用新 dist 覆盖旧 dist 前，建议先备份：
+其余应用同理，站点目录建议：`sso`、`ehr`、`settings`、`cms`、`portal`、`job`、`forum`、`admin`、`openapi`、`file`、`audit`、`meeting`、`finance`、`contract`。所有前端静态只发布到 **209（10.2.4.8）** 的 `/opt/polaris/www/<站点>/`，blog 前端由 106 的 blog 服务自己提供。构建产物用新 dist 覆盖旧 dist 前，建议先备份：
 
 ```bash
 sudo cp -a /opt/polaris/www/openapi /tmp/openapi-dist-bak-$(date +%Y%m%d_%H%M%S)
@@ -123,7 +125,7 @@ $apps = @(
   "polaris-sso-web", "polaris-cms-web", "polaris-portal-web", "polaris-ehr-web",
   "polaris-settings-web", "polaris-job-web", "polaris-forum-web",
   "polaris-forum-admin-web", "polaris-openapi-web", "polaris-file-web",
-  "polaris-audit-web", "polaris-meeting-web"
+  "polaris-audit-web", "polaris-meeting-web", "polaris-finance-web", "polaris-contract-web"
 )
 foreach ($app in $apps) { Push-Location $app; npm ci; npm run build; Pop-Location }
 ```
@@ -183,12 +185,14 @@ server {
 | `polaris-forum-admin-web` | 论坛管理端 | 5183 | 论坛运营（base `/admin/`） |
 | `polaris-openapi-web` | 接口开放平台管理端 | 5184 | 开放平台管理员 |
 | `polaris-meeting-web` | 北极星会（会议室管理） | 5187 | 全员、行政/管理员 |
+| `polaris-finance-web` | 财务中心（北极星账） | 5188 | 财务、管理员、审批人 |
+| `polaris-contract-web` | 合同中心（北极星契） | 5189 | 采购、销售、合同管理员 |
 
 ---
 
 ## 四、功能模块
 
-各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **97 张**截图，覆盖全部 12 个前端应用的每个应用 / 模块 / 菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。
+各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **113 张**截图，覆盖全部 14 个前端应用的每个应用 / 模块 / 菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。
 
 | 统一登录 | 账号中心工作台 | 人力中心-组织树 |
 |:---:|:---:|:---:|
@@ -209,6 +213,14 @@ server {
 | 北极星会-位置维护 | 北极星会-会议室预定 | 北极星会-我的预定 |
 |:---:|:---:|:---:|
 | ![位置维护](../docs/screenshots/94-meeting-locations.png) | ![会议室预定](../docs/screenshots/96-meeting-booking.png) | ![我的预定](../docs/screenshots/97-meeting-mybookings.png) |
+
+| 财务中心-财务概览 | 财务中心-应收应付 | 合同中心-采购合同 |
+|:---:|:---:|:---:|
+| ![财务概览](../docs/screenshots/98-finance-overview.png) | ![应收应付](../docs/screenshots/102-finance-ar-ap.png) | ![采购合同](../docs/screenshots/107-contract-purchase.png) |
+
+| 合同中心-销售合同 | 合同中心-付款计划 | 合同中心-收款计划 |
+|:---:|:---:|:---:|
+| ![销售合同](../docs/screenshots/108-contract-sales.png) | ![付款计划](../docs/screenshots/109-contract-payment-plan.png) | ![收款计划](../docs/screenshots/110-contract-receipt-plan.png) |
 
 **完整截图索引（点击展开各应用）**
 
@@ -384,6 +396,32 @@ server {
 
 </details>
 
+<details>
+<summary>⑬ 财务中心 finance-web（8 张，按菜单）</summary>
+
+| 财务概览 | 凭证管理 | 费用报销 | 预算管理 |
+|:---:|:---:|:---:|:---:|
+| ![财务概览](../docs/screenshots/98-finance-overview.png) | ![凭证管理](../docs/screenshots/99-finance-voucher.png) | ![费用报销](../docs/screenshots/100-finance-expense.png) | ![预算管理](../docs/screenshots/101-finance-budget.png) |
+
+| 应收应付 | 财务报表 | 会计科目 | 预算科目 |
+|:---:|:---:|:---:|:---:|
+| ![应收应付](../docs/screenshots/102-finance-ar-ap.png) | ![财务报表](../docs/screenshots/103-finance-report.png) | ![会计科目](../docs/screenshots/104-finance-account-subject.png) | ![预算科目](../docs/screenshots/105-finance-budget-subject.png) |
+
+</details>
+
+<details>
+<summary>⑭ 合同中心 contract-web（8 张，按菜单）</summary>
+
+| 采购计划 | 采购合同 | 销售合同 | 付款计划 |
+|:---:|:---:|:---:|:---:|
+| ![采购计划](../docs/screenshots/106-contract-purchase-plan.png) | ![采购合同](../docs/screenshots/107-contract-purchase.png) | ![销售合同](../docs/screenshots/108-contract-sales.png) | ![付款计划](../docs/screenshots/109-contract-payment-plan.png) |
+
+| 收款计划 | 往来单位 | 物料维护 | 项目维护 |
+|:---:|:---:|:---:|:---:|
+| ![收款计划](../docs/screenshots/110-contract-receipt-plan.png) | ![往来单位](../docs/screenshots/111-contract-partner.png) | ![物料维护](../docs/screenshots/112-contract-material.png) | ![项目维护](../docs/screenshots/113-contract-project.png) |
+
+</details>
+
 ### 4.1 统一账号中心（`polaris-sso-web`）
 
 面向全员与管理员。登录页 `LoginView`、授权页 `AuthorizeView`；登录后的管理后台 `/admin/`（由 `AdminLayout` 承载）包含：
@@ -491,6 +529,44 @@ server {
 - **会议室预定 `BookingView`**：按当前人员城市过滤房间，24 小时 30 分钟粒度时间轴展示占用与过去时段；弹窗点选起止格、选参会人并提交，前端提前拦截冲突、跨天、超限时长与禁约。
 - **我的预定 `MyBookingsView`**：已预约 / 已开始 / 已结束 / 已取消四页签，页签角标与筛选条件同步；支持详情、修改、签到、延时、取消与释放。
 - **规则配置**：可预约天数、单次最长时长、未签到释放宽限期、爽约限制均由 settings 埋点配置，前端从会议服务读取并展示，服务端做最终校验。
+
+### 4.11 财务中心（`polaris-finance-web`）
+
+端口 5188，生产域名 `https://polaris-finance.laimengchao.site/`，对接后端 finance-service（:9014）。定位：**凭证、预算与往来账表的账务视图**，业务单据由财务审批回调生成凭证，前端不自行计算金额与状态。
+
+| 财务概览 | 凭证管理 | 应收应付 | 财务报表 |
+|:---:|:---:|:---:|:---:|
+| ![财务概览](../docs/screenshots/98-finance-overview.png) | ![凭证管理](../docs/screenshots/99-finance-voucher.png) | ![应收应付](../docs/screenshots/102-finance-ar-ap.png) | ![财务报表](../docs/screenshots/103-finance-report.png) |
+
+| 费用报销 | 预算管理 | 会计科目 | 预算科目 |
+|:---:|:---:|:---:|:---:|
+| ![费用报销](../docs/screenshots/100-finance-expense.png) | ![预算管理](../docs/screenshots/101-finance-budget.png) | ![会计科目](../docs/screenshots/104-finance-account-subject.png) | ![预算科目](../docs/screenshots/105-finance-budget-subject.png) |
+
+- **概览 `OverviewView`**：本期收入/支出、待审批单据、逾期应收、应收应付余额、预算执行率与凭证明细，均来自派生接口；长文本列统一省略 + 悬浮展示。
+- **凭证 `VoucherView`**：凭证查询、状态筛选与来源单据追溯，新增/编辑按钮挂 `finance:voucher:edit`，操作列在表格右侧固定。
+- **费用报销 `ExpenseView`**：发起报销、附件上传、审批状态跟踪，审批通过后由服务端生成凭证。
+- **预算 `BudgetView`**：部门年度额度、历史归档、合同承诺、已用/可用与执行率，预警阈值由后端埋点返回。
+- **应收应付 `ArApView`**：按合同/往来单位查询应收应付与未核销余额，核销、账龄与付款动作按 `finance:ar-ap:*` 权限显示；应收支持按合同收款计划节点创建。
+- **财务报表 `ReportView`**：列出可由现有接口取数的报表及数据来源；无专用接口的三大报表明确标注「暂不可生成」，不提供伪造导出。
+- **主数据**：`MasterDataView` 承载会计科目与预算科目两个独立菜单，维护按钮分别挂 `finance:account-subject:edit` / `finance:budget-subject:edit`，不复用权限码。
+
+### 4.12 合同中心（`polaris-contract-web`）
+
+端口 5189，生产域名 `https://polaris-contract.laimengchao.site/`，对接后端 contract-service（:9015）。定位：**采购计划、合同、验收与收付款节点的业务起点**，通过内部接口联动财务应收应付与预算。
+
+| 采购计划 | 采购合同 | 销售合同 | 付款计划 |
+|:---:|:---:|:---:|:---:|
+| ![采购计划](../docs/screenshots/106-contract-purchase-plan.png) | ![采购合同](../docs/screenshots/107-contract-purchase.png) | ![销售合同](../docs/screenshots/108-contract-sales.png) | ![付款计划](../docs/screenshots/109-contract-payment-plan.png) |
+
+| 收款计划 | 往来单位 | 物料维护 | 项目维护 |
+|:---:|:---:|:---:|:---:|
+| ![收款计划](../docs/screenshots/110-contract-receipt-plan.png) | ![往来单位](../docs/screenshots/111-contract-partner.png) | ![物料维护](../docs/screenshots/112-contract-material.png) | ![项目维护](../docs/screenshots/113-contract-project.png) |
+
+- **采购计划 `PurchasePlanView`**：计划及明细维护、状态筛选、需求部门/申请人过滤，可直接转采购合同。
+- **合同台账 `ContractLedgerView`**：采购/销售两个独立菜单，状态为流程结果（草稿 → 审批中 → 已生效 → 执行中 → 可付款 → 完成，可终止），按钮按状态收敛；审批详情复用审批中心同款抽屉，未开始审批可撤回。
+- **清单与验收**：在合同详情内维护清单，仅草稿可增删改；验收按采购「合格/不合格」、销售「通过/不通过」提交，到货/客户验收日期必填，销售验收通过触发应收创建。
+- **收付款计划 `PaymentPlanView`**：付款/收款计划两个独立菜单，节点阶段 PREPAY/GOODS/ACCEPT/WARRANTY，比例合计 100%；申请按节点阶段差异化门槛与可用余额控制。
+- **主数据**：物料库只维护三级分类，物料维护页选中三级分类后维护物料；往来单位、项目独立菜单，组织/人员由 EHR 代理提供，下拉值存名称。
 
 ---
 

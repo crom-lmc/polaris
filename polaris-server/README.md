@@ -1,6 +1,6 @@
 # Polaris Server（后端）
 
-Polaris 一体化企业平台后端，提供统一认证、账号与权限、人力管理、配置与审批、内容管理、门户聚合、**接口开放平台**、任务调度、**统一文件服务**、**统一审计中心**和**北极星会（会议室管理）**能力。
+Polaris 一体化企业平台后端，提供统一认证、账号与权限、人力管理、配置与审批、内容管理、门户聚合、**接口开放平台**、任务调度、**统一文件服务**、**统一审计中心**、**北极星会（会议室管理）**、**财务中心（北极星账）**和**合同中心（北极星契）**能力。
 
 技术栈：Java 17 + Spring Boot 3.2.5 + Spring Cloud 2023.0.1 + MyBatis-Plus 3.5.7 + MySQL 5.7+ + Redis。Gateway 是统一入口，MySQL 按业务分库，Redis 用于令牌吊销和缓存。Nacos 配置中心/注册中心均为可选项，本地开发可不安装。
 
@@ -47,9 +47,11 @@ CREATE DATABASE IF NOT EXISTS polaris_openapi DEFAULT CHARACTER SET utf8mb4 COLL
 CREATE DATABASE IF NOT EXISTS polaris_file    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 CREATE DATABASE IF NOT EXISTS polaris_audit   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 CREATE DATABASE IF NOT EXISTS polaris_meetingroom DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS polaris_finance    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS polaris_contract   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
 
-只跑 SSO + EHR 时，先建 `sso_ms`、`ehr`、`settings` 即可；接口开放平台、统一文件服务、统一审计中心、北极星会分别额外需要 `polaris_openapi`、`polaris_file`、`polaris_audit`、`polaris_meetingroom`。
+只跑 SSO + EHR 时，先建 `sso_ms`、`ehr`、`settings` 即可；接口开放平台、统一文件服务、统一审计中心、北极星会、财务中心、合同中心分别额外需要 `polaris_openapi`、`polaris_file`、`polaris_audit`、`polaris_meetingroom`、`polaris_finance`、`polaris_contract`。
 
 ### 1.4 初始化业务库
 
@@ -83,6 +85,14 @@ mysql -uroot -p --default-character-set=utf8mb4 polaris_audit < polaris-audit/po
 # 北极星会（会议室管理）
 mysql -uroot -p --default-character-set=utf8mb4 polaris_meetingroom < polaris-meeting/polaris-meeting-service/src/main/resources/schema.sql
 mysql -uroot -p --default-character-set=utf8mb4 polaris_meetingroom < polaris-meeting/polaris-meeting-service/src/main/resources/data.sql
+
+# 财务中心（北极星账）
+mysql -uroot -p --default-character-set=utf8mb4 polaris_finance < polaris-finance/polaris-finance-service/src/main/resources/schema.sql
+mysql -uroot -p --default-character-set=utf8mb4 polaris_finance < polaris-finance/polaris-finance-service/src/main/resources/data.sql
+
+# 合同中心（北极星契）
+mysql -uroot -p --default-character-set=utf8mb4 polaris_contract < polaris-contract/polaris-contract-service/src/main/resources/schema.sql
+mysql -uroot -p --default-character-set=utf8mb4 polaris_contract < polaris-contract/polaris-contract-service/src/main/resources/data.sql
 ```
 
 Account 默认 `sql.init.mode=never`，其余服务本地默认 `always`；生产环境必须统一设为 `never`。Account 首次启动可通过 `SSO_ADMIN_USERNAME/PASSWORD/EMAIL` 创建内置管理员（已存在则不重置密码）。
@@ -139,6 +149,16 @@ $env:MEETING_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_meetingroom?useUnicod
 $env:MEETING_DB_USER = "your_db_user"; $env:MEETING_DB_PASSWORD = "your_db_password"
 $env:SSO_MEETING_APP_SECRET = "replace-with-meeting-app-secret"
 
+# 财务中心（北极星账）/ 合同中心（北极星契）
+$env:FINANCE_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_finance?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false"
+$env:FINANCE_DB_USER = "your_db_user"; $env:FINANCE_DB_PASSWORD = "your_db_password"
+$env:FINANCE_SQL_INIT_MODE = "never"
+$env:SSO_FINANCE_APP_SECRET = "replace-with-finance-app-secret"
+$env:CONTRACT_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_contract?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false"
+$env:CONTRACT_DB_USER = "your_db_user"; $env:CONTRACT_DB_PASSWORD = "your_db_password"
+$env:CONTRACT_SQL_INIT_MODE = "never"
+$env:SSO_CONTRACT_APP_SECRET = "replace-with-contract-app-secret"
+
 # 服务间内部令牌：所有涉及内部调用的服务必须一致
 $env:SSO_INTERNAL_TOKEN = "replace-with-a-long-random-token"
 
@@ -153,6 +173,8 @@ $env:SSO_ADMIN_EMAIL = "admin@example.local"
 ```
 
 Redis 默认无密码、`127.0.0.1:6379`。单实例开发可用 `SSO_REVOCATION_STORE=memory`，多实例/生产用 `redis`。完整可配置项以各服务 `application.yml` 为准。
+
+> **双机部署的跨机地址**：财务（209）与合同（209）会经 Feign 调用账号/设置/文件/合同或财务；106 上的应用（如 forum、settings）也会回调文件服务。跨机时必须显式设置 `SSO_ACCOUNT_URL`、`SETTINGS_URL`、`EHR_URL`、`FILE_SERVICE_URL`、`AUDIT_SERVICE_URL`、`CONTRACT_URL`、`FINANCE_INTERNAL_URL` 等为对端内网地址（生产为 `10.2.x.x`），并确认 Nacos gRPC `9848/9849` 放行；仅改网关 `*_ROUTE` 不够。应用部署归属以 `.workbuddy/skills` 中的双机拓扑表为准。
 
 ### 1.7 编译
 
@@ -176,6 +198,8 @@ mvn -DskipTests compile                                                   # 只�
 | 8 | 统一文件服务 File | 9011 | 使用附件/水印时必需 |
 | 9 | 统一审计中心 Audit | 9012 | 生产环境必备（异步接收审计与系统日志） |
 | 10 | 北极星会（会议室管理）Meeting | 9013 | 使用会议室时必需 |
+| 11 | 合同中心 Contract | 9015 | 使用采购/销售合同时必需（财务依赖其主数据与清单） |
+| 12 | 财务中心 Finance | 9014 | 使用凭证/应收应付/预算时必需 |
 
 IDEA 启动：运行对应 `*Application` 启动类，每个 Run Configuration 配置相同环境变量。命令行启动：每个服务独立终端，`java -jar <target 下的 jar>`。开放平台启动类为 `OpenapiApplication`，产物 `polaris-openapi/polaris-openapi-service/target/openapi-service.jar`。
 
@@ -190,6 +214,8 @@ http://127.0.0.1:9010/actuator/health   # 接口开放平台
 http://127.0.0.1:9011/actuator/health   # 统一文件服务
 http://127.0.0.1:9012/actuator/health   # 统一审计中心
 http://127.0.0.1:9013/actuator/health   # 北极星会（会议室管理）
+http://127.0.0.1:9014/actuator/health   # 财务中心（北极星账）
+http://127.0.0.1:9015/actuator/health   # 合同中心（北极星契）
 http://127.0.0.1:9080/actuator/health
 ```
 
@@ -246,7 +272,7 @@ sudo mkdir -p /opt/polaris/www/openapi
 sudo cp -r dist/. /opt/polaris/www/openapi/
 ```
 
-其他应用（sso / ehr / cms / portal / settings / job / forum / file / audit / meeting）同样处理。注意 `server-deploy.sh` 的 `build_site` 只覆盖 8 个站点，openapi / file / audit / meeting 需单独发布；域名与环境注入详见 [前端 README](../polaris-web/README.md)。
+其他应用（sso / ehr / cms / portal / settings / job / forum / file / audit / meeting / finance / contract）同样处理。注意 `server-deploy.sh` 的 `build_site` 只覆盖 sso / settings / ehr / cms / portal / job / forum / admin / meeting 9 个站点，openapi / file / audit / finance / contract 需单独发布；所有前端静态只发 209，域名与环境注入详见 [前端 README](../polaris-web/README.md)。
 
 ### 2.4 重启与验证
 
@@ -322,6 +348,8 @@ polaris/
 │   ├── polaris-file/                # 统一文件服务 :9011（独立库 polaris_file）+ client
 │   ├── polaris-audit/               # 统一审计中心 :9012（独立库 polaris_audit）+ client
 │   ├── polaris-meeting/             # 北极星会（会议室管理）:9013（独立库 polaris_meetingroom）
+│   ├── polaris-finance/             # 财务中心 :9014（独立库 polaris_finance）+ client
+│   ├── polaris-contract/            # 合同中心 :9015（独立库 polaris_contract）+ client
 │   ├── polaris-nacos/               # 可选 Nacos 配置与密钥模板
 │   ├── deploy/                      # Docker Compose、Nginx、初始化 SQL
 │   └── scripts/                     # 构建、发布、备份、配置导入脚本
@@ -499,9 +527,39 @@ polaris/
 
 数据表：`meeting_building`、`meeting_floor`、`meeting_room`、`meeting_room_device`、`meeting_booking`、`meeting_booking_attendee`。新权限码按 `meeting:*` 统一登记，菜单与按钮由前端权限控制、服务端 `@Permit` 兜底。
 
-### 5.11 Common 与各 Client
+### 5.11 财务中心（Finance）
 
-`R<T>` 统一响应、`BizException`/`ErrorCode` 统一异常码、`LoginUser` 安全上下文、JWT 与可信头工具、`ENC(...)` 启动期配置解密；各 `*-client`（sso/client、settings/client、job/client、file/client、audit/client）封装 Feign 契约与 `X-Internal-Token` 注入，不单独启动。
+独立服务 `polaris-finance :9014`，独立库 `polaris_finance`，管理端为前端 `polaris-finance-web`（:5188，生产域名 `https://polaris-finance.laimengchao.site/`）。定位：**凭证、预算、往来与账表的账务真相源**，合同域只发起业务动作、不直接写账。
+
+| 财务概览 | 凭证管理 | 应收应付 | 财务报表 |
+|:---:|:---:|:---:|:---:|
+| ![财务概览](../docs/screenshots/98-finance-overview.png) | ![凭证管理](../docs/screenshots/99-finance-voucher.png) | ![应收应付](../docs/screenshots/102-finance-ar-ap.png) | ![财务报表](../docs/screenshots/103-finance-report.png) |
+
+- **主数据**：`SubjectController` 维护会计科目（编码/级次/余额方向/类别/启停），`BudgetSubjectController` 维护预算科目并供合同域经 `polaris-finance-client` 只读引用；科目停用后不再被新单据选用。
+- **预算**：`BudgetController` 按部门/年度维护额度，历史归档 + 已过账凭证形成「已用」，合同承诺列单独展示不重复计入；执行率与预警阈值由 settings 埋点返回，服务端做最终边界校验。
+- **报销与凭证**：`ExpenseController` 走审批后生成凭证，`VoucherController` 提供凭证查询、来源单据追溯与过账；`InternalApprovalCallbackController` 接收审批终态回调，保证幂等。
+- **应收应付与收付款**：`ArApController` 管理应收/应付单、核销与账龄，`PaymentController` 管理付款动作与回写；应收可按合同域收款计划节点创建，财务核销后回调合同域推进合同完成态。
+- **派生统计**：概览、月度收支、账龄、报表均从凭证/单据派生刷新；余额按未核销口径（PAID 不计入），不再手工维护汇总值。
+- **数据范围与权限**：`finance:*` 权限码独立登记；薪资类金额按 `finance:salary:view` 服务端脱敏，前端只展示 `****`。
+
+### 5.12 合同中心（Contract）
+
+独立服务 `polaris-contract :9015`，独立库 `polaris_contract`，管理端为前端 `polaris-contract-web`（:5189，生产域名 `https://polaris-contract.laimengchao.site/`）。定位：**采购计划、合同与验收的契约真相源**，收付款节点经内部接口驱动财务应收应付。
+
+| 采购计划 | 采购合同 | 销售合同 | 收款计划 |
+|:---:|:---:|:---:|:---:|
+| ![采购计划](../docs/screenshots/106-contract-purchase-plan.png) | ![采购合同](../docs/screenshots/107-contract-purchase.png) | ![销售合同](../docs/screenshots/108-contract-sales.png) | ![收款计划](../docs/screenshots/110-contract-receipt-plan.png) |
+
+- **采购到合同**：`PurchasePlanController` 维护采购计划与明细，可由计划直接转采购合同；`ContractController` 维护采购/销售合同台账，状态为流程结果（`草稿 → 审批中 → 已生效 → 执行中 → 可付款 → 完成`，可终止），由审批回调与业务动作自动推进。
+- **清单与验收**：合同清单在合同详情内维护；`ContractItemController` 支持仅草稿增删改，验收仅在已生效/执行中开放，采购结果「合格/不合格」、销售结果「通过/不通过」，到货/客户验收日期必填。
+- **收付款节点化**：`PaymentPlanController` / `PaymentTermController` 管理付款与收款计划，节点阶段 PREPAY/GOODS/ACCEPT/WARRANTY、比例合计 100%；申请按节点阶段差异化门槛与可用余额控制，存量无节点沿用全验收口径。
+- **主数据**：`PartnerController` 维护供应商/客户（与财务往来单位分工明确），物料分类与物料分表维护（`contract_material_category` 三级树 + `contract_material`），`ProjectController` 维护项目；组织/人员真相源为 EHR，业务表存名称与 `org_code`。
+- **跨服闭环**：通过 `polaris-finance-client` 引用预算科目、创建应收/应付并接收结算回调；通过 `polaris-ehr-client` 查组织与人员；所有 `/internal/**` 用 `X-Internal-Token` 准入，外部请求按 `contract:*` 权限码 + 组织数据范围双层拦截。
+- **附件与审批**：合同/验收附件只存 `file_id` 并走文件服务签名预览；审批详情统一复用审批中心同款抽屉，未开始审批可撤回。
+
+### 5.13 Common 与各 Client
+
+`R<T>` 统一响应、`BizException`/`ErrorCode` 统一异常码、`LoginUser` 安全上下文、JWT 与可信头工具、`ENC(...)` 启动期配置解密；各 `*-client`（sso/client、settings/client、job/client、file/client、audit/client、finance/client、contract/client、ehr/client）封装 Feign 契约与 `X-Internal-Token` 注入，不单独启动。
 
 ---
 
@@ -522,6 +580,8 @@ polaris/
 | File | 9011 | `polaris_file` | always（生产 never） | `FileApplication` | `file-service.jar` |
 | Audit | 9012 | `polaris_audit` | always（生产 never） | `AuditApplication` | `audit-server.jar` |
 | 北极星会 Meeting | 9013 | `polaris_meetingroom` | always（生产 never） | `MeetingApplication` | `meeting-service.jar` |
+| 财务中心 Finance | 9014 | `polaris_finance` | always（生产 never） | `FinanceApplication` | `finance-service.jar` |
+| 合同中心 Contract | 9015 | `polaris_contract` | always（生产 never） | `ContractApplication` | `contract-service.jar` |
 
 ---
 
@@ -551,6 +611,11 @@ polaris/
 | `MEETING_DB_*`、`MEETING_SQL_INIT_MODE` | 北极星会库（生产 `never`） |
 | `SSO_MEETING_APP_CODE` / `SSO_MEETING_APP_SECRET` | 北极星会向 sso-auth 换票用的应用凭证 |
 | `MEETING_WEB_URL` | 会议详情链接前端基址 |
+| `FINANCE_DB_*`、`FINANCE_SQL_INIT_MODE` | 财务中心库（生产 `never`） |
+| `CONTRACT_DB_*`、`CONTRACT_SQL_INIT_MODE` | 合同中心库（生产 `never`） |
+| `SSO_FINANCE_APP_CODE` / `SSO_FINANCE_APP_SECRET`、`SSO_CONTRACT_APP_CODE` / `SSO_CONTRACT_APP_SECRET` | 财务/合同向 sso-auth 换票用的应用凭证 |
+| `FINANCE_WEB_URL`、`CONTRACT_WEB_URL`、`FINANCE_INTERNAL_URL`、`CONTRACT_INTERNAL_URL` | 财务/合同详情链接基址与审批回调内部地址 |
+| `FILE_SERVICE_URL`、`AUDIT_SERVICE_URL`、`CONTRACT_URL`、`FINANCE_URL`、`SETTINGS_URL`、`EHR_URL`、`SSO_ACCOUNT_URL` | 服务间 Feign 直连基址；跨机部署必须指向对端内网 IP，不能用 `127.0.0.1` |
 
 完整列表以各服务 `application.yml` 为准。
 

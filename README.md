@@ -9,7 +9,7 @@ polaris/
 ├── README.md            # 本文件：总览与快速入口
 ├── polaris-server/      # 后端：Java 17 + Spring Boot 3 + Spring Cloud，多模块 Maven
 │   └── README.md        # 后端说明：本地部署、生产部署、模块、环境变量、FAQ
-└── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，12 个独立应用
+└── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，14 个独立应用
     └── README.md        # 前端说明：本地部署、生产部署、应用与端口、FAQ
 ```
 
@@ -31,6 +31,8 @@ polaris/
 | 统一文件服务（北极星云） | https://polaris-file.laimengchao.site/ |
 | 审计中心（北极星眼） | https://polaris-audit.laimengchao.site/ |
 | 北极星会（会议室管理） | https://poraris-meeting.laimengchao.site/ |
+| 财务中心（北极星账） | https://polaris-finance.laimengchao.site/ |
+| 合同中心（北极星契） | https://polaris-contract.laimengchao.site/ |
 
 **演示账号**：`yanshi` / `yanshi`
 
@@ -40,7 +42,7 @@ polaris/
 
 ## 界面预览
 
-以下截图共 **97 张**，覆盖全部 12 个前端应用的每个应用 / 模块 / 菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。
+以下截图共 **113 张**，覆盖全部 14 个前端应用的每个应用 / 模块 / 菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。
 
 **快速预览**
 
@@ -67,6 +69,14 @@ polaris/
 | 北极星会-位置维护 | 北极星会-会议室预定 | 北极星会-我的预定 |
 |:---:|:---:|:---:|
 | ![位置维护](docs/screenshots/94-meeting-locations.png) | ![会议室预定](docs/screenshots/96-meeting-booking.png) | ![我的预定](docs/screenshots/97-meeting-mybookings.png) |
+
+| 财务中心-财务概览 | 财务中心-应收应付 | 合同中心-采购合同 |
+|:---:|:---:|:---:|
+| ![财务概览](docs/screenshots/98-finance-overview.png) | ![应收应付](docs/screenshots/102-finance-ar-ap.png) | ![采购合同](docs/screenshots/107-contract-purchase.png) |
+
+| 合同中心-销售合同 | 合同中心-付款计划 | 合同中心-收款计划 |
+|:---:|:---:|:---:|
+| ![销售合同](docs/screenshots/108-contract-sales.png) | ![付款计划](docs/screenshots/109-contract-payment-plan.png) | ![收款计划](docs/screenshots/110-contract-receipt-plan.png) |
 
 **完整截图索引（点击展开各应用）**
 
@@ -242,6 +252,32 @@ polaris/
 
 </details>
 
+<details>
+<summary>⑬ 财务中心 finance-web（8 张，按菜单）</summary>
+
+| 财务概览 | 凭证管理 | 费用报销 | 预算管理 |
+|:---:|:---:|:---:|:---:|
+| ![财务概览](docs/screenshots/98-finance-overview.png) | ![凭证管理](docs/screenshots/99-finance-voucher.png) | ![费用报销](docs/screenshots/100-finance-expense.png) | ![预算管理](docs/screenshots/101-finance-budget.png) |
+
+| 应收应付 | 财务报表 | 会计科目 | 预算科目 |
+|:---:|:---:|:---:|:---:|
+| ![应收应付](docs/screenshots/102-finance-ar-ap.png) | ![财务报表](docs/screenshots/103-finance-report.png) | ![会计科目](docs/screenshots/104-finance-account-subject.png) | ![预算科目](docs/screenshots/105-finance-budget-subject.png) |
+
+</details>
+
+<details>
+<summary>⑭ 合同中心 contract-web（8 张，按菜单）</summary>
+
+| 采购计划 | 采购合同 | 销售合同 | 付款计划 |
+|:---:|:---:|:---:|:---:|
+| ![采购计划](docs/screenshots/106-contract-purchase-plan.png) | ![采购合同](docs/screenshots/107-contract-purchase.png) | ![销售合同](docs/screenshots/108-contract-sales.png) | ![付款计划](docs/screenshots/109-contract-payment-plan.png) |
+
+| 收款计划 | 往来单位 | 物料维护 | 项目维护 |
+|:---:|:---:|:---:|:---:|
+| ![收款计划](docs/screenshots/110-contract-receipt-plan.png) | ![往来单位](docs/screenshots/111-contract-partner.png) | ![物料维护](docs/screenshots/112-contract-material.png) | ![项目维护](docs/screenshots/113-contract-project.png) |
+
+</details>
+
 ## 快速开始
 
 ```bash
@@ -254,7 +290,7 @@ cd polaris
 
 ## 平台能力
 
-平台由 12 个业务域 / 平台组成，每个域都有独立的后端服务与前端应用，经 Gateway 统一接入、共享 SSO 登录与 RBAC 权限体系。
+平台由 14 个业务域 / 平台组成，每个域都有独立的后端服务与前端应用，经 Gateway 统一接入、共享 SSO 登录与 RBAC 权限体系。
 
 | 业务域 | 后端服务（端口） | 前端应用（开发端口） | 核心能力 |
 |---|---|---|---|
@@ -269,6 +305,8 @@ cd polaris
 | **统一文件服务** | file 9011（独立库 `polaris_file`） | `polaris-file-web` (5185) | 附件/合同/档案统一存储，PUBLIC 直链与 PRIVATE 签名，分享提取码、回收站、配额、在线预览，图片/PDF/SVG/OFFICE 水印与下载留痕 |
 | **统一审计中心** | audit 9012（独立库 `polaris_audit`） | `polaris-audit-web` (5186) | 全量审计事件与系统日志、登录/敏感操作留痕、全局配置与保留期、CSV 导出，网关异步兜底上报 |
 | **北极星会（会议室管理）** | meeting 9013（独立库 `polaris_meetingroom`） | `polaris-meeting-web` (5187) | 大楼/楼层/会议室台账、24 小时时间轴选时与冲突检测、参会邀请与站内信、签到/延时/释放、未签到自动释放与爽约禁约规则，移动端兼容 |
+| **财务中心（北极星账）** | finance 9014（独立库 `polaris_finance`） | `polaris-finance-web` (5188) | 会计科目/预算科目、预算额度与执行率、费用报销、凭证与过账、应收应付与收款计划、核销与账龄、财务报表；审批回调生成凭证、核销后回填余额 |
+| **合同中心（北极星契）** | contract 9015（独立库 `polaris_contract`） | `polaris-contract-web` (5189) | 采购计划、采购/销售合同台账、清单验收、付款/收款计划、往来单位/物料分类/物料/项目主数据；按节点阶段控制验收与收付款，跨服联动财务应收应付与预算 |
 
 四条横向能力贯穿所有业务域：
 
@@ -276,6 +314,7 @@ cd polaris
 - **审批与消息**：settings 提供统一审批流程与站内消息，EHR/CMS 等业务通过回调接入，失败可重试且回调幂等。
 - **开放能力**：对外由开放平台统一暴露接口并审计，对内经 `X-Internal-Token` 调用 `/internal/**`，私钥与内部令牌只通过环境变量或 `ENC(...)` 注入。
 - **文件与审计**：CMS / 论坛 / EHR 的附件走统一文件服务并支持下载水印；网关与业务服务的审计事件异步上报审计中心，全量留痕且不受业务库分库影响。
+- **合同财务闭环**：合同中心维护采购计划、合同、清单验收与收付款计划；经内部令牌调用财务中心的预算科目/预算占用、应收应付创建与结算回调，形成「计划 → 合同 → 验收 → 收付款 → 凭证 → 账表」全链路。
 
 各模块的完整功能清单见：[后端 README · 五、功能模块](polaris-server/README.md#五功能模块) 与 [前端 README · 四、功能模块](polaris-web/README.md#四功能模块)。
 
