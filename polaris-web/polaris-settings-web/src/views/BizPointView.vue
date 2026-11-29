@@ -546,7 +546,13 @@ function onDataTypeChange() {
 }
 
 function onVsKindChange() {
-  clearValueSource()
+  // 只清空下级字段，不能再把 vsKind 重置回 DICT，否则点「主数据」会立刻被弹回去
+  vsDictType.value = undefined
+  vsAppCode.value = undefined
+  vsTable.value = undefined
+  vsValueField.value = undefined
+  vsLabelField.value = undefined
+  vsKeywordField.value = undefined
 }
 
 function clearValueSource() {
