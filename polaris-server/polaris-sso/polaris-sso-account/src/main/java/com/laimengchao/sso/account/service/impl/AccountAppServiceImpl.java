@@ -117,6 +117,7 @@ public class AccountAppServiceImpl implements AccountAppService {
         vo.setName(app.getName());
         vo.setAppType(app.getAppType());
         vo.setBaseUrl(app.getBaseUrl());
+        vo.setRedirectUri(app.getRedirectUri());
         vo.setIcon(app.getIcon());
         vo.setRemark(app.getRemark());
         vo.setStatus(app.getStatus());
