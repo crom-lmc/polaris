@@ -270,6 +270,13 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
                     continue;
                 }
                 JsonNode rows = entityDataClient.rowsByFk(appCode, t.getTable(), fk, subjectId);
+                // 单据类场景（采购计划 / 合同 / 付款 / 报销）的子表外键通常存业务编号（plan_no / contract_no），
+                // 而 subjectId 是单据雪花 ID，按它反查必然为空；此时用审批单号（= 业务编号）再查一次。
+                // EHR 档案类子表外键是 employee_id，仍优先按 subjectId 命中，行为不变。
+                if ((rows == null || !rows.isArray() || rows.isEmpty())
+                        && inst.getBizNo() != null && !inst.getBizNo().isBlank()) {
+                    rows = entityDataClient.rowsByFk(appCode, t.getTable(), fk, inst.getBizNo());
+                }
                 if (rows == null || !rows.isArray()) {
                     continue;
                 }
