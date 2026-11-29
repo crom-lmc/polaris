@@ -342,11 +342,11 @@ done
 
 ## 9. 部署
 
-- 产物发布到 `/opt/polaris/www/<站点>/`（`forum-admin` 对应 `admin`，`portal` 对应 `portal`）。
-- 目录属主 `www-data`，写入/清理需 `sudo -n`。Nginx 必须 history fallback：`try_files $uri $uri/ /index.html;`。
-- 标准流程：本地构建 → 上传 `/tmp/polaris-deploy-<时间戳>/` → 备份到 `/opt/polaris/backups/pre-deploy-<时间戳>/` → 旧目录改名 `.old_<ts>` → `cp -a` 新产物 → `chown -R www-data:www-data` → curl 自检 → 清理旧目录。
-- `server-deploy.sh` 的 `build_site` 只覆盖 sso / settings / ehr / cms / portal / job / forum / admin **8 个站点**；openapi / file / audit 需单独发布，不要以为脚本会带上。
-- **改动范围决定发布范围**：单应用改动只发该应用（无需重启后端）；改 `_shared/` 任一文件要发 **11 个应用**；同时改后端还要发 jar 并重启服务。
+- **部署前 MUST 先读 SKILL.md 顶部「双机部署拓扑」**：自 2026-11-29 15:16 起，`polaris-web` 所有前端静态**只发 209(10.2.4.8)** 的 `/opt/polaris/www/<站点>/`（`forum-admin` 对应 `admin`，`portal` 对应 `portal`），MUST NOT 发到 106；DNS 全指 209，由 209 Nginx 反代。blog 前端例外，由 106 的 `blog:9003` 自身提供，不要在 `/opt/polaris/www/` 再建 blog 静态。
+- 目录属主 `www-data`，写入/清理需 `sudo -n`。Nginx 必须 history fallback：`try_files $uri $uri/ /index.html;`；209 Nginx `/api/` 反代 `10.2.0.7:9080`。
+- 标准流程：本地构建 → 上传制品到 209 的 `/opt/polaris/upload-stage/<模块>/`（MUST NOT 用 `/tmp`，该目录属主导致 scp 失败）→ 备份到 `/opt/polaris/backups/pre-deploy-<时间戳>/` → 旧目录改名 `.old_<ts>` → `cp -a` 新产物 → `chown -R www-data:www-data` → `curl -k --resolve <域名>:443:127.0.0.1` 自检 200 与新哈希资源 200 → 清理旧目录。
+- `server-deploy.sh` 的 `build_site` 只覆盖 sso / settings / ehr / cms / portal / job / forum / admin **8 个站点**；openapi / file / audit / meeting / finance / contract 需单独发布，不要以为脚本会带上。
+- **改动范围决定发布范围**：单应用改动只发该应用（无需重启后端）；改 `_shared/` 任一文件要发全部受影响应用；同时改后端还要按后端 Skill 的双机拓扑发 jar 并重启对应服务，MUST NOT 因为前端发布顺手把所有后端也重启一遍。
 
 ---
 

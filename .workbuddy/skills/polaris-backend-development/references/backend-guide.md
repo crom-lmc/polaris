@@ -328,10 +328,12 @@ catch (FeignException e) {
 /f/code/sso/.maven39/apache-maven-3.9.9/bin/mvn.cmd -o -q -pl polaris-audit/polaris-audit-server,polaris-sso/polaris-sso-account -am -DskipTests package
 ```
 
+- **部署前 MUST 先读 SKILL.md 顶部「双机部署拓扑」**：自 2026-11-29 15:16 起不再是单机。106(10.2.0.7) 承载 MySQL/Redis/Nacos + gateway/auth/account/settings/forum/portal/blog/vaultwarden（`docker-compose.apps.yml` + `.env`，**以后不再新增应用**）；209(10.2.4.8) 承载 Nginx/静态 + cms/ehr/job/openapi/file/audit/meeting/finance/contract（`docker-compose.apps209.yml` + `.env209`）。MUST NOT 把服务部署到非归属机器，MUST NOT 两台都发。
 - **jar 命名**：9 个业务服务在 pom 里显式 `<finalName>`（audit-server、settings-service、cms-service 等）；sso-gateway / auth / account **没有 finalName**，产物是 `polaris-sso-gateway-1.0.0.jar` 等。部署时软链到 `deploy/jars/<短名>.jar`（如 `sso-account.jar`、`audit-server.jar`），不要拿 Maven 产物名直接找服务器文件。
-- **`deploy/docker-compose.yml` 只有 9 个服务**（forum / sso-auth / sso-account / sso-gateway / settings / ehr / cms / portal / job），**audit / openapi / file 不在 compose 中**，需另部署。容器名 `polaris-<服务名>`，`network_mode: host`，健康检查用 TCP 探活。
-- 部署仅在用户明确要求后执行：本地打包 → 上传 `/tmp/polaris-deploy-<时间戳>/` → 备份 jar 与受影响表到 `/opt/polaris/backups/pre-deploy-<时间戳>/` → 替换 `/opt/polaris/jars/<短名>.jar` → `docker restart` → 轮询 `docker inspect {{.State.Health.Status}}` 到 healthy → `curl --resolve <域名>:443:127.0.0.1` 自检。
-- 最终回复必须列出**需重启的应用**；只改前端则明确说明无需重启。
+- 容器名 `polaris-<服务名>`，`network_mode: host`，健康检查用 TCP 探活；旧单机 `deploy/docker-compose.yml` 已不作生产依据，勿再按它判断服务清单。
+- 部署仅在用户明确要求后执行：本地打包 → 按拓扑上传制品到**目标机器**的 `/opt/polaris/upload-stage/<模块>/`（MUST NOT 用 `/tmp`，该目录属主导致 scp 失败）→ 备份 jar 与受影响表到 `/opt/polaris/backups/pre-deploy-<时间戳>/` → 替换该机器 `/opt/polaris/jars/<短名>.jar` → 用该机器 compose 单服务重建（一次一个、等 healthy）→ `curl --resolve <域名>:443:127.0.0.1` 自检。
+- **跨机必查配置**：两机 `SERVER_ADDRESS=0.0.0.0`、`SSO_NACOS_ADDR=10.2.0.7:8848`、106 放行 gRPC `9848/9849`、106 的 forum/settings 设 `FILE_SERVICE_URL=http://10.2.4.8:9011`、网关 `*_ROUTE` 同机/跨机区分、209 Nginx `/api/` 反代 `10.2.0.7:9080`。改配置后 MUST force-recreate 受影响应用，只改文件不重启不生效。
+- 最终回复必须列出**需重启的应用及其所属机器**；只改前端则明确说明无需重启。
 
 ---
 

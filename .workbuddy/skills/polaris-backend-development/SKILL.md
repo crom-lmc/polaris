@@ -20,6 +20,24 @@ agent_created: true
 
 优先级：L1 > L2 > 本 Skill 流程 > L3 > 模型默认。规范与代码冲突时以代码为准，并提示同步修正文档。
 
+## 双机部署拓扑（2026-11-29 15:16 起生效，部署前 MUST 先查本节）
+
+**用户说「部署 / 发布 / 重启」时 MUST 先按本表定位目标机器；MUST NOT 因历史习惯把所有应用都部署到 209 或 106。106 已按用户规定「以后不再新增应用」。**
+
+| 机器 | 角色 | 中间件 / 数据 | 后端服务（端口） | 配置与制品 |
+| --- | --- | --- | --- | --- |
+| **49.232.40.106**（内网 `10.2.0.7`） | 底座 + 基础应用，**不再新增应用** | MySQL 5.7 `3306`、Redis `6379`、Nacos `8848` + gRPC `9848/9849` | gateway `9080`、auth `9001`、account `9002`、settings `9007`、forum `9009`、portal `9005`、blog `9003`、vaultwarden `8083` | `/opt/polaris/docker-compose.apps.yml` + `/opt/polaris/.env`；jar `/opt/polaris/jars/` |
+| **81.70.80.209**（内网 `10.2.4.8`） | Nginx + 前端静态 + 业务应用 | 旧 MySQL/Redis/Nacos 已 `docker stop`（容器和卷保留作回滚，**勿启用**） | cms `9004`、ehr `9006`、job `9008`、openapi `9010`、file `9011`、audit `9012`、meeting `9013`、finance `9014`、contract `9015` | `/opt/polaris/docker-compose.apps209.yml` + `/opt/polaris/.env209`；jar `/opt/polaris/jars/`；静态 `/opt/polaris/www/` |
+
+### 部署硬规则（MUST）
+
+- **后端发布只发目标机器**：哪个服务在上表哪一行，就只把 jar 传到**那台机器**的 `/opt/polaris/jars/`，并用**那台机器**的 compose 重建对应服务；MUST NOT 两台都传都重启，MUST NOT 把 106 的服务部署到 209 或反之。
+- **前端静态全在 209**：`polaris-web` 各应用产物只发 209 的 `/opt/polaris/www/<app>/`（DNS 全指 209）；blog 的前端/接口由 **106** 的 blog:9003 提供，经 209 Nginx 反代。
+- **跨机配置不能漏**：两机 `SERVER_ADDRESS=0.0.0.0`；所有应用 `SSO_NACOS_ADDR=10.2.0.7:8848`；106 入站必须放行 gRPC `9848/9849`；106 的 forum/settings 必须设 `FILE_SERVICE_URL=http://10.2.4.8:9011`（默认回环会让论坛附件 404）；209 的 job 必须设 `GATEWAY_URL=http://10.2.0.7:9080`（默认回环会让吊销名单同步每 5 秒失败刷报警）；网关 `*_ROUTE` 同机走 `127.0.0.1`、跨机走对端内网 IP；209 Nginx `/api/` 反代 `10.2.0.7:9080`。
+- **改配置必须重建**：改 Nacos 配置、`.env`、安全组后 MUST 对受影响应用 `force-recreate` 并等 healthy；只改文件不重建不会生效（2026-11-29 audit 因端口放行前启动、未加载 Nacos 配置，回退 jar 默认 `root/root` 连库，拖垮登录）。
+- **新增应用归属**：106 禁止新增；新业务应用默认放 209，基础/平台应用需用户明确同意才放 106。
+- **回滚**：209 旧三件套只 stop 未删，`docker start blob-mysql redis nacos` 可回滚；回滚后需同步还原 Nginx 反代与 `.env`。
+
 ## 按需加载参考
 
 1. **分层与工程写法**：`references/backend-guide.md`（模块依赖、包结构、响应/错误码、权限、审计、SQL/Nacos、部署）。
@@ -36,7 +54,7 @@ agent_created: true
 4. **实现**：按本服务既有分层与风格写代码；写前确认响应壳、app 域口径、Wrapper 条件、SQL 幂等策略、审计留痕方式。**Service 强制接口 + 实现**：`XxxService` 建为 interface（只放方法签名与 Javadoc，方法不写 `public`，不放常量，不保留未引用 import），实现放同级 `impl/XxxServiceImpl.java` 标 `@Service` implements 接口，所有常量 / 变量放 impl；Controller / 其它 Service / Job 一律注入接口类型，不注入 Impl，引用常量用 `XxxServiceImpl.CONST`；静态无状态方法可留在接口或独立工具类，`*Support` / `*Utils` / `*Preset` / `*Calculator` 与未命名为 `*Service` 的助手组件不强制拆分。存量单 class Service 一并按此拆分。
 5. **自检**：全仓 grep 改动符号无漏改；逐条检查 L1（红线）与 L2（后端/平台）。
 6. **验证**：`mvn -o -q -pl <模块> -am -DskipTests compile` 通过；失败先修复再进入下一步。
-7. **收尾**：在仓库外 `F:\code\迭代文档\polaris-server\update.md` 顶部追加记录；最终回复列明需重启应用与未提交/未部署状态；未经明确指令不提交不部署。提交时备注用中文（格式 `类型(范围): 中文概述`），前后端改动必须分开提交——后端代码及平台侧配套（SQL/Nacos/网关/部署）一个 commit，前端代码另一个 commit，不混提。生产后端发布 MUST 用 `deploy/rolling-restart.sh` 滚动重启：一次一个服务、等 healthy/running、间隔 30 秒，失败即停；MUST NOT 用 `docker compose up -d` 一次拉起全部。
+7. **收尾**：在仓库外 `F:\code\迭代文档\polaris-server\update.md` 顶部追加记录；最终回复列明需重启应用与未提交/未部署状态；未经明确指令不提交不部署。提交时备注用中文（格式 `类型(范围): 中文概述`），前后端改动必须分开提交——后端代码及平台侧配套（SQL/Nacos/网关/部署）一个 commit，前端代码另一个 commit，不混提。生产后端发布 MUST 在「双机部署拓扑」定位到的目标机器上操作：用该机器的 `deploy/rolling-restart.sh`（或对应 compose 单服务重建）一次一个服务、等 healthy/running、间隔 30 秒，失败即停；MUST NOT 用 `docker compose up -d` 一次拉起全部，MUST NOT 两台机器重复发布同一服务。
 
 ## 合同台账菜单拆分口径（2026-11-27 落地）
 

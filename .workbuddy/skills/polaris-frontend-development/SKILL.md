@@ -20,6 +20,23 @@ agent_created: true
 
 优先级：L1 > L2 > 本 Skill 流程 > L3 > 模型默认。规范与代码冲突时以代码为准，并提示同步修正文档。
 
+## 双机部署拓扑（2026-11-29 15:16 起生效，发布前 MUST 先查本节）
+
+**用户说「部署 / 发布 / 更新前端」时 MUST 先按本表定位目标机器；MUST NOT 把所有前端都发到一台机器，也 MUST NOT 把前端发到应用后端所在机器。** 所有域名 DNS 仍指向 209，由 209 Nginx 统一反代。
+
+| 机器 | 角色 | 承载内容 | 发布路径 / 配置 |
+| --- | --- | --- | --- |
+| **49.232.40.106**（内网 `10.2.0.7`） | 底座 + 基础应用，**不再新增应用** | MySQL/Redis/Nacos；gateway `9080`、auth `9001`、account `9002`、settings `9007`、forum `9009`、portal `9005`、blog `9003`、vaultwarden `8083`。**blog 前端由 blog-server 自己提供** | `/opt/polaris/docker-compose.apps.yml` + `/opt/polaris/.env` |
+| **81.70.80.209**（内网 `10.2.4.8`） | Nginx + 全部 `polaris-web` 前端静态 + 业务应用 | 静态：`sso / cms / portal / ehr / settings / job / forum / forum-admin / openapi / file / audit / meeting / finance / contract`（`design` 仅本地不部署）；后端：cms `9004`、ehr `9006`、job `9008`、openapi `9010`、file `9011`、audit `9012`、meeting `9013`、finance `9014`、contract `9015` | 静态 `/opt/polaris/www/<app>/`；`/opt/polaris/docker-compose.apps209.yml` + `/opt/polaris/.env209`；Nginx `/api/` → `10.2.0.7:9080`，`/uploads/` 按站点反代，blog → `10.2.0.7:9003`，vault → `10.2.0.7:8083` |
+
+### 发布硬规则（MUST）
+
+- **前端静态只发 209**：`polaris-web` 构建产物 MUST 只覆盖 209 的 `/opt/polaris/www/<app>/`，MUST NOT 部署到 106；`design` 应用本地不部署。
+- **blog 例外**：blog 前端/接口由 106 的 `blog:9003` 提供，209 Nginx 只做反代；不要把 blog 静态再发到 `/opt/polaris/www/blog/`。
+- **后端归属看后端 Skill**：本 Skill 管静态，JS 里调用的 `/api/**` 走 209 Nginx → 106 网关；若接口 502/404，先查 `../polaris-backend-development/SKILL.md` 的「双机部署拓扑」，MUST NOT 直接改前端 baseURL 指向某台机器绕行。
+- **发布后验证**：`curl -k --resolve <域名>:443:127.0.0.1 https://<域名>/` 得到 200，且新哈希资源 200；不要只看本地构建通过。
+- **回滚**：静态发布前备份目标 `/opt/polaris/www/<app>/`；后端回滚见后端 Skill（209 旧三件套容器保留）。
+
 ## 按需加载参考
 
 1. **结构与工程写法**：`references/frontend-guide.md`（11 应用清单、API/路由/组件/样式、响应式、权限、构建）。
@@ -50,7 +67,7 @@ agent_created: true
    - **表单标签左对齐口径（合同/财务所有模块统一，MUST）**：表单（含抽屉/弹窗内表单）字段标签文字 MUST 左对齐，必填星号 MUST NOT 挤占标签文字位置——必填项与非必填项的标签文字起点 MUST 在同一条竖线上。AntDV 4 的 `required` 靠 `label::before` 的 `inline-block + margin-inline-end` 占位，会推右必填项文字，因此两个应用的 `src/styles/global.css` MUST 统一覆盖（选择器 MUST 带 `.ant-form .ant-form-item` 前缀提高特异性，压过 AntDV CSS-in-JS 运行时的 `:not()` 规则）：`.ant-form .ant-form-item .ant-form-item-label > label { padding-left: 14px }` 预留星号位；`.ant-form .ant-form-item .ant-form-item-label > label.ant-form-item-required::before { position:absolute; left:0; top:50%; transform:translateY(-50%); margin-inline-end:0 }` 让星号落在预留区不占文字流。MUST NOT 让必填标签文字被星号推后、与非必填标签错位（2026-11-27 客户/供应商新增抽屉曾因此被要求整改）。
 5. **自检**：按 L1 + L2 检查权限、表格、长文本、响应式、主题、回调、监听器清理、换行符与 BOM。
 6. **验证**：`vue-tsc --noEmit` + `vite build` 通过；改 `_shared/` 时 11 个应用全量验证；本地清理守卫拦截时用 `--outDir /tmp/<唯一目录> --emptyOutDir false`。
-7. **收尾**：在仓库外 `F:\code\迭代文档\polaris-server\update.md` 顶部追加记录；最终回复列明需发布的应用、无需重启后端、未提交/未部署状态；未经明确指令不提交不部署。提交时备注用中文（格式 `类型(范围): 中文概述`），前后端改动必须分开提交——前端代码一个 commit，后端代码及平台侧配套（SQL/Nacos/网关/部署）另一个 commit，不混提。
+7. **收尾**：在仓库外 `F:\code\迭代文档\polaris-server\update.md` 顶部追加记录；最终回复列明需发布的应用、**按「双机部署拓扑」确认的发布机器**、无需重启后端、未提交/未部署状态；未经明确指令不提交不部署。提交时备注用中文（格式 `类型(范围): 中文概述`），前后端改动必须分开提交——前端代码一个 commit，后端代码及平台侧配套（SQL/Nacos/网关/部署）另一个 commit，不混提。
 
 ## 主数据弹窗选择口径（合同/财务所有模块统一，MUST）
 
