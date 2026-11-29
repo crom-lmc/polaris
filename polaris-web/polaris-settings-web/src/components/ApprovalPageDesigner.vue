@@ -236,11 +236,26 @@
             </a-form-item>
             <a-form-item>
               <template #label>
-                <a-tooltip placement="left">
+                <a-tooltip
+                  placement="left"
+                  color="var(--panel-bg)"
+                  :overlay-style="{ maxWidth: 'none' }"
+                  :overlay-inner-style="{
+                    background: 'var(--panel-bg)',
+                    color: 'var(--text-base)',
+                    border: '1px solid var(--panel-border)',
+                    padding: '12px 14px'
+                  }"
+                >
                   <template #title>
                     <div class="apd-fmt-tip">
                       <div class="apd-fmt-tip-h">格式决定字段在审批详情里如何展示</div>
                       <table>
+                        <colgroup>
+                          <col style="width: 112px" />
+                          <col style="width: 92px" />
+                          <col />
+                        </colgroup>
                         <thead>
                           <tr><th>格式</th><th>含义</th><th>典型用途</th></tr>
                         </thead>
@@ -972,29 +987,34 @@ defineExpose({ loadFromProp })
 <!-- 格式说明浮层挂在 body 下，需全局样式 -->
 <style>
 .apd-fmt-tip {
-  width: 460px;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
   max-height: 70vh;
   overflow: auto;
+  color: inherit;
   font-size: 12px;
   line-height: 1.5;
 }
 .apd-fmt-tip-h {
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .apd-fmt-tip table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 .apd-fmt-tip th,
 .apd-fmt-tip td {
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  padding: 5px 8px;
   text-align: left;
   vertical-align: top;
+  word-break: break-word;
 }
 .apd-fmt-tip th {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--border-subtle);
+  font-weight: 600;
 }
 .apd-fmt-tip .mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
