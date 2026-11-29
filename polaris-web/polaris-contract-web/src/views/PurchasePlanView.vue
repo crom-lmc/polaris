@@ -5,7 +5,7 @@ import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
 import {
-  listPurchasePlans, getPurchasePlan, savePurchasePlan, submitPurchasePlan,
+  listPurchasePlans, getPurchasePlan, savePurchasePlan, updatePurchasePlan, submitPurchasePlan,
   uploadContractAttachment, fetchPurchasePlanProfile, fetchPlanApprovalInfo,
   type PurchasePlanVO, type ContractVO
 } from '@/api/contract'
@@ -82,7 +82,7 @@ const columns = [
   { title: '状态', key: 'status', align: 'center' as const, width: 110 },
   { title: '关联合同', key: 'contract', width: 170 },
   { title: '附件', key: 'attachments', align: 'center' as const, width: 110 },
-  { title: '操作', key: 'action', width: 325 }
+  { title: '操作', key: 'action', width: 370 }
 ]
 const itemColumns = [
   { title: '物料编码', dataIndex: 'materialCode', key: 'materialCode', width: 130 },
@@ -127,6 +127,8 @@ const { withdraw, withdrawing } = useApprovalWithdraw(fetchPlanApprovalInfo, loa
 /* 新建 */
 const createOpen = ref(false)
 const createSaving = ref(false)
+/** 非空表示编辑草稿：复用新建抽屉，保存走 PUT */
+const editingId = ref<string | null>(null)
 type DraftItem = { materialCode: string; materialName: string; qty: number; price: number }
 const createForm = reactive({
   title: '', dept: '', applicant: '', date: undefined as string | undefined,
@@ -148,6 +150,7 @@ const currentDept = computed(() => {
   return emp?.orgId ? (orgNodes.value.find((n) => n.id === emp.orgId)?.name || '') : ''
 })
 async function openCreate() {
+  editingId.value = null
   // 申请人/需求部门以服务端按 AccountContext 从 EHR 反查为准（雪花 ID 在浏览器会丢精度），本地目录仅兜底
   let profile: { applicant: string; dept: string } | null = null
   try { profile = await fetchPurchasePlanProfile() } catch { /* EHR 不可用时回退本地目录 */ }
@@ -159,6 +162,26 @@ async function openCreate() {
   createForm.items = []
   createForm.fileIds = []
   createOpen.value = true
+}
+/** 编辑草稿：复用新建抽屉回填完整计划（明细/附件），保存走 update */
+async function openEdit(row: PurchasePlanVO) {
+  if (row.status !== 'DRAFT') return
+  detailOpen.value = false
+  try {
+    const plan = await getPurchasePlan(row.id)
+    editingId.value = plan.id
+    createForm.title = plan.title
+    createForm.dept = plan.dept
+    createForm.applicant = plan.applicant
+    createForm.date = plan.date
+    createForm.needDate = plan.needDate
+    createForm.items = (plan.items || []).map((i) => ({
+      materialCode: i.materialCode, materialName: i.materialName,
+      qty: Number(i.qty), price: Number(i.price)
+    }))
+    createForm.fileIds = [...(plan.fileIds || [])]
+    createOpen.value = true
+  } catch (e: any) { message.error(e?.message || '加载采购计划失败') }
 }
 function addItem() { createForm.items.push({ materialCode: '', materialName: '', qty: 1, price: 0 }) }
 function removeItem(idx: number) { createForm.items.splice(idx, 1) }
@@ -190,14 +213,20 @@ async function submitCreate() {
   }
   createSaving.value = true
   try {
-    await savePurchasePlan({
+    const payload = {
       title: createForm.title.trim(), dept: createForm.dept || currentDept.value || undefined, applicant: createForm.applicant || currentApplicant.value || undefined,
       date: createForm.date, needDate: createForm.needDate,
       fileIds: createForm.fileIds,
       items: createForm.items.map((i) => ({ materialCode: i.materialCode, qty: Number(i.qty), price: Number(i.price) }))
-    })
+    }
+    if (editingId.value) {
+      await updatePurchasePlan(editingId.value, payload)
+      message.success('采购计划已修改')
+    } else {
+      await savePurchasePlan(payload)
+      message.success('采购计划已创建，可提交审批')
+    }
     createOpen.value = false
-    message.success('采购计划已创建，可提交审批')
     resetAndLoad()
   } catch (e: any) { message.error(e?.message || '保存失败') }
   finally { createSaving.value = false }
@@ -254,7 +283,7 @@ onMounted(() => { load(); loadOrgDirectory() })
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1755 } : undefined" style="--ft-min-width: 1755px">
+               :scroll="rows.length ? { x: 1800 } : undefined" style="--ft-min-width: 1800px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'title'">
             <a-tooltip :title="record.title"><span class="cell-ellipsis">{{ record.title }}</span></a-tooltip>
@@ -278,6 +307,7 @@ onMounted(() => { load(); loadOrgDirectory() })
               <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
               <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:plan:edit')">
+                <a v-if="record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
                 <a v-if="record.status === 'DRAFT'" @click="submitPlan(record)">提交审批</a>
                 <!-- 提交审批后由审批中心审批/驳回并回调推进，不再提供手工审批入口 -->
                 <a v-if="record.status === 'APPROVED'" @click="openConvert(record)">转合同</a>
@@ -331,6 +361,7 @@ onMounted(() => { load(); loadOrgDirectory() })
         <div class="drawer-footer">
           <a-button @click="detailOpen = false">关闭</a-button>
           <template v-if="store.can('contract:plan:edit') && detail">
+            <a-button v-if="detail.status === 'DRAFT'" @click="openEdit(detail)">编辑</a-button>
             <a-button v-if="detail.status === 'DRAFT'" type="primary" @click="submitPlan(detail)">提交审批</a-button>
             <a-button v-if="detail.status === 'APPROVED'" type="primary" @click="openConvert(detail)">转采购合同</a-button>
           </template>
@@ -342,7 +373,7 @@ onMounted(() => { load(); loadOrgDirectory() })
 
     <ContractFormDrawer v-model:open="contractFormOpen" :convert-plan="convertPlan" :contract="editingContract" @saved="onFormSaved" />
 
-    <a-drawer v-model:open="createOpen" title="新建采购计划" :width="drawerWidth" placement="right">
+    <a-drawer v-model:open="createOpen" :title="editingId ? '编辑采购计划' : '新建采购计划'" :width="drawerWidth" placement="right">
       <a-form layout="vertical">
         <a-form-item label="计划名称" required><a-input v-model:value="createForm.title" placeholder="如：研发服务器扩容计划" /></a-form-item>
         <a-row :gutter="12">
@@ -387,7 +418,7 @@ onMounted(() => { load(); loadOrgDirectory() })
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="createOpen = false">取消</a-button>
-          <a-button type="primary" :loading="createSaving" @click="submitCreate">提交计划</a-button>
+          <a-button type="primary" :loading="createSaving" @click="submitCreate">{{ editingId ? '保存修改' : '提交计划' }}</a-button>
         </div>
       </template>
     </a-drawer>
