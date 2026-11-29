@@ -276,7 +276,7 @@ onMounted(() => { load(); loadOrgDirectory() })
             <a-space :size="4" class="action-links">
               <a @click="openDetail(record.id)">详情</a>
               <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
+              <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:plan:edit')">
                 <a v-if="record.status === 'DRAFT'" @click="submitPlan(record)">提交审批</a>
                 <!-- 提交审批后由审批中心审批/驳回并回调推进，不再提供手工审批入口 -->

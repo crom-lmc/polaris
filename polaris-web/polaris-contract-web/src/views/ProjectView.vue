@@ -287,7 +287,7 @@ onMounted(() => { load(); loadOrg() })
             <a-space :size="4">
               <a @click="openDetail(record.id)">详情</a>
               <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
+              <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:project:edit')">
                 <a v-if="record.status === 'DRAFT'" @click="submitForApproval(record)">提交审批</a>
                 <a v-if="record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>

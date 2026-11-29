@@ -22,6 +22,7 @@ export function useApprovalWithdraw(
   const withdrawing = ref<string | null>(null)
 
   async function withdraw(row: { id: string; status?: string | number }) {
+    if (withdrawing.value) return
     let info: ApprovalInfoLike | null
     try {
       info = await fetchInfo(String(row.id))
