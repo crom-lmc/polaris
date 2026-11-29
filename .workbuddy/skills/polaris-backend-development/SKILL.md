@@ -105,6 +105,14 @@ agent_created: true
 - **销售完成态由应收核销驱动**：销售推应收成功 ≠ 合同完成；财务核销完回调合同域后 `tryCompleteOnArSettled()` 在 `EXECUTING` 且全部清单验收完成、该合同 SALES 收款计划全部结清（PAID/POSTED 或 settled 覆盖）时 `advanceIfStatus(...,"COMPLETED")`。合同侧该判定**不校验应收核销状态**，故「该合同下全部应收单已结清（PAID / REJECTED）」MUST 由财务侧 `ArApServiceImpl.notifyArSettled()` 判定后再投递，避免仅核销一张应收就把合同误推完成；回调失败只记日志、下次核销重试，MUST NOT 在合同侧绕过应收状态手工置完成。
 - **internal 完成回调 MUST NOT 套 dataScope（2026-11-29 线上故障）**：财务过账/核销经 internal token 调 `/internal/contract/contracts/{no}/ar-settled`、回写调 `writeBackByNo` 时无 `X-Account-Id`，`requireByNo`/`getByNo` 内的 `applyOrgScope` 会写 `__NO_ACCESS__` 导致合同查不到、完成推进被 catch 静默吞掉（现象：SK/应收/凭证全 PAID 但合同卡 EXECUTING、步骤条停在应收单）。此类**服务端业务动作驱动的完成判定**读合同类型 MUST 用 `ContractService.requireByNoForInternal(no)`（按 no 直查、不套 dataScope，Javadoc 限定仅 internal 回调）；`tryCompleteOnArSettled` / `tryCompleteOnSettled` 均走该方法。`advanceIfStatus` 按 `no+status` 乐观锁更新本就不带 dataScope。面向用户的查询 MUST 继续用带 dataScope 的 `requireByNo`，MUST NOT 为图省事全局替换。
 
+## 审批业务字段变更同步口径（2026-11-29 落地，MUST）
+
+- 接入审批中心的业务（bizType 如 `contract.plan`、`contract.purchase` / `.senior`、`contract.sales`、`contract.payment` / `.senior`、`contract.receipt` / `.senior`、`contract.project`、`finance.expense` / `.senior` 等），业务表 / VO / 页面**增加或移除字段时 MUST 在同一变更里同步 settings 审批单详情配置**，MUST NOT 只改业务侧而让审批详情显示旧字段集或空列。
+- 同步落点：`cfg_approval_page`（按 `template_code` 找模板，`view='APPROVAL'` 的 `config` JSON `sections[].fields[]`，字段含 key / label / format / valueSource）、`cfg_biz_scene`（`form_schema` / `field_schema`、`subject_field` / `biz_id_kind`、`table_bindings` 的 `MAIN_ROW` / `BIZ_ROW`，主体与单据不同表时用 `BIZ_ROW` 按单据 ID 取行）、`cfg_dict_type` / `cfg_dict_item`（枚举字段值域）。新增字段 MUST 在审批上下文里取到真实值并返回中文 label / rowLabels；移除字段 MUST 从所有关联模板与场景配置一并删除。
+- 多档模板 MUST 同口径同步：`default` / `senior` 仅用于审批线分流，详情字段集保持一致（范式见 `deploy/sql/70-contract-payment-page.sql`、`71-contract-receipt-sales-project-page.sql` 的同配置写法）。
+- **列数随业务页面口径同步**：业务页面 1 列展示的，审批页面配置 `config.sections[].columns` MUST = 1 且字段 `span` 显式收敛为 1；MUST NOT 在迁移脚本里照抄其它单据的 2 / 3 列模板——重跑脚本会把已在设计器里调好的单列版式覆盖回多列。字段数变化后同样要复核列数仍与业务页面一致。
+- 迁移脚本 MUST 幂等并在执行前备份 settings 库相关表；执行后 MUST 调 `GET /internal/approval/instances/{id}/context?viewerId=<申请人>` 核对字段值、labels 与 tableModes 再收尾。**审批配置未同步的字段变更视为未完成，MUST NOT 交付。**
+
 ## 合同主信息必填与往来单位角色口径（2026-11-27 落地）
 
 - 新建合同（`POST /api/contract/contracts`）除备注外全部必填：合同名称、往来单位、所属项目、归属部门、负责人、签订/生效/到期日期；服务端 MUST 校验，前端校验不是唯一防线。

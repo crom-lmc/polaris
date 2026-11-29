@@ -94,15 +94,20 @@ public class AccountServiceImpl implements AccountService {
 
         // 数据权限过滤：自动把当前账号的 scopeCode 转成 orgId 列表灌进查询
         String scopeCode = scopeCodeCache.get(AccountContext.getAccountId());
-        Long effectiveOrgId = orgId;
         if (scopeCode != null && !scopeCode.isBlank()) {
             // scopeCode 转 orgId（scopeCode 是 org.code，需要通过 EhrOrgClient 反查 accountIds）
             // EhrOrgClient.accountIds 内部应该支持按 org_code 拿 account 列表
-            List<Long> scopeIds = ehrOrgClient.accountIdsByCode(scopeCode);
+            // 用可变 List 包装：accountIdsByCode 命中缓存时返回的是不可变 List，retainAll 会抛 UnsupportedOperationException
+            List<Long> scopeIds = new ArrayList<>(ehrOrgClient.accountIdsByCode(scopeCode));
             if (orgId != null) {
                 // 前端也选了 orgId → 取交集（取更小的范围）
                 List<Long> frontendIds = ehrOrgClient.accountIds(orgId);
                 scopeIds.retainAll(frontendIds);
+            }
+            // 交集为空时不能直接 in 空集合：MyBatis-Plus 会生成非法的 `IN ()`，
+            // MySQL 报 near '))' 语法错误，被全局兜底成「系统异常」。与下方分支一致返回空页。
+            if (scopeIds.isEmpty()) {
+                return PageResult.of(List.of(), 0, page, size);
             }
             w.in(SsoAccount::getId, scopeIds);
         } else if (orgId != null) {

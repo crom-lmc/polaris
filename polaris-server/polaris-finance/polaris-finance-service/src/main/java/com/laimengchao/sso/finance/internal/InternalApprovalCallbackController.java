@@ -2,6 +2,7 @@ package com.laimengchao.sso.finance.internal;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.finance.module.finance.dto.ApprovalCallbackRequest;
+import com.laimengchao.sso.finance.module.finance.service.ArApService;
 import com.laimengchao.sso.finance.module.finance.service.ExpenseService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,8 +27,11 @@ public class InternalApprovalCallbackController {
 
     private static final String BIZ_EXPENSE = "finance.expense";
     private static final String BIZ_EXPENSE_SENIOR = "finance.expense.senior";
+    private static final String BIZ_AR_AP = "finance.ar_ap";
+    private static final String BIZ_AR_AP_SENIOR = "finance.ar_ap.senior";
 
     private final ExpenseService expenseService;
+    private final ArApService arApService;
 
     @PostMapping("/approval-callback")
     public ResponseEntity<R<Void>> approvalCallback(@RequestBody ApprovalCallbackRequest req) {
@@ -37,6 +41,9 @@ public class InternalApprovalCallbackController {
             if ((BIZ_EXPENSE.equals(req.getBizType()) || BIZ_EXPENSE_SENIOR.equals(req.getBizType()))
                     && req.getBizId() != null) {
                 expenseService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
+            } else if ((BIZ_AR_AP.equals(req.getBizType()) || BIZ_AR_AP_SENIOR.equals(req.getBizType()))
+                    && req.getBizId() != null) {
+                arApService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
             } else {
                 log.warn("财务审批回调 bizType 未识别：{}", req.getBizType());
             }

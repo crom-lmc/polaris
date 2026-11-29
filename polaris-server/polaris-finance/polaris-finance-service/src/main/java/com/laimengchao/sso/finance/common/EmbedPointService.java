@@ -27,6 +27,9 @@ public interface EmbedPointService {
     /** 报销高级审批线（元）；金额为负或不可解析时回退默认 5000 */
     int expenseApprovalAmount();
 
+    /** 应收应付高级审批线（元）；金额为负或不可解析时回退默认 50000 */
+    int arApApprovalAmount();
+
     /** 预算控制模式 REMIND / STRICT，默认 REMIND（提醒不拦截） */
     String budgetControlMode();
 

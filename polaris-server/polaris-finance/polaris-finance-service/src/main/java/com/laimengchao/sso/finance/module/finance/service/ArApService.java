@@ -28,6 +28,18 @@ public interface ArApService {
     /** 该计划单号已建单据金额合计（FK 付款申请 / SK 收款计划，按剩余额度防重复建单） */
     BigDecimal paymentPlanCreatedAmount(String paymentPlanNo);
 
+    /** 编辑草稿 / 已驳回的手工应收应付单；审批中、已通过及之后的单据不可改 */
+    FinanceVOs.ArApVO update(Long id, FinanceRequests.ArApSave req);
+
+    /** 提交审批：草稿 / 已驳回 → 待审批，按金额档位发起审批中心实例 */
+    void submit(Long id);
+
+    /** 审批中心终审回调：通过 → 已通过；撤回 → 草稿；驳回 / 终止 → 已驳回 */
+    boolean handleApprovalResult(String bizId, Boolean approved, Integer result);
+
+    /** 审批信息反查：双 bizType 取雪花 ID 最大的实例，未发起返回 null */
+    FinanceVOs.ApprovalInfoVO approvalInfo(Long id);
+
     void approve(Long id);
 
     void post(Long id);

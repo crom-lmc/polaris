@@ -30,6 +30,7 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     public static final String CLOSE_DAY = "finance.period.close-day";
     public static final String BUDGET_CONTROL_MODE = "finance.budget.control-mode";
     public static final String EXPENSE_APPROVAL_AMOUNT = "finance.expense.approval-amount";
+    public static final String AR_AP_APPROVAL_AMOUNT = "finance.ar-ap.approval-amount";
 
     private static final boolean DEFAULT_AUTO_POST = false;
     private static final String DEFAULT_WRITEOFF_MODE = "FIFO";
@@ -40,6 +41,8 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     private static final String DEFAULT_BUDGET_CONTROL_MODE = "REMIND";
     /** 报销高级审批线缺省：与 settings data.sql 种子一致 */
     private static final int DEFAULT_EXPENSE_APPROVAL_AMOUNT = 5000;
+    /** 应收应付高级审批线缺省：与迁移种子一致 */
+    private static final int DEFAULT_AR_AP_APPROVAL_AMOUNT = 50000;
 
     private final EmbedPointApi embedPointApi;
     private final ObjectMapper objectMapper;
@@ -76,6 +79,12 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     public int expenseApprovalAmount() {
         int amount = integer(EXPENSE_APPROVAL_AMOUNT, DEFAULT_EXPENSE_APPROVAL_AMOUNT);
         return amount >= 0 ? amount : DEFAULT_EXPENSE_APPROVAL_AMOUNT;
+    }
+
+    /** 应收应付高级审批线（元）；金额为负或不可解析时回退默认 50000 */
+    public int arApApprovalAmount() {
+        int amount = integer(AR_AP_APPROVAL_AMOUNT, DEFAULT_AR_AP_APPROVAL_AMOUNT);
+        return amount >= 0 ? amount : DEFAULT_AR_AP_APPROVAL_AMOUNT;
     }
 
     /** 预算控制模式 REMIND / STRICT，默认 REMIND（提醒不拦截） */

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -74,6 +75,28 @@ public class ArApController {
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
     public R<FinanceVOs.ArApVO> create(@RequestBody FinanceRequests.ArApSave req) {
         return R.ok(arApService.create(req, true));
+    }
+
+    @PutMapping("/{id}")
+    @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
+    public R<FinanceVOs.ArApVO> update(@PathVariable("id") Long id,
+                                       @RequestBody FinanceRequests.ArApSave req) {
+        return R.ok(arApService.update(id, req));
+    }
+
+    /** 提交手工录入的应收应付单进入审批中心 */
+    @PostMapping("/{id}/submit")
+    @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
+    public R<Void> submit(@PathVariable("id") Long id) {
+        arApService.submit(id);
+        return R.ok();
+    }
+
+    /** 审批信息：反查审批中心最新实例，未发起返回 data=null */
+    @GetMapping("/{id}/approval")
+    @Permit(PermissionCodes.FINANCE_AR_AP_LIST)
+    public R<FinanceVOs.ApprovalInfoVO> approval(@PathVariable("id") Long id) {
+        return R.ok(arApService.approvalInfo(id));
     }
 
     @PostMapping("/{id}/approve")

@@ -21,10 +21,15 @@ import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.entity.FinArAp;
 import com.laimengchao.sso.finance.module.finance.mapper.FinArApMapper;
 import com.laimengchao.sso.finance.module.finance.support.CurrentUserSupport;
+import com.laimengchao.sso.finance.module.finance.support.FinanceApprovalLauncher;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
+import com.laimengchao.sso.settings.client.api.ApprovalApi;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -45,11 +50,15 @@ public class ArApServiceImpl implements ArApService {
 
     public static final String AR = "AR";
     public static final String AP = "AP";
+    public static final String DRAFT = "DRAFT";
     public static final String PENDING = "PENDING";
     public static final String APPROVED = "APPROVED";
     public static final String POSTED = "POSTED";
     public static final String PAID = "PAID";
     public static final String REJECTED = "REJECTED";
+    /** 手工录入应收应付的审批 bizType；超金额档位多一级总经理终审 */
+    public static final String BIZ_AR_AP = "finance.ar_ap";
+    public static final String BIZ_AR_AP_SENIOR = "finance.ar_ap.senior";
 
     private final FinArApMapper arApMapper;
     private final BizNoService bizNoService;
@@ -60,6 +69,11 @@ public class ArApServiceImpl implements ArApService {
     private final ContractApi contractApi;
     private final CurrentUserSupport currentUserSupport;
     private final com.laimengchao.sso.file.client.api.FileApi fileApi;
+    private final FinanceApprovalLauncher approvalLauncher;
+    private final ApprovalApi approvalApi;
+
+    @Value("${finance.internal-base-url:http://127.0.0.1:9014}")
+    private String internalBaseUrl;
 
     private static final long SIGN_EXPIRE_SECONDS = 900L;
 
@@ -128,9 +142,177 @@ public class ArApServiceImpl implements ArApService {
             due = a.getDate().plusDays(req.getCreditDays());
         }
         a.setDueDate(due);
-        a.setStatus(APPROVED);
+        // 手工录入落草稿，提交后走审批中心；内部自动建单（create(req)）仍直接生效
+        a.setStatus(strict ? DRAFT : APPROVED);
         arApMapper.insert(a);
         return toVO(a);
+    }
+
+    /** 编辑草稿 / 已驳回单据：字段与手工建单同口径，排除自身占用的计划额度 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public FinanceVOs.ArApVO update(Long id, FinanceRequests.ArApSave req) {
+        FinArAp a = require(id);
+        dataScopeService.assertCanAccessOrg(a.getOrgCode());
+        if (!DRAFT.equals(a.getStatus()) && !REJECTED.equals(a.getStatus())) {
+            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的应收应付单可编辑");
+        }
+        validate(req);
+        validateStrict(req, id);
+        applySave(a, req);
+        a.setStatus(DRAFT);
+        arApMapper.updateById(a);
+        return toVO(a);
+    }
+
+    /** 把表单字段落到实体；单号、制单人、归属组织沿用原单不变 */
+    private void applySave(FinArAp a, FinanceRequests.ArApSave req) {
+        a.setType(req.getType().trim());
+        a.setParty(req.getParty().trim());
+        a.setAmount(req.getAmount());
+        a.setContractNo(StringUtils.hasText(req.getContractNo()) ? req.getContractNo().trim() : null);
+        a.setSubject(StringUtils.hasText(req.getSubject()) ? req.getSubject().trim() : "");
+        a.setSummary(StringUtils.hasText(req.getSummary()) ? req.getSummary().trim() : "");
+        a.setDate(req.getDate());
+        a.setDept(StringUtils.hasText(req.getDept()) ? req.getDept().trim() : "");
+        a.setPaymentPlanNo(StringUtils.hasText(req.getPaymentPlanNo()) ? req.getPaymentPlanNo().trim() : null);
+        a.setFileIds(normalizeFileIds(req.getFileIds()));
+        a.setInvoiceNo(StringUtils.hasText(req.getInvoiceNo()) ? req.getInvoiceNo().trim() : "");
+        a.setInvoiceType(StringUtils.hasText(req.getInvoiceType()) ? req.getInvoiceType().trim() : "");
+        a.setCreditDays(req.getCreditDays());
+        LocalDate due = req.getDueDate();
+        if (due == null && req.getCreditDays() != null && req.getDate() != null) {
+            due = req.getDate().plusDays(req.getCreditDays());
+        }
+        a.setDueDate(due);
+        a.setVoucherNo(null);
+        a.setWrittenOffAmount(BigDecimal.ZERO);
+    }
+
+    /**
+     * 提交审批：草稿 / 已驳回 → 待审批；金额超过埋点 finance.ar-ap.approval-amount 时走高级档位。
+     * 先独立提交本地 PENDING，再远程发起，避免同步回调读到未提交行。
+     */
+    @Override
+    public void submit(Long id) {
+        FinArAp a = require(id);
+        dataScopeService.assertCanAccessOrg(a.getOrgCode());
+        if (!DRAFT.equals(a.getStatus()) && !REJECTED.equals(a.getStatus())) {
+            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的应收应付单可提交");
+        }
+        if (hasRunningApproval(String.valueOf(a.getId()))) {
+            throw new BizException(FinanceErrorCode.STATUS_INVALID, "该单据存在审批中的流程，请勿重复提交");
+        }
+        a.setStatus(PENDING);
+        arApMapper.updateById(a);
+        try {
+            approvalLauncher.launch(() -> buildApprovalStart(a));
+        } catch (RuntimeException e) {
+            // 发起失败回退到原状态，避免卡在 PENDING 不可重试
+            arApMapper.update(null, new LambdaUpdateWrapper<FinArAp>()
+                    .eq(FinArAp::getId, id).eq(FinArAp::getStatus, PENDING)
+                    .set(FinArAp::getStatus, DRAFT));
+            throw e;
+        }
+    }
+
+    /** 构造应收应付审批发起请求：formData 与场景 form_schema / 审批详情字段对齐 */
+    private ApprovalStartDTO buildApprovalStart(FinArAp a) {
+        ApprovalStartDTO dto = new ApprovalStartDTO();
+        BigDecimal amount = a.getAmount() == null ? BigDecimal.ZERO : a.getAmount();
+        boolean senior = amount.compareTo(BigDecimal.valueOf(embedPointService.arApApprovalAmount())) > 0;
+        dto.setBizType(senior ? BIZ_AR_AP_SENIOR : BIZ_AR_AP);
+        dto.setBizId(String.valueOf(a.getId()));
+        dto.setBizNo(a.getNo());
+        dto.setTitle((AR.equals(a.getType()) ? "应收单 " : "应付单 ") + a.getNo() + " " + amount + " 元");
+        Long applicantId = AccountContext.getAccountId();
+        if (applicantId == null) {
+            throw new BizException(FinanceErrorCode.APPROVAL_START_FAILED, "无法获取当前登录人，请重新登录后再提交审批");
+        }
+        dto.setApplicantId(applicantId);
+        dto.setApplicantName(currentUser());
+        dto.setSubjectId(String.valueOf(a.getId()));
+        dto.setBizIdKind("DOC");
+        java.util.Map<String, Object> form = new java.util.LinkedHashMap<>();
+        form.put("arApId", String.valueOf(a.getId()));
+        form.put("no", a.getNo());
+        form.put("type", a.getType());
+        form.put("party", a.getParty());
+        form.put("amount", amount);
+        form.put("contractNo", a.getContractNo());
+        form.put("paymentPlanNo", a.getPaymentPlanNo());
+        form.put("subject", a.getSubject());
+        form.put("summary", a.getSummary());
+        form.put("invoiceNo", a.getInvoiceNo());
+        form.put("invoiceType", a.getInvoiceType());
+        form.put("creditDays", a.getCreditDays());
+        form.put("dueDate", a.getDueDate());
+        form.put("date", a.getDate());
+        form.put("dept", a.getDept());
+        form.put("fileIds", splitFileIds(a.getFileIds()));
+        dto.setFormData(form);
+        dto.setCallbackUrl(internalBaseUrl + "/internal/finance/approval-callback");
+        return dto;
+    }
+
+    /** 审批中心终审回调：仅 PENDING 更新，重复投递返回 false；撤回 result=3 回草稿 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean handleApprovalResult(String bizId, Boolean approved, Integer result) {
+        Long id;
+        try {
+            id = Long.valueOf(bizId);
+        } catch (NumberFormatException e) {
+            log.warn("应收应付审批回调 bizId 非数字：{}", bizId);
+            return false;
+        }
+        FinArAp a = arApMapper.selectById(id);
+        if (a == null || !PENDING.equals(a.getStatus())) {
+            log.info("应收应付审批回调忽略：id={} status={}", id, a == null ? "deleted" : a.getStatus());
+            return false;
+        }
+        boolean pass = Boolean.TRUE.equals(approved) || Integer.valueOf(1).equals(result);
+        String target = pass ? APPROVED : (Integer.valueOf(3).equals(result) ? DRAFT : REJECTED);
+        arApMapper.update(null, new LambdaUpdateWrapper<FinArAp>()
+                .eq(FinArAp::getId, id).eq(FinArAp::getStatus, PENDING)
+                .set(FinArAp::getStatus, target));
+        return true;
+    }
+
+    /** 审批信息反查：双 bizType 取雪花 ID 最大实例，未发起返回 null */
+    @Override
+    public FinanceVOs.ApprovalInfoVO approvalInfo(Long id) {
+        FinArAp a = require(id);
+        dataScopeService.assertCanAccessOrg(a.getOrgCode());
+        ApprovalInstanceDTO found = null;
+        for (String bizType : new String[]{BIZ_AR_AP, BIZ_AR_AP_SENIOR}) {
+            var resp = approvalApi.latest(bizType, String.valueOf(id));
+            ApprovalInstanceDTO inst = resp != null && resp.ok() ? resp.getData() : null;
+            if (inst != null && inst.getId() != null
+                    && (found == null || inst.getId() > found.getId())) {
+                found = inst;
+            }
+        }
+        if (found == null) {
+            return null;
+        }
+        FinanceVOs.ApprovalInfoVO vo = new FinanceVOs.ApprovalInfoVO();
+        vo.setId(String.valueOf(found.getId()));
+        vo.setBizType(found.getBizType());
+        vo.setBizNo(found.getBizNo());
+        vo.setTitle(found.getTitle());
+        vo.setStatus(found.getStatus());
+        vo.setStatusName(found.getStatusName());
+        vo.setApplicantName(found.getApplicantName());
+        vo.setCreatedAt(found.getCreatedAt());
+        vo.setFinishedAt(found.getFinishedAt());
+        return vo;
+    }
+
+    /** 是否存在在途审批实例；任一在途即返回 true，审批中心不可用时 fail-closed */
+    private boolean hasRunningApproval(String subjectId) {
+        return approvalLauncher.hasRunning(subjectId, BIZ_AR_AP)
+                || approvalLauncher.hasRunning(subjectId, BIZ_AR_AP_SENIOR);
     }
 
     /** 下拉候选：合同域已审批待付的付款申请，按已建应付金额算剩余额度，剩余>0 才可选 */
@@ -202,11 +384,16 @@ public class ArApServiceImpl implements ArApService {
     /** 该付款申请已建应付单金额合计（逻辑删除记录不计入） */
     @Override
     public BigDecimal paymentPlanCreatedAmount(String paymentPlanNo) {
+        return paymentPlanCreatedAmount(paymentPlanNo, null);
+    }
+
+    private BigDecimal paymentPlanCreatedAmount(String paymentPlanNo, Long excludeId) {
         if (!StringUtils.hasText(paymentPlanNo)) {
             return BigDecimal.ZERO;
         }
         java.util.List<FinArAp> rows = arApMapper.selectList(new LambdaQueryWrapper<FinArAp>()
-                .eq(FinArAp::getPaymentPlanNo, paymentPlanNo.trim()));
+                .eq(FinArAp::getPaymentPlanNo, paymentPlanNo.trim())
+                .ne(excludeId != null, FinArAp::getId, excludeId));
         return rows.stream().map(FinArAp::getAmount)
                 .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -219,8 +406,12 @@ public class ArApServiceImpl implements ArApService {
         if (!PENDING.equals(a.getStatus())) {
             throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅待审批的应收应付单可审批");
         }
+        // 走审批中心的单据只能由终审回调推进，禁止手工确认绕过
+        if (hasRunningApproval(String.valueOf(id))) {
+            throw new BizException(FinanceErrorCode.STATUS_INVALID, "该单据已发起审批中心流程，请在审批中心办理");
+        }
         arApMapper.update(null, new LambdaUpdateWrapper<FinArAp>()
-                .eq(FinArAp::getId, id)
+                .eq(FinArAp::getId, id).eq(FinArAp::getStatus, PENDING)
                 .set(FinArAp::getStatus, APPROVED));
     }
 
@@ -416,8 +607,8 @@ public class ArApServiceImpl implements ArApService {
     public void delete(Long id) {
         FinArAp a = require(id);
         dataScopeService.assertCanAccessOrg(a.getOrgCode());
-        if (POSTED.equals(a.getStatus()) || PAID.equals(a.getStatus())) {
-            throw new BizException(FinanceErrorCode.STATUS_INVALID, "已入账或已核销的应收应付单不可删除");
+        if (!DRAFT.equals(a.getStatus()) && !REJECTED.equals(a.getStatus())) {
+            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的应收应付单可删除");
         }
         arApMapper.deleteById(id);
     }
@@ -453,6 +644,11 @@ public class ArApServiceImpl implements ArApService {
 
     /** 手工建单必填校验（2026-11-28 用户定稿）：除摘要外全部必填，防止绕过前端 */
     private void validateStrict(FinanceRequests.ArApSave req) {
+        validateStrict(req, null);
+    }
+
+    /** excludeId 用于编辑时排除自身已占用的计划额度 */
+    private void validateStrict(FinanceRequests.ArApSave req, Long excludeId) {
         if (!StringUtils.hasText(req.getContractNo())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择关联合同");
         }
@@ -481,17 +677,21 @@ public class ArApServiceImpl implements ArApService {
             if (!StringUtils.hasText(req.getPaymentPlanNo())) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "请选择付款申请");
             }
-            validatePaymentPlan(req);
+            validatePaymentPlan(req, excludeId);
         } else if (AR.equals(req.getType())) {
             if (!StringUtils.hasText(req.getPaymentPlanNo())) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "请选择收款计划");
             }
-            validateReceivablePlan(req);
+            validateReceivablePlan(req, excludeId);
         }
     }
 
     /** AR 按单笔收款计划建单：校验同合同、审批状态、金额上限（计划金额 − 已建金额） */
     private void validateReceivablePlan(FinanceRequests.ArApSave req) {
+        validateReceivablePlan(req, null);
+    }
+
+    private void validateReceivablePlan(FinanceRequests.ArApSave req, Long excludeId) {
         String planNo = req.getPaymentPlanNo().trim();
         try {
             var resp = contractApi.receivableOptions(req.getContractNo().trim(), AccountContext.getAccountId());
@@ -504,7 +704,7 @@ public class ArApServiceImpl implements ArApService {
             if (plan == null) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "收款计划不存在、状态不是已审批待收，或不属于该合同");
             }
-            BigDecimal created = paymentPlanCreatedAmount(planNo);
+            BigDecimal created = paymentPlanCreatedAmount(planNo, excludeId);
             BigDecimal total = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
             BigDecimal remain = total.subtract(created).max(BigDecimal.ZERO);
             if (remain.compareTo(BigDecimal.ZERO) <= 0) {
@@ -523,6 +723,10 @@ public class ArApServiceImpl implements ArApService {
 
     /** AP 按单笔付款申请建单：校验同合同、审批状态、金额上限（申请金额 - 已建金额） */
     private void validatePaymentPlan(FinanceRequests.ArApSave req) {
+        validatePaymentPlan(req, null);
+    }
+
+    private void validatePaymentPlan(FinanceRequests.ArApSave req, Long excludeId) {
         String planNo = req.getPaymentPlanNo().trim();
         try {
             var resp = contractApi.payableOptions(req.getContractNo().trim(), AccountContext.getAccountId());
@@ -535,7 +739,7 @@ public class ArApServiceImpl implements ArApService {
             if (plan == null) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "付款申请不存在、状态不是已审批待付，或不属于该合同");
             }
-            BigDecimal created = paymentPlanCreatedAmount(planNo);
+            BigDecimal created = paymentPlanCreatedAmount(planNo, excludeId);
             BigDecimal total = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
             BigDecimal remain = total.subtract(created).max(BigDecimal.ZERO);
             if (remain.compareTo(BigDecimal.ZERO) <= 0) {
