@@ -111,14 +111,28 @@
               <div
                 v-if="f.format === 'table'"
                 class="table-block"
-                :class="{ active: sel.kind === 'field' && sel.si === si && sel.fi === fi }"
+                :class="{
+                  active: sel.kind === 'field' && sel.si === si && sel.fi === fi,
+                  dragging: isDragging(si, fi),
+                  'drag-over': isDragOver(si, fi)
+                }"
+                draggable="true"
+                @dragstart="onDragStart(si, fi, $event)"
+                @dragover.prevent="onDragOver(si, fi, $event)"
+                @drop.prevent="onDrop(si, fi)"
+                @dragend="onDragEnd"
                 @click.stop="selectField(si, fi)"
               >
                 <div class="tb-head">
+                  <span class="fc-drag" title="拖拽调整位置">⠿</span>
                   <span class="tb-icon">▦</span>
                   <span class="tb-title">表格：{{ f.label || f.key }}</span>
                   <span class="tb-count">{{ (f.tableColumns || []).length }} 列</span>
                   <span class="fc-fmt">table</span>
+                  <span class="fc-moves">
+                    <a class="fc-move" :class="{ off: fi === 0 }" title="前移一位" @click.stop="moveField(si, fi, -1)">◀</a>
+                    <a class="fc-move" :class="{ off: fi === sec.fields.length - 1 }" title="后移一位" @click.stop="moveField(si, fi, 1)">▶</a>
+                  </span>
                   <a class="tb-del danger" @click.stop="removeField(si, fi)">移除</a>
                 </div>
                 <div v-if="(f.tableColumns || []).length" class="tb-cols">
@@ -139,15 +153,29 @@
               <div
                 v-else
                 class="field-card"
-                :class="{ active: sel.kind === 'field' && sel.si === si && sel.fi === fi }"
+                :class="{
+                  active: sel.kind === 'field' && sel.si === si && sel.fi === fi,
+                  dragging: isDragging(si, fi),
+                  'drag-over': isDragOver(si, fi)
+                }"
                 :style="spanStyle(f, sec.columns || 1)"
+                draggable="true"
+                @dragstart="onDragStart(si, fi, $event)"
+                @dragover.prevent="onDragOver(si, fi, $event)"
+                @drop.prevent="onDrop(si, fi)"
+                @dragend="onDragEnd"
                 @click.stop="selectField(si, fi)"
               >
                 <div class="fc-top">
+                  <span class="fc-drag" title="拖拽调整位置">⠿</span>
                   <span class="fc-label">{{ f.label || f.key }}</span>
                   <span class="fc-fmt">{{ f.format }}</span>
                 </div>
                 <div class="fc-key mono">{{ f.key }}</div>
+                <span class="fc-moves">
+                  <a class="fc-move" :class="{ off: fi === 0 }" title="前移一位" @click.stop="moveField(si, fi, -1)">◀</a>
+                  <a class="fc-move" :class="{ off: fi === sec.fields.length - 1 }" title="后移一位" @click.stop="moveField(si, fi, 1)">▶</a>
+                </span>
                 <a class="fc-del danger" @click.stop="removeField(si, fi)">移除</a>
               </div>
             </template>
@@ -228,6 +256,12 @@
               <a-input v-model:value="currentField.emptyText" placeholder="默认 —" />
             </a-form-item>
             <a-checkbox v-model:checked="currentField.emphasis">强调显示（浅底加粗）</a-checkbox>
+            <a-form-item class="prop-order" label="字段顺序（也可直接拖拽卡片）">
+              <a-space :size="8">
+                <a-button size="small" :disabled="sel.fi === 0" @click="moveField(sel.si!, sel.fi!, -1)">◀ 前移</a-button>
+                <a-button size="small" :disabled="sel.fi === (editModel.sections[sel.si!]?.fields.length ?? 0) - 1" @click="moveField(sel.si!, sel.fi!, 1)">后移 ▶</a-button>
+              </a-space>
+            </a-form-item>
             <a-button class="prop-del" block danger @click="removeField(sel.si!, sel.fi!)">从画布移除</a-button>
           </a-form>
         </template>
@@ -780,6 +814,67 @@ function removeField(si: number, fi: number) {
   selectSection(si)
 }
 
+/* ---------------- 字段排序：前移/后移 + 拖拽 ----------------
+ * 只在同一分组内调序（跨分组用「移除 + 加入」语义更清晰）。
+ * 移动后同步选中态到新下标，否则右侧属性面板会跳到别的字段。
+ */
+function moveField(si: number, fi: number, delta: -1 | 1) {
+  const fields = editModel.sections[si]?.fields
+  if (!fields) return
+  const to = fi + delta
+  if (to < 0 || to >= fields.length) return
+  const [moved] = fields.splice(fi, 1)
+  fields.splice(to, 0, moved)
+  if (sel.value.kind === 'field' && sel.value.si === si && sel.value.fi === fi) {
+    sel.value.fi = to
+  }
+}
+
+const dragFrom = ref<{ si: number; fi: number } | null>(null)
+const dragOverPos = ref<{ si: number; fi: number } | null>(null)
+
+function isDragging(si: number, fi: number) {
+  return !!dragFrom.value && dragFrom.value.si === si && dragFrom.value.fi === fi
+}
+function isDragOver(si: number, fi: number) {
+  const over = dragOverPos.value
+  return !!over && over.si === si && over.fi === fi && !isDragging(si, fi)
+}
+
+function onDragStart(si: number, fi: number, e: DragEvent) {
+  dragFrom.value = { si, fi }
+  // 让浏览器把字段卡片当作可拖拽载荷；否则部分浏览器不会触发 dragover
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', `${si}:${fi}`)
+  }
+}
+
+function onDragOver(si: number, fi: number, _e: DragEvent) {
+  if (!dragFrom.value) return
+  dragOverPos.value = { si, fi }
+}
+
+function onDrop(si: number, fi: number) {
+  const from = dragFrom.value
+  dragFrom.value = null
+  dragOverPos.value = null
+  if (!from || (from.si === si && from.fi === fi)) return
+  const fields = editModel.sections[si]?.fields
+  if (!fields) return
+  // 只同分组内调序：从原位置摘出，插入到目标卡片当前所在位置
+  const [moved] = fields.splice(from.fi, 1)
+  fields.splice(fi, 0, moved)
+  if (sel.value.kind === 'field' && sel.value.si === si && sel.value.fi === from.fi) {
+    sel.value.fi = fi
+  }
+}
+
+function onDragEnd() {
+  dragFrom.value = null
+  dragOverPos.value = null
+}
+
 function spanStyle(f: DesignerField, cols: number) {
   const span = Math.min(Math.max(f.span || 1, 1), cols)
   return span > 1 ? { gridColumn: `span ${span}` } : {}
@@ -1061,13 +1156,77 @@ defineExpose({ loadFromProp })
   border-color: #7c5cff;
   background: rgba(124, 92, 255, 0.06);
 }
+/* 拖拽调序：源卡片半透明，目标卡片紫色描边提示落点 */
+.field-card.dragging,
+.table-block.dragging {
+  opacity: 0.4;
+}
+.field-card.drag-over,
+.table-block.drag-over {
+  border-color: #7c5cff;
+  border-style: solid;
+  box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.25);
+}
+/* 拖拽手柄 + 前移/后移：hover 才出现，不干扰正常查看 */
+.fc-drag {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: grab;
+  user-select: none;
+  letter-spacing: -2px;
+}
+.field-card .fc-drag,
+.table-block .fc-drag {
+  display: none;
+}
+.field-card:hover .fc-drag,
+.table-block:hover .fc-drag {
+  display: inline;
+}
+.fc-moves {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+.field-card:hover .fc-moves,
+.field-card.active .fc-moves,
+.table-block:hover .fc-moves,
+.table-block.active .fc-moves {
+  display: inline-flex;
+}
+.fc-move {
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 4px;
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  color: #7c5cff;
+  background: rgba(127, 127, 127, 0.05);
+  white-space: nowrap;
+  user-select: none;
+}
+.fc-move:hover {
+  border-color: #7c5cff;
+  background: rgba(124, 92, 255, 0.12);
+}
+.fc-move.off {
+  opacity: 0.3;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.prop-order {
+  margin-top: 6px;
+}
 .fc-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
 }
 .fc-label {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 13px;
   font-weight: 500;
 }
