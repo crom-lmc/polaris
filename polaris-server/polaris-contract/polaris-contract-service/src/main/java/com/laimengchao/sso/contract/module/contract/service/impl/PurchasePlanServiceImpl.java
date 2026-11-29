@@ -51,6 +51,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
 
     private static final String APPROVED = "APPROVED";
     private static final String CONVERTED = "CONVERTED";
+    private static final String DRAFT = "DRAFT";
     private static final String PENDING = "PENDING";
     private static final String REJECTED = "REJECTED";
     public static final String BIZ_PLAN = "contract.plan";
@@ -302,7 +303,8 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     }
 
     /**
-     * 审批中心终审回调：通过 PENDING→APPROVED，驳回/撤回/终止 PENDING→REJECTED。
+     * 审批中心终审回调：通过 PENDING→APPROVED，撤回(result=3)→DRAFT（可重新编辑提交），
+     * 驳回/终止 PENDING→REJECTED。与财务报销口径一致。
      * internal 调用无登录上下文，不套 dataScope；仅 PENDING 更新，重复投递返回 false。
      */
     @Override
@@ -322,10 +324,11 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
             return false;
         }
         boolean pass = Boolean.TRUE.equals(approved) || Integer.valueOf(1).equals(result);
+        boolean withdrawn = Integer.valueOf(3).equals(result);
         return mapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ContractPurchasePlan>()
                 .eq(ContractPurchasePlan::getId, id)
                 .eq(ContractPurchasePlan::getStatus, PENDING)
-                .set(ContractPurchasePlan::getStatus, pass ? APPROVED : REJECTED)) > 0;
+                .set(ContractPurchasePlan::getStatus, pass ? APPROVED : (withdrawn ? DRAFT : REJECTED))) > 0;
     }
 
     @Override

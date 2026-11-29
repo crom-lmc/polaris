@@ -5,6 +5,7 @@ import com.laimengchao.sso.settings.module.approval.service.InternalHttpClient;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.laimengchao.sso.settings.module.approval.config.EntityEndpointProperties;
 import com.laimengchao.sso.settings.module.approval.constant.InstanceStatus;
 import com.laimengchao.sso.settings.module.approval.entity.ApprCallback;
 import com.laimengchao.sso.settings.module.approval.entity.ApprInstance;
@@ -46,6 +47,7 @@ public class ApprovalCallbackServiceImpl implements ApprovalCallbackService {
     private final ApprInstanceMapper instanceMapper;
     private final InternalHttpClient http;
     private final ObjectMapper objectMapper;
+    private final EntityEndpointProperties entityEndpoints;
 
     /**
      * 落一条待回调记录，并在事务提交后立即投递一次。
@@ -87,7 +89,7 @@ public class ApprovalCallbackServiceImpl implements ApprovalCallbackService {
         }
         boolean ok;
         try {
-            ok = http.postOk(cb.getCallbackUrl(), cb.getPayload());
+            ok = http.postOk(routableUrl(cb), cb.getPayload());
         } catch (Exception e) {
             ok = false;
             cb.setLastError(trim(e.getMessage()));
@@ -141,6 +143,38 @@ public class ApprovalCallbackServiceImpl implements ApprovalCallbackService {
         cb.setNextRetryAt(LocalDateTime.now());
         callbackMapper.updateById(cb);
         dispatch(cb.getId());
+    }
+
+    /**
+     * 双机拆分兜底：业务方提交审批时写入的 callbackUrl 多为单机时代的回环地址
+     * （如 http://127.0.0.1:9015/...），而 settings 与业务方已跨机部署，回环地址必然投递失败。
+     * <p>
+     * 对回环地址按 bizType 前缀（contract.plan → contract）查审批数据绑定路由表，
+     * 换成跨机基址并保留原 path。非回环地址原样返回，避免影响已正确配置的部署。
+     * 路由表没配的 appCode 也原样返回，让失败照常走重试，不静默吞掉。
+     */
+    private String routableUrl(ApprCallback cb) {
+        String url = cb.getCallbackUrl();
+        if (url == null || url.isBlank() || cb.getBizType() == null) {
+            return url;
+        }
+        String lower = url.toLowerCase();
+        if (!lower.startsWith("http://127.0.0.1") && !lower.startsWith("http://localhost")) {
+            return url;
+        }
+        String bizType = cb.getBizType();
+        int dot = bizType.indexOf('.');
+        String appCode = dot > 0 ? bizType.substring(0, dot) : bizType;
+        String base = entityEndpoints.find(appCode);
+        if (base == null || base.isBlank()) {
+            log.warn("审批回调回环地址无跨机路由，原样投递：appCode={} url={}", appCode, url);
+            return url;
+        }
+        int scheme = url.indexOf("://");
+        int path = scheme < 0 ? -1 : url.indexOf('/', scheme + 3);
+        String rewritten = path > 0 ? base + url.substring(path) : base;
+        log.info("审批回调回环地址已重写为跨机地址：appCode={} {} -> {}", appCode, url, rewritten);
+        return rewritten;
     }
 
     private void markInstance(Long instanceId, int callbackStatus) {
