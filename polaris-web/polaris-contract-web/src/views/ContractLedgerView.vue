@@ -275,7 +275,7 @@ onMounted(() => { load(); loadOptions() })
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
               <a @click="openDetail(record.id)">查看</a>
-              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
               <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <a v-if="store.can('contract:ledger:edit') && record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
               <a v-if="store.can('contract:sign:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && !record.signDone" @click="openSign(record)">签收</a>

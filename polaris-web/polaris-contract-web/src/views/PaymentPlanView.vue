@@ -359,7 +359,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
               <a @click="openView(record)">查看</a>
-              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status !== 'WAITING'" @click="openApproval(record)">审批信息</a>
               <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:payment:edit') && record.status === 'WAITING'">
                 <a @click="openEdit(record)">编辑</a>

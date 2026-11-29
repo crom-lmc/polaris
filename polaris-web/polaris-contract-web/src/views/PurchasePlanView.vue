@@ -275,7 +275,7 @@ onMounted(() => { load(); loadOrgDirectory() })
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
               <a @click="openDetail(record.id)">详情</a>
-              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
               <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:plan:edit')">
                 <a v-if="record.status === 'DRAFT'" @click="submitPlan(record)">提交审批</a>
