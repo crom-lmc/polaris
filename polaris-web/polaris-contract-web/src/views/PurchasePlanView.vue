@@ -392,6 +392,6 @@ onMounted(() => { load(); loadOrgDirectory() })
                          :load-children="loadMaterialChildren" :load-materials="loadMaterialPage"
                          @confirm="onMaterialConfirm" />
 
-    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="isMobile ? '100%' : 860" />
+    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="isMobile ? '100%' : 860" @done="load" />
   </section>
 </template>

@@ -400,6 +400,20 @@ export const listExpenses = (params: ExpenseQuery) =>
 /** 申请人/归属部门由服务端从 EHR 反查，避免前端雪花 ID 精度丢失 */
 export const fetchExpenseProfile = () =>
   request.get<never, ExpenseProfileVO>('/api/finance/expenses/my-profile')
+/** 报销审批信息：按报销单 id 反查审批中心最新实例（未发起返回 null） */
+export interface ExpenseApprovalInfo {
+  id: string
+  bizType: string
+  bizNo?: string
+  title?: string
+  status?: number
+  statusName?: string
+  applicantName?: string
+  createdAt?: string
+  finishedAt?: string
+}
+export const fetchExpenseApprovalInfo = (id: string) =>
+  request.get<never, ExpenseApprovalInfo | null>(`/api/finance/expenses/${id}/approval`)
 /** 报销类型来自 settings 字典，remark 中维护「类型 → 会计科目」映射 */
 export const fetchExpenseTypeOptions = () =>
   request.get<never, ExpenseTypeOption[]>('/api/settings/public/dicts/finance.expense_type')

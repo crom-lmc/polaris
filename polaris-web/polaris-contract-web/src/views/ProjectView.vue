@@ -412,6 +412,6 @@ onMounted(() => { load(); loadOrg() })
       </template>
     </a-drawer>
 
-    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="drawerWidth" />
+    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="drawerWidth" @done="load" />
   </section>
 </template>

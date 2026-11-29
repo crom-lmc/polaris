@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
@@ -13,6 +14,10 @@ import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { yuan } from '@/utils/format'
 
 const store = useUserStore()
+const route = useRoute()
+/** 菜单固定方向：付款计划=PURCHASE(FK)，收款计划=SALES(SK) */
+const direction = computed(() => (route.meta.direction === 'SALES' ? 'SALES' : 'PURCHASE') as 'PURCHASE' | 'SALES')
+const planWord = computed(() => direction.value === 'SALES' ? '收款' : '付款')
 const isMobile = useIsMobile()
 const drawerWidth = computed(() => (isMobile.value ? '100%' : 560))
 
@@ -23,15 +28,19 @@ const query = reactive({ contractNo: undefined as string | undefined, status: un
 const localPage = ref(1)
 const localSize = ref(20)
 
-const statusLabel: Record<string, string> = {
-  WAITING: '待申请', PENDING: '待审批', APPROVED: '已审批待付', POSTED: '已入账', PAID: '已付款', REJECTED: '已驳回'
-}
+const statusLabel = computed<Record<string, string>>(() => ({
+  WAITING: '待申请', PENDING: '待审批',
+  APPROVED: direction.value === 'SALES' ? '已审批待收' : '已审批待付',
+  POSTED: '已入账', PAID: direction.value === 'SALES' ? '已收款' : '已付款', REJECTED: '已驳回'
+}))
 const statusColor: Record<string, string> = {
   WAITING: 'default', PENDING: 'orange', APPROVED: 'blue', POSTED: 'green', PAID: 'green', REJECTED: 'red'
 }
-const statusOptions = Object.entries(statusLabel).map(([value, label]) => ({ value, label }))
-/** 待审批由谁审：与 settings 审批模板 contract.payment / contract.payment.senior 保持一致 */
-const approvalHint = '审批中：合同归口部门负责人 → 财务中心负责人；本期金额超过升级线时加总经理终审（settings 埋点 contract.payment.approval-amount）'
+const statusOptions = computed(() => Object.entries(statusLabel.value).map(([value, label]) => ({ value, label })))
+/** 待审批由谁审：付款走 contract.payment，收款走 contract.receipt */
+const approvalHint = computed(() => direction.value === 'SALES'
+  ? '审批中：合同归口部门负责人 → 财务中心负责人；本期金额超过升级线时加总经理终审（settings 埋点 contract.receipt.approval-amount）'
+  : '审批中：合同归口部门负责人 → 财务中心负责人；本期金额超过升级线时加总经理终审（settings 埋点 contract.payment.approval-amount）')
 const contractOptions = computed(() => contracts.value.map((c) => ({ label: `${c.no} · ${c.name}`, value: c.no })))
 const stageOptions = [
   { value: 'PREPAY', label: '预付款' }, { value: 'GOODS', label: '到货款' },
@@ -61,21 +70,23 @@ const stats = computed(() => ({
 }))
 
 /**
- * 后端付款计划按合同查询，没有全局列表端点：先拉合同（仅取有付款计划的），
- * 再并发拉各合同付款计划聚合。筛选条件在前端按同一批数据应用，统计与列表口径一致。
+ * 后端按合同查询收付款计划，没有全局列表端点：按当前菜单方向先拉对应类型合同，
+ * 再并发拉各合同该方向的计划聚合。筛选条件在前端按同一批数据应用，统计与列表口径一致。
  */
 async function load() {
   loading.value = true
   try {
-    const res = await listContracts({ page: 1, size: 200 })
+    const res = await listContracts({ page: 1, size: 200, type: direction.value })
     const list = res.records || []
     contracts.value = list
     const withPlans = list.filter((c) => Number(c.planCount || 0) > 0)
     const groups = await Promise.all(withPlans.map((c) =>
-      listPaymentPlans(c.no).catch(() => [] as PaymentPlanVO[])))
-    allRows.value = groups.flat().sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))
+      listPaymentPlans(c.no, direction.value).catch(() => [] as PaymentPlanVO[])))
+    allRows.value = groups.flat()
+      .filter((p) => (p.direction || direction.value) === direction.value)
+      .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))
     localPage.value = 1
-  } catch (e: any) { message.error(e?.message || '加载付款计划失败') }
+  } catch (e: any) { message.error(e?.message || `加载${planWord.value}计划失败`) }
   finally { loading.value = false }
 }
 function resetPage() { localPage.value = 1 }
@@ -86,16 +97,14 @@ const columns = [
   { title: '合同名称', key: 'contractName', width: 220 },
   { title: '阶段', dataIndex: 'stage', key: 'stage', width: 140 },
   { title: '本期金额', key: 'amount', align: 'right' as const, width: 140 },
+  { title: '累计结算金额', key: 'settledAmount', align: 'right' as const, width: 140 },
   { title: '计划日期', dataIndex: 'dueDate', key: 'dueDate', width: 110 },
   { title: '到期提醒', key: 'reminder', align: 'center' as const, width: 120 },
   { title: '计划状态', key: 'status', align: 'center' as const, width: 120 },
   { title: '操作', key: 'action', width: 340 }
 ]
-/** 收款计划行（销售合同）显示「收款」措辞，付款计划行仍用「付款」 */
-function planWord(row?: PaymentPlanVO | null) { return row?.direction === 'SALES' ? '收款' : '付款' }
-
 async function apply(row: PaymentPlanVO) {
-  try { await applyPaymentPlan(row.id); message.success(`${planWord(row)}计划已发起，等待审批`); await load() }
+  try { await applyPaymentPlan(row.id); message.success(`${planWord.value}计划已发起，等待审批`); await load() }
   catch (e: any) { message.error(e?.message || '发起申请失败') }
 }
 
@@ -110,7 +119,7 @@ const approvalInstanceId = ref<string | null>(null)
 async function openApproval(row: PaymentPlanVO) {
   try {
     const info = await fetchPaymentApprovalInfo(row.id)
-    if (!info?.id) { message.warning('该付款计划尚未发起审批'); return }
+    if (!info?.id) { message.warning(`该${planWord.value}计划尚未发起审批`); return }
     approvalInstanceId.value = info.id
     approvalOpen.value = true
   } catch (e: any) {
@@ -183,9 +192,9 @@ const termApplied = computed(() => {
 const noAvailableHint = computed(() => {
   if (!termMode.value || !selectedTerm.value || appliableAmount.value > 0) return ''
   if (termApplied.value > 0) {
-    return `该付款节点已发起付款申请（已占用 ${yuan(termApplied.value)}），当前可申请金额为 0，请重新选择清单行或到付款计划列表查看`
+    return `该${planWord.value}节点已发起${planWord.value}申请（已占用 ${yuan(termApplied.value)}），当前可申请金额为 0，请重新选择清单行或到${planWord.value}计划列表查看`
   }
-  return '该付款节点可申请金额为 0，请重新选择付款节点'
+  return `该${planWord.value}节点可申请金额为 0，请重新选择${planWord.value}节点`
 })
 /** 选择合同后带出合同剩余金额，并加载该合同的付款节点与清单行 */
 async function onContractChange(no?: string, excludePlanId?: string) {
@@ -203,7 +212,7 @@ async function onContractChange(no?: string, excludePlanId?: string) {
     terms.value = t || []
     items.value = i || []
     appliedItemIds.value = a || []
-  } catch (e: any) { message.error(e?.message || '付款节点/清单加载失败') }
+  } catch (e: any) { message.error(e?.message || `${planWord.value}节点/清单加载失败`) }
 }
 function onTermChange() {
   form.stage = selectedTerm.value?.stage
@@ -241,7 +250,7 @@ async function openEdit(row: PaymentPlanVO) {
 async function remove(row: PaymentPlanVO) {
   try {
     await deletePaymentPlan(row.id)
-    message.success('付款计划已删除')
+    message.success(`${planWord.value}计划已删除`)
     await load()
   } catch (e: any) { message.error(e?.message || '删除失败') }
 }
@@ -250,15 +259,15 @@ async function submitApply() {
   const amount = form.amount
   const missing: string[] = []
   if (!form.contractNo) missing.push('所属合同')
-  if (termMode.value && !form.termId) missing.push('付款节点')
-  if (!termMode.value && !form.stage) missing.push('付款阶段')
-  if (!amount || amount <= 0) missing.push('本期付款金额')
-  if (!form.dueDate) missing.push('应付日期')
+  if (termMode.value && !form.termId) missing.push(`${planWord.value}节点`)
+  if (!termMode.value && !form.stage) missing.push(`${planWord.value}阶段`)
+  if (!amount || amount <= 0) missing.push(`本期${planWord.value}金额`)
+  if (!form.dueDate) missing.push(direction.value === 'SALES' ? '应收日期' : '应付日期')
   if (form.stage === 'GOODS' && !form.itemIds.length) missing.push('到货清单行')
   if (missing.length) { message.warning(`请填写必填项：${missing.join('、')}`); return }
   if (amount == null) return
   if (amount > appliableAmount.value) {
-    message.warning(`本期付款金额不能超过${selectedTerm.value ? '该节点可申请金额' : '合同剩余金额'} ${yuan(appliableAmount.value)}`)
+    message.warning(`本期${planWord.value}金额不能超过${selectedTerm.value ? '该节点可申请金额' : '合同剩余金额'} ${yuan(appliableAmount.value)}`)
     return
   }
   saving.value = true
@@ -271,15 +280,15 @@ async function submitApply() {
     if (editingId.value) {
       // 编辑待申请计划：只保存，不发起
       await updatePaymentPlan(editingId.value, payload)
-      message.success('付款计划已保存')
+      message.success(`${planWord.value}计划已保存`)
     } else {
       const saved = await savePaymentPlan(form.contractNo!, payload)
       try {
         await applyPaymentPlan(saved.id)
-        message.success('付款计划已保存并发起申请，等待审批')
+        message.success(`${planWord.value}计划已保存并发起申请，等待审批`)
       } catch (e: any) {
         // 计划已落库为待申请：验收未过账等条件下发起失败时保留计划，供列表行「发起申请」重试
-        message.warning(`付款计划已保存，但发起申请失败：${e?.message || '请在列表中重试'}`)
+        message.warning(`${planWord.value}计划已保存，但发起申请失败：${e?.message || '请在列表中重试'}`)
       }
     }
     applyOpen.value = false
@@ -300,18 +309,18 @@ onMounted(() => {
       <a-select v-model:value="query.status" :options="statusOptions" placeholder="计划状态" style="width: 130px" allow-clear @change="resetPage" />
       <a-input-search v-model:value="query.keyword" placeholder="阶段 / 单据号" style="width: 200px" allow-clear @search="resetPage" />
       <span class="grow" />
-      <a-button v-if="store.can('contract:payment:edit')" type="primary" @click="openApply">＋ 发起收付款计划</a-button>
+      <a-button v-if="store.can('contract:payment:edit')" type="primary" @click="openApply">＋ 发起{{ planWord }}计划</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
-        <div class="stat-card"><span class="st-label">收付款计划</span><strong class="st-value">{{ stats.count }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
+        <div class="stat-card"><span class="st-label">{{ planWord }}计划</span><strong class="st-value">{{ stats.count }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
         <div class="stat-card"><span class="st-label">本期金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>按筛选条件合计</b></span></div>
         <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 笔</strong><span class="st-foot"><b>需财务确认</b></span></div>
         <div class="stat-card"><span class="st-label">已发起申请</span><strong class="st-value">{{ stats.applied }} 笔</strong><span class="st-foot"><b>含已入账 / 已付款</b></span></div>
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="paged" :loading="loading"
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !paged.length }"
-               :scroll="paged.length ? { x: 1600 } : undefined">
+               :scroll="paged.length ? { x: 1740 } : undefined">
           <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'no'">
             <a-tooltip v-if="record.no" :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
@@ -327,9 +336,10 @@ onMounted(() => {
             {{ record.termName || stageText(record.stage) }}<a-tag v-if="record.termId" color="blue" style="margin-left: 4px">节点</a-tag>
           </template>
           <template v-else-if="column.key === 'amount'">{{ yuan(record.amount) }}</template>
+          <template v-else-if="column.key === 'settledAmount'">{{ yuan(record.settledAmount) }}</template>
           <template v-else-if="column.key === 'dueDate'">{{ record.dueDate || '-' }}</template>
           <template v-else-if="column.key === 'reminder'">
-            <a-tooltip v-if="record.overdue" title="应付日期已过且未付款">
+            <a-tooltip v-if="record.overdue" :title="planWord === '收款' ? '应收日期已过且未收款' : '应付日期已过且未付款'">
               <a-tag color="red">已逾期</a-tag>
             </a-tooltip>
             <a-tooltip v-else-if="record.dueSoon" :title="`到期前 ${record.remindDays ?? 7} 天提醒（settings 埋点配置）`">
@@ -349,7 +359,7 @@ onMounted(() => {
               <a v-if="record.status !== 'WAITING'" @click="openApproval(record)">审批信息</a>
               <template v-if="store.can('contract:payment:edit') && record.status === 'WAITING'">
                 <a @click="openEdit(record)">编辑</a>
-                <a-popconfirm title="确认删除该待申请付款计划？" ok-text="删除" cancel-text="取消" @confirm="remove(record)">
+                <a-popconfirm :title="'确认删除该待申请' + planWord + '计划？'" ok-text="删除" cancel-text="取消" @confirm="remove(record)">
                   <a class="link-danger">删除</a>
                 </a-popconfirm>
               </template>
@@ -358,21 +368,21 @@ onMounted(() => {
             </a-space>
           </template>
         </template>
-        <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无收付款计划" /></div></template>
+        <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" :description="'暂无' + planWord + '计划'" /></div></template>
       </a-table>
     </section>
 
-    <a-drawer v-model:open="applyOpen" :title="editingId ? '编辑付款计划' : '发起付款申请'" :width="drawerWidth" placement="right">
+    <a-drawer v-model:open="applyOpen" :title="editingId ? '编辑' + planWord + '计划' : '发起' + planWord + '申请'" :width="drawerWidth" placement="right">
       <a-form layout="vertical">
         <a-form-item label="所属合同" required>
           <a-select v-model:value="form.contractNo" :options="contractOptions" placeholder="请选择合同" show-search
                     :disabled="!!editingId" style="width: 100%" @change="onContractChange" />
         </a-form-item>
-        <a-form-item v-if="termMode" label="付款节点" required>
+        <a-form-item v-if="termMode" :label="planWord + '节点'" required>
           <a-select v-model:value="form.termId" :options="termOptions" placeholder="请选择付款节点" show-search
                     style="width: 100%" @change="onTermChange" />
         </a-form-item>
-        <a-form-item v-else label="付款阶段" required>
+        <a-form-item v-else :label="planWord + '阶段'" required>
           <a-select v-model:value="form.stage" :options="stageOptions" placeholder="请选择付款阶段" show-search style="width: 100%" />
         </a-form-item>
         <a-form-item v-if="form.stage === 'GOODS'" label="到货清单行" required>
@@ -388,15 +398,15 @@ onMounted(() => {
                           style="width: 100%" addon-before="¥" />
         </a-form-item>
         <a-alert v-if="noAvailableHint" type="warning" show-icon style="margin-bottom: 12px" :message="noAvailableHint" />
-        <a-form-item label="本期付款金额" required>
+        <a-form-item :label="'本期' + planWord + '金额'" required>
           <a-input-number v-model:value="form.amount" :min="0" :max="appliableAmount || undefined" :precision="2"
                           style="width: 100%" addon-before="¥" />
         </a-form-item>
-        <a-form-item label="剩余未付金额">
+        <a-form-item :label="'剩余未' + (planWord === '收款' ? '收' : '付') + '金额'">
           <a-input-number :value="unpaidAmount" :controls="false" :precision="2" readonly
                           placeholder="自动计算：可申请金额 - 本期付款金额" style="width: 100%" addon-before="¥" />
         </a-form-item>
-        <a-form-item label="应付日期" required>
+        <a-form-item :label="planWord === '收款' ? '应收日期' : '应付日期'" required>
           <a-date-picker v-model:value="form.dueDate" value-format="YYYY-MM-DD" format="YYYY-MM-DD" style="width: 100%" />
         </a-form-item>
       </a-form>
@@ -408,17 +418,18 @@ onMounted(() => {
       </template>
     </a-drawer>
 
-    <a-drawer v-model:open="viewOpen" title="付款申请详情" :width="drawerWidth" placement="right">
+    <a-drawer v-model:open="viewOpen" :title="planWord + '申请详情'" :width="drawerWidth" placement="right">
       <template v-if="viewRow">
         <a-descriptions :column="1" bordered size="small">
-          <a-descriptions-item label="付款申请单号"><b>{{ viewRow.no || '-' }}</b></a-descriptions-item>
+          <a-descriptions-item :label="planWord + '申请单号'"><b>{{ viewRow.no || '-' }}</b></a-descriptions-item>
           <a-descriptions-item label="合同编号">{{ viewRow.contractNo }}</a-descriptions-item>
           <a-descriptions-item label="合同名称">{{ viewRow.contractName || '-' }}</a-descriptions-item>
-          <a-descriptions-item label="付款阶段">{{ viewRow.termName || stageText(viewRow.stage) }}</a-descriptions-item>
+          <a-descriptions-item :label="planWord + '阶段'">{{ viewRow.termName || stageText(viewRow.stage) }}</a-descriptions-item>
           <a-descriptions-item v-if="viewRow.itemIds" label="到货清单行">{{ viewRow.itemIds }}</a-descriptions-item>
-          <a-descriptions-item label="本期付款金额">{{ yuan(viewRow.amount) }}</a-descriptions-item>
+          <a-descriptions-item :label="'本期' + planWord + '金额'">{{ yuan(viewRow.amount) }}</a-descriptions-item>
+          <a-descriptions-item label="累计结算金额">{{ yuan(viewRow.settledAmount) }}</a-descriptions-item>
           <a-descriptions-item label="应付日期">{{ viewRow.dueDate || '-' }}</a-descriptions-item>
-          <a-descriptions-item label="付款状态">
+          <a-descriptions-item :label="planWord + '状态'">
             <a-tag :color="statusColor[viewRow.status] || 'default'">{{ statusLabel[viewRow.status] || viewRow.status }}</a-tag>
           </a-descriptions-item>
           <a-descriptions-item label="付款事由">{{ viewRow.summary || '-' }}</a-descriptions-item>
@@ -440,7 +451,7 @@ onMounted(() => {
       </template>
     </a-drawer>
 
-    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="isMobile ? '100%' : 860" />
+    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="isMobile ? '100%' : 860" @done="load" />
   </section>
 </template>
 

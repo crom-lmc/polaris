@@ -290,7 +290,7 @@ onMounted(() => { load(); loadOptions() })
     <ContractDetailDrawer v-model:open="detailOpen" :contract-id="detailId" />
 
     <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId"
-                          :width="isMobile ? '100%' : 860" />
+                          :width="isMobile ? '100%' : 860" @done="load" />
 
     <a-drawer v-model:open="acceptOpen" title="合同验收 · 清单交付" :width="acceptDrawerWidth" placement="right">
       <template v-if="acceptContract">

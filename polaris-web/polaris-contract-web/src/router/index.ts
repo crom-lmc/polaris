@@ -20,7 +20,9 @@ const router = createRouter({
         { path: 'contract', redirect: '/contract/purchase' },
         { path: 'contract/purchase', component: () => import('@/views/ContractLedgerView.vue'), meta: { title: '采购合同', perm: 'contract:ledger:purchase:list', contractType: 'PURCHASE' } },
         { path: 'contract/sales', component: () => import('@/views/ContractLedgerView.vue'), meta: { title: '销售合同', perm: 'contract:ledger:sales:list', contractType: 'SALES' } },
-        { path: 'payment-plan', component: () => import('@/views/PaymentPlanView.vue'), meta: { title: '合同付款计划', perm: 'contract:payment:list' } },
+        { path: 'payment-plan', redirect: '/contract/payment' },
+        { path: 'contract/payment', component: () => import('@/views/PaymentPlanView.vue'), meta: { title: '付款计划', perm: 'contract:payment:purchase:list', direction: 'PURCHASE' } },
+        { path: 'contract/receipt', component: () => import('@/views/PaymentPlanView.vue'), meta: { title: '收款计划', perm: 'contract:payment:sales:list', direction: 'SALES' } },
         { path: 'no-access', component: () => import('@/views/NoAccessView.vue'), meta: { title: '无权限', public: true } }
       ]
     },

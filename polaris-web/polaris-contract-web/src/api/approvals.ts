@@ -2,8 +2,9 @@ import request from './request'
 
 /**
  * 审批中心详情接口（与 sso-web 审批中心同一套）。
- * 合同侧只做「查看审批过程」：按业务域薄接口反查到 instanceId 后，
- * 用这里取详情 + 渲染上下文，展示表单快照 / 流程进度 / 审批人，全部只读。
+ * 合同侧做「查看审批过程」：按业务域薄接口反查到 instanceId 后，
+ * 用这里取详情 + 渲染上下文，展示表单快照 / 流程进度 / 审批人；
+ * 另提供撤回接口，供发起人撤回尚未结束的审批单（与审批中心同款口径）。
  * 雪花 ID 均为字符串，前端不做精度转换。
  */
 
@@ -99,4 +100,9 @@ export function fetchApprovalContext(id: string) {
   return request.get<never, ApprovalContext>(`/api/accounts/approvals/${id}/context`, {
     params: { view: 'APPROVAL' }
   })
+}
+
+/** 撤回：仅发起人、流程进行中可撤回；账号中心透传到审批中心校验身份 */
+export function withdrawApproval(id: string, note?: string) {
+  return request.post<never, ApprovalInstance>(`/api/accounts/approvals/${id}/withdraw`, { note })
 }

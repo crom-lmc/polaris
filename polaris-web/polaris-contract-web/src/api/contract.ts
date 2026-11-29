@@ -485,7 +485,7 @@ export interface ItemSave {
 
 export interface AcceptRequest {
   qty: number
-  /** 采购「合格/不合格」；销售「通过/不通过」（通过才累加交付并推应收） */
+  /** 采购「合格/不合格」；销售「通过/不通过」（通过才累加交付，应收由收款计划驱动） */
   result?: string
   date?: string
   remark?: string
@@ -507,7 +507,7 @@ export interface AcceptanceVO {
   customerNo?: string
   result: string
   status: string
-  /** 推送生成的应收单号（销售，非空即已推） */
+  /** 历史验收自动推应收生成的应收单号；新流程应收按收款计划建，验收单不再自动推送 */
   arNo?: string
   /** 推应收失败原因（销售，供重试） */
   arError?: string
@@ -607,6 +607,8 @@ export interface PaymentPlanVO {
   warrantyDueDate?: string
   dueDate: string
   amount: number
+  /** 财务过账/核销后回写的累计结算金额（FK 已付 / SK 已收） */
+  settledAmount?: number
   /** 付款事由 */
   summary?: string
   sourceDocNo: string
@@ -641,8 +643,10 @@ export interface PaymentPlanSave {
   fileIds?: string[]
 }
 
-export const listPaymentPlans = (contractNo: string) =>
-  request.get<never, PaymentPlanVO[]>(`/api/contract/payment-plans/contract/${contractNo}`)
+/** direction 不传时保持合同详情内嵌只读编辑器的原行为（不过滤） */
+export const listPaymentPlans = (contractNo: string, direction?: 'PURCHASE' | 'SALES') =>
+  request.get<never, PaymentPlanVO[]>(`/api/contract/payment-plans/contract/${contractNo}`,
+    { params: direction ? { direction } : {} })
 /** 已被付款申请占用的清单行 ID（雪花 ID 用 String 下发）；编辑时排除自身计划 */
 export const listAppliedPaymentItems = (contractNo: string, excludeId?: string) =>
   request.get<never, string[]>(`/api/contract/payment-plans/contract/${contractNo}/applied-items`,

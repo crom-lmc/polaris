@@ -31,6 +31,8 @@ const sourceLabel: Record<string, string> = { DIRECT: '直接新建', FROM_PLAN:
 const detailLoading = ref(false)
 const detail = ref<ContractVO | null>(null)
 const partnerLabel = computed(() => detail.value?.type === 'SALES' ? '客户' : '供应商')
+/** 销售合同展示收款计划，采购合同展示付款计划 */
+const planWord = computed(() => detail.value?.type === 'SALES' ? '收款' : '付款')
 const changeOpen = ref(false)
 const changeLoading = ref(false)
 const changes = ref<ChangeLogVO[]>([])
@@ -72,7 +74,7 @@ function close() { emit('update:open', false) }
 </script>
 
 <template>
-  <a-drawer :open="open" title="合同详情 · 清单 · 付款计划" :width="drawerWidth" placement="right" @update:open="emit('update:open', $event)">
+  <a-drawer :open="open" :title="`合同详情 · 清单 · ${planWord}计划`" :width="drawerWidth" placement="right" @update:open="emit('update:open', $event)">
     <a-spin :spinning="detailLoading">
       <template v-if="detail">
         <a-steps :current="flowCurrent" size="small" style="margin-bottom: 16px"
@@ -119,8 +121,9 @@ function close() { emit('update:open', false) }
 
         <PaymentTermsEditor :contract-no="detail.no" :contract-status="detail.status" :contract-type="detail.type" readonly />
 
-        <div class="drawer-section-title">付款计划</div>
-        <PaymentPlanEditor :contract-no="detail.no" :remaining-amount="detail.pendingAmount" :contract-status="detail.status" readonly />
+        <div class="drawer-section-title">{{ planWord }}计划</div>
+        <PaymentPlanEditor :contract-no="detail.no" :remaining-amount="detail.pendingAmount" :contract-status="detail.status"
+                           :plan-word="planWord" readonly />
       </template>
     </a-spin>
     <template #footer>

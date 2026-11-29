@@ -11,8 +11,10 @@ import {
 import { yuan } from '@/utils/format'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
 
-const props = defineProps<{ contractNo: string; remainingAmount?: number; readonly?: boolean; contractStatus?: string; warrantyDueDate?: string }>()
+const props = defineProps<{ contractNo: string; remainingAmount?: number; readonly?: boolean; contractStatus?: string; warrantyDueDate?: string; planWord?: string }>()
 const store = useUserStore()
+/** 采购合同显示「付款」，销售合同由详情传入「收款」，避免详情里仍写付款计划 */
+const planLabel = computed(() => props.planWord || '付款')
 const isMobile = useIsMobile()
 const drawerWidth = computed(() => (isMobile.value ? '100%' : 520))
 /** 付款申请仅已生效/执行中可发起，与后端一致；草稿/审批中/完成/终止隐藏入口 */
@@ -45,11 +47,12 @@ const termOptions = computed(() => terms.value.map((t) => ({
 
 const columns = computed(() => {
   const base = [
-    { title: '付款阶段', dataIndex: 'stage', key: 'stage', width: 140 },
-    { title: '本期付款金额', key: 'amount', align: 'right' as const, width: 140 },
+    { title: `${planLabel.value}阶段`, dataIndex: 'stage', key: 'stage', width: 140 },
+    { title: `本期${planLabel.value}金额`, key: 'amount', align: 'right' as const, width: 140 },
+    { title: '累计结算金额', key: 'settledAmount', align: 'right' as const, width: 140 },
     { title: '应付日期', dataIndex: 'dueDate', key: 'dueDate', width: 110 },
-    { title: '付款事由', dataIndex: 'summary', key: 'summary', width: 180 },
-    { title: '付款状态', key: 'status', align: 'center' as const, width: 120 },
+    { title: `${planLabel.value}事由`, dataIndex: 'summary', key: 'summary', width: 180 },
+    { title: `${planLabel.value}状态`, key: 'status', align: 'center' as const, width: 120 },
     { title: '来源单据', dataIndex: 'sourceDocNo', key: 'sourceDocNo', width: 170 },
     { title: '关联凭证', dataIndex: 'voucherNo', key: 'voucherNo', width: 160 },
     { title: '附件', key: 'attachments', width: 110 },
@@ -61,7 +64,7 @@ const columns = computed(() => {
 async function load() {
   loading.value = true
   try { rows.value = await listPaymentPlans(props.contractNo) }
-  catch (e: any) { message.error(e?.message || '加载付款计划失败') }
+  catch (e: any) { message.error(e?.message || `加载${planLabel.value}计划失败`) }
   finally { loading.value = false }
 }
 
@@ -119,9 +122,9 @@ const termApplied = computed(() => {
 const noAvailableHint = computed(() => {
   if (!termMode.value || !selectedTerm.value || appliableAmount.value > 0) return ''
   if (termApplied.value > 0) {
-    return `该付款节点已发起付款申请（已占用 ${yuan(termApplied.value)}），当前可申请金额为 0，请重新选择清单行或到付款计划列表查看`
+    return `该${planLabel.value}节点已发起${planLabel.value}申请（已占用 ${yuan(termApplied.value)}），当前可申请金额为 0，请重新选择清单行或到${planLabel.value}计划列表查看`
   }
-  return '该付款节点可申请金额为 0，请重新选择付款节点'
+  return `该${planLabel.value}节点可申请金额为 0，请重新选择${planLabel.value}节点`
 })
 async function openCreate() {
   form.termId = undefined
@@ -140,7 +143,7 @@ async function openCreate() {
     terms.value = t || []
     items.value = i || []
     appliedItemIds.value = a || []
-  } catch (e: any) { message.error(e?.message || '付款节点/清单加载失败') }
+  } catch (e: any) { message.error(e?.message || `${planLabel.value}节点/清单加载失败`) }
   createOpen.value = true
 }
 /** 选节点后带出阶段与可申请金额 */
@@ -154,15 +157,15 @@ async function submit() {
   if (noAvailableHint.value) { message.warning(noAvailableHint.value); return }
   const amount = form.amount
   const missing: string[] = []
-  if (termMode.value && !form.termId) missing.push('付款节点')
-  if (!termMode.value && !form.stage) missing.push('付款阶段')
-  if (!amount || amount <= 0) missing.push('本期付款金额')
+  if (termMode.value && !form.termId) missing.push(`${planLabel.value}节点`)
+  if (!termMode.value && !form.stage) missing.push(`${planLabel.value}阶段`)
+  if (!amount || amount <= 0) missing.push(`本期${planLabel.value}金额`)
   if (!form.dueDate) missing.push('应付日期')
   if (form.stage === 'GOODS' && !form.itemIds.length) missing.push('到货清单行')
   if (missing.length) { message.warning(`请填写必填项：${missing.join('、')}`); return }
   if (amount == null) return
   if (amount > appliableAmount.value) {
-    message.warning(`本期付款金额不能超过${selectedTerm.value ? '该节点可申请金额' : '合同剩余金额'} ${yuan(appliableAmount.value)}`)
+    message.warning(`本期${planLabel.value}金额不能超过${selectedTerm.value ? '该节点可申请金额' : '合同剩余金额'} ${yuan(appliableAmount.value)}`)
     return
   }
   saving.value = true
@@ -173,18 +176,18 @@ async function submit() {
       summary: form.summary || undefined, fileIds: form.fileIds
     })
     createOpen.value = false
-    message.success('付款计划已保存')
+    message.success(`${planLabel.value}计划已保存`)
     await load()
   } catch (e: any) { message.error(e?.message || '保存失败') }
   finally { saving.value = false }
 }
 async function apply(row: PaymentPlanVO) {
-  try { await applyPaymentPlan(row.id); message.success('付款申请已发起，等待审批'); await load() }
+  try { await applyPaymentPlan(row.id); message.success(`${planLabel.value}申请已发起，等待审批`); await load() }
   catch (e: any) { message.error(e?.message || '发起申请失败') }
 }
 function remove(row: PaymentPlanVO) {
   Modal.confirm({
-    centered: true, title: '删除付款计划', content: `确定删除「${stageText(row.stage)}」吗？仅待申请计划可删除。`,
+    centered: true, title: `删除${planLabel.value}计划`, content: `确定删除「${stageText(row.stage)}」吗？仅待申请计划可删除。`,
     okButtonProps: { danger: true },
     onOk: async () => {
       try { await deletePaymentPlan(row.id); message.success('已删除'); await load() }
@@ -202,16 +205,17 @@ onMounted(() => {
   <div class="payment-plan-editor">
     <div v-if="!readonly" class="items-toolbar">
       <span class="grow" />
-      <a-button v-if="store.can('contract:payment:edit')" type="primary" size="small" @click="openCreate">＋ 新增付款计划</a-button>
+      <a-button v-if="store.can('contract:payment:edit')" type="primary" size="small" @click="openCreate">＋ 新增{{ planLabel }}计划</a-button>
     </div>
     <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading" :pagination="false"
-             :class="{ 'tbl-empty-mode': !loading && !rows.length }" :scroll="rows.length ? { x: 1220 } : undefined">
+             :class="{ 'tbl-empty-mode': !loading && !rows.length }" :scroll="rows.length ? { x: 1420 } : undefined">
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'stage'">
           {{ record.termName || stageText(record.stage) }}
           <a-tag v-if="record.termId" color="blue" style="margin-left: 4px">节点</a-tag>
         </template>
         <template v-else-if="column.key === 'amount'">{{ yuan(record.amount) }}</template>
+        <template v-else-if="column.key === 'settledAmount'">{{ yuan(record.settledAmount) }}</template>
         <template v-else-if="column.key === 'summary'">
           <a-tooltip v-if="record.summary" :title="record.summary"><span class="cell-ellipsis">{{ record.summary }}</span></a-tooltip>
           <span v-else class="muted">-</span>
@@ -246,18 +250,18 @@ onMounted(() => {
           </a-space>
         </template>
       </template>
-      <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="该合同暂无付款计划" /></div></template>
+      <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" :description="`该合同暂无${planLabel}计划`" /></div></template>
     </a-table>
 
-    <a-drawer v-model:open="createOpen" title="新增付款计划" :width="drawerWidth" placement="right">
+    <a-drawer v-model:open="createOpen" :title="`新增${planLabel}计划`" :width="drawerWidth" placement="right">
       <a-form layout="vertical">
         <a-form-item label="所属合同"><a-input :value="contractNo" readonly /></a-form-item>
-        <a-form-item v-if="termMode" label="付款节点" required>
-          <a-select v-model:value="form.termId" :options="termOptions" placeholder="请选择付款节点" show-search
+        <a-form-item v-if="termMode" :label="`${planLabel}节点`" required>
+          <a-select v-model:value="form.termId" :options="termOptions" :placeholder="`请选择${planLabel}节点`" show-search
                     style="width: 100%" @change="onTermChange" />
         </a-form-item>
-        <a-form-item v-else label="付款阶段" required>
-          <a-select v-model:value="form.stage" :options="stageOptions" placeholder="请选择付款阶段" show-search style="width: 100%" />
+        <a-form-item v-else :label="`${planLabel}阶段`" required>
+          <a-select v-model:value="form.stage" :options="stageOptions" :placeholder="`请选择${planLabel}阶段`" show-search style="width: 100%" />
         </a-form-item>
         <a-form-item v-if="form.stage === 'GOODS'" label="到货清单行" required>
           <a-select v-model:value="form.itemIds" mode="multiple" placeholder="选择已验收的清单行"
@@ -272,21 +276,21 @@ onMounted(() => {
                           style="width: 100%" addon-before="¥" />
         </a-form-item>
         <a-alert v-if="noAvailableHint" type="warning" show-icon style="margin-bottom: 12px" :message="noAvailableHint" />
-        <a-form-item label="本期付款金额" required>
+        <a-form-item :label="`本期${planLabel}金额`" required>
           <a-input-number v-model:value="form.amount" :min="0" :max="appliableAmount || undefined" :precision="2"
                           style="width: 100%" addon-before="¥" />
         </a-form-item>
-        <a-form-item label="剩余未付金额">
+        <a-form-item :label="`剩余未${planLabel}金额`">
           <a-input-number :value="unpaidAmount" :controls="false" :precision="2" readonly
-                          placeholder="自动计算：可申请金额 - 本期付款金额" style="width: 100%" addon-before="¥" />
+                          :placeholder="`自动计算：可申请金额 - 本期${planLabel}金额`" style="width: 100%" addon-before="¥" />
         </a-form-item>
         <a-form-item label="应付日期" required>
           <a-date-picker v-model:value="form.dueDate" value-format="YYYY-MM-DD" format="YYYY-MM-DD" style="width: 100%" />
         </a-form-item>
-        <a-form-item label="付款事由">
-          <a-textarea v-model:value="form.summary" :rows="2" placeholder="填写本次付款事由" />
+        <a-form-item :label="`${planLabel}事由`">
+          <a-textarea v-model:value="form.summary" :rows="2" :placeholder="`填写本次${planLabel}事由`" />
         </a-form-item>
-        <AttachmentUpload v-model="form.fileIds" label="付款凭证" button-text="上传付款凭证"
+        <AttachmentUpload v-model="form.fileIds" :label="`${planLabel}凭证`" :button-text="`上传${planLabel}凭证`"
                           :upload="(file) => uploadContractAttachment(file, 'payment-plan')" />
       </a-form>
       <template #footer>

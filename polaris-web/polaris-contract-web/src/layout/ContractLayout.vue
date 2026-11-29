@@ -102,7 +102,9 @@ const menuRoutes: Record<string, { path: string; icon: any }> = {
   'contract:ledger:list': { path: '/contract', icon: FileTextOutlined },
   'contract:ledger:purchase:list': { path: '/contract/purchase', icon: FileTextOutlined },
   'contract:ledger:sales:list': { path: '/contract/sales', icon: FileTextOutlined },
-  'contract:payment:list': { path: '/payment-plan', icon: WalletOutlined }
+  'contract:payment:list': { path: '/contract/payment', icon: WalletOutlined },
+  'contract:payment:purchase:list': { path: '/contract/payment', icon: WalletOutlined },
+  'contract:payment:sales:list': { path: '/contract/receipt', icon: WalletOutlined }
 }
 
 const menus = computed<AppMenuItem[]>(() => {

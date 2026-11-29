@@ -20,7 +20,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ changed: [] }>()
 const isSignMode = computed(() => props.mode === 'sign')
-/** 销售合同客户验收：通过/不通过，通过才累加交付并推应收；采购仍为到货验收合格/不合格 */
+/** 销售合同客户验收：通过/不通过，通过才累加交付；应收由收款计划驱动，采购仍为到货验收合格/不合格 */
 const isSales = computed(() => props.contractType === 'SALES')
 const store = useUserStore()
 /** 采购计划转入行由后端写入该备注前缀，作为来源标记：禁止删除，可编辑/验收 */
@@ -209,7 +209,9 @@ async function submitAccept() {
     })
     acceptOpen.value = false
     message.success(isSales.value
-      ? (acceptForm.result === '通过' ? '客户验收已登记，应收将自动推送' : '客户验收已登记（不通过，不推应收）')
+      ? (acceptForm.result === '通过'
+        ? '客户验收已登记，请到「付款申请」页按收款计划发起应收'
+        : '客户验收已登记（不通过，不推应收）')
       : '验收已登记')
     await load()
     if (acceptRecordsOpen.value) await loadAcceptances()
@@ -427,8 +429,8 @@ onMounted(() => { load() })
             </template>
             <template v-else-if="column.key === 'arNo'">
               <a-tooltip v-if="record.arNo" :title="record.arNo"><span class="cell-ellipsis">{{ record.arNo }}</span></a-tooltip>
-              <a-tooltip v-else-if="record.arError" :title="record.arError"><span class="text-danger">推送失败</span></a-tooltip>
-              <span v-else class="muted">待推送</span>
+              <a-tooltip v-else-if="record.arError" :title="record.arError"><span class="text-danger">历史推送失败</span></a-tooltip>
+              <span v-else class="muted">按收款计划建应收</span>
             </template>
             <template v-else-if="column.key === 'voucherNo'">
               <a-tooltip v-if="record.voucherNo" :title="record.voucherNo"><span class="cell-ellipsis">{{ record.voucherNo }}</span></a-tooltip>

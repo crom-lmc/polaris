@@ -6,12 +6,13 @@ import { message, Modal } from 'ant-design-vue'
 import {
   listExpenses, createExpense, submitExpense, approveExpense, rejectExpense,
   postExpense, payExpense, deleteExpense,
-  fetchExpenseProfile, fetchExpenseTypeOptions, fetchPublicDict, uploadExpenseAttachment,
+  fetchExpenseProfile, fetchExpenseTypeOptions, fetchPublicDict, fetchExpenseApprovalInfo, uploadExpenseAttachment,
   type ExpenseVO, type ExpenseSave, type ExpenseTypeOption, type DictOption
 } from '@/api/finance'
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/useOrgDirectory'
 import { dateOf, fmtDate, statusColor, statusLabel, yuan } from '@/utils/format'
+import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 
 const router = useRouter()
 const store = useUserStore()
@@ -52,7 +53,7 @@ const columns = [
   { title: '关联凭证', key: 'voucher', width: 170 },
   { title: '状态', key: 'status', align: 'center' as const, width: 100 },
   { title: '报销日期', dataIndex: 'date', key: 'date', width: 110 },
-  { title: '操作', key: 'action', width: 230 }
+  { title: '操作', key: 'action', width: 300 }
 ]
 const pagination = () => ({
   current: page.value, pageSize: size.value, total: total.value,
@@ -116,6 +117,18 @@ function onDelete(row: ExpenseVO) {
       catch (e: any) { message.error(e?.message || '删除失败') }
     }
   })
+}
+
+/* 查看审批：打开与审批中心同款详情；业务域薄接口反查 instanceId，撤回成功后刷新列表 */
+const approvalOpen = ref(false)
+const approvalInstanceId = ref<string | null>(null)
+async function openApproval(row: ExpenseVO) {
+  try {
+    const info = await fetchExpenseApprovalInfo(row.id)
+    if (!info?.id) { message.warning('该报销单尚未发起审批'); return }
+    approvalInstanceId.value = info.id
+    approvalOpen.value = true
+  } catch (e: any) { message.error(e?.message || '审批信息加载失败') }
 }
 
 const drawerOpen = ref(false)
@@ -244,10 +257,10 @@ async function submit() {
       <a-button v-if="canCreate()" type="primary" @click="openCreate">＋ 发起报销</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
-      <a-table class="ft-table" style="--ft-min-width: 1730px" row-key="id" :columns="columns" :data-source="rows"
+      <a-table class="ft-table" style="--ft-min-width: 1800px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="pagination()" @change="onTableChange"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1730 } : undefined">
+               :scroll="rows.length ? { x: 1800 } : undefined">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'expenseType'">{{ typeName(record) }}</template>
           <template v-else-if="column.key === 'reason'">
@@ -276,6 +289,7 @@ async function submit() {
           <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
+              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
               <a v-if="canCreate() && record.status === 'DRAFT'" @click="act(record, submitExpense, `报销单 ${record.no} 已提交`)">提交</a>
               <template v-if="canAudit()">
                 <a v-if="record.status === 'PENDING'" @click="act(record, approveExpense, `报销单 ${record.no} 已审批通过`)">审批通过</a>
@@ -356,5 +370,7 @@ async function submit() {
         </div>
       </template>
     </a-drawer>
+
+    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="860" @done="load" />
   </section>
 </template>

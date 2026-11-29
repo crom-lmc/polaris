@@ -1,19 +1,23 @@
 <script setup lang="ts">
 /**
- * 审批单详情抽屉（只读）——与审批中心「我发起的 / 待我审批」点开的详情是同一张页面。
+ * 审批单详情抽屉——与审批中心「我发起的 / 待我审批」点开的详情是同一张页面。
  * 数据走统一账号中心 /api/accounts/approvals/{id} + /context，渲染口径与 sso-web 的
  * ApprovalDetailDrawer 完全一致：表单快照 / 流程进度 / 每个步骤的审批人。
- * 合同侧只查看、不审批：不渲染通过/驳回/转办/加签/撤回操作区。
+ * 合同侧不审批：不渲染通过/驳回/转办/加签；但发起人可撤回尚未结束的审批单
+ * （与审批中心同款：仅进行中 + 发起人，后端再次校验，前端只控制入口显隐）。
  */
 import { computed, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import { fetchApprovalContext, fetchApprovalDetail, type ApprovalContext, type ApprovalInstance, type ApprovalPageField, type ApprovalPageSection, type ApprovalTask } from '@/api/approvals'
+import { message, Modal } from 'ant-design-vue'
+import { fetchApprovalContext, fetchApprovalDetail, withdrawApproval, type ApprovalContext, type ApprovalInstance, type ApprovalPageField, type ApprovalPageSection, type ApprovalTask } from '@/api/approvals'
+import { useUserStore } from '@/stores/user'
 
 const props = withDefaults(
   defineProps<{ open: boolean; instanceId: string | null; width?: number | string }>(),
   { width: 860 }
 )
-const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
+const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'done'): void }>()
+
+const store = useUserStore()
 
 const loading = ref(false)
 const detail = ref<ApprovalInstance | null>(null)
@@ -166,6 +170,37 @@ function fmtTime(v?: string | null): string {
   return v
 }
 
+/** 撤回入口：仅「进行中 + 发起人」显示；账号中心与审批中心引擎会二次校验，前端只控制显隐 */
+const canWithdraw = computed(() => {
+  const inst = detail.value
+  if (!inst || inst.status !== 0) return false
+  return String(inst.applicantId || '') === String(store.me?.accountId || '')
+})
+const submitting = ref(false)
+async function withdraw() {
+  if (!detail.value) return
+  Modal.confirm({
+    title: '撤回这张审批单？',
+    content: '撤回后流程立即结束，单据回到可编辑状态，可以修改后重新提交。',
+    okText: '撤回',
+    okType: 'danger',
+    onOk: async () => {
+      const id = detail.value!.id
+      submitting.value = true
+      try {
+        await withdrawApproval(id)
+        message.success('已撤回')
+        emit('update:open', false)
+        emit('done')
+      } catch (e: any) {
+        message.error(e?.message || '撤回失败')
+      } finally {
+        submitting.value = false
+      }
+    }
+  })
+}
+
 async function load() {
   if (!props.instanceId) return
   loading.value = true
@@ -267,6 +302,12 @@ watch(() => [props.open, props.instanceId], ([o, id]) => { if (o && id) load() }
             </div>
           </div>
         </section>
+
+        <!-- 发起人撤回：仅进行中的单显示，与审批中心同款 -->
+        <section v-if="canWithdraw" class="card action-card">
+          <div class="card-title">发起人操作</div>
+          <a-button danger :loading="submitting" @click="withdraw">撤回审批</a-button>
+        </section>
       </div>
       <a-empty v-else-if="!loading" description="审批单不存在或无权查看" />
     </a-spin>
@@ -278,6 +319,7 @@ watch(() => [props.open, props.instanceId], ([o, id]) => { if (o && id) load() }
 .dt-title .tt { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-body { padding: 16px; }
 .card { background: var(--panel-bg); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.action-card .card-title { margin-bottom: 12px; }
 .card.emphasis { background: linear-gradient(180deg, rgba(99, 102, 241, 0.06), transparent); border-color: rgba(99, 102, 241, 0.25); }
 .card-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 10px; color: var(--text-base); }
 .mode-tag { font-size: 11px; line-height: 18px; margin: 0; background: rgba(99, 102, 241, 0.12); border-color: transparent; color: #6366f1; }
