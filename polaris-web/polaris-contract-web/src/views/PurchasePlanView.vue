@@ -15,6 +15,7 @@ import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
 import ContractFormDrawer from '@/components/ContractFormDrawer.vue'
 import ContractDetailDrawer from '@/components/ContractDetailDrawer.vue'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import { yuan } from '@/utils/format'
 
 const store = useUserStore()
@@ -81,7 +82,7 @@ const columns = [
   { title: '状态', key: 'status', align: 'center' as const, width: 110 },
   { title: '关联合同', key: 'contract', width: 170 },
   { title: '附件', key: 'attachments', align: 'center' as const, width: 110 },
-  { title: '操作', key: 'action', width: 260 }
+  { title: '操作', key: 'action', width: 325 }
 ]
 const itemColumns = [
   { title: '物料编码', dataIndex: 'materialCode', key: 'materialCode', width: 130 },
@@ -120,6 +121,8 @@ async function openApproval(row: PurchasePlanVO) {
     approvalOpen.value = true
   } catch (e: any) { message.error(e?.message || '审批信息加载失败') }
 }
+/* 撤回：审批中 + 发起人，详情抽屉里的撤回按钮是同一入口 */
+const { withdraw, withdrawing } = useApprovalWithdraw(fetchPlanApprovalInfo, load)
 
 /* 新建 */
 const createOpen = ref(false)
@@ -251,7 +254,7 @@ onMounted(() => { load(); loadOrgDirectory() })
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1690 } : undefined" style="--ft-min-width: 1690px">
+               :scroll="rows.length ? { x: 1755 } : undefined" style="--ft-min-width: 1755px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'title'">
             <a-tooltip :title="record.title"><span class="cell-ellipsis">{{ record.title }}</span></a-tooltip>
@@ -272,7 +275,8 @@ onMounted(() => { load(); loadOrgDirectory() })
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
               <a @click="openDetail(record.id)">详情</a>
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
+              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:plan:edit')">
                 <a v-if="record.status === 'DRAFT'" @click="submitPlan(record)">提交审批</a>
                 <!-- 提交审批后由审批中心审批/驳回并回调推进，不再提供手工审批入口 -->

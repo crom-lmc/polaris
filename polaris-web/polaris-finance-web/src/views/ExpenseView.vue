@@ -13,6 +13,7 @@ import { useUserStore } from '@/stores/user'
 import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/useOrgDirectory'
 import { dateOf, fmtDate, statusColor, statusLabel, yuan } from '@/utils/format'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 
 const router = useRouter()
 const store = useUserStore()
@@ -53,7 +54,7 @@ const columns = [
   { title: '关联凭证', key: 'voucher', width: 170 },
   { title: '状态', key: 'status', align: 'center' as const, width: 100 },
   { title: '报销日期', dataIndex: 'date', key: 'date', width: 110 },
-  { title: '操作', key: 'action', width: 300 }
+  { title: '操作', key: 'action', width: 365 }
 ]
 const pagination = () => ({
   current: page.value, pageSize: size.value, total: total.value,
@@ -130,6 +131,8 @@ async function openApproval(row: ExpenseVO) {
     approvalOpen.value = true
   } catch (e: any) { message.error(e?.message || '审批信息加载失败') }
 }
+/* 撤回：审批中 + 发起人，详情抽屉里的撤回按钮是同一入口 */
+const { withdraw, withdrawing } = useApprovalWithdraw(fetchExpenseApprovalInfo, load)
 
 const drawerOpen = ref(false)
 const saving = ref(false)
@@ -257,10 +260,10 @@ async function submit() {
       <a-button v-if="canCreate()" type="primary" @click="openCreate">＋ 发起报销</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
-      <a-table class="ft-table" style="--ft-min-width: 1800px" row-key="id" :columns="columns" :data-source="rows"
+      <a-table class="ft-table" style="--ft-min-width: 1865px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="pagination()" @change="onTableChange"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1800 } : undefined">
+               :scroll="rows.length ? { x: 1865 } : undefined">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'expenseType'">{{ typeName(record) }}</template>
           <template v-else-if="column.key === 'reason'">
@@ -289,7 +292,8 @@ async function submit() {
           <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
+              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <a v-if="canCreate() && record.status === 'DRAFT'" @click="act(record, submitExpense, `报销单 ${record.no} 已提交`)">提交</a>
               <template v-if="canAudit()">
                 <a v-if="record.status === 'PENDING'" @click="act(record, approveExpense, `报销单 ${record.no} 已审批通过`)">审批通过</a>

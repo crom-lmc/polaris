@@ -11,6 +11,7 @@ import {
   type PaymentPlanVO, type ContractVO, type PaymentTermVO, type ItemVO
 } from '@/api/contract'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import { yuan } from '@/utils/format'
 
 const store = useUserStore()
@@ -101,7 +102,7 @@ const columns = [
   { title: '计划日期', dataIndex: 'dueDate', key: 'dueDate', width: 110 },
   { title: '到期提醒', key: 'reminder', align: 'center' as const, width: 120 },
   { title: '计划状态', key: 'status', align: 'center' as const, width: 120 },
-  { title: '操作', key: 'action', width: 340 }
+  { title: '操作', key: 'action', width: 405 }
 ]
 async function apply(row: PaymentPlanVO) {
   try { await applyPaymentPlan(row.id); message.success(`${planWord.value}计划已发起，等待审批`); await load() }
@@ -126,6 +127,8 @@ async function openApproval(row: PaymentPlanVO) {
     message.error(e?.message || '审批信息加载失败')
   }
 }
+/* 撤回：审批中 + 发起人，详情抽屉里的撤回按钮是同一入口 */
+const { withdraw, withdrawing } = useApprovalWithdraw(fetchPaymentApprovalInfo, load)
 
 /* 发起付款申请：一步完成「新建计划 + 发起申请」。仅生成待申请计划的入口在合同详情的付款计划编辑器。 */
 const applyOpen = ref(false)
@@ -320,7 +323,7 @@ onMounted(() => {
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="paged" :loading="loading"
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !paged.length }"
-               :scroll="paged.length ? { x: 1740 } : undefined">
+               :scroll="paged.length ? { x: 1805 } : undefined">
           <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'no'">
             <a-tooltip v-if="record.no" :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
@@ -356,7 +359,8 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
               <a @click="openView(record)">查看</a>
-              <a v-if="record.status !== 'WAITING'" @click="openApproval(record)">审批信息</a>
+              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:payment:edit') && record.status === 'WAITING'">
                 <a @click="openEdit(record)">编辑</a>
                 <a-popconfirm :title="'确认删除该待申请' + planWord + '计划？'" ok-text="删除" cancel-text="取消" @confirm="remove(record)">
@@ -446,7 +450,7 @@ onMounted(() => {
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="viewOpen = false">关闭</a-button>
-          <a-button v-if="viewRow && viewRow.status !== 'WAITING'" type="primary" @click="openApproval(viewRow)">查看审批</a-button>
+          <a-button v-if="viewRow" type="primary" @click="openApproval(viewRow)">查看审批</a-button>
         </div>
       </template>
     </a-drawer>

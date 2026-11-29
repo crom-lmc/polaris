@@ -170,11 +170,23 @@ function fmtTime(v?: string | null): string {
   return v
 }
 
-/** 撤回入口：仅「进行中 + 发起人」显示；账号中心与审批中心引擎会二次校验，前端只控制显隐 */
+/**
+ * 撤回入口：仅「进行中 + 发起人」显示；账号中心与审批中心引擎会按 accountId 精确二次校验，前端只控制显隐。
+ * 雪花 ID 比对必须防精度丢失：审批详情的 applicantId 由审批中心 @JsonSerialize(ToStringSerializer) 下发为
+ * 精确字符串，而 /api/auth/me 的 accountId 是 Long 直出数字（19 位在浏览器会被抹掉后几位），
+ * 直接 String 两侧会不相等。故：ID 两侧都先转数字再比（两边精度丢失一致），并用 applicantName === 登录名兜底。
+ * 真正的身份校验在后端，前端放宽只会多显示按钮、不会误撤回。
+ */
 const canWithdraw = computed(() => {
   const inst = detail.value
   if (!inst || inst.status !== 0) return false
-  return String(inst.applicantId || '') === String(store.me?.accountId || '')
+  const me = store.me
+  if (!me) return false
+  const aid = inst.applicantId == null ? '' : String(inst.applicantId)
+  const mid = me.accountId == null ? '' : String(me.accountId)
+  const sameId = !!aid && !!mid && (aid === mid || Number(aid) === Number(mid))
+  const sameName = !!inst.applicantName && inst.applicantName === (me.username || me.name)
+  return sameId || sameName
 })
 const submitting = ref(false)
 async function withdraw() {

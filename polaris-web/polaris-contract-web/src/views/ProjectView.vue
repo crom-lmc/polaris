@@ -10,6 +10,7 @@ import {
   type ProjectVO, type ProjectSave, type OrgNodeVO, type ContractVO
 } from '@/api/contract'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import { yuan } from '@/utils/format'
 
 const store = useUserStore()
@@ -76,7 +77,7 @@ const columns = [
   { title: '已入账', key: 'usedAmount', align: 'right' as const, width: 120 },
   { title: '执行率', key: 'usage', width: 140 },
   { title: '状态', key: 'status', align: 'center' as const, width: 100 },
-  { title: '操作', key: 'action', width: 260 }
+  { title: '操作', key: 'action', width: 325 }
 ]
 const contractColumns = [
   { title: '合同编号', dataIndex: 'no', key: 'no', width: 240 },
@@ -221,6 +222,8 @@ async function openApproval(row: ProjectVO) {
     approvalOpen.value = true
   } catch (e: any) { message.error(e?.message || '审批信息加载失败') }
 }
+/* 撤回：审批中 + 发起人，详情抽屉里的撤回按钮是同一入口 */
+const { withdraw, withdrawing } = useApprovalWithdraw(fetchProjectApprovalInfo, load)
 async function applyStatus(row: ProjectVO) {
   const next = nextStatus(row.status)
   if (!next) return
@@ -262,7 +265,7 @@ onMounted(() => { load(); loadOrg() })
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1840 } : undefined" style="--ft-min-width: 1840px">
+               :scroll="rows.length ? { x: 1905 } : undefined" style="--ft-min-width: 1905px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'name'">
             <a-tooltip :title="record.name"><span class="cell-ellipsis">{{ record.name }}</span></a-tooltip>
@@ -283,7 +286,8 @@ onMounted(() => { load(); loadOrg() })
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
               <a @click="openDetail(record.id)">详情</a>
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
+              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <template v-if="store.can('contract:project:edit')">
                 <a v-if="record.status === 'DRAFT'" @click="submitForApproval(record)">提交审批</a>
                 <a v-if="record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
@@ -345,7 +349,7 @@ onMounted(() => { load(); loadOrg() })
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="detailOpen = false">关闭</a-button>
-          <a-button v-if="detail && detail.status !== 'DRAFT'" @click="openApproval(detail)">查看审批</a-button>
+          <a-button v-if="detail" @click="openApproval(detail)">查看审批</a-button>
           <a-button v-if="detail?.status === 'DRAFT'" @click="submitForApproval(detail)">提交审批</a-button>
           <a-button v-if="store.can('contract:project:edit') && detail?.status === 'DRAFT'" type="primary" @click="openEdit(detail)">编辑档案</a-button>
         </div>

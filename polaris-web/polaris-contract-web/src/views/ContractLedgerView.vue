@@ -14,6 +14,7 @@ import ContractFormDrawer from '@/components/ContractFormDrawer.vue'
 import ContractItemsEditor from '@/components/ContractItemsEditor.vue'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useIsMobile } from '@/composables/useIsMobile'
+import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 
 const store = useUserStore()
 const route = useRoute()
@@ -119,7 +120,7 @@ const columns = computed(() => [
   { title: '状态', key: 'status', align: 'center' as const, width: 100 },
   { title: '到期日期', dataIndex: 'endDate', key: 'endDate', width: 110 },
   { title: '附件', key: 'attachments', align: 'center' as const, width: 110 },
-  { title: '操作', key: 'action', width: 395 }
+  { title: '操作', key: 'action', width: 460 }
 ])
 
 /* 新增 / 编辑合同：公共表单抽屉 */
@@ -150,6 +151,8 @@ async function openApproval(row: ContractVO) {
     approvalOpen.value = true
   } catch (e: any) { message.error(e?.message || '审批信息加载失败') }
 }
+/* 撤回：审批中 + 发起人，走与审批中心同款引擎；详情抽屉里的撤回按钮是同一入口 */
+const { withdraw, withdrawing } = useApprovalWithdraw(fetchContractApprovalInfo, load)
 
 /* 验收：已生效/执行中的合同通过独立抽屉办验收（复用清单编辑器，仅开放验收按钮） */
 const isMobile = useIsMobile()
@@ -226,7 +229,7 @@ onMounted(() => { load(); loadOptions() })
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 2485 } : undefined" style="--ft-min-width: 2485px">
+               :scroll="rows.length ? { x: 2550 } : undefined" style="--ft-min-width: 2550px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'no'">
             <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
@@ -272,7 +275,8 @@ onMounted(() => { load(); loadOptions() })
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
               <a @click="openDetail(record.id)">查看</a>
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
+              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="record.status === 'PENDING'" :disabled="withdrawing === record.id" @click="withdraw(record)">撤回</a>
               <a v-if="store.can('contract:ledger:edit') && record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
               <a v-if="store.can('contract:sign:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && !record.signDone" @click="openSign(record)">签收</a>
               <a v-if="store.can('contract:item:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && record.acceptReady && !record.acceptanceDone" @click="openAccept(record)">验收</a>
