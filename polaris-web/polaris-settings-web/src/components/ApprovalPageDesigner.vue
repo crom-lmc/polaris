@@ -193,13 +193,23 @@
         <template v-if="sel.kind === 'field' && currentField">
           <div class="prop-title">字段属性</div>
           <a-form layout="vertical" class="compact">
-            <a-form-item label="显示名 label">
+            <a-form-item label="显示名">
               <a-input v-model:value="currentField.label" placeholder="如 所属组织" />
             </a-form-item>
-            <a-form-item label="字段 key">
+            <a-form-item>
+              <template #label>
+                <a-tooltip title="对应配置里的 key，取数与字典翻译都按此标识匹配">
+                  <span class="prop-label-tip">字段标识</span>
+                </a-tooltip>
+              </template>
               <span class="mono prop-key">{{ currentField.key }}</span>
             </a-form-item>
-            <a-form-item label="来源 source">
+            <a-form-item>
+              <template #label>
+                <a-tooltip title="FORM 冻结快照 / ENTITY 实时业务方 / DERIVED 派生函数 / SYSTEM 系统字段 / TABLE 实时数据表">
+                  <span class="prop-label-tip">来源</span>
+                </a-tooltip>
+              </template>
               <a-select v-model:value="currentField.source" size="small">
                 <a-select-option value="FORM">FORM · 冻结快照</a-select-option>
                 <a-select-option value="ENTITY">ENTITY · 实时业务方</a-select-option>
@@ -208,13 +218,28 @@
                 <a-select-option value="TABLE">TABLE · 实时数据表</a-select-option>
               </a-select>
             </a-form-item>
-            <a-form-item v-if="currentField.source === 'ENTITY' || currentField.source === 'SYSTEM'" label="取值路径 path">
+            <a-form-item v-if="currentField.source === 'ENTITY' || currentField.source === 'SYSTEM'">
+              <template #label>
+                <a-tooltip title="ENTITY / SYSTEM 来源时填写，如 employee.orgPath、instance.applicantName">
+                  <span class="prop-label-tip">取值路径</span>
+                </a-tooltip>
+              </template>
               <a-input v-model:value="currentField.path" placeholder="如 employee.orgPath / instance.applicantName" />
             </a-form-item>
-            <a-form-item v-if="currentField.source === 'DERIVED'" label="派生表达式 expr">
+            <a-form-item v-if="currentField.source === 'DERIVED'">
+              <template #label>
+                <a-tooltip title="DERIVED 来源时填写，如 ehr.probationSummary(employee.id)">
+                  <span class="prop-label-tip">派生表达式</span>
+                </a-tooltip>
+              </template>
               <a-input v-model:value="currentField.expr" placeholder="如 ehr.probationSummary(employee.id)" />
             </a-form-item>
-            <a-form-item label="格式 format">
+            <a-form-item>
+              <template #label>
+                <a-tooltip title="text 文本 / date 日期 / amount 金额 / table 一对多子表等">
+                  <span class="prop-label-tip">格式</span>
+                </a-tooltip>
+              </template>
               <a-select v-model:value="currentField.format" size="small">
                 <a-select-option v-for="fmt in formatOptions" :key="fmt" :value="fmt">
                   {{ fmt === 'table' ? 'table · 一对多子表（整行表格）' : fmt }}
@@ -222,7 +247,12 @@
               </a-select>
             </a-form-item>
             <!-- 表格控件：切换数据源表、编辑已选列（tableColumns 会写进页面配置） -->
-            <a-form-item v-if="currentField.format === 'table'" label="数据源表（values 里的行数组）">
+            <a-form-item v-if="currentField.format === 'table'">
+              <template #label>
+                <a-tooltip title="审批快照 values 中的行数组，按外键反查多行渲染；切换后需重新选列">
+                  <span class="prop-label-tip">数据源表</span>
+                </a-tooltip>
+              </template>
               <a-select v-model:value="currentField.key" size="small" @change="onTableSourceChange">
                 <a-select-option v-for="t in tableSources" :key="t.name" :value="t.name">
                   {{ t.label }} · {{ t.name }}
@@ -230,7 +260,12 @@
               </a-select>
               <div class="prop-muted">按外键反查多行渲染成表格；切换数据源后需重新选列。</div>
             </a-form-item>
-            <a-form-item v-if="currentField.format === 'table'" label="表格列（左侧 ＋ 逐列加入）">
+            <a-form-item v-if="currentField.format === 'table'">
+              <template #label>
+                <a-tooltip title="从左侧字段池点 ＋ 逐列加入；列 key 填字段名的最后一段">
+                  <span class="prop-label-tip">表格列</span>
+                </a-tooltip>
+              </template>
               <div class="prop-col-list">
                 <div v-for="(c, ci) in (currentField.tableColumns || [])" :key="c.key" class="prop-col-row">
                   <span class="mono prop-col-key" :title="c.key">{{ c.key }}</span>
@@ -243,20 +278,45 @@
               </div>
               <a-button size="small" block @click="addAllTableColumns(currentField)">＋ 添加该表全部列</a-button>
             </a-form-item>
-            <a-form-item v-if="currentField.format !== 'table'" label="占宽 span（网格占位 1~3）">
+            <a-form-item v-if="currentField.format !== 'table'">
+              <template #label>
+                <a-tooltip title="在网格中占几列，取值 1~3">
+                  <span class="prop-label-tip">占宽</span>
+                </a-tooltip>
+              </template>
               <a-input-number v-model:value="currentField.span" :min="1" :max="3" size="small" />
             </a-form-item>
-            <a-form-item label="显隐条件 visibleWhen">
+            <a-form-item>
+              <template #label>
+                <a-tooltip title="如 days > 3；留空表示始终显示">
+                  <span class="prop-label-tip">显隐条件</span>
+                </a-tooltip>
+              </template>
               <a-input v-model:value="currentField.visibleWhen" placeholder="如 days > 3（空 = 总显示）" />
             </a-form-item>
-            <a-form-item label="字段权限 perm">
+            <a-form-item>
+              <template #label>
+                <a-tooltip title="如 ehr:employee:salary；留空表示不限制">
+                  <span class="prop-label-tip">字段权限</span>
+                </a-tooltip>
+              </template>
               <a-input v-model:value="currentField.perm" placeholder="如 ehr:employee:salary（空 = 不限制）" />
             </a-form-item>
-            <a-form-item label="空值占位 emptyText">
+            <a-form-item>
+              <template #label>
+                <a-tooltip title="值为空时显示的文字，默认 —">
+                  <span class="prop-label-tip">空值占位</span>
+                </a-tooltip>
+              </template>
               <a-input v-model:value="currentField.emptyText" placeholder="默认 —" />
             </a-form-item>
             <a-checkbox v-model:checked="currentField.emphasis">强调显示（浅底加粗）</a-checkbox>
-            <a-form-item class="prop-order" label="字段顺序（也可直接拖拽卡片）">
+            <a-form-item class="prop-order">
+              <template #label>
+                <a-tooltip title="也可直接拖拽画布中的字段卡片调整位置">
+                  <span class="prop-label-tip">字段顺序</span>
+                </a-tooltip>
+              </template>
               <a-space :size="8">
                 <a-button size="small" :disabled="sel.fi === 0" @click="moveField(sel.si!, sel.fi!, -1)">◀ 前移</a-button>
                 <a-button size="small" :disabled="sel.fi === (editModel.sections[sel.si!]?.fields.length ?? 0) - 1" @click="moveField(sel.si!, sel.fi!, 1)">后移 ▶</a-button>
@@ -317,19 +377,6 @@
         </template>
       </aside>
     </div>
-
-    <!-- ============ 高级：源码 JSON ============ -->
-    <a-collapse v-model:activeKey="rawActive" class="apd-raw">
-      <a-collapse-panel key="raw" header="高级 · 源码 JSON（等同旧版文本框，可手改后「应用」）">
-        <a-space :size="8" style="margin-bottom: 8px">
-          <a-button size="small" @click="formatRaw">格式化</a-button>
-          <a-button size="small" type="primary" @click="applyRaw">应用修改</a-button>
-          <span v-if="rawErr" class="expr-tip err">{{ rawErr }}</span>
-          <span v-else-if="rawOk" class="expr-tip">已应用，JSON 合法</span>
-        </a-space>
-        <a-textarea v-model:value="rawText" :rows="12" class="mono" @input="onRawInput" />
-      </a-collapse-panel>
-    </a-collapse>
   </div>
 </template>
 
@@ -466,16 +513,12 @@ function loadFromProp() {
   syncing.value = true
   const m = parseModel(props.modelValue)
   Object.assign(editModel, m)
-  rawText.value = props.modelValue || JSON.stringify(editModel, null, 2)
-  rawDirty.value = false
   syncing.value = false
 }
 
 watch(
   () => props.modelValue,
-  () => {
-    if (!rawDirty.value) loadFromProp()
-  }
+  () => loadFromProp()
 )
 // 任何可视化编辑都触发序列化
 watch(editModel, () => commit(), { deep: true })
@@ -886,42 +929,6 @@ function toggleAction(a: string, on: boolean) {
   if (!on && i >= 0) editModel.actions.splice(i, 1)
 }
 
-/* ============================ 高级 JSON ============================ */
-const rawActive = ref<string[]>([])
-const rawText = ref('')
-const rawDirty = ref(false)
-const rawErr = ref('')
-const rawOk = ref(false)
-
-function onRawInput() {
-  rawDirty.value = true
-  rawErr.value = ''
-  rawOk.value = false
-}
-function formatRaw() {
-  try {
-    rawText.value = JSON.stringify(JSON.parse(rawText.value), null, 2)
-    rawErr.value = ''
-  } catch (e) {
-    rawErr.value = 'JSON 解析失败：' + (e as Error).message
-  }
-}
-function applyRaw() {
-  try {
-    JSON.parse(rawText.value)
-    syncing.value = true
-    Object.assign(editModel, parseModel(rawText.value))
-    syncing.value = false
-    rawDirty.value = false
-    rawErr.value = ''
-    rawOk.value = true
-    commit()
-  } catch (e) {
-    rawErr.value = 'JSON 解析失败：' + (e as Error).message
-    rawOk.value = false
-  }
-}
-
 // 初始化：从外部 modelValue 加载
 loadFromProp()
 defineExpose({ loadFromProp })
@@ -1296,6 +1303,11 @@ defineExpose({ loadFromProp })
   color: var(--muted);
 }
 
+.prop-label-tip {
+  border-bottom: 1px dashed var(--muted);
+  cursor: help;
+}
+
 .prop-del {
   margin-top: 14px;
 }
@@ -1309,20 +1321,6 @@ defineExpose({ loadFromProp })
 .prop-hint {
   margin-top: 12px;
   font-size: 12px;
-}
-
-/* ---------- 高级 JSON ---------- */
-.apd-raw {
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-}
-
-.expr-tip {
-  font-size: 12px;
-  color: #52c41a;
-}
-.expr-tip.err {
-  color: #ff4d4f;
 }
 
 /* ---------- 字段池：选中表格块后的「选列」上下文 ---------- */
