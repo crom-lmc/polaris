@@ -63,10 +63,6 @@ const router = useRouter()
 
 <template>
   <section class="ft-page">
-    <section class="ft-head toolbar">
-      <span class="grow" />
-      <a-button @click="router.push('/lineage')">查看数据口径</a-button>
-    </section>
     <section class="ft-scroll">
       <div class="report-grid">
         <a-card v-for="r in reports" :key="r.title" class="report-card" size="small" :title="r.title">

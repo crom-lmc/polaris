@@ -73,7 +73,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
-  AimOutlined, ApartmentOutlined, BarChartOutlined, BookOutlined, DashboardOutlined,
+  AimOutlined, BarChartOutlined, BookOutlined, DashboardOutlined,
   DownOutlined, FileTextOutlined, LogoutOutlined, MenuOutlined, MoreOutlined,
   PieChartOutlined, SwapOutlined, WalletOutlined
 } from '@ant-design/icons-vue'
@@ -116,8 +116,7 @@ const menuRoutes: Record<string, { path: string; icon: any; short?: string; tabL
   'finance:report:view': { path: '/report', icon: BarChartOutlined, short: '报表' },
   'finance:master:list': { path: '/master-data', icon: BookOutlined, short: '主数据' },
   'finance:account-subject:list': { path: '/account-subject', icon: BookOutlined, short: '会计科目' },
-  'finance:budget-subject:list': { path: '/budget-subject', icon: AimOutlined, short: '预算科目' },
-  'finance:lineage:view': { path: '/lineage', icon: ApartmentOutlined, short: '口径' }
+  'finance:budget-subject:list': { path: '/budget-subject', icon: AimOutlined, short: '预算科目' }
 }
 
 const menus = computed<AppMenuItem[]>(() => {

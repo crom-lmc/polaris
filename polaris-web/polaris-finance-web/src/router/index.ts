@@ -20,7 +20,6 @@ const router = createRouter({
         { path: 'report', component: () => import('@/views/ReportView.vue'), meta: { title: '财务报表', perm: 'finance:report:view' } },
         { path: 'account-subject', component: () => import('@/views/MasterDataView.vue'), meta: { title: '会计科目', perm: 'finance:account-subject:list' } },
         { path: 'budget-subject', component: () => import('@/views/MasterDataView.vue'), meta: { title: '预算科目', perm: 'finance:budget-subject:list' } },
-        { path: 'lineage', component: () => import('@/views/LineageView.vue'), meta: { title: '数据口径', perm: 'finance:lineage:view' } },
         { path: 'no-access', component: () => import('@/views/NoAccessView.vue'), meta: { title: '无权限', public: true } }
       ]
     },
