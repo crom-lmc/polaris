@@ -47,6 +47,15 @@ public class ApprovalContextVO {
     private Map<String, String> labels = new LinkedHashMap<>();
 
     /**
+     * 表格字段 key → 行下标 → 列 key → 中文展示名。
+     * 表格（format=table）里每一行的列值同样是字典 / 主数据编码（如 stage=PREPAY），
+     * 顶层 labels 只覆盖扁平字段，翻译时按行逐列补这里；前端表格单元格按
+     * rowLabels[表格key][行下标][列key] 优先取中文，取不到回退原值。
+     * 下标与 values[表格key] 行数组一一对应，不覆盖 values，流程判定口径不变。
+     */
+    private Map<String, List<Map<String, String>>> rowLabels = new LinkedHashMap<>();
+
+    /**
      * 字段 key → 附件链接列表。ATTACHMENT 类型字段的 file_ids 逗号串经 FileApi.sign
      * 签发临时 URL 后写这里；签名失败的条目跳过，全部失败时前端降级为「N 个附件」。
      */

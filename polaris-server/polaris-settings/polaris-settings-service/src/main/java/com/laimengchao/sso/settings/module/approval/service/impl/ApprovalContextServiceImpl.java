@@ -381,27 +381,16 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
                         vo.getAttachmentUrls().put(fieldKey, attachmentSigner.sign(raw));
                         continue;
                     }
-                    List<ValueSourceService.OptionItem> items = valueSourceService.options(
-                            sourceByCode.get(code), null, String.valueOf(raw), 100);
-                    if (!items.isEmpty()) {
-                        // 按值索引，快照可能是逗号串（多值）或单值
-                        Map<String, String> byValue = new LinkedHashMap<>();
-                        for (ValueSourceService.OptionItem item : items) {
-                            byValue.put(item.value(), item.label());
-                        }
-                        String[] parts = String.valueOf(raw).split(",");
-                        List<String> labels = new ArrayList<>();
-                        for (String part : parts) {
-                            String label = byValue.get(part.trim());
-                            if (label != null && !label.isEmpty()) {
-                                labels.add(label);
-                            }
-                        }
-                        if (!labels.isEmpty()) {
-                            // 写回字段 key（非 code），前端按 key 取；FORM 来源时两者相同，行为不变
-                            vo.getLabels().put(fieldKey, String.join("、", labels));
-                        }
+                    String label = translateValue(sourceByCode.get(code), String.valueOf(raw));
+                    if (label != null) {
+                        // 写回字段 key（非 code），前端按 key 取；FORM 来源时两者相同，行为不变
+                        vo.getLabels().put(fieldKey, label);
                     }
+                }
+                // 表格（format=table）行内列值翻译：行数组的每列按业务点 code 命中后逐行翻译，
+                // 写进 rowLabels[表格key][行下标][列key]，不覆盖 values（流程判定口径不变）。
+                if (pageConfig != null) {
+                    translateTableRows(pageConfig, sourceByCode, values, vo);
                 }
             }
             // 页面配置里标记了 format=attachment 但业务点没声明 ATTACHMENT 的，
@@ -411,6 +400,101 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
             }
         } catch (Exception ex) {
             log.warn("审批值域展示翻译失败，降级显示原值：bizType={} {}", inst.getBizType(), ex.getMessage());
+        }
+    }
+
+    /**
+     * 单个值（可能是逗号串多值）按业务点 valueSource 翻译成中文；无映射返回 null。
+     * 快照里存编码、展示用中文，均走这里，保证顶层字段与表格行口径一致。
+     */
+    private String translateValue(JsonNode source, String raw) {
+        List<ValueSourceService.OptionItem> items = valueSourceService.options(source, null, raw, 100);
+        if (items.isEmpty()) {
+            return null;
+        }
+        Map<String, String> byValue = new LinkedHashMap<>();
+        for (ValueSourceService.OptionItem item : items) {
+            byValue.put(item.value(), item.label());
+        }
+        List<String> labels = new ArrayList<>();
+        for (String part : raw.split(",")) {
+            String label = byValue.get(part.trim());
+            if (label != null && !label.isEmpty()) {
+                labels.add(label);
+            }
+        }
+        return labels.isEmpty() ? null : String.join("、", labels);
+    }
+
+    /**
+     * 表格行内列值翻译：扫描页面配置里 format=table 的字段，行数组来自 values[表格key]。
+     * 每行每列的 key 命中业务点 code 时翻译该单元格，写进 rowLabels[表格key][行下标][列key]。
+     * 前端表格渲染时按此优先显示中文，取不到回退原编码。
+     */
+    @SuppressWarnings("unchecked")
+    private void translateTableRows(Map<String, Object> pageConfig, Map<String, JsonNode> sourceByCode,
+                                    Map<String, Object> values, ApprovalContextVO vo) {
+        Object sections = pageConfig.get("sections");
+        if (!(sections instanceof List<?> list)) {
+            return;
+        }
+        for (Object sec : list) {
+            if (!(sec instanceof Map<?, ?> sm)) {
+                continue;
+            }
+            Object fields = sm.get("fields");
+            if (!(fields instanceof List<?> flist)) {
+                continue;
+            }
+            for (Object f : flist) {
+                if (!(f instanceof Map<?, ?> fm)) {
+                    continue;
+                }
+                if (!"table".equals(String.valueOf(fm.get("format")))) {
+                    continue;
+                }
+                String tableKey = fm.get("key") == null ? "" : String.valueOf(fm.get("key"));
+                Object rowsObj = values.get(tableKey);
+                if (tableKey.isBlank() || !(rowsObj instanceof List<?> rows) || rows.isEmpty()) {
+                    continue;
+                }
+                // 该表格需要翻译的列：列 key 命中业务点 code
+                Map<String, JsonNode> colSources = new LinkedHashMap<>();
+                Object cols = fm.get("tableColumns");
+                if (cols instanceof List<?> clist) {
+                    for (Object c : clist) {
+                        if (!(c instanceof Map<?, ?> cm)) {
+                            continue;
+                        }
+                        String colKey = cm.get("key") == null ? "" : String.valueOf(cm.get("key"));
+                        JsonNode src = sourceByCode.get(colKey);
+                        if (!colKey.isBlank() && src != null) {
+                            colSources.put(colKey, src);
+                        }
+                    }
+                }
+                if (colSources.isEmpty()) {
+                    continue;
+                }
+                List<Map<String, String>> rowLabels = new ArrayList<>();
+                for (Object rowObj : rows) {
+                    Map<String, String> cellLabels = new LinkedHashMap<>();
+                    if (rowObj instanceof Map<?, ?> rm) {
+                        for (Map.Entry<String, JsonNode> col : colSources.entrySet()) {
+                            Object raw = rm.get(col.getKey());
+                            if (raw == null || String.valueOf(raw).isBlank()) {
+                                continue;
+                            }
+                            String label = translateValue(col.getValue(), String.valueOf(raw));
+                            if (label != null) {
+                                cellLabels.put(col.getKey(), label);
+                            }
+                        }
+                    }
+                    rowLabels.add(cellLabels);
+                }
+                vo.getRowLabels().put(tableKey, rowLabels);
+            }
         }
     }
 
