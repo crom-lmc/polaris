@@ -118,29 +118,43 @@
         <a-form-item label="业务点名称" required>
           <a-input v-model:value="form.name" placeholder="如 请假天数" :maxlength="40" />
         </a-form-item>
-        <a-form-item label="业务点编码" required>
+        <a-form-item required>
+          <template #label>
+            <span>业务点编码</span>
+            <a-tooltip :title="CODE_HINT">
+              <QuestionCircleOutlined class="bp-tip-icon" />
+            </a-tooltip>
+          </template>
           <a-input
             v-model:value="form.code"
             placeholder="SpEL 变量名，如 leaveDays"
             :disabled="!!editingCode"
             :maxlength="40"
           />
-          <div class="muted small">同业务类型内唯一，仅字母/数字/下划线，且以字母或下划线开头；分支条件中用此编码引用。</div>
         </a-form-item>
-        <a-form-item label="数据类型" required>
+        <a-form-item required>
+          <template #label>
+            <span>数据类型</span>
+            <a-tooltip :title="dataTypeHint">
+              <QuestionCircleOutlined class="bp-tip-icon" />
+            </a-tooltip>
+          </template>
           <a-select
             v-model:value="form.dataType"
             :options="typeOptions"
             placeholder="选择数据类型，决定分支条件可用的判断符"
             @change="onDataTypeChange"
           />
-          <div class="muted small">
-            {{ form.dataType ? typeMeta(form.dataType).hint : '数字只能比大小；字符串可判包含；日期比先后；人员/组织判断是不是；字典值只做等于/不等于。' }}
-          </div>
         </a-form-item>
 
         <!-- 值来源：DICT / ENTITY 绑字典类型或主数据表，配置时下拉显示中文 -->
-        <a-form-item v-if="form.dataType === 'DICT'" label="值来源">
+        <a-form-item v-if="form.dataType === 'DICT'">
+          <template #label>
+            <span>值来源</span>
+            <a-tooltip :title="valueSourceHint">
+              <QuestionCircleOutlined class="bp-tip-icon" />
+            </a-tooltip>
+          </template>
           <div class="vs-box">
             <a-radio-group v-model:value="vsKind" size="small" @change="onVsKindChange">
               <a-radio-button value="DICT">字典</a-radio-button>
@@ -152,9 +166,6 @@
                 v-model:value="vsDictType" size="small" show-search option-filter-prop="label"
                 :options="dictTypeOptions" placeholder="选择字典类型" class="vs-field"
               />
-              <div v-if="dictTypeOptions.length" class="muted small">
-                配置条件时从该字典选中文，保存时自动转成编码。
-              </div>
             </template>
 
             <template v-else>
@@ -172,14 +183,10 @@
                 <a-select v-model:value="vsKeywordField" size="small" :options="vsColumnOptions"
                           placeholder="搜索列(选填)" :disabled="!vsTable" class="vs-col" allow-clear />
               </div>
-              <div class="muted small">值列存编码，显示列出中文；搜索列留空同显示列。</div>
             </template>
           </div>
         </a-form-item>
 
-        <a-form-item v-if="form.dataType === 'ATTACHMENT'" label="附件说明">
-          <div class="muted small">附件类型不参与分支条件；在审批页面配置里把字段格式设为「附件」，审批详情即可显示可下载链接。</div>
-        </a-form-item>
         <a-form-item label="备注">
           <a-textarea v-model:value="form.remark" :rows="2" :maxlength="120" />
         </a-form-item>
@@ -191,6 +198,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
+import { QuestionCircleOutlined } from '@ant-design/icons-vue'
 import {
   listTemplates,
   listScenes,
@@ -503,6 +511,20 @@ const vsAppOptions = ref<{ value: string; label: string }[]>([])
 const vsTableOptions = ref<{ value: string; label: string }[]>([])
 const vsColumnOptions = ref<{ value: string; label: string }[]>([])
 
+const CODE_HINT = '同业务类型内唯一，仅字母/数字/下划线，且以字母或下划线开头；分支条件中用此编码引用。'
+const valueSourceHint = computed(() => vsKind.value === 'ENTITY'
+  ? '值列存编码，显示列展示中文；搜索列留空时与显示列相同。'
+  : '配置条件时从该字典选中文，保存时自动转成编码。')
+const dataTypeHint = computed(() => {
+  if (form.dataType === 'DICT') {
+    return `${typeMeta(form.dataType).hint || '字典值只做等于/不等于。'}${valueSourceHint.value}`
+  }
+  if (form.dataType === 'ATTACHMENT') {
+    return '附件类型不参与分支条件；在审批页面配置里把字段格式设为「附件」，审批详情即可显示可下载链接。'
+  }
+  return typeMeta(form.dataType).hint || '数字只能比大小；字符串可判包含；日期比先后；人员/组织判断是不是；字典值只做等于/不等于。'
+})
+
 async function loadDictTypes() {
   try {
     const list = await fetchValueDictTypes()
@@ -802,6 +824,13 @@ async function fetchAppsSafe(): Promise<AppBrief[]> {
 }
 .small {
   font-size: 12px;
+}
+/* 表单项标签旁的说明入口：内联提示已移除，统一走 tooltip */
+.bp-tip-icon {
+  margin-left: 5px;
+  font-size: 13px;
+  color: var(--color-text-secondary, #999);
+  cursor: help;
 }
 /* 值来源配置块 */
 .vs-box {

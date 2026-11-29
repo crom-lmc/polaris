@@ -67,14 +67,6 @@
               ? '需要改内容请先在下方撤销后重新提交。'
               : '这张单由 HR 提交，如需调整请联系 HR。'}`"
           />
-          <a-alert
-            v-else
-            type="info"
-            show-icon
-            class="tip"
-            message="提交后不会立即离职"
-            description="先由你指定的交接人逐项确认工作交接，再由部门负责人审批；通过后才把档案置为离职并停用统一账号。审批前你可以随时撤销。"
-          />
         </template>
       </div>
     </section>

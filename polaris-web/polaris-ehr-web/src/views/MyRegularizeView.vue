@@ -64,14 +64,6 @@
             message="已有一张待审批的转正申请"
             :description="`申请转正日期 ${pendingApply.regularizeDate || '—'}，正在审批中心流转中。需要改内容请先在下方撤销后重新提交。`"
           />
-          <a-alert
-            v-else
-            type="info"
-            show-icon
-            class="tip"
-            message="提交后不会立即转正"
-            description="先由本部门负责人审批，再由人事主管审批；两级都通过后档案才转为正式在职。审批前你可以随时撤销。"
-          />
         </template>
       </div>
     </section>

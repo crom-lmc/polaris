@@ -198,6 +198,9 @@ export interface ArApVO {
   /** 到期日 */
   dueDate?: string
   dept?: string
+  /** 附件 file_id（逗号分隔落库，接口拆为数组下发） */
+  fileIds?: string[]
+  attachmentUrls?: string[]
   orgCode?: string
   createdAt?: string
 }
@@ -491,6 +494,23 @@ export const fetchReceivablePaymentPlans = (contractNo: string) =>
 export const listAging = () => request.get<never, AgingBucketVO[]>('/api/finance/ar-ap/aging')
 export const getArAp = (id: string) => request.get<never, ArApVO>(`/api/finance/ar-ap/${id}`)
 export const createArAp = (data: ArApSave) => request.post<never, ArApVO>('/api/finance/ar-ap', data)
+/** 应收应付审批信息：按单据 id 反查审批中心最新实例（未发起返回 null） */
+export interface ArApApprovalInfo {
+  id: string
+  bizType: string
+  bizNo?: string
+  title?: string
+  status?: number
+  statusName?: string
+  applicantName?: string
+  createdAt?: string
+  finishedAt?: string
+}
+export const fetchArApApprovalInfo = (id: string) =>
+  request.get<never, ArApApprovalInfo | null>(`/api/finance/ar-ap/${id}/approval`)
+export const updateArAp = (id: string, data: ArApSave) =>
+  request.put<never, ArApVO>(`/api/finance/ar-ap/${id}`, data)
+export const submitArAp = (id: string) => request.post<never, void>(`/api/finance/ar-ap/${id}/submit`)
 /** 应收应付单附件 base64 上传代理，业务表只存 file_id */
 export const uploadArApAttachment = (file: File) =>
   new Promise<AttachmentUploadResult>((resolve, reject) => {

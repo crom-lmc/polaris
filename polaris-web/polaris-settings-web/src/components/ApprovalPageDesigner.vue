@@ -451,7 +451,6 @@ export interface DesignerSection {
   fields: DesignerField[]
 }
 export interface DesignerConfig {
-  renderMode?: string
   width?: string
   titleTpl?: string
   tipExpr?: string
@@ -510,7 +509,6 @@ const actionLabel = (a: string) =>
 
 function defaultConfig(): DesignerConfig {
   return {
-    renderMode: 'SECTIONS',
     width: 'M',
     titleTpl: '',
     tipExpr: '',
@@ -524,7 +522,6 @@ function parseModel(raw: string): DesignerConfig {
   try {
     const o = JSON.parse(raw)
     const cfg: DesignerConfig = {
-      renderMode: o.renderMode || 'SECTIONS',
       width: o.width || 'M',
       titleTpl: o.titleTpl || '',
       tipExpr: o.tipExpr || '',

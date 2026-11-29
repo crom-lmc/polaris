@@ -110,6 +110,14 @@ agent_created: true
 - **接入审批中心后 MUST 撤掉手工审批按钮（2026-11-27 定稿）**：单据提交后审批/驳回由审批中心回调推进，列表操作列与详情 footer MUST NOT 再显示「审批 / 驳回 / 审批通过」手工入口（否则绕过审批中心、无审批记录）。服务端同步拒绝在途实例的 `approve/reject/changeStatus`。采购计划 PENDING 只保留「审批信息 + 转合同（APPROVED 时）」，销售合同 PENDING 无手工动作按钮。
 - **撤手工审批按钮 MUST 同时保留「提交审批」入口（2026-11-28 踩坑）**：撤掉的是「审批/驳回/审批通过」等中途手工决策按钮，NOT 初始态的「提交审批」。每个接入审批中心的单据（DRAFT/REJECTED 等初始态）MUST 在操作列与详情 footer 保留「提交审批」按钮，点击调后端 `POST /{id}/submit` 走审批中心发起。采购计划曾因只撤按钮未补提交入口，导致草稿单据只有「详情」、流程卡死无法往下流转。判定口径：初始态（DRAFT/WAITING/REJECTED）=「提交审批」；在途/终态 =「审批信息」，APPROVED 才出下游动作（转合同/付款等）。
 
+## 审批业务字段变更同步口径（2026-11-29 落地，MUST）
+
+- 任何接入审批中心的业务（合同、采购/销售合同、收付款计划、采购计划、报销、项目档案等），业务页面 / 新增编辑表单 / 详情抽屉**增加或移除字段时 MUST 同步增加或移除该业务审批单详情的对应字段**，MUST NOT 只改业务页面而让审批详情停留在旧字段集。
+- 同步落点（settings 侧）：审批页面配置 `cfg_approval_page`（`view='APPROVAL'` 的 `config.sections[].fields[]`）、业务场景字段定义 `cfg_biz_scene`（`form_schema` / `field_schema`）、值来源（字典 `cfg_dict_type` / `cfg_dict_item` 或主数据 `table_bindings` 的 `MAIN_ROW` / `BIZ_ROW`）。新增字段 MUST 有字段 key、中文 label、正确 format 与 valueSource，审批详情要能取到真实值并显中文标签；移除字段 MUST 从上述配置一并删除，MUST NOT 留空占位或残留列。
+- 同一业务的多档模板 MUST 同步保持一致（如 `contract_payment_default` / `contract_payment_senior`、`contract_receipt_default` / `contract_receipt_senior` 共用一份页面配置）；分档只体现在模板选择与审批线，不体现在详情字段集。
+- **版式列数 MUST 与业务页面一致**：业务页面 / 详情抽屉是 1 列展示的，审批单对应 section 的 `config.sections[].columns` MUST 设为 1，字段 `span` 同步收敛（MUST NOT 跨列）；业务页面是多列时才按实际列数（1~3）配置。MUST NOT 沿用设计器默认 `columns=3` 或照抄其它单据的列数；字段增删后要重新确认列数仍与页面一致。
+- 交付自查：字段变更后 MUST 用审批实例调 `/internal/approval/instances/{id}/context` 验证字段值与 label（详见后端 Skill 同节）；配套 SQL 迁移 MUST 幂等并在执行前备份 settings 相关表。**审批配置未同步的页面字段变更视为未完成，MUST NOT 交付。**
+
 ## 付款节点与销售客户验收交互口径（2026-11-27 落地，MUST）
 
 - **合同编辑抽屉内付款节点配置**：`PaymentTermsEditor` 嵌在合同清单之后（合同编辑抽屉不显示付款计划区），仅 DRAFT 可编辑；保存前 MUST 校验比例合计 100%、包含验收款、每项比例 > 0，比例合计非法时红色提示。金额由服务端按清单合计锁定；**编辑态「锁定金额」列 MUST 实时预览**（`listItems` 求 amount 合计 × 比例，四舍五入两位，带「预览」标记，hover 说明"保存后锁定"），不能显示后端旧快照的 ¥0 让用户以为算错（2026-11-28 截图反馈）。清单增删后须刷新预览合计：`ContractItemsEditor` 在 add/edit/delete 后 emit `changed`，表单层维护 `itemsVersion` 传给节点组件 watch 重算合计（只重算合计，不覆盖用户正在编辑的比例/阶段）。只读态直接显示后端 `amount`。`contract_header.warranty_due_date` 用独立日期字段（质保金节点需填，到期后才可申请），详情抽屉也要展示。合同详情只读复用同一组件传 `readonly`，MUST NOT 复制第二张节点表。

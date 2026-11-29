@@ -165,39 +165,12 @@
         show-icon
         message="审批弹窗的信息区由这里配置：左侧字段池 → 中间分组 → 右侧改属性。字段来源 FORM=冻结快照 / ENTITY=实时业务方 / DERIVED=派生 / SYSTEM=系统字段 / TABLE=业务库里真绑定的表（绑定关系在「业务场景」页配置）。"
       />
-      <a-form layout="vertical" class="compact">
-        <div class="grid-2">
-          <a-form-item label="视图">
-            <a-select v-model:value="pageForm.view">
-              <a-select-option value="APPROVAL">APPROVAL（审批弹窗）</a-select-option>
-              <a-select-option value="DETAIL">DETAIL（详情查看）</a-select-option>
-              <a-select-option value="AUDIT">AUDIT（审计留痕）</a-select-option>
-            </a-select>
-          </a-form-item>
-          <a-form-item label="渲染模式">
-            <a-select v-model:value="pageForm.renderMode">
-              <a-select-option value="SECTIONS">分组卡片（推荐）</a-select-option>
-              <a-select-option value="TEMPLATE">受限 HTML 模板</a-select-option>
-              <a-select-option value="COMPONENT">前端注册组件</a-select-option>
-            </a-select>
-          </a-form-item>
-        </div>
-      </a-form>
-
       <ApprovalPageDesigner
         v-model="pageForm.config"
         :field-pool="pageFieldPool"
         :biz-name="pageTarget?.bizName || ''"
       />
 
-      <a-form v-if="pageForm.renderMode !== 'SECTIONS'" layout="vertical" class="compact">
-        <a-form-item v-if="pageForm.renderMode === 'TEMPLATE'" label="HTML 模板（受限白名单编译，非原生 innerHTML）">
-          <a-textarea v-model:value="pageForm.htmlTpl" :rows="6" class="mono" />
-        </a-form-item>
-        <a-form-item v-if="pageForm.renderMode === 'COMPONENT'" label="前端注册的组件 key">
-          <a-input v-model:value="pageForm.componentKey" placeholder="如 ehr-onboard-panel" />
-        </a-form-item>
-      </a-form>
       <template #footer>
         <a-space>
           <a-button @click="pageOpen = false">取消</a-button>
@@ -837,7 +810,9 @@ async function saveTemplate() {
 const pageOpen = ref(false)
 const pageTarget = ref<ApprovalTemplate | null>(null)
 const savingPage = ref(false)
-const pageForm = reactive({ view: 'APPROVAL', renderMode: 'SECTIONS', config: '', htmlTpl: '', componentKey: '' })
+// 视图/渲染模式当前只有 APPROVAL/SECTIONS 有真实渲染实现；不再暴露无实现的下拉。
+// 仍从后台读取并原样回写，避免覆盖存量 ROUTE 等自定义页面配置。
+const pageForm = reactive({ view: 'APPROVAL', renderMode: 'SECTIONS', config: '' })
 
 /**
  * 页面配置器字段池条目。
@@ -963,16 +938,12 @@ async function openPage(record: ApprovalTemplate) {
   pageForm.view = 'APPROVAL'
   pageForm.renderMode = 'SECTIONS'
   pageForm.config = ''
-  pageForm.htmlTpl = ''
-  pageForm.componentKey = ''
   try {
     const p = await requestPage(record.id)
     if (p) {
       pageForm.view = p.view || 'APPROVAL'
       pageForm.renderMode = p.renderMode || 'SECTIONS'
       pageForm.config = pretty(p.config)
-      pageForm.htmlTpl = p.htmlTpl || ''
-      pageForm.componentKey = p.componentKey || ''
     }
   } catch (e) {
     message.error((e as Error).message)
@@ -1017,9 +988,7 @@ async function savePageCfg() {
     await savePage(pageTarget.value.id, {
       view: pageForm.view,
       renderMode: pageForm.renderMode,
-      config: pageForm.config,
-      htmlTpl: pageForm.htmlTpl,
-      componentKey: pageForm.componentKey
+      config: pageForm.config
     })
     message.success('页面配置已保存')
     pageOpen.value = false
@@ -1132,12 +1101,6 @@ onMounted(async () => {
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0 12px;
-}
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: 0 12px;
 }
 

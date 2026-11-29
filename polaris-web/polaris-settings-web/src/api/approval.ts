@@ -326,8 +326,6 @@ export interface PageEdit {
   view: string
   renderMode: string
   config: string
-  htmlTpl: string
-  componentKey: string
 }
 
 export interface ApprovalTemplate {
@@ -353,8 +351,7 @@ export interface ApprovalTemplateDetail extends ApprovalTemplate {
     view: string
     renderMode: string
     config: string
-    htmlTpl: string
-    componentKey: string
+    routePath?: string
     version?: number
   } | null
 }

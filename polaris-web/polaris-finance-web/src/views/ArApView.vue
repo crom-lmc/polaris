@@ -3,10 +3,13 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
-  listArAp, listAging, createArAp, approveArAp, postArAp, writeOffArAp, deleteArAp, uploadArApAttachment,
+  listArAp, listAging, getArAp, createArAp, updateArAp, submitArAp, fetchArApApprovalInfo,
+  approveArAp, postArAp, writeOffArAp, deleteArAp, uploadArApAttachment,
   fetchPublicDict, fetchPartnerOptions, fetchContractOptions, subjectOptions, fetchPayablePaymentPlans, fetchReceivablePaymentPlans,
   type ArApVO, type ArApSave, type AgingBucketVO, type WriteOffRequest, type DictOption, type PaymentPlanOptionVO
 } from '@/api/finance'
+import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
@@ -39,6 +42,18 @@ const statusOptions = [
   { label: '已入账', value: 'POSTED' }, { label: '已付款', value: 'PAID' }
 ]
 
+/** 审批信息、撤回 —— 复用报销同款详情抽屉与撤回 composable */
+const approvalOpen = ref(false)
+const approvalInstanceId = ref<string | null>(null)
+async function openApproval(row: ArApVO) {
+  const info = await fetchArApApprovalInfo(row.id)
+  if (!info?.id) { message.warning('该单据尚未发起审批'); return }
+  approvalInstanceId.value = info.id
+  approvalOpen.value = true
+}
+const reload = () => { load(); loadStats() }
+const { withdraw, withdrawing } = useApprovalWithdraw(fetchArApApprovalInfo, reload)
+
 const columns = [
   { title: '单号', dataIndex: 'no', key: 'no', width: 170 },
   { title: '往来单位', key: 'party', width: 220 },
@@ -53,7 +68,7 @@ const columns = [
   { title: '到期日', dataIndex: 'dueDate', key: 'dueDate', width: 110 },
   { title: '状态', key: 'status', align: 'center' as const, width: 100 },
   { title: '日期', dataIndex: 'date', key: 'date', width: 110 },
-  { title: '操作', key: 'action', width: 180 }
+  { title: '操作', key: 'action', width: 340 }
 ]
 const query = (p: number, s: number) => ({
   type: type.value || undefined, status: status.value || undefined,
@@ -200,14 +215,18 @@ async function submitWriteOff() {
 }
 
 const createOpen = ref(false)
+const editingId = ref<string | null>(null)
 const saving = ref(false)
 const form = reactive<ArApSave>({
   party: '', type: 'AR', amount: 0, contractNo: '', subject: '', summary: '', fileIds: [],
   invoiceNo: '', invoiceType: '', creditDays: undefined, dueDate: undefined,
   date: dayjs().format('YYYY-MM-DD'), dept: ''
 })
+/** 编辑回填期间抑制类型 watch，避免刚填的字段被清空 */
+let suppressTypeWatch = false
 /** 类型切换：合同候选跟着切销售/采购，已选合同、计划与带出的往来单位、金额一并清空，避免串类型 */
 watch(() => form.type, () => {
+  if (suppressTypeWatch) return
   form.contractNo = ''; form.party = ''; form.amount = 0
   form.paymentPlanNo = undefined; paymentPlanOptions.value = []; receivablePlanOptions.value = []
   form.subject = '' // 科目按类型过滤，切换时清空避免跨类残留
@@ -284,6 +303,7 @@ watch([() => form.creditDays, () => form.date], () => {
     : dayjs(form.date).add(Number(form.creditDays), 'day').format('YYYY-MM-DD')
 })
 function openCreate() {
+  editingId.value = null
   Object.assign(form, {
     party: '', type: type.value || 'AR', amount: 0, contractNo: '', paymentPlanNo: undefined,
     subject: '', summary: '', fileIds: [],
@@ -293,6 +313,39 @@ function openCreate() {
   paymentPlanOptions.value = []
   receivablePlanOptions.value = []
   createOpen.value = true
+}
+/** 编辑草稿 / 已驳回单据：回填原值并加载该合同的计划候选，科目下拉 value 需从名称转回编码 */
+async function openEdit(row: ArApVO) {
+  try {
+    const detail = await getArAp(row.id)
+    editingId.value = row.id
+    suppressTypeWatch = true
+    Object.assign(form, {
+      party: detail.party, type: detail.type, amount: Number(detail.amount || 0),
+      contractNo: detail.contractNo || '', paymentPlanNo: detail.paymentPlanNo || undefined,
+      subject: allSubjects.value.find((s) => s.name === detail.subject)?.code || detail.subject || '',
+      summary: detail.summary || '', fileIds: detail.fileIds || [],
+      invoiceNo: detail.invoiceNo || '', invoiceType: detail.invoiceType || '',
+      creditDays: detail.creditDays, dueDate: detail.dueDate,
+      date: detail.date || dayjs().format('YYYY-MM-DD'), dept: detail.dept || ''
+    })
+    const planNo = detail.paymentPlanNo || undefined
+    const amount = Number(detail.amount || 0)
+    await onContractChange(detail.contractNo || undefined)
+    // onContractChange 会清空计划与金额；编辑时恢复原计划，并把自身占用加回候选剩余额度
+    form.paymentPlanNo = planNo
+    form.amount = amount
+    const plan = activePlanOptions.value.find((x) => x.no === planNo)
+    if (plan) plan.remainAmount = Number(plan.remainAmount ?? 0) + amount
+    else if (planNo) (form.type === 'AR' ? receivablePlanOptions : paymentPlanOptions).value.push({
+      no: planNo, contractNo: detail.contractNo || '', amount, remainAmount: amount
+    })
+    suppressTypeWatch = false
+    createOpen.value = true
+  } catch (e: any) {
+    suppressTypeWatch = false
+    message.error(e?.message || '加载单据失败')
+  }
 }
 async function submitCreate() {
   // 除摘要外全部必填；逐项列出缺失字段，避免用户反复提交
@@ -316,13 +369,19 @@ async function submitCreate() {
   }
   // 下拉 value 是编码，落库仍存科目名称（凭证/账龄沿用名称口径）
   const subjectName = allSubjects.value.find((s) => s.code === form.subject)?.name || form.subject
+  const payload = { ...form, subject: subjectName, amount: Number(form.amount) }
   saving.value = true
   try {
-    await createArAp({ ...form, subject: subjectName, amount: Number(form.amount) })
+    if (editingId.value) {
+      await updateArAp(editingId.value, payload)
+      message.success('应收应付单已保存，可重新提交审批')
+    } else {
+      await createArAp(payload)
+      message.success('应收应付单已创建，可在列表提交审批')
+    }
     createOpen.value = false
-    message.success('应收应付单已创建')
-    page.value = 1; load(); loadStats()
-  } catch (e: any) { message.error(e?.message || '创建失败') }
+    page.value = 1; reload()
+  } catch (e: any) { message.error(e?.message || '保存失败') }
   finally { saving.value = false }
 }
 </script>
@@ -365,10 +424,10 @@ async function submitCreate() {
         </div>
       </a-card>
       <a-card class="panel-card" title="往来明细（合同 → 应收应付单 → 会计凭证）" size="small">
-        <a-table class="ft-table" style="--ft-min-width: 1970px" row-key="id" :columns="columns" :data-source="displayRows"
+        <a-table class="ft-table" style="--ft-min-width: 2130px" row-key="id" :columns="columns" :data-source="displayRows"
                  :loading="loading" :pagination="false"
                  :class="{ 'tbl-empty-mode': !loading && !displayRows.length }"
-                 :scroll="displayRows.length ? { x: 1970 } : undefined">
+                 :scroll="displayRows.length ? { x: 2130 } : undefined">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'party'">
               <a-tooltip :title="record.party"><span class="cell-ellipsis">{{ record.party }}</span></a-tooltip>
@@ -411,6 +470,13 @@ async function submitCreate() {
             <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="4">
+                <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
+                <a v-if="canWrite() && ['DRAFT', 'REJECTED'].includes(record.status)" @click="openEdit(record)">编辑</a>
+                <a v-if="canWrite() && ['DRAFT', 'REJECTED'].includes(record.status)"
+                   :class="{ 'link-disabled': withdrawing === record.id }"
+                   @click="act(record, submitArAp, `单据 ${record.no} 已提交审批`)">提交审批</a>
+                <a v-if="canWrite() && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }"
+                   @click="withdraw(record)">撤回</a>
                 <a v-if="canWrite() && record.status === 'PENDING'" @click="act(record, approveArAp, `单据 ${record.no} 已审批通过`)">确认</a>
                 <a v-if="canWrite() && record.status === 'APPROVED'" @click="act(record, postArAp, `单据 ${record.no} 已过账并生成凭证`)">过账</a>
                 <a v-if="canWrite() && (record.status === 'APPROVED' || record.status === 'POSTED')" @click="openWriteOff(record)">核销</a>
@@ -441,7 +507,7 @@ async function submitCreate() {
       </a-form>
     </a-modal>
 
-    <a-drawer v-model:open="createOpen" title="新增应收应付单" :width="520" placement="right">
+    <a-drawer v-model:open="createOpen" :title="editingId ? '编辑应收应付单' : '新增应收应付单'" :width="520" placement="right">
       <a-form layout="vertical">
         <a-form-item label="类型" required>
           <a-select v-model:value="form.type" :options="typeOptions" placeholder="先选应收或应付" style="width: 100%" />
@@ -519,7 +585,7 @@ async function submitCreate() {
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="createOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submitCreate">保存</a-button>
+          <a-button type="primary" :loading="saving" @click="submitCreate">{{ editingId ? '保存修改' : '保存' }}</a-button>
         </div>
       </template>
     </a-drawer>
@@ -527,5 +593,6 @@ async function submitCreate() {
     <EntityPickerModal v-model:open="deptPickerOpen" title="选择归属部门" :columns="financeDeptColumns"
                        row-key="code" initial-match-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"
                        :load="loadDeptPicker" @confirm="onDeptPicked" />
+    <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="860" @done="reload" />
   </section>
 </template>
