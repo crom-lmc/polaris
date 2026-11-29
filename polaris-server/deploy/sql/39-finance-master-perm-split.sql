@@ -9,6 +9,8 @@
 --   按钮 finance:account-subject:edit / finance:budget-subject:edit（挂各自菜单下）
 --   下线旧按钮 finance:master:edit（已被拆分，无代码引用）
 -- 幂等：可重复执行。
+-- 注：脚本中播种的 finance:lineage:view（数据口径）已由 67-finance-remove-lineage.sql 下线，
+--     本文件保留为历史迁移记录；全新环境请按编号顺序执行到 67。
 -- ============================================================
 USE `sso_ms`;
 

@@ -148,6 +148,8 @@ CREATE TABLE IF NOT EXISTS `fin_payment` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='付款单';
 
 -- ============ 权限码：7 个菜单 + 8 个按钮 ============
+-- 注：下方 finance:lineage:view（数据口径）已由 67-finance-remove-lineage.sql 下线，
+--     此处保留为历史迁移记录，按编号顺序执行到 67 即为最终状态。
 INSERT IGNORE INTO `sso_ms`.`sso_permission` (`id`,`code`,`name`,`type`,`parent_id`,`sort`,`remark`,`created_at`,`updated_at`,`deleted`,`app_code`) VALUES
   (2026112600000000701,'finance:overview:view','财务概览',1,0,1,'',NOW(),NOW(),0,'finance'),
   (2026112600000000702,'finance:voucher:list','凭证管理',1,0,2,'',NOW(),NOW(),0,'finance'),

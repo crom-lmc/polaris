@@ -381,7 +381,6 @@ public final class PermissionConstants {
     public static final String FINANCE_ACCOUNT_SUBJECT_EDIT = "finance:account-subject:edit";
     public static final String FINANCE_BUDGET_SUBJECT_LIST = "finance:budget-subject:list";
     public static final String FINANCE_BUDGET_SUBJECT_EDIT = "finance:budget-subject:edit";
-    public static final String FINANCE_LINEAGE_VIEW = "finance:lineage:view";
     public static final String FINANCE_SALARY_VIEW = "finance:salary:view";
     public static final String FINANCE_BANK_VIEW = "finance:bank:view";
 
@@ -393,7 +392,6 @@ public final class PermissionConstants {
             new PermDef("应收应付", FINANCE_AR_AP_LIST, PermissionType.MENU, null, 5),
             new PermDef("财务报表", FINANCE_REPORT_VIEW, PermissionType.MENU, null, 6),
             new PermDef("主数据维护", FINANCE_MASTER_LIST, PermissionType.MENU, null, 7),
-            new PermDef("数据口径", FINANCE_LINEAGE_VIEW, PermissionType.MENU, null, 8),
             new PermDef("会计科目", FINANCE_ACCOUNT_SUBJECT_LIST, PermissionType.MENU, FINANCE_MASTER_LIST, 1),
             new PermDef("预算科目", FINANCE_BUDGET_SUBJECT_LIST, PermissionType.MENU, FINANCE_MASTER_LIST, 2),
             new PermDef("新增/编辑凭证", FINANCE_VOUCHER_EDIT, PermissionType.BUTTON, FINANCE_VOUCHER_LIST, 1),
