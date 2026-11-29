@@ -64,6 +64,36 @@ public class EntityDataClient {
         return http.getData(base + "/internal/entity/data/" + table + "?fk=" + fk + "&fkValue=" + fkValue);
     }
 
+    /**
+     * 搜索表里的选项（配置期）：按 label 列模糊匹配，返回 value/label 对。
+     * 走与 tables/columns 同一套 appCode 路由，未开通绑定直接报错（用户正盯着界面操作）。
+     */
+    public JsonNode options(String appCode, String table, String valueField, String labelField,
+                            String keyword, int limit) {
+        String url = baseUrlOrThrow(appCode) + "/internal/entity/options/" + table
+                + "?valueField=" + encode(valueField) + "&labelField=" + encode(labelField)
+                + "&keyword=" + encode(keyword == null ? "" : keyword) + "&limit=" + limit;
+        return http.getData(url);
+    }
+
+    /** 按值反查标签（配置期/详情期）：values 是逗号分隔串，顺序按 label，找不到的不返回。 */
+    public JsonNode optionsByValues(String appCode, String table, String valueField, String labelField,
+                                    String values) {
+        String base = endpoints.find(appCode);
+        if (base == null) {
+            return null;
+        }
+        String url = base + "/internal/entity/options/" + table + "/values"
+                + "?valueField=" + encode(valueField) + "&labelField=" + encode(labelField)
+                + "&values=" + encode(values == null ? "" : values);
+        return http.getData(url);
+    }
+
+    /** URL 参数编码，避免中文 label / 特殊字符拼坏 URL。 */
+    private static String encode(String s) {
+        return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     /** 已开通数据绑定的应用（配置端可选择绑表的范围） */
     public java.util.Map<String, String> availableApps() {
         return endpoints.available();

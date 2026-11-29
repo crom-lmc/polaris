@@ -123,7 +123,105 @@ public abstract class EntityMetaController {
         return R.ok(out);
     }
 
+    /** 选项搜索单次硬上限：防止前端不填 limit 时把物料这类大表整表拉下来。 */
+    private static final int MAX_OPTION_LIMIT = 100;
+
+    /**
+     * 通用「选项搜索」端点：审批配置里给主数据业务点挑候选值时用——按关键词模糊搜 label 列，
+     * 返回 value/label 对。与 {@link #byFk} 不同，这里不依赖外键，只按用户输入的列搜。
+     * <p>
+     * 列名先过 {@link #IDENT} 与 information_schema 双重校验才拼进 SQL，keyword 走 {@code ?} 占位符；
+     * limit 服务端钳到 1~100。有 deleted 列时自动过滤软删除行。
+     */
+    @GetMapping("/options/{table}")
+    public R<List<OptionMeta>> options(@PathVariable String table,
+                                       @RequestParam String valueField,
+                                       @RequestParam String labelField,
+                                       @RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false, defaultValue = "50") int limit) {
+        TableInfo info = resolveTable(table);
+        requireOptionColumns(info, valueField, labelField);
+        int size = Math.max(1, Math.min(limit, MAX_OPTION_LIMIT));
+        StringBuilder sql = new StringBuilder("SELECT ")
+                .append(quote(valueField)).append(" AS `v`, ")
+                .append(quote(labelField)).append(" AS `l` FROM ").append(quote(table))
+                .append(" WHERE 1 = 1").append(softDelete(info));
+        List<Object> args = new ArrayList<>();
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append(" AND ").append(quote(labelField)).append(" LIKE CONCAT('%', ?, '%')");
+            args.add(keyword.trim());
+        }
+        sql.append(" ORDER BY ").append(quote(labelField)).append(" ASC LIMIT ").append(size);
+        return R.ok(readOptions(sql.toString(), args));
+    }
+
+    /**
+     * 按值反查标签：审批详情里把已冻结的 file_id / 主数据编码翻译成中文时用。
+     * values 是逗号分隔串（与业务表 file_ids 同口径），去空去重后拼 {@code IN (?...)}；
+     * 顺序按 label 排，前端按 value 建索引即可。找不到的值不返回占位项，调用方按编码原样显示。
+     */
+    @GetMapping("/options/{table}/values")
+    public R<List<OptionMeta>> optionsByValues(@PathVariable String table,
+                                               @RequestParam String valueField,
+                                               @RequestParam String labelField,
+                                               @RequestParam(required = false) String values) {
+        TableInfo info = resolveTable(table);
+        requireOptionColumns(info, valueField, labelField);
+        List<String> ids = new ArrayList<>();
+        if (values != null && !values.isBlank()) {
+            Set<String> seen = new HashSet<>();
+            for (String part : values.split(",")) {
+                String v = part.trim();
+                if (!v.isEmpty() && seen.add(v) && ids.size() < MAX_OPTION_LIMIT) {
+                    ids.add(v);
+                }
+            }
+        }
+        if (ids.isEmpty()) {
+            return R.ok(new ArrayList<>());
+        }
+        StringBuilder in = new StringBuilder();
+        List<Object> args = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) {
+                in.append(", ");
+            }
+            in.append('?');
+            args.add(toValue(ids.get(i)));
+        }
+        String sql = "SELECT " + quote(valueField) + " AS `v`, " + quote(labelField) + " AS `l` FROM "
+                + quote(table) + " WHERE " + quote(valueField) + " IN (" + in + ")"
+                + softDelete(info) + " ORDER BY " + quote(labelField) + " ASC LIMIT " + MAX_OPTION_LIMIT;
+        return R.ok(readOptions(sql, args));
+    }
+
     // ---------------------------------------------------------------- 内部工具
+
+    /** 值列 / 显示列必须真实存在于该表，否则拒绝拼进 SQL。 */
+    private void requireOptionColumns(TableInfo info, String valueField, String labelField) {
+        if (valueField == null || !IDENT.matcher(valueField).matches() || !info.hasColumn(valueField)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "值列不存在：" + valueField);
+        }
+        if (labelField == null || !IDENT.matcher(labelField).matches() || !info.hasColumn(labelField)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "显示列不存在：" + labelField);
+        }
+    }
+
+    /** 执行选项查询并归一为字符串：雪花 ID 走 stringifyIds 口径，label 为空时退回 value。 */
+    private List<OptionMeta> readOptions(String sql, List<Object> args) {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, args.toArray());
+        List<OptionMeta> out = new ArrayList<>(rows.size());
+        for (Map<String, Object> r : rows) {
+            Map<String, Object> row = stringifyIds(r);
+            String value = str(row.get("v"));
+            String label = str(row.get("l"));
+            if (label.isEmpty()) {
+                label = value;
+            }
+            out.add(new OptionMeta(value, label));
+        }
+        return out;
+    }
 
     /** 当前连接的默认库名。SQL 里限定 schema，避免误读同名表。 */
     private String currentSchema() {
@@ -222,6 +320,10 @@ public abstract class EntityMetaController {
 
     /** 列元数据：字段名、类型、注释、是否可空、是否主键 */
     public record ColumnMeta(String name, String type, String comment, boolean nullable, boolean primaryKey) {
+    }
+
+    /** 选项元数据：value 落库编码（雪花 ID 为字符串），label 界面中文 */
+    public record OptionMeta(String value, String label) {
     }
 
     /** 运行期解析出的表信息（主键列、列集合、是否含 deleted） */

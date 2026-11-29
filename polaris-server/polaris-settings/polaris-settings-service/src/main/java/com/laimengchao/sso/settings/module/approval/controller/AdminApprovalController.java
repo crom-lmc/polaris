@@ -62,6 +62,8 @@ public class AdminApprovalController {
     private final com.laimengchao.sso.settings.module.approval.service.EntityDataClient entityDataClient;
     private final ApprovalTemplateMapper templateMapper;
     private final ApprovalOpsService opsService;
+    private final com.laimengchao.sso.settings.module.approval.service.ValueSourceService valueSourceService;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     /** 组织数据在 EHR，这里只做代理（前端令牌是 settings 作用域，直连会被 EHR 拒） */
     @org.springframework.beans.factory.annotation.Value("${approval.ehr-base-url:http://127.0.0.1:9006}")
@@ -370,6 +372,46 @@ public class AdminApprovalController {
                             LocalDate to) {
         Long me = SecurityUtils.currentUserId();
         return R.ok(opsService.export(type, me, appCode, bizType, orgId, from, to, me));
+    }
+
+    // ---------------------------------------------------------------- 值来源（字典 / 主数据选项）
+
+    /** 值来源弹窗「字典类型」下拉：复用字典服务，审批配置权限即可读 */
+    @GetMapping("/value-sources/dict-types")
+    @Permit(PermissionCodes.APPROVAL_VIEW)
+    public R<com.fasterxml.jackson.databind.JsonNode> dictTypes(@RequestParam(required = false) String keyword) {
+        return R.ok(valueSourceService.dictTypes(keyword));
+    }
+
+    /** 值来源弹窗「数据表」下拉 */
+    @GetMapping("/value-sources/entity-tables")
+    @Permit(PermissionCodes.APPROVAL_VIEW)
+    public R<com.fasterxml.jackson.databind.JsonNode> entityTables(@RequestParam String appCode) {
+        return R.ok(valueSourceService.entityTables(appCode));
+    }
+
+    /** 值来源弹窗「值列 / 显示列 / 搜索列」下拉 */
+    @GetMapping("/value-sources/entity-columns")
+    @Permit(PermissionCodes.APPROVAL_VIEW)
+    public R<com.fasterxml.jackson.databind.JsonNode> entityColumns(@RequestParam String appCode,
+                                                                    @RequestParam String table) {
+        return R.ok(valueSourceService.entityColumns(appCode, table));
+    }
+
+    /**
+     * 统一选项查询：条件/页面配置传 keyword 搜候选，回显与详情传 values 反查中文。
+     * source 是业务点 valueSource 原样 JSON（kind + dictType 或 entity）。
+     */
+    @PostMapping("/options")
+    @Permit(PermissionCodes.APPROVAL_VIEW)
+    public R<List<com.laimengchao.sso.settings.module.approval.service.ValueSourceService.OptionItem>> options(
+            @RequestBody Map<String, Object> body) {
+        com.fasterxml.jackson.databind.JsonNode source = body.get("source") == null
+                ? null : objectMapper.valueToTree(body.get("source"));
+        String keyword = body.get("keyword") == null ? null : String.valueOf(body.get("keyword"));
+        String values = body.get("values") == null ? null : String.valueOf(body.get("values"));
+        int limit = body.get("limit") == null ? 50 : Integer.parseInt(String.valueOf(body.get("limit")));
+        return R.ok(valueSourceService.options(source, keyword, values, limit));
     }
 
     // ---------------------------------------------------------------- 条件

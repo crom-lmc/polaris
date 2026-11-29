@@ -3,7 +3,9 @@ package com.laimengchao.sso.settings.module.approval.service.impl;
 import com.laimengchao.sso.settings.module.approval.service.ApprovalContextService;
 import com.laimengchao.sso.settings.module.approval.service.ApprovalConfigService;
 import com.laimengchao.sso.settings.module.approval.service.ApprovalQueryService;
+import com.laimengchao.sso.settings.module.approval.service.ApprovalAttachmentSigner;
 import com.laimengchao.sso.settings.module.approval.service.EntityDataClient;
+import com.laimengchao.sso.settings.module.approval.service.ValueSourceService;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -60,6 +62,8 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
     private final BizSceneMapper sceneMapper;
     private final EntityDataClient entityDataClient;
     private final ApprovalQueryService queryService;
+    private final ValueSourceService valueSourceService;
+    private final ApprovalAttachmentSigner attachmentSigner;
 
     /**
      * @param viewerId 当前查看人，用来回填「我的待办」——前端据此决定通过/驳回按钮是否可用
@@ -117,6 +121,10 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
                 vo.getPage().put("routePath", page.getRoutePath());
             }
         }
+
+        // 3.5 值域翻译：字典 / 主数据编码 → 中文，附件 file_id → 临时链接。
+        // 只写 labels / attachmentUrls，不覆盖 values——审批引擎与快照口径保持原样。
+        decorateDisplayValues(inst, values, vo, page == null ? null : vo.getPage());
 
         // 4. 我的待办
         if (viewerId != null) {
@@ -315,6 +323,103 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
             return "employeeId";
         }
         return DEFAULT_SUBJECT_KEYS.getOrDefault(appCode.trim().toLowerCase(), "id");
+    }
+
+    /**
+     * 值域展示翻译：从场景 formSchema 读业务点的 valueSource，给快照里有值的字段补中文；
+     * 从页面 config 读 format=attachment 的字段，把 file_ids 签成链接。
+     * <p>
+     * 全部是「附加信息」——任何一段失败只 log.warn 跳过，values 与流程判定不受影响。
+     */
+    private void decorateDisplayValues(ApprInstance inst, Map<String, Object> values,
+                                       ApprovalContextVO vo, Map<String, Object> pageConfig) {
+        try {
+            BizScene scene = findScene(inst.getBizType());
+            if (scene != null && scene.getFormSchema() != null && !scene.getFormSchema().isBlank()) {
+                JsonNode points = objectMapper.readTree(scene.getFormSchema());
+                if (points.isArray()) {
+                    for (JsonNode p : points) {
+                        String code = p.path("code").asText("");
+                        JsonNode source = p.get("valueSource");
+                        if (code.isEmpty() || source == null || source.isNull()) {
+                            continue;
+                        }
+                        Object raw = values.get(code);
+                        if (raw == null || String.valueOf(raw).isBlank()) {
+                            continue;
+                        }
+                        String dataType = p.path("dataType").asText("").toUpperCase();
+                        if ("ATTACHMENT".equals(dataType)) {
+                            vo.getAttachmentUrls().put(code, attachmentSigner.sign(raw));
+                            continue;
+                        }
+                        List<ValueSourceService.OptionItem> items = valueSourceService.options(
+                                source, null, String.valueOf(raw), 100);
+                        if (!items.isEmpty()) {
+                            // 按值索引，快照可能是逗号串（多值）或单值
+                            Map<String, String> byValue = new LinkedHashMap<>();
+                            for (ValueSourceService.OptionItem item : items) {
+                                byValue.put(item.value(), item.label());
+                            }
+                            String[] parts = String.valueOf(raw).split(",");
+                            List<String> labels = new ArrayList<>();
+                            for (String part : parts) {
+                                String key = part.trim();
+                                String label = byValue.get(key);
+                                if (label != null && !label.isEmpty()) {
+                                    labels.add(label);
+                                }
+                            }
+                            if (!labels.isEmpty()) {
+                                vo.getLabels().put(code, String.join("、", labels));
+                            }
+                        }
+                    }
+                }
+            }
+            // 页面配置里标记了 format=attachment 但业务点没声明 ATTACHMENT 的，
+            // 按字段 key 再签一次（兼容老配置只在页面上标格式的场景）
+            if (pageConfig != null) {
+                collectAttachmentFields(pageConfig, vo, values);
+            }
+        } catch (Exception ex) {
+            log.warn("审批值域展示翻译失败，降级显示原值：bizType={} {}", inst.getBizType(), ex.getMessage());
+        }
+    }
+
+    /** 递归扫页面配置里的字段，format=attachment 的补签链接（已有链接的不重复签） */
+    @SuppressWarnings("unchecked")
+    private void collectAttachmentFields(Map<String, Object> pageConfig, ApprovalContextVO vo,
+                                         Map<String, Object> values) {
+        Object sections = pageConfig.get("sections");
+        if (!(sections instanceof List<?> list)) {
+            return;
+        }
+        for (Object sec : list) {
+            if (!(sec instanceof Map<?, ?> sm)) {
+                continue;
+            }
+            Object fields = sm.get("fields");
+            if (!(fields instanceof List<?> flist)) {
+                continue;
+            }
+            for (Object f : flist) {
+                if (!(f instanceof Map<?, ?> fm)) {
+                    continue;
+                }
+                if (!"attachment".equals(String.valueOf(fm.get("format")))) {
+                    continue;
+                }
+                String key = String.valueOf(fm.get("key"));
+                if (key == null || key.isBlank() || vo.getAttachmentUrls().containsKey(key)) {
+                    continue;
+                }
+                Object raw = values.get(key);
+                if (raw != null && !String.valueOf(raw).isBlank()) {
+                    vo.getAttachmentUrls().put(key, attachmentSigner.sign(raw));
+                }
+            }
+        }
     }
 
     /** 按 bizType 取场景（绑定与 appCode 的兜底来源） */

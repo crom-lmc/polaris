@@ -78,10 +78,20 @@ approval:
   # 没配的应用视为未开通数据绑定（如 portal 是纯展示站，自身没有业务库）。
   entity:
     base-urls:
-      ehr: ${EHR_URL:http://127.0.0.1:9006}
-      cms: ${CMS_URL:http://127.0.0.1:9004}
-      "sso-center": ${SSO_ACCOUNT_URL:http://127.0.0.1:9002}
-      settings: ${SETTINGS_SELF_URL:http://127.0.0.1:9007}
+      # 106 上的 settings 与 209 上的业务服务跨机，优先用网关已下发的 *_ROUTE（内网 IP）
+      ehr: ${EHR_URL:${EHR_ROUTE:http://127.0.0.1:9006}}
+      cms: ${CMS_URL:${CMS_ROUTE:http://127.0.0.1:9004}}
+      "sso-center": ${SSO_ACCOUNT_URL:${SSO_ACCOUNT_ROUTE:http://127.0.0.1:9002}}
+      settings: ${SETTINGS_SELF_URL:${SETTINGS_ROUTE:http://127.0.0.1:9007}}
+      finance: ${FINANCE_URL:${FINANCE_ROUTE:http://127.0.0.1:9014}}
+      contract: ${CONTRACT_URL:${CONTRACT_ROUTE:http://127.0.0.1:9015}}
+      audit: ${AUDIT_URL:${AUDIT_ROUTE:http://127.0.0.1:9012}}
+      file: ${FILE_URL:${FILE_ROUTE:http://127.0.0.1:9011}}
+      forum: ${FORUM_URL:${FORUM_ROUTE:http://127.0.0.1:9009}}
+      "forum-admin": ${FORUM_URL:${FORUM_ROUTE:http://127.0.0.1:9009}}
+      job: ${JOB_URL:${JOB_ROUTE:http://127.0.0.1:9008}}
+      meeting: ${MEETING_URL:${MEETING_ROUTE:http://127.0.0.1:9013}}
+      openapi: ${OPENAPI_URL:${OPENAPI_ROUTE:http://127.0.0.1:9010}}
 
 # 跨服务内部接口：/internal/dicts/** 凭 X-Internal-Token（与 sso-account 共用同一个令牌）
 settings:

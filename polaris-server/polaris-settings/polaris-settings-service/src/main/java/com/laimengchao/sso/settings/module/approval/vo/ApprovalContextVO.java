@@ -40,6 +40,23 @@ public class ApprovalContextVO {
     private Map<String, Object> values = new LinkedHashMap<>();
 
     /**
+     * 字段 key → 中文展示名。字典 / 主数据类型的业务点在快照里存的是编码，
+     * 服务端按业务点的 valueSource 反查中文写这里；前端 display() 优先取它，
+     * 取不到时回退原编码。不覆盖 values，保证审批引擎与快照口径不变。
+     */
+    private Map<String, String> labels = new LinkedHashMap<>();
+
+    /**
+     * 字段 key → 附件链接列表。ATTACHMENT 类型字段的 file_ids 逗号串经 FileApi.sign
+     * 签发临时 URL 后写这里；签名失败的条目跳过，全部失败时前端降级为「N 个附件」。
+     */
+    private Map<String, List<AttachmentLink>> attachmentUrls = new LinkedHashMap<>();
+
+    /** 单个附件链接：展示名 + 临时预览 URL */
+    public record AttachmentLink(String fileId, String name, String url) {
+    }
+
+    /**
      * 表名 → 定位模式（MAIN_ROW / BIZ_ROW / FK_LIST）。
      * 前端据此判断「表名.列名」缺值时能否降级取 values[表名] 的首行：
      * 只有 FK_LIST（档案子表）允许首行降级，BIZ_ROW/MAIN_ROW 一律用扁平键。

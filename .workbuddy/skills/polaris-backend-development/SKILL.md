@@ -33,8 +33,9 @@ agent_created: true
 
 - **后端发布只发目标机器**：哪个服务在上表哪一行，就只把 jar 传到**那台机器**的 `/opt/polaris/jars/`，并用**那台机器**的 compose 重建对应服务；MUST NOT 两台都传都重启，MUST NOT 把 106 的服务部署到 209 或反之。
 - **前端静态全在 209**：`polaris-web` 各应用产物只发 209 的 `/opt/polaris/www/<app>/`（DNS 全指 209）；blog 的前端/接口由 **106** 的 blog:9003 提供，经 209 Nginx 反代。
-- **跨机配置不能漏**：两机 `SERVER_ADDRESS=0.0.0.0`；所有应用 `SSO_NACOS_ADDR=10.2.0.7:8848`；106 入站必须放行 gRPC `9848/9849`；106 的 forum/settings 必须设 `FILE_SERVICE_URL=http://10.2.4.8:9011`（默认回环会让论坛附件 404）；209 的 job 必须设 `GATEWAY_URL=http://10.2.0.7:9080`（默认回环会让吊销名单同步每 5 秒失败刷报警）；网关 `*_ROUTE` 同机走 `127.0.0.1`、跨机走对端内网 IP；209 Nginx `/api/` 反代 `10.2.0.7:9080`。
+- **跨机配置不能漏**：两机 `SERVER_ADDRESS=0.0.0.0`；所有应用 `SSO_NACOS_ADDR=10.2.0.7:8848`；106 入站必须放行 gRPC `9848/9849`；106 的 forum/settings 必须设 `FILE_SERVICE_URL=http://10.2.4.8:9011`（默认回环会让论坛附件 404）；209 的 job 必须设 `GATEWAY_URL=http://10.2.0.7:9080`（默认回环会让吊销名单同步每 5 秒失败刷报警）；106 的 settings 审批数据绑定按 `approval.entity.base-urls` 路由，所有独立业务库都必须登记（ehr/cms/sso-center/settings/finance/contract/audit/file/forum/forum-admin/job/meeting/openapi），跨机模块解析到对应 `*_ROUTE`（209：AUDIT/CMS/CONTRACT/EHR/FILE/FINANCE/JOB/MEETING/OPENAPI 均是 `10.2.4.8:<port>`；106 本机：FORUM/PORTAL/SETTINGS/SSO_ACCOUNT/SSO_AUTH 是 `127.0.0.1:<port>`）。每个有独立库的服务都要挂 `/internal/entity/**`（继承 common 的 `EntityMetaController`，由 `CommonSecurityWebConfig` 的 X-Internal-Token 拦截），少一个前端选到该应用就报「未开通数据绑定」。portal 无独立业务库、blog 未注册到审批应用表，均不登记；网关 `*_ROUTE` 同机走 `127.0.0.1`、跨机走对端内网 IP；209 Nginx `/api/` 反代 `10.2.0.7:9080`。
 - **改配置必须重建**：改 Nacos 配置、`.env`、安全组后 MUST 对受影响应用 `force-recreate` 并等 healthy；只改文件不重建不会生效（2026-11-29 audit 因端口放行前启动、未加载 Nacos 配置，回退 jar 默认 `root/root` 连库，拖垮登录）。
+- **有状态目录随服务迁移**：blog 迁到 106 时除 `blob` 库还要迁 209 的 `/opt/polaris/uploads/blog/`（服务从 `/app/uploads/blog/…` 读，对外 URL 是 `/uploads/…`；只导库会 logo/图片全 404）；file 附件在 209 的 `/opt/polaris/uploads/file/`，forum 附件是 file_id 不占本地目录；vaultwarden 数据在 106 `/data/vaultwarden`。迁移后必须逐项 curl 图片 URL 验证 200。
 - **新增应用归属**：106 禁止新增；新业务应用默认放 209，基础/平台应用需用户明确同意才放 106。
 - **回滚**：209 旧三件套只 stop 未删，`docker start blob-mysql redis nacos` 可回滚；回滚后需同步还原 Nginx 反代与 `.env`。
 
