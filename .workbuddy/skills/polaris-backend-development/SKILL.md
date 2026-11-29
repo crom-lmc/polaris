@@ -43,6 +43,12 @@ agent_created: true
 - 合同台账在 SSO 权限树拆为父菜单 `contract:ledger:list` + 二级菜单 `contract:ledger:purchase:list` / `contract:ledger:sales:list`（`PermissionCodes` 与 `PermissionConstants.CONTRACT_BUILTIN` 四处齐，迁移 `deploy/sql/53-contract-ledger-menu-split.sql` 立即补权限并授权 `CONTRACT_ADMIN`/`CONTRACT_USER`/`SUPER_ADMIN`）。合同列表/详情/状态接口 `@Permit` 仍用父码，MUST NOT 把子菜单码直接拿去替换接口权限；授权 MUST 同时含父子码，否则子菜单可见但接口 403。
 - 类型筛选/标签只影响前端展示与查询参数，服务端列表已支持 `type=PURCHASE|SALES`，MUST NOT 为两个菜单复制接口或表。
 
+## 收付款计划菜单拆分口径（2026-11-29 落地，MUST）
+
+- 收/付款计划共用一张 `contract_payment_plan` 表，以 `direction` 区分 PURCHASE(FK)/SALES(SK)，MUST NOT 新建第二张表。权限树拆父菜单 `contract:payment:list`（「收付款计划」）+ 子菜单 `contract:payment:purchase:list` / `contract:payment:sales:list`（迁移 66），按钮码仍挂父；`PaymentPlanController` 等接口 `@Permit` 继续用 `CONTRACT_PAYMENT_LIST`/`CONTRACT_PAYMENT_EDIT`，MUST NOT 把子菜单码当接口权限码。
+- `GET /api/contract/payment-plans/contract/{no}` 的 `direction` 参数为可选：`PURCHASE`/`SALES` 时 `LambdaQueryWrapper` 追加 `.eq(direction 非空, direction)`；不传时不过滤，保证合同详情内嵌只读编辑器原行为。数据范围 `applyOrgScope` 保留，MUST NOT 因拆菜单重复过滤子表。
+- 前端菜单可见性靠子码、接口权限靠父码，授权脚本 MUST 把父码、两个子码、`contract:payment:edit`、`contract:payment:attachment:upload` 一起授予 `CONTRACT_ADMIN`/`CONTRACT_USER`/`SUPER_ADMIN`，否则出现「子菜单可见但接口 403」。
+
 ## 合同状态写入收口口径（2026-11-27 落地，MUST）
 
 - 合同状态 MUST 只能由状态机推进：`DRAFT→PENDING→(EFFECTIVE|DRAFT)→EXECUTING→COMPLETED`，中途可 `EFFECTIVE|EXECUTING→TERMINATED`；终态不可再流转。采购合同 `PENDING→EFFECTIVE|DRAFT` 只能由审批中心回调 `handleApprovalResult` 写入，MUST NOT 允许手工接口改；销售合同接入审批中心后（2026-11-27）`PENDING→EFFECTIVE|DRAFT` 同样只由回调写入，手工审批入口已撤掉。
@@ -78,6 +84,7 @@ agent_created: true
 - **销售合同客户验收（MUST，2026-11-28 停用自动推应收）**：销售验收语义为「通过 / 不通过」（采购仍为「合格 / 不合格」），仅「通过」累加 `deliveredQty`；「不通过」只留验收记录、不回滚。验收**只累加交付数量，不再自动推应收**——销售收款统一走「收款计划（SK）→ 审批 → 财务按计划建应收」（见下条）。`pushReceivable` 方法仅保留给存量 `ar_error` 的手动重试端点 `POST /api/contract/contracts/{no}/items/acceptances/{id}/push-ar`，MUST NOT 在 `accept()` 的 afterCommit 里自动调用，否则同一批货既被验收推应收又被收款计划重复收。
 - **销售收款计划（SK，2026-11-28 落地，MUST）**：复用 `contract_payment_plan` 表加 `direction` 列（PURCHASE=付款计划 FK / SALES=收款计划 SK），所有查询按合同号/单号过滤，一个合同只有一种类型天然隔离，MUST NOT 新建表。销售合同建计划时按合同类型选单号（`BizNoServiceImpl.TABLE_RECEIPT_PLAN`=SK-yyyy-XXXXXX）与审批 bizType（`contract.receipt`/`.senior`，埋点 `contract.receipt.approval-amount`），审批回调沿用 `PaymentPlanService.handleApprovalResult`。合同域提供 `receivableOptions`（internal，已审批待收 APPROVED 的 SK 候选）；财务侧 `ArApServiceImpl.validateStrict` 对 AR 强制选收款计划并校验同合同/已审批/剩余额度（同 `paymentPlanCreatedAmount` 口径防重），`writeBackPaymentPlan` 放开 AR 按 SK 单号回写。财务建应收走现有 `create(req, true)` 宽松内部链不受严格校验误伤。销售完成态：`tryCompleteOnSettled`/`tryCompleteOnArSettled` 均按该合同 SALES 收款计划全结清 + 清单全验收判定，MUST NOT 再以「验收单 arNo 非空」为条件；「全部应收已结清」仍由财务 `notifyArSettled()` 判定后投递 `ar-settled` 兜底。
 - **销售完成态由应收核销驱动**：销售推应收成功 ≠ 合同完成；财务核销完回调合同域后 `tryCompleteOnArSettled()` 在 `EXECUTING` 且全部清单验收完成、该合同 SALES 收款计划全部结清（PAID/POSTED 或 settled 覆盖）时 `advanceIfStatus(...,"COMPLETED")`。合同侧该判定**不校验应收核销状态**，故「该合同下全部应收单已结清（PAID / REJECTED）」MUST 由财务侧 `ArApServiceImpl.notifyArSettled()` 判定后再投递，避免仅核销一张应收就把合同误推完成；回调失败只记日志、下次核销重试，MUST NOT 在合同侧绕过应收状态手工置完成。
+- **internal 完成回调 MUST NOT 套 dataScope（2026-11-29 线上故障）**：财务过账/核销经 internal token 调 `/internal/contract/contracts/{no}/ar-settled`、回写调 `writeBackByNo` 时无 `X-Account-Id`，`requireByNo`/`getByNo` 内的 `applyOrgScope` 会写 `__NO_ACCESS__` 导致合同查不到、完成推进被 catch 静默吞掉（现象：SK/应收/凭证全 PAID 但合同卡 EXECUTING、步骤条停在应收单）。此类**服务端业务动作驱动的完成判定**读合同类型 MUST 用 `ContractService.requireByNoForInternal(no)`（按 no 直查、不套 dataScope，Javadoc 限定仅 internal 回调）；`tryCompleteOnArSettled` / `tryCompleteOnSettled` 均走该方法。`advanceIfStatus` 按 `no+status` 乐观锁更新本就不带 dataScope。面向用户的查询 MUST 继续用带 dataScope 的 `requireByNo`，MUST NOT 为图省事全局替换。
 
 ## 合同主信息必填与往来单位角色口径（2026-11-27 落地）
 
@@ -104,6 +111,7 @@ agent_created: true
 - 报销类型 MUST 取 settings 字典 `finance.expense_type`；「类型 → 会计科目」映射只维护在字典项 `remark`（JSON `subjectCode`/`subjectName`），后端解析并校验 `fin_subject`，不得在财务服务本地建配置表或写死枚举。
 - 报销单 `dept` 不再信任前端推导：`create`/`update` 先按 `AccountContext` 从 EHR 员工→组织反查补齐申请人/归属部门，空部门拒绝保存（审批模板按 `dept` 解析部门负责人）。
 - 报销凭证附件 MUST 走业务代理 `/api/finance/expense/files/upload` → `FileApi.upload`，`bizType=finance_expense_attachment`、`ownerType=FIN_EXPENSE`；`fin_expense.file_ids` 只存 file_id，读时 `FileApi.sign` 生成临时 URL，缺存储策略会 8102。
+- **报销审批撤回（2026-11-29 落地）**：超阈值报销走审批中心，发起 `buildApprovalStart` MUST 设 `applicantId=AccountContext.getAccountId()`（NULL 会 INSERT 失败且撤回校验「发起人==当前登录人」失败）。终审回调 `handleApprovalResult` 撤回 `result=3`（InstanceStatus.WITHDRAWN）回退 `PENDING→DRAFT` 可重新编辑提交，驳回/终止仍 `REJECTED`。审批信息反查 `GET /api/finance/expenses/{id}/approval`（`@Permit` LIST、`require(id)` 带 dataScope）用 `ApprovalApi.latest` 查 `finance.expense`/`finance.expense.senior` 双 bizType 取雪花 ID 最大，未发起返回 null，ID String 下发。settings 侧零改动。
 
 ## 合同附件特有口径（2026-11-27 落地）
 

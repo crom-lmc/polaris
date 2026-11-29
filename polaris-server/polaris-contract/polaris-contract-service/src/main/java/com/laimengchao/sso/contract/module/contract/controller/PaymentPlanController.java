@@ -26,8 +26,9 @@ public class PaymentPlanController {
 
     @GetMapping("/contract/{contractNo}")
     @Permit(PermissionCodes.CONTRACT_PAYMENT_LIST)
-    public R<?> list(@PathVariable("contractNo") String contractNo) {
-        return R.ok(planService.list(contractNo));
+    public R<?> list(@PathVariable("contractNo") String contractNo,
+                     @RequestParam(value = "direction", required = false) String direction) {
+        return R.ok(planService.list(contractNo, direction));
     }
 
     /** 已被付款申请占用的清单行（前端到货清单行下拉据此过滤，雪花 ID 用 String） */

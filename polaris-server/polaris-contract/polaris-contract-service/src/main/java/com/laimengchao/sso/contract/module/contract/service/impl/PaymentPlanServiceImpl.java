@@ -74,10 +74,11 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     @Value("${contract.internal-base-url:http://127.0.0.1:9015}")
     private String internalBaseUrl;
 
-    public List<ContractVOs.PaymentPlanVO> list(String contractNo) {
+    public List<ContractVOs.PaymentPlanVO> list(String contractNo, String direction) {
         ContractHeader header = contractService.requireByNo(contractNo);
         LambdaQueryWrapper<ContractPaymentPlan> qw = new LambdaQueryWrapper<ContractPaymentPlan>()
                 .eq(ContractPaymentPlan::getContractNo, header.getNo())
+                .eq(direction != null && !direction.isBlank(), ContractPaymentPlan::getDirection, direction)
                 .orderByAsc(ContractPaymentPlan::getDueDate);
         dataScopeService.applyOrgScope(qw, ContractPaymentPlan::getOrgCode);
         return mapper.selectList(qw).stream().map(this::toVO).toList();
@@ -690,7 +691,8 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         // 只按本合同所属方向的计划判定：销售合同看 SK 收款计划、采购合同看 FK 付款计划，互不串。
         String direction;
         try {
-            direction = ContractServiceImpl.SALES.equals(contractService.requireByNo(contractNo).getType())
+            // internal 回写无登录上下文：用不套 dataScope 的只读查询，避免空集导致完成推进被静默吞掉
+            direction = ContractServiceImpl.SALES.equals(contractService.requireByNoForInternal(contractNo).getType())
                     ? DIR_SALES : DIR_PURCHASE;
         } catch (BizException e) {
             return;

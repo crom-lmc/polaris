@@ -29,6 +29,13 @@ public interface ContractService {
 
     ContractHeader requireByNo(String no);
 
+    /**
+     * internal 业务回调专用：按合同号取合同，不套 dataScope。
+     * 财务过账/核销经 internal token 投递无登录上下文，dataScope 会写空集导致完成推进被静默吞掉；
+     * 本方法只供服务端业务动作驱动的状态推进读取合同类型，MUST NOT 用于面向用户的查询。
+     */
+    ContractHeader requireByNoForInternal(String no);
+
     ContractVOs.ContractVO save(ContractRequests.ContractSave req);
 
     /** 采购计划转合同复用：直接落库并返回实体，清单由调用方写入；fileIds 逗号分隔 file_id 串，planNo 为来源采购计划号 */

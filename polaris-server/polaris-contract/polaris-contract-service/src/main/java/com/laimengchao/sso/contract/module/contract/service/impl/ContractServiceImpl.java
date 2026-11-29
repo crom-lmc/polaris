@@ -229,6 +229,19 @@ public class ContractServiceImpl implements ContractService {
         return entity;
     }
 
+    @Override
+    public ContractHeader requireByNoForInternal(String no) {
+        if (no == null || no.isBlank()) {
+            throw new BizException(ContractErrorCode.CONTRACT_NOT_FOUND);
+        }
+        ContractHeader entity = mapper.selectOne(new LambdaQueryWrapper<ContractHeader>()
+                .eq(ContractHeader::getNo, no.trim()).last(" LIMIT 1"));
+        if (entity == null) {
+            throw new BizException(ContractErrorCode.CONTRACT_NOT_FOUND);
+        }
+        return entity;
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public ContractVOs.ContractVO save(ContractRequests.ContractSave req) {
         // 合同主信息除备注外全部必填（与设计稿一致）；前端选择负责人后自动带出归属部门

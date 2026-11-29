@@ -26,6 +26,8 @@ import com.laimengchao.sso.finance.module.finance.mapper.FinSubjectMapper;
 import com.laimengchao.sso.finance.module.finance.support.FinanceApprovalLauncher;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
+import com.laimengchao.sso.settings.client.api.ApprovalApi;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
 import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
 import com.laimengchao.sso.settings.client.dto.DictItemDTO;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
@@ -64,6 +66,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final VoucherService voucherService;
     private final BudgetService budgetService;
     private final FinanceApprovalLauncher approvalLauncher;
+    private final ApprovalApi approvalApi;
     private final DataScopeService dataScopeService;
 
     /** 走审批引擎的 bizType；超高级审批线时用带 senior 的模板（双 bizType 模式，同 EHR 招聘） */
@@ -246,6 +249,12 @@ public class ExpenseServiceImpl implements ExpenseService {
         dto.setBizId(String.valueOf(e.getId()));
         dto.setBizNo(e.getNo());
         dto.setTitle("费用报销 " + e.getNo() + " " + e.getAmount() + " 元");
+        // applicant_id 在 appr_instance 非空无默认值，且撤回按「发起人 == 当前登录人」校验；漏传会 INSERT 失败或无法撤回
+        Long applicantId = AccountContext.getAccountId();
+        if (applicantId == null) {
+            throw new BizException(FinanceErrorCode.APPROVAL_START_FAILED, "无法获取当前登录人，请重新登录后再提交审批");
+        }
+        dto.setApplicantId(applicantId);
         dto.setApplicantName(e.getApplicant());
         dto.setSubjectId(String.valueOf(e.getId()));
         dto.setBizIdKind("DOC");
@@ -284,7 +293,8 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     /**
-     * 审批中心终审回调：通过 → APPROVED（若自动过账埋点开启则直接过账），驳回/撤回/终止 → REJECTED。
+     * 审批中心终审回调：通过 → APPROVED（若自动过账埋点开启则直接过账）；
+     * 撤回(result=3) → DRAFT（可重新编辑提交），驳回/终止 → REJECTED。
      * 幂等：仅 PENDING 状态才更新，重复投递返回 false 由 Controller 以 200 吃掉。
      */
     @Transactional(rollbackFor = Exception.class)
@@ -311,11 +321,41 @@ public class ExpenseServiceImpl implements ExpenseService {
                         .set(FinExpense::getStatus, APPROVED));
             }
         } else {
+            // 撤回回到草稿可编辑；驳回/终止仍是已驳回
+            boolean withdrawn = Integer.valueOf(3).equals(result);
             expenseMapper.update(null, new LambdaUpdateWrapper<FinExpense>()
                     .eq(FinExpense::getId, id).eq(FinExpense::getStatus, PENDING)
-                    .set(FinExpense::getStatus, REJECTED));
+                    .set(FinExpense::getStatus, withdrawn ? DRAFT : REJECTED));
         }
         return true;
+    }
+
+    /** 审批信息只读查询：双 bizType 反查审批中心，取雪花 ID 最大的实例（未发起返回 null） */
+    @Override
+    public FinanceVOs.ApprovalInfoVO approvalInfo(Long id) {
+        FinExpense e = require(id);
+        dataScopeService.assertCanAccessOrg(e.getOrgCode());
+        ApprovalInstanceDTO found = null;
+        for (String bizType : new String[]{BIZ_EXPENSE, BIZ_EXPENSE_SENIOR}) {
+            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp = approvalApi.latest(bizType, String.valueOf(id));
+            ApprovalInstanceDTO inst = resp != null && resp.ok() ? resp.getData() : null;
+            if (inst != null && inst.getId() != null
+                    && (found == null || inst.getId() > found.getId())) {
+                found = inst;
+            }
+        }
+        if (found == null) return null;
+        FinanceVOs.ApprovalInfoVO vo = new FinanceVOs.ApprovalInfoVO();
+        vo.setId(String.valueOf(found.getId()));
+        vo.setBizType(found.getBizType());
+        vo.setBizNo(found.getBizNo());
+        vo.setTitle(found.getTitle());
+        vo.setStatus(found.getStatus());
+        vo.setStatusName(found.getStatusName());
+        vo.setApplicantName(found.getApplicantName());
+        vo.setCreatedAt(found.getCreatedAt());
+        vo.setFinishedAt(found.getFinishedAt());
+        return vo;
     }
 
     /** 驳回：待审批 → 已驳回 */

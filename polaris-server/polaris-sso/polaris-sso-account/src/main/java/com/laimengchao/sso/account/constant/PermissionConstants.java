@@ -430,6 +430,8 @@ public final class PermissionConstants {
     public static final String CONTRACT_ITEM_EDIT = "contract:item:edit";
     public static final String CONTRACT_SIGN_EDIT = "contract:sign:edit";
     public static final String CONTRACT_PAYMENT_LIST = "contract:payment:list";
+    public static final String CONTRACT_PAYMENT_PURCHASE_LIST = "contract:payment:purchase:list";
+    public static final String CONTRACT_PAYMENT_SALES_LIST = "contract:payment:sales:list";
     public static final String CONTRACT_PAYMENT_EDIT = "contract:payment:edit";
     public static final String CONTRACT_PARTNER_BANK_VIEW = "contract:partner:bank:view";
     public static final String CONTRACT_PLAN_ATTACHMENT_UPLOAD = "contract:plan:attachment:upload";
@@ -446,7 +448,9 @@ public final class PermissionConstants {
             new PermDef("合同台账", CONTRACT_LEDGER_LIST, PermissionType.MENU, null, 6),
             new PermDef("采购合同", CONTRACT_PURCHASE_LEDGER_LIST, PermissionType.MENU, CONTRACT_LEDGER_LIST, 1),
             new PermDef("销售合同", CONTRACT_SALES_LEDGER_LIST, PermissionType.MENU, CONTRACT_LEDGER_LIST, 2),
-            new PermDef("合同付款计划", CONTRACT_PAYMENT_LIST, PermissionType.MENU, null, 7),
+            new PermDef("收付款计划", CONTRACT_PAYMENT_LIST, PermissionType.MENU, null, 7),
+            new PermDef("付款计划", CONTRACT_PAYMENT_PURCHASE_LIST, PermissionType.MENU, CONTRACT_PAYMENT_LIST, 1),
+            new PermDef("收款计划", CONTRACT_PAYMENT_SALES_LIST, PermissionType.MENU, CONTRACT_PAYMENT_LIST, 2),
             new PermDef("新增/审批采购计划", CONTRACT_PLAN_EDIT, PermissionType.BUTTON, CONTRACT_PLAN_LIST, 1),
             new PermDef("维护往来单位", CONTRACT_PARTNER_EDIT, PermissionType.BUTTON, CONTRACT_PARTNER_LIST, 1),
             new PermDef("维护物料", CONTRACT_MATERIAL_EDIT, PermissionType.BUTTON, CONTRACT_MATERIAL_MAINTAIN_LIST, 1),

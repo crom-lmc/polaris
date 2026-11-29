@@ -35,10 +35,17 @@ public interface ExpenseService {
     void approve(Long id);
 
     /**
-     * 审批中心终审回调：通过 → APPROVED（若自动过账埋点开启则直接过账），驳回/撤回/终止 → REJECTED。
+     * 审批中心终审回调：通过 → APPROVED（若自动过账埋点开启则直接过账）；
+     * 驳回/终止 → REJECTED，撤回 → DRAFT（可重新编辑提交）。
      * 幂等：仅 PENDING 状态才更新，重复投递返回 false 由 Controller 以 200 吃掉。
      */
     boolean handleApprovalResult(String bizId, Boolean approved, Integer result);
+
+    /**
+     * 审批信息只读查询：按报销单 id 反查审批中心最新实例（双 bizType 取雪花 ID 最大者）。
+     * 未发起返回 null；雪花 ID 按 String 下发。
+     */
+    FinanceVOs.ApprovalInfoVO approvalInfo(Long id);
 
     /** 驳回：待审批 → 已驳回 */
     void reject(Long id);

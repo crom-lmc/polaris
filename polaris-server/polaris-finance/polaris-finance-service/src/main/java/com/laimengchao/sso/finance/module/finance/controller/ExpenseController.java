@@ -54,6 +54,13 @@ public class ExpenseController {
         return R.ok(expenseService.detail(id));
     }
 
+    /** 审批信息只读查询（按报销单 id 反查审批中心，未发起返回 null） */
+    @GetMapping("/{id}/approval")
+    @Permit(PermissionCodes.FINANCE_EXPENSE_LIST)
+    public R<?> approvalInfo(@PathVariable("id") Long id) {
+        return R.ok(expenseService.approvalInfo(id));
+    }
+
     @PostMapping
     @Permit(PermissionCodes.FINANCE_EXPENSE_CREATE)
     public R<FinanceVOs.ExpenseVO> create(@RequestBody FinanceRequests.ExpenseSave req) {

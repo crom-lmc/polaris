@@ -600,6 +600,9 @@ public final class PermissionCodes {
     public static final String CONTRACT_ITEM_EDIT = "contract:item:edit";
     public static final String CONTRACT_SIGN_EDIT = "contract:sign:edit";
     public static final String CONTRACT_PAYMENT_LIST = "contract:payment:list";
+    /** 收付款计划父菜单下的两个二级菜单；业务接口 @Permit 仍用父码 contract:payment:list */
+    public static final String CONTRACT_PAYMENT_PURCHASE_LIST = "contract:payment:purchase:list";
+    public static final String CONTRACT_PAYMENT_SALES_LIST = "contract:payment:sales:list";
     public static final String CONTRACT_PAYMENT_EDIT = "contract:payment:edit";
     public static final String CONTRACT_PARTNER_BANK_VIEW = "contract:partner:bank:view";
     /** 合同附件：各类单据各自独立按钮权限，不复用新增/编辑权限 */

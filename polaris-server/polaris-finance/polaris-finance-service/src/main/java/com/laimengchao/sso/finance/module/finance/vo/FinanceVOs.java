@@ -172,6 +172,20 @@ public final class FinanceVOs {
         private LocalDateTime createdAt;
     }
 
+    /** 审批信息只读 VO：当前仅透出 instanceId 供前端打开审批中心同款详情（雪花 ID String 化） */
+    @Data
+    public static class ApprovalInfoVO {
+        private String id;
+        private String bizType;
+        private String bizNo;
+        private String title;
+        private Integer status;
+        private String statusName;
+        private String applicantName;
+        private LocalDateTime createdAt;
+        private LocalDateTime finishedAt;
+    }
+
     @Data
     public static class AgingBucketVO {
         private String label;

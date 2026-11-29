@@ -9,7 +9,11 @@ import java.util.List;
 
 public interface PaymentPlanService {
 
-    List<ContractVOs.PaymentPlanVO> list(String contractNo);
+    /**
+     * 合同下收付款计划。direction 传 PURCHASE/SALES 时只返回对应方向；
+     * 不传时不过滤（合同详情内嵌只读编辑器沿用原行为）。
+     */
+    List<ContractVOs.PaymentPlanVO> list(String contractNo, String direction);
 
     /** 财务手工建应付单用：合同下已审批待付的付款申请候选，按显式账号解析数据范围 */
     List<ContractVOs.PaymentPlanOptionVO> payableOptions(String contractNo, Long accountId);

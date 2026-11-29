@@ -159,8 +159,8 @@ public class ContractItemServiceImpl implements ContractItemService {
     }
 
     /**
-     * 验收：采购=到货验收（合格/不合格，累加交付）；销售=客户验收（通过/不通过，通过才累加交付并推应收）。
-     * 本方法只做本地落库；销售通过的推应收在事务提交后由 afterCommit 回调执行，失败不回滚验收、记录 ar_error 供重试。
+     * 验收：采购=到货验收（合格/不合格，累加交付）；销售=客户验收（通过/不通过，通过才累加交付）。
+     * 2026-11-28 起销售应收由收款计划（SK）驱动，验收不再自动推应收；历史 ar_error 仅通过重试端点手动处理。
      */
     @Transactional(rollbackFor = Exception.class)
     public ContractVOs.AcceptanceVO accept(Long id, ContractRequests.AcceptRequest req) {
@@ -298,8 +298,9 @@ public class ContractItemServiceImpl implements ContractItemService {
     }
 
     /**
-     * 销售验收通过推应收：调用财务域 ReceivableApi.create（internal token），按该批验收金额生成一张应收单。
-     * 幂等：ar_no 非空直接返回；失败写 ar_error 供重试。no @Transactional——由调用方（afterCommit / 重试端点）控制。
+     * 历史销售验收推应收：调用财务域 ReceivableApi.create（internal token），按该批验收金额生成一张应收单。
+     * 2026-11-28 起不再由验收 afterCommit 自动触发；仅保留给存量 ar_error 的手动重试端点。
+     * 幂等：ar_no 非空直接返回；失败写 ar_error 供重试。no @Transactional——由重试端点控制。
      */
     public void pushReceivable(Long acceptanceId) {
         ContractAcceptance a = acceptanceMapper.selectById(acceptanceId);
@@ -376,9 +377,10 @@ public class ContractItemServiceImpl implements ContractItemService {
         }
         ContractHeader header;
         try {
-            header = contractService.requireByNo(contractNo);
+            // internal 回调无登录上下文：用不套 dataScope 的只读查询，避免空集导致完成推进被静默吞掉
+            header = contractService.requireByNoForInternal(contractNo);
         } catch (RuntimeException e) {
-            return; // internal 调用无 dataScope，合同不存在直接跳过
+            return; // internal 调用合同不存在直接跳过
         }
         if (!ContractServiceImpl.SALES.equals(header.getType())) {
             return; // 仅销售合同走应收闭环
