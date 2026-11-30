@@ -22,6 +22,12 @@ const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
 const loading = ref(false)
 const detail = ref<ApprovalInstance | null>(null)
 
+/** 参与者校验失败是正常空态（抽屉已展示「未找到审批单」），不再叠加错误提示 */
+function isForbidden(e: unknown): boolean {
+  const err = e as { code?: number | string; status?: number } | null
+  return err?.status === 403 || Number(err?.code) === 403
+}
+
 watch(
   () => [props.open, props.instanceId] as const,
   async ([open, id]) => {
@@ -34,7 +40,7 @@ watch(
       detail.value = await fetchApprovalDetail(String(id))
     } catch (e: any) {
       detail.value = null
-      message.error(e?.message || '审批信息加载失败')
+      if (!isForbidden(e)) message.error(e?.message || '审批信息加载失败')
     } finally {
       loading.value = false
     }

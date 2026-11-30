@@ -35,7 +35,7 @@ router.beforeEach(async (to) => {
     gotoAuthorize(to.fullPath)
     return false
   }
-  // 应用名取登录接口登记的实际名称（北极星云…），只取一次；就绪后刷新标签
+  // 应用名取登录接口登记的实际名称（北极星云·存储中心…），只取一次；就绪后刷新标签
   void resolveAppName('file').then(() => renderAppTitle(to.meta.title as string | undefined))
   if (to.meta.perm && !store.can(to.meta.perm as string)) {
     return '/no-access'

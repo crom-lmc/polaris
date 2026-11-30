@@ -493,6 +493,12 @@ function modeText(mode?: string) {
   return ({ ANY: '或签（一人通过即可）', ALL: '会签（全部通过）', SEQ: '依次审批' } as Record<string, string>)[mode || ''] || ''
 }
 
+/** 参与者校验失败是正常空态（抽屉已展示「不存在或无权查看」），不再叠加错误提示 */
+function isForbidden(e: unknown): boolean {
+  const err = e as { code?: number | string; status?: number } | null
+  return err?.status === 403 || Number(err?.code) === 403
+}
+
 async function load() {
   if (!props.instanceId) return
   loading.value = true
@@ -507,7 +513,7 @@ async function load() {
   } catch (e) {
     detail.value = null
     ctx.value = null
-    message.error((e as Error).message)
+    if (!isForbidden(e)) message.error((e as Error).message)
   } finally {
     loading.value = false
   }

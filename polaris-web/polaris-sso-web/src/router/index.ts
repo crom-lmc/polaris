@@ -118,7 +118,7 @@ router.beforeEach(async (to) => {
   if (!loggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
-  // 应用名取登录接口登记的实际名称（北极星钥…），只取一次；就绪后刷新浏览器标签
+  // 应用名取登录接口登记的实际名称（北极星钥·认证中心…），只取一次；就绪后刷新浏览器标签
   void resolveAppName('sso-center').then(() => renderAppTitle(to.meta.title as string | undefined))
   const perm = to.meta.perm as string | undefined
   if (perm && !store.can(perm)) {

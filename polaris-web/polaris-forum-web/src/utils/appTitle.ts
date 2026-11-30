@@ -5,7 +5,7 @@ const cache = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
 
 /** 共享应用名：站点品牌与浏览器标签都从这里取。兜底为 SSO 登记的实际名。 */
-export const appName = ref('北极星空')
+export const appName = ref('北极星空·员工社区')
 
 /** 查询应用名；成功结果按 appCode 缓存，失败返回空串由调用方决定兜底。 */
 export function resolveAppName(appCode: string): Promise<string> {

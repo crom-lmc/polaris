@@ -554,7 +554,7 @@ const orgTreeData = computed<OrgTreeNode[]>(() => {
   // 加一层虚拟应用节点作为根，key 以 'app_' 前缀区分，且不可勾选（要全部权限直接勾最顶级组织）
   const wrapped: OrgTreeNode = {
     key: 'app_root',
-    title: appName.value || '北极星钥',
+    title: appName.value || '北极星钥·认证中心',
     children: tree,
     disableCheckbox: true
   }

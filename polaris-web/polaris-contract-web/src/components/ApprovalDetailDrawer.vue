@@ -240,6 +240,12 @@ async function withdraw() {
   })
 }
 
+/** 参与者校验失败是正常空态（抽屉已展示「不存在或无权查看」），不再叠加错误提示 */
+function isForbidden(e: unknown): boolean {
+  const err = e as { code?: number | string; status?: number } | null
+  return err?.status === 403 || Number(err?.code) === 403
+}
+
 async function load() {
   if (!props.instanceId) return
   loading.value = true
@@ -253,7 +259,7 @@ async function load() {
   } catch (e: any) {
     detail.value = null
     ctx.value = null
-    message.error(e?.message || '审批详情加载失败')
+    if (!isForbidden(e)) message.error(e?.message || '审批详情加载失败')
   } finally {
     loading.value = false
   }

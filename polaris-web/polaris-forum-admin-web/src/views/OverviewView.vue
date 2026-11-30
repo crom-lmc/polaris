@@ -129,7 +129,7 @@ onMounted(load)
     <div class="page-heading">
       <div>
         <h1>概览</h1>
-        <p>北极星核 · 论坛社区运营全貌</p>
+        <p>北极星核·社区管理 · 论坛社区运营全貌</p>
       </div>
       <a-button v-if="store.can('forum:overview:view')" size="small" :loading="loading" @click="load"><reload-outlined />刷新</a-button>
     </div>

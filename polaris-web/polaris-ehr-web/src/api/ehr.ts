@@ -1832,6 +1832,8 @@ export interface JobPostBody {
 export const listRecruitCandidates = (params: {
   stage?: string
   keyword?: string
+  from?: string
+  to?: string
   page?: number
   size?: number
 }) => request.get<never, PageData<RecruitCandidate>>('/api/ehr/recruits/candidates', { params })
@@ -1857,6 +1859,8 @@ export const restoreRecruitCandidate = (id: string) =>
 export const listRecruitOffers = (params: {
   status?: string
   keyword?: string
+  from?: string
+  to?: string
   page?: number
   size?: number
 }) => request.get<never, PageData<RecruitOffer>>('/api/ehr/recruits/offers', { params })

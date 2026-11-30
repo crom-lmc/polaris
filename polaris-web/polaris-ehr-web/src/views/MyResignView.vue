@@ -71,10 +71,13 @@
       </div>
     </section>
 
-    <!-- 我的申请记录 -->
+    <!-- 申请记录：员工看自己的；HR / 负责人额外看全部 -->
     <section class="panel ft-grow">
       <div class="panel-head">
-        <span>我的离职申请</span>
+        <a-tabs v-model:activeKey="recordScope" class="record-tabs" size="small" @change="onScopeChange">
+          <a-tab-pane key="mine" tab="我的" />
+          <a-tab-pane v-if="canViewAll" key="all" tab="全部" />
+        </a-tabs>
         <span class="muted">共 {{ total }} 条</span>
       </div>
       <div class="panel-body table-body ft-scroll ft-bottom">
@@ -86,7 +89,7 @@
           row-key="id"
           size="middle"
           :pagination="pagination"
-          :locale="{ emptyText: '还没有提交过离职申请' }"
+          :locale="{ emptyText: recordScope === 'all' ? '暂无离职/减员申请记录' : '还没有提交过离职申请' }"
           @change="onTableChange"
         >
           <template #bodyCell="{ column, record }">
@@ -271,6 +274,8 @@ import {
 const store = useUserStore()
 const canApply = computed(() => store.canAny('resign:apply', 'approval:resign:apply'))
 const canCancel = computed(() => store.canAny('resign:apply', 'approval:resign:cancel'))
+// 「全部」页签独立授权：HR 与部门负责人只拿查看码也能进入，不需要有发起权限
+const canViewAll = computed(() => store.canAny('resign:view-all', 'approval:resign:view-all'))
 
 /* ---------- 在途审批详情：审批动作统一在审批中心完成 ---------- */
 const approvalDrawerOpen = ref(false)
@@ -348,6 +353,8 @@ const total = ref(0)
 const loading = ref(false)
 const page = ref(1)
 const size = ref(10)
+/** 记录页签：mine=与我有关（本人提交 + HR 代我提交），all=全部（需查看权限，仍受组织数据范围限制） */
+const recordScope = ref<'mine' | 'all'>('mine')
 const pendingApply = ref<ResignApplyItem | null>(null)
 
 const pagination = computed(() => ({
@@ -386,7 +393,7 @@ const columns = computed(() => {
 async function load() {
   loading.value = true
   try {
-    const data = await pageResignApplies({ scope: 'mine', page: page.value, size: size.value })
+    const data = await pageResignApplies({ scope: recordScope.value, page: page.value, size: size.value })
     rows.value = data.list || []
     total.value = data.total || 0
     void loadApprovalBriefs(rows.value)
@@ -412,6 +419,11 @@ function reload() {
   loadProfile()
   load()
   loadPending()
+}
+
+function onScopeChange() {
+  page.value = 1
+  load()
 }
 
 function onTableChange(p: any) {
@@ -632,6 +644,14 @@ onMounted(() => {
 
 .table-body {
   padding: 0;
+}
+
+.record-tabs {
+  flex: 1;
+  min-width: 0;
+}
+.record-tabs :deep(.ant-tabs-nav) {
+  margin-bottom: 0;
 }
 
 /* 操作列：按钮一律横排、文字不换行。auto 布局 + a-space 的 flex 收缩会把

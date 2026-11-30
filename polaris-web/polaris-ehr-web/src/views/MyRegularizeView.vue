@@ -68,10 +68,13 @@
       </div>
     </section>
 
-    <!-- 我的申请记录 -->
+    <!-- 申请记录：员工看自己的；HR / 负责人额外看全部 -->
     <section class="panel ft-grow">
       <div class="panel-head">
-        <span>我的转正申请</span>
+        <a-tabs v-model:activeKey="recordScope" class="record-tabs" size="small" @change="onScopeChange">
+          <a-tab-pane key="mine" tab="我的" />
+          <a-tab-pane v-if="canViewAll" key="all" tab="全部" />
+        </a-tabs>
         <span class="muted">共 {{ total }} 条</span>
       </div>
       <div class="panel-body table-body ft-scroll ft-bottom">
@@ -83,7 +86,7 @@
           row-key="id"
           size="middle"
           :pagination="pagination"
-          :locale="{ emptyText: '还没有提交过转正申请' }"
+          :locale="{ emptyText: recordScope === 'all' ? '暂无转正申请记录' : '还没有提交过转正申请' }"
           @change="onTableChange"
         >
           <template #bodyCell="{ column, record }">
@@ -121,7 +124,7 @@
                   @click="openApprovalDetail(rejectedBriefForRow(record)!.id)"
                 >审批信息</a>
                 <a-popconfirm
-                  v-if="record.status === 0"
+                  v-if="record.status === 0 && record.mine"
                   title="撤销后需要重新提交，确定撤销？"
                   ok-text="撤销"
                   cancel-text="取消"
@@ -277,6 +280,8 @@ import {
 
 const store = useUserStore()
 const canApply = computed(() => store.can('regularize:apply'))
+// 「全部」页签独立授权：HR 与部门负责人只拿查看码也能进入，不需要有发起权限
+const canViewAll = computed(() => store.can('regularize:view-all'))
 
 /* ---------- 在途审批详情：审批动作统一在审批中心完成 ---------- */
 const approvalDrawerOpen = ref(false)
@@ -308,6 +313,10 @@ const total = ref(0)
 const loading = ref(false)
 const page = ref(1)
 const size = ref(10)
+/** 记录页签：mine=我提交的，all=全部（需查看权限，仍受组织数据范围限制） */
+const recordScope = ref<'mine' | 'all'>('mine')
+/** 在途申请单独查 mine，避免切到「全部」后把别人的在途单当成自己的 */
+const pendingApply = ref<RegularizeApplyItem | null>(null)
 
 const pagination = computed(() => ({
   current: page.value,
@@ -362,7 +371,7 @@ function rejectedBriefForRow(r: ApprovalRowLike | null | undefined) {
 async function loadRows() {
   loading.value = true
   try {
-    const data = await pageRegularizeApplies({ scope: 'mine', page: page.value, size: size.value })
+    const data = await pageRegularizeApplies({ scope: recordScope.value, page: page.value, size: size.value })
     rows.value = data.list || []
     total.value = data.total || 0
     void loadApprovalBriefs(rows.value)
@@ -371,14 +380,26 @@ async function loadRows() {
   }
 }
 
+function onScopeChange() {
+  page.value = 1
+  loadRows()
+}
+
 function onTableChange(p: any) {
   page.value = p.current || 1
   size.value = p.pageSize || 10
   loadRows()
 }
 
-/** 在途中的申请（用于提示与禁用发起按钮） */
-const pendingApply = computed(() => rows.value.find((r) => r.status === 0) || null)
+/** 在途申请单独按 mine 查一次，分页/切页签都不影响发起按钮判断 */
+async function loadPending() {
+  try {
+    const data = await pageRegularizeApplies({ scope: 'mine', status: 0, page: 1, size: 1 })
+    pendingApply.value = (data.list || [])[0] || null
+  } catch {
+    pendingApply.value = null
+  }
+}
 
 /** 发起按钮的禁用原因；为空表示可发起 */
 const disabledReason = computed(() => {
@@ -479,6 +500,7 @@ function statusColor(status?: number) {
 /* ---------- 加载 ---------- */
 async function reload() {
   await loadProfile()
+  await loadPending()
   await loadRows()
 }
 
@@ -551,6 +573,14 @@ onMounted(reload)
 
 .table-body {
   padding: 0;
+}
+
+.record-tabs {
+  flex: 1;
+  min-width: 0;
+}
+.record-tabs :deep(.ant-tabs-nav) {
+  margin-bottom: 0;
 }
 
 /* 操作列：按钮一律横排、文字不换行，避免被挤成「详 / 情」竖排 */

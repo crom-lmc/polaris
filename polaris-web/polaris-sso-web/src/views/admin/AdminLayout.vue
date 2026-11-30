@@ -279,7 +279,7 @@ function onUserMenuClick({ key }: { key: string }) {
 function confirmLogout() {
   Modal.confirm({
     title: '退出登录',
-    content: `退出后需要重新登录${appName.value || '北极星钥'}，确定吗？`,
+    content: `退出后需要重新登录${appName.value || '北极星钥·认证中心'}，确定吗？`,
     okText: '确定退出',
     cancelText: '取消',
     okButtonProps: { danger: true },

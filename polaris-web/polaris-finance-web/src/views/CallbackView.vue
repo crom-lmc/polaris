@@ -50,7 +50,7 @@ onMounted(async () => {
         <a-button @click="() => router.replace('/')">返回首页</a-button>
       </a-space>
     </a-card>
-    <a-spin v-else size="large" tip="正在登录北极星账…" />
+    <a-spin v-else size="large" tip="正在登录北极星账·财务中心…" />
   </div>
 </template>
 

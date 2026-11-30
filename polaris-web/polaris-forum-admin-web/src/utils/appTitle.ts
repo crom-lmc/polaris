@@ -5,7 +5,7 @@ const cache = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
 
 /** 共享应用名：布局标题与浏览器标签都从这里取，避免重复请求。 */
-export const appName = ref('北极星核')
+export const appName = ref('北极星核·社区管理')
 
 /** 查询应用名；成功结果按 appCode 缓存，失败返回空串由调用方决定兜底。 */
 export function resolveAppName(appCode: string): Promise<string> {

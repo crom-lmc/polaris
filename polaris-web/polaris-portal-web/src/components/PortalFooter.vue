@@ -8,7 +8,7 @@ const year = new Date().getFullYear()
     <div class="container footer-inner">
       <div class="left">
         <div class="brand-small">{{ appName }}</div>
-        <div class="muted">内容由北极星源维护 · 单点登录由北极星钥提供</div>
+        <div class="muted">内容由北极星源·内容管理维护 · 单点登录由北极星钥·认证中心提供</div>
       </div>
       <div class="right muted">© {{ year }} {{ appName }}</div>
     </div>

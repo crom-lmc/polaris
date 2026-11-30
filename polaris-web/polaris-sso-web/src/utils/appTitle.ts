@@ -5,7 +5,7 @@ const cache = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
 
 /** 共享应用名：布局标题与浏览器标签都从这里取，避免重复请求。兜底为原语义名。 */
-export const appName = ref('北极星钥')
+export const appName = ref('北极星钥·认证中心')
 
 /** 查询应用名；成功结果按 appCode 缓存，失败返回空串由调用方保留兜底名。 */
 export function resolveAppName(appCode: string): Promise<string> {
@@ -38,6 +38,6 @@ export function resolveAppName(appCode: string): Promise<string> {
  * router.afterEach 每次导航调用；应用名异步就绪后再调用一次刷新标签。
  */
 export function renderAppTitle(pageTitle?: string) {
-  const base = appName.value || '北极星钥'
+  const base = appName.value || '北极星钥·认证中心'
   document.title = pageTitle ? `${pageTitle} · ${base}` : base
 }

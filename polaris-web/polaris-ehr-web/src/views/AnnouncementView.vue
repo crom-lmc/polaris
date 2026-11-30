@@ -296,6 +296,8 @@ const categoryOptions = ref([
   { value: 'DEPARTMENT', label: '部门通知' },
   { value: 'POLICY', label: '制度通知' },
   { value: 'APPOINTMENT', label: '部门任命' },
+  { value: 'RECRUITMENT', label: '招聘通知（内推）' },
+  { value: 'PROMOTION', label: '晋升通知' },
   { value: 'OTHER', label: '其他' }
 ])
 

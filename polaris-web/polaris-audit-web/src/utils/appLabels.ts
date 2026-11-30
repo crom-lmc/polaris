@@ -5,25 +5,25 @@ import { fetchMyApps } from '@/api/audit'
  * 审计页面统一应用名：显示「实际应用名（应用编码）」，避免只看到编码或旧语义名时分不清。
  * 名称优先取 /api/accounts/me/apps（数据库 sso_application.name）；接口失败时用同步兜底表，
  * 保证首屏和离线场景也能显示正确名称。sso-auth / sso-gateway / sso-account 是账号域的子服务，
- * 统一归到 sso（北极星钥）名下。
+ * 统一归到 sso（北极星钥·认证中心）名下。
  */
 const fallbackNames: Record<string, string> = {
-  sso: '北极星钥',
-  'sso-center': '北极星钥',
-  'sso-account': '北极星钥',
-  'sso-auth': '北极星钥',
-  'sso-gateway': '北极星钥',
-  ehr: '北极星宿',
-  cms: '北极星源',
-  settings: '北极星典',
-  job: '北极星轨',
-  portal: '北极星门',
-  forum: '北极星空',
-  'forum-web': '北极星空',
-  'forum-admin': '北极星核',
-  openapi: '北极星桥',
-  file: '北极星云',
-  audit: '北极星眼'
+  sso: '北极星钥·认证中心',
+  'sso-center': '北极星钥·认证中心',
+  'sso-account': '北极星钥·认证中心',
+  'sso-auth': '北极星钥·认证中心',
+  'sso-gateway': '北极星钥·认证中心',
+  ehr: '北极星宿·人事中心',
+  cms: '北极星源·内容管理',
+  settings: '北极星典·配置中心',
+  job: '北极星轨·调度中心',
+  portal: '北极星门·员工门户',
+  forum: '北极星空·员工社区',
+  'forum-web': '北极星空·员工社区',
+  'forum-admin': '北极星核·社区管理',
+  openapi: '北极星桥·接口中心',
+  file: '北极星云·存储中心',
+  audit: '北极星眼·审计平台'
 }
 
 const names = ref<Record<string, string>>({ ...fallbackNames })
@@ -56,7 +56,7 @@ export function ensureAppNames(): Promise<void> {
   return pending
 }
 
-/** 展示用标签：北极星钥（sso），未知编码原样返回。 */
+/** 展示用标签：北极星钥·认证中心（sso），未知编码原样返回。 */
 export function appLabel(code?: string): string {
   if (!code) return '-'
   const name = names.value[code] || (code.startsWith('sso-') ? names.value.sso : undefined)

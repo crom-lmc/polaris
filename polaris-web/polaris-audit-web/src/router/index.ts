@@ -85,7 +85,7 @@ router.beforeEach(async (to) => {
     gotoAuthorize(to.fullPath)
     return false
   }
-  // 应用名取登录接口登记的实际名称（北极星眼…），只取一次；就绪后刷新标签
+  // 应用名取登录接口登记的实际名称（北极星眼·审计平台…），只取一次；就绪后刷新标签
   void resolveAppName('audit').then(() => renderAppTitle(to.meta.title as string | undefined))
   const perm = to.meta.perm as string | undefined
   if (perm && !store.can(perm)) {

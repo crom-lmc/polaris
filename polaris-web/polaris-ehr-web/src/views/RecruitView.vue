@@ -19,8 +19,18 @@
           style="width: 240px"
           @search="onSearch"
         />
+        <a-range-picker
+          v-if="mode === 'board' || mode === 'offers'"
+          v-model:value="createdRange"
+          value-format="YYYY-MM-DD"
+          :placeholder="['创建起日', '创建止日']"
+          style="width: 240px"
+          allow-clear
+          @change="onCreatedRangeChange"
+        />
       </div>
       <div class="toolbar-right">
+        <a-button @click="loadActiveMode()"><ReloadOutlined /> 刷新</a-button>
         <template v-if="mode === 'offers'">
           <a-select
             v-model:value="offerStatus"
@@ -929,7 +939,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { PlusOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
 import {
   addCandidateComm,
   bizOptions,
@@ -1021,6 +1032,20 @@ const modeTitle = computed(() =>
         ? '招聘职位'
         : '我的面试')
 const keyword = ref('')
+/** 招聘看板/Offer 列表创建日期：默认近一个月（同日回溯，含今天）；清空后查全部 */
+function defaultCreatedRange(): [string, string] {
+  const today = dayjs()
+  return [today.subtract(1, 'month').format('YYYY-MM-DD'), today.format('YYYY-MM-DD')]
+}
+const createdRange = ref<[string, string] | null>(defaultCreatedRange())
+const createdParams = computed(() => ({
+  from: createdRange.value?.[0] || undefined,
+  to: createdRange.value?.[1] || undefined
+}))
+function onCreatedRangeChange() {
+  if (mode.value === 'offers') offerPage.value = 1
+  loadActiveMode()
+}
 const candidateLoading = ref(false)
 const offerLoading = ref(false)
 const candidateRows = ref<RecruitCandidate[]>([])
@@ -1122,6 +1147,7 @@ async function loadCandidates(withBriefs = true) {
   try {
     const data = await listRecruitCandidates({
       keyword: keyword.value || undefined,
+      ...createdParams.value,
       page: 1,
       size: 500
     })
@@ -1153,6 +1179,7 @@ async function loadOffers() {
     const data = await listRecruitOffers({
       status: offerStatus.value,
       keyword: keyword.value || undefined,
+      ...createdParams.value,
       page: offerPage.value,
       size: offerPageSize.value
     })

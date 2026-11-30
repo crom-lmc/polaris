@@ -5,7 +5,7 @@ const cache = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
 
 /** 正式应用名从 /api/accounts/me/apps 取，失败时用内置兜底名 */
-export const appName = ref('北极星账')
+export const appName = ref('北极星账·财务中心')
 
 export function resolveAppName(appCode: string): Promise<string> {
   const cached = cache.get(appCode)
@@ -32,6 +32,6 @@ export function resolveAppName(appCode: string): Promise<string> {
 }
 
 export function renderAppTitle(pageTitle?: string) {
-  const base = appName.value || '北极星账'
+  const base = appName.value || '北极星账·财务中心'
   document.title = pageTitle ? `${pageTitle} · ${base}` : base
 }

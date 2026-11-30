@@ -528,6 +528,8 @@ const categoryMap: Record<string, string> = {
   DEPARTMENT: '部门通知',
   POLICY: '制度通知',
   APPOINTMENT: '部门任命',
+  RECRUITMENT: '招聘通知（内推）',
+  PROMOTION: '晋升通知',
   OTHER: '其他'
 }
 

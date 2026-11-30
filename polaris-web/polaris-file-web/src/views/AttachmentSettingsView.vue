@@ -292,7 +292,7 @@ const availableBizOptions = computed(() => {
 // ---- 实时预览 ----
 const previewVar: Record<string, string> = {
   '{date}': new Date().toISOString().slice(0, 10), '{username}': '张伟丽', '{userId}': 'E10086',
-  '{ip}': '10.20.3.41', '{filename}': '劳动合同_张伟丽.pdf', '{app}': '北极星云'
+  '{ip}': '10.20.3.41', '{filename}': '劳动合同_张伟丽.pdf', '{app}': '北极星云·存储中心'
 }
 const previewText = computed(() => {
   let t = (form.content || '').replace(/\\n/g, '\n')

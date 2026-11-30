@@ -297,7 +297,7 @@ const appOptions = computed(() => [
 function appLabel(code?: string) {
   // 权限域 sso 对应平台内置应用 sso-center，展示其登记的实际应用名
   if (!code || code === 'sso' || code === 'sso-center') {
-    return apps.value.find((a) => a.code === 'sso-center')?.name || appName.value || '北极星钥'
+    return apps.value.find((a) => a.code === 'sso-center')?.name || appName.value || '北极星钥·认证中心'
   }
   return apps.value.find((a) => a.code === code)?.name || code
 }

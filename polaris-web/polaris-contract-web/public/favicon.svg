@@ -1,13 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="北极星契">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#C2773E"/><stop offset="1" stop-color="#E9A66B"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <path d="M18 14h22l8 8v28H18z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M40 14v8h8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M25 30h14M25 37h14M25 44h9" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
-  <circle cx="44" cy="43" r="6" fill="#fff"/>
-  <path d="M41.5 43l1.8 1.8 3.7-3.8" fill="none" stroke="#C2773E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星契·合同平台">
+                        <defs>
+                            <linearGradient id="g-gold4" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#B45309"/></linearGradient>
+                            <linearGradient id="g-orange3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FB923C"/><stop offset="100%" stop-color="#C2410C"/></linearGradient>
+                        </defs>
+  <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-gold4)" stroke-width="2" opacity="0.25"/>
+                        <rect x="30" y="25" width="40" height="50" rx="4" fill="url(#g-gold4)" opacity="0.2"/>
+                        <rect x="30" y="25" width="40" height="50" rx="4" fill="none" stroke="url(#g-gold4)" stroke-width="3"/>
+                        <circle cx="65" cy="65" r="10" fill="url(#g-orange3)"/>
+                        <path d="M 60 65 L 64 69 L 70 61" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                    </svg>

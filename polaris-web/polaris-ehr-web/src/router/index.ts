@@ -23,9 +23,16 @@ const router = createRouter({
         {
           path: 'my-resign',
           component: () => import('@/views/MyResignView.vue'),
-          meta: { title: '离职申请', perms: ['resign:apply', 'approval:resign:apply'] }
+          meta: {
+            title: '离职申请',
+            perms: ['resign:apply', 'resign:view-all', 'approval:resign:apply', 'approval:resign:view-all']
+          }
         },
-        { path: 'my-regularize', component: () => import('@/views/MyRegularizeView.vue'), meta: { title: '转正申请', perm: 'regularize:apply' } },
+        {
+          path: 'my-regularize',
+          component: () => import('@/views/MyRegularizeView.vue'),
+          meta: { title: '转正申请', perms: ['regularize:apply', 'regularize:view-all'] }
+        },
         {
           path: 'approvals',
           component: () => import('@/views/ApprovalView.vue'),
@@ -99,7 +106,7 @@ router.beforeEach(async (to) => {
     gotoAuthorize(to.fullPath)
     return false
   }
-  // 应用名取登录接口登记的实际名称（北极星宿…），只取一次；就绪后刷新标签
+  // 应用名取登录接口登记的实际名称（北极星宿·人事中心…），只取一次；就绪后刷新标签
   void resolveAppName(store.me?.appCode || 'ehr').then(() => renderAppTitle(to.meta.title as string | undefined))
   if (to.meta.perm && !store.can(to.meta.perm as string)) {
     return '/no-access'

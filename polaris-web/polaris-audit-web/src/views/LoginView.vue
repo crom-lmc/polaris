@@ -12,7 +12,7 @@
       <div class="brand">
         <div class="logo">AUDIT</div>
         <div>
-          <h1>北极星眼</h1>
+          <h1>北极星眼·审计平台</h1>
           <p v-if="appName">正在登录「{{ appName }}」</p>
           <p v-else>平台操作全留痕 · 安全可追溯</p>
         </div>

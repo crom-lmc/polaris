@@ -37,7 +37,7 @@ router.beforeEach(async (to) => {
   if (!store.ready) {
     store.bootstrap().catch(() => {})
   }
-  // 应用名取登录接口登记的实际名称（北极星门…），登录后就绪即刷新标签；失败保留兜底
+  // 应用名取登录接口登记的实际名称（北极星门·员工门户…），登录后就绪即刷新标签；失败保留兜底
   void resolveAppName('portal').then(() => renderAppTitle(to.meta.title as string | undefined))
   return true
 })

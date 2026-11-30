@@ -82,7 +82,7 @@
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
           </svg>
-          北极星钥 统一认证 · 无需重复登录
+          北极星钥·认证中心 · 无需重复登录
         </div>
       </div>
     </transition>
@@ -114,20 +114,20 @@ type Group = { type: string; label: string; apps: AppItem[] }
  * callback 与生产 redirect_uri 完全一致；不送首页，否则门户/论坛拿不到授权码。
  */
 const ALL_APPS: AppItem[] = [
-  { code: 'sso-center', name: '北极星钥', desc: '统一身份认证', icon: 'sso-center', mark: '钥', bg: '#eef0ff', fg: '#5b63e6', url: 'https://polaris-sso.laimengchao.site/', callback: '' },
-  { code: 'settings', name: '北极星典', desc: '字典与审批配置', icon: 'settings', mark: '典', bg: '#eef1f5', fg: '#5a6b82', url: 'https://polaris-settings.laimengchao.site/', callback: 'https://polaris-settings.laimengchao.site/callback' },
-  { code: 'job', name: '北极星轨', desc: '定时任务调度', icon: 'job', mark: '轨', bg: '#e9f4ff', fg: '#2b7fc4', url: 'https://polaris-job.laimengchao.site/', callback: 'https://polaris-job.laimengchao.site/callback' },
-  { code: 'openapi', name: '北极星桥', desc: '接口开放平台', icon: 'openapi', mark: '桥', bg: '#eaf6f7', fg: '#1f9096', url: 'https://polaris-openapi.laimengchao.site/', callback: 'https://polaris-openapi.laimengchao.site/callback' },
-  { code: 'file', name: '北极星云', desc: '统一文件存储', icon: 'file', mark: '云', bg: '#eaf1ff', fg: '#3f6fd8', url: 'https://polaris-file.laimengchao.site/', callback: 'https://polaris-file.laimengchao.site/callback' },
-  { code: 'audit', name: '北极星眼', desc: '统一审计与日志', icon: 'audit', mark: '眼', bg: '#f6efe6', fg: '#b07a3e', url: 'https://polaris-audit.laimengchao.site/', callback: 'https://polaris-audit.laimengchao.site/callback' },
-  { code: 'meeting', name: '北极星会', desc: '会议室预定与维护', icon: 'meeting', mark: '会', bg: '#e9f7f3', fg: '#149e7a', url: 'https://poraris-meeting.laimengchao.site/', callback: 'https://poraris-meeting.laimengchao.site/callback' },
-  { code: 'finance', name: '北极星账', desc: '财务核算与报表', icon: 'finance', mark: '账', bg: '#eaf0ff', fg: '#3b6fd4', url: 'https://polaris-finance.laimengchao.site/', callback: 'https://polaris-finance.laimengchao.site/callback' },
-  { code: 'contract', name: '北极星契', desc: '合同与采购供应链', icon: 'contract', mark: '契', bg: '#fbf0e6', fg: '#c2773e', url: 'https://polaris-contract.laimengchao.site/', callback: 'https://polaris-contract.laimengchao.site/callback' },
-  { code: 'ehr', name: '北极星宿', desc: '人力中心', icon: 'ehr', mark: '宿', bg: '#e9f2ff', fg: '#2f6fd0', url: 'https://polaris-ehr.laimengchao.site/', callback: 'https://polaris-ehr.laimengchao.site/callback' },
-  { code: 'cms', name: '北极星源', desc: '内容中心', icon: 'cms', mark: '源', bg: '#fff3e8', fg: '#e08434', url: 'https://polaris-cms.laimengchao.site/', callback: 'https://polaris-cms.laimengchao.site/callback' },
-  { code: 'forum-admin', name: '北极星核', desc: '论坛管理后台', icon: 'forum-admin', mark: '核', bg: '#fceef4', fg: '#d04a86', url: 'https://polaris-forum.laimengchao.site/admin/', callback: 'https://polaris-forum.laimengchao.site/admin/callback' },
-  { code: 'portal', name: '北极星门', desc: '内容展示门户', icon: 'portal', mark: '门', bg: '#e8f7f1', fg: '#1a9d72', url: 'https://polaris-cms.laimengchao.site/portal/', callback: 'https://polaris-cms.laimengchao.site/portal/callback' },
-  { code: 'forum', name: '北极星空', desc: '社区论坛', icon: 'forum', mark: '空', bg: '#f0edff', fg: '#7c5cff', url: 'https://polaris-forum.laimengchao.site/', callback: 'https://polaris-forum.laimengchao.site/auth/callback' }
+  { code: 'sso-center', name: '北极星钥·认证中心', desc: 'SSO 单点登录 / 统一账号', icon: 'sso-center', mark: '钥', bg: '#eef0ff', fg: '#5b63e6', url: 'https://polaris-sso.laimengchao.site/', callback: '' },
+  { code: 'settings', name: '北极星典·配置中心', desc: '全局参数 / 字典管理', icon: 'settings', mark: '典', bg: '#eef1f5', fg: '#5a6b82', url: 'https://polaris-settings.laimengchao.site/', callback: 'https://polaris-settings.laimengchao.site/callback' },
+  { code: 'job', name: '北极星轨·调度中心', desc: '定时任务 / 自动化调度', icon: 'job', mark: '轨', bg: '#e9f4ff', fg: '#2b7fc4', url: 'https://polaris-job.laimengchao.site/', callback: 'https://polaris-job.laimengchao.site/callback' },
+  { code: 'openapi', name: '北极星桥·接口中心', desc: 'OpenAPI / 数据交换', icon: 'openapi', mark: '桥', bg: '#eaf6f7', fg: '#1f9096', url: 'https://polaris-openapi.laimengchao.site/', callback: 'https://polaris-openapi.laimengchao.site/callback' },
+  { code: 'file', name: '北极星云·存储中心', desc: '统一文件 / 文档管理', icon: 'file', mark: '云', bg: '#eaf1ff', fg: '#3f6fd8', url: 'https://polaris-file.laimengchao.site/', callback: 'https://polaris-file.laimengchao.site/callback' },
+  { code: 'audit', name: '北极星眼·审计平台', desc: '登录审计 / 事件追踪', icon: 'audit', mark: '眼', bg: '#f6efe6', fg: '#b07a3e', url: 'https://polaris-audit.laimengchao.site/', callback: 'https://polaris-audit.laimengchao.site/callback' },
+  { code: 'meeting', name: '北极星会·会议管理', desc: '会议室预定 / 独立应用', icon: 'meeting', mark: '会', bg: '#e9f7f3', fg: '#149e7a', url: 'https://poraris-meeting.laimengchao.site/', callback: 'https://poraris-meeting.laimengchao.site/callback' },
+  { code: 'finance', name: '北极星账·财务中心', desc: '报销 / 预算 / 应收应付', icon: 'finance', mark: '账', bg: '#eaf0ff', fg: '#3b6fd4', url: 'https://polaris-finance.laimengchao.site/', callback: 'https://polaris-finance.laimengchao.site/callback' },
+  { code: 'contract', name: '北极星契·合同平台', desc: '立项 / 审批 / 电子归档', icon: 'contract', mark: '契', bg: '#fbf0e6', fg: '#c2773e', url: 'https://polaris-contract.laimengchao.site/', callback: 'https://polaris-contract.laimengchao.site/callback' },
+  { code: 'ehr', name: '北极星宿·人事中心', desc: 'EHR / 组织与员工管理', icon: 'ehr', mark: '宿', bg: '#e9f2ff', fg: '#2f6fd0', url: 'https://polaris-ehr.laimengchao.site/', callback: 'https://polaris-ehr.laimengchao.site/callback' },
+  { code: 'cms', name: '北极星源·内容管理', desc: 'CMS / 素材与文章发布', icon: 'cms', mark: '源', bg: '#fff3e8', fg: '#e08434', url: 'https://polaris-cms.laimengchao.site/', callback: 'https://polaris-cms.laimengchao.site/callback' },
+  { code: 'forum-admin', name: '北极星核·社区管理', desc: '论坛后台 / 帖子审核管理', icon: 'forum-admin', mark: '核', bg: '#fceef4', fg: '#d04a86', url: 'https://polaris-forum.laimengchao.site/admin/', callback: 'https://polaris-forum.laimengchao.site/admin/callback' },
+  { code: 'portal', name: '北极星门·员工门户', desc: '信息展示 / 统一访问入口', icon: 'portal', mark: '门', bg: '#e8f7f1', fg: '#1a9d72', url: 'https://polaris-cms.laimengchao.site/portal/', callback: 'https://polaris-cms.laimengchao.site/portal/callback' },
+  { code: 'forum', name: '北极星空·员工社区', desc: '员工交流 / 开放讨论区', icon: 'forum', mark: '空', bg: '#f0edff', fg: '#7c5cff', url: 'https://polaris-forum.laimengchao.site/', callback: 'https://polaris-forum.laimengchao.site/auth/callback' }
 ]
 
 /** 与「我的应用」app_type 字典同口径：SYSTEM / MANAGEMENT / PORTAL；标题在线跟随字典，离线时用生产口径兜底 */
@@ -137,7 +137,7 @@ const GROUP_DEFS = [
   { type: 'PORTAL', label: '星辰生活区', codes: ['portal', 'forum'] }
 ]
 
-/** 门户、论坛、北极星会是全员应用：即使账号授权接口不可用，也始终在应用中心保留入口 */
+/** 门户、论坛、北极星会·会议管理是全员应用：即使账号授权接口不可用，也始终在应用中心保留入口 */
 const PUBLIC_APP_CODES = ['portal', 'forum', 'meeting']
 
 /** 应用中心只展示已授权应用；接口失败时收敛为「全员应用 + 当前应用」，不再展示全部应用 */

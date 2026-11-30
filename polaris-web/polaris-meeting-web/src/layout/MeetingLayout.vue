@@ -133,7 +133,7 @@ function onUserMenuClick({ key }: { key: string }) {
   if (key === 'logout') {
     Modal.confirm({
       title: '退出登录',
-      content: '退出后需要重新登录才能继续使用北极星会，确定吗？',
+      content: '退出后需要重新登录才能继续使用北极星会·会议管理，确定吗？',
       okText: '确定退出',
       cancelText: '取消',
       okButtonProps: { danger: true },

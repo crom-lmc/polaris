@@ -153,7 +153,7 @@ function onUserMenuClick({ key }: { key: string }) {
   if (key !== 'logout') return
   Modal.confirm({
     title: '退出登录',
-    content: '退出后需要重新登录才能继续使用北极星契，确定吗？',
+    content: '退出后需要重新登录才能继续使用北极星契·合同平台，确定吗？',
     okText: '确定退出',
     cancelText: '取消',
     okButtonProps: { danger: true },

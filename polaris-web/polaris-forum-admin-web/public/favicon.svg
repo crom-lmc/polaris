@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="论坛管理端">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#2f54eb"/><stop offset="1" stop-color="#722ed1"/></linearGradient></defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <path d="M15 16h34v25H31L20 51V41h-5z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M23 25h18M23 32h12" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星核·社区管理">
+                        <defs><linearGradient id="g-gold2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs>
+  <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-gold2)" stroke-width="2" opacity="0.25"/>
+                        <polygon points="50,25 70,35 70,65 50,75 30,65 30,35" fill="url(#g-gold2)"/>
+                        <circle cx="50" cy="50" r="12" fill="#FFFFFF"/>
+                        <circle cx="50" cy="50" r="6" fill="url(#g-gold2)"/>
+                    </svg>

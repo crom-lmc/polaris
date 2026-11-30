@@ -62,11 +62,14 @@
             <template #icon><calendar-outlined /></template>
             请假管理
           </a-menu-item>
-          <a-menu-item v-if="store.canAny('resign:apply', 'approval:resign:apply')" key="/my-resign">
+          <a-menu-item
+            v-if="store.canAny('resign:apply', 'resign:view-all', 'approval:resign:apply', 'approval:resign:view-all')"
+            key="/my-resign"
+          >
             <template #icon><export-outlined /></template>
             离职申请
           </a-menu-item>
-          <a-menu-item v-if="store.can('regularize:apply')" key="/my-regularize">
+          <a-menu-item v-if="store.canAny('regularize:apply', 'regularize:view-all')" key="/my-regularize">
             <template #icon><rise-outlined /></template>
             转正申请
           </a-menu-item>
