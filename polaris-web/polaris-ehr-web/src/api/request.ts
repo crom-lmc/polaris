@@ -12,6 +12,12 @@ const request: AxiosInstance = axios.create({
 })
 
 request.interceptors.request.use((config) => {
+  // 换票是匿名端点：签发新令牌时若带上本地旧令牌，旧令牌一旦失效/被吊销，
+  // 网关会先按令牌链路处理，导致换票偶发 400「登录失败」。此处强制不带 Authorization。
+  if (config.url && config.url.includes('/sso/oauth/exchange')) {
+    if (config.headers) delete config.headers.Authorization
+    return config
+  }
   const token = getAccessToken()
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`
