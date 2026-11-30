@@ -63,7 +63,8 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
     public static final String BIZ_BLACKLIST_RELEASE = "contract.partner.blacklist.release";
 
     private static final List<String> EFFECTIVE_CONTRACT_STATUS = List.of("EFFECTIVE", "EXECUTING");
-    private static final List<String> BLOCKING_STATUS = List.of(ACTIVE, PENDING, RELEASING);
+    /** 审批在途状态：无论日期是否已过都阻断重复申请 */
+    private static final List<String> IN_FLIGHT_STATUS = List.of(PENDING, RELEASING);
 
     private final ContractPartnerBlacklistMapper mapper;
     private final ContractPartnerMapper partnerMapper;
@@ -234,12 +235,19 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
         }
         boolean pass = Boolean.TRUE.equals(approved) || Integer.valueOf(1).equals(result);
         boolean withdrawn = Integer.valueOf(3).equals(result);
-        String target = pass ? ACTIVE : (withdrawn ? DRAFT : REJECTED);
-        return mapper.update(null, new LambdaUpdateWrapper<ContractPartnerBlacklist>()
+        // 审批流转期间结束日期可能已过，通过时直接归档，避免回写 ACTIVE 后列表又显示"生效中"
+        boolean expired = e.getEndDate() != null && e.getEndDate().isBefore(LocalDate.now());
+        String target = pass ? (expired ? RELEASED : ACTIVE) : (withdrawn ? DRAFT : REJECTED);
+        LambdaUpdateWrapper<ContractPartnerBlacklist> uw = new LambdaUpdateWrapper<ContractPartnerBlacklist>()
                 .eq(ContractPartnerBlacklist::getId, id)
                 .eq(ContractPartnerBlacklist::getStatus, PENDING)
                 .set(ContractPartnerBlacklist::getStatus, target)
-                .set(ContractPartnerBlacklist::getUpdatedAt, LocalDateTime.now())) > 0;
+                .set(ContractPartnerBlacklist::getUpdatedAt, LocalDateTime.now());
+        if (pass && expired) {
+            uw.set(ContractPartnerBlacklist::getReleaseReason, "期限届满自动解除")
+                    .set(ContractPartnerBlacklist::getReleasedAt, LocalDateTime.now());
+        }
+        return mapper.update(null, uw) > 0;
     }
 
     @Override
@@ -311,6 +319,21 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
                 .filter(c -> c != null && !c.isBlank())
                 .distinct()
                 .toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int expireByDate() {
+        LocalDateTime now = LocalDateTime.now();
+        // permanent=true 时 apply() 会把 end_date 置空，因此只靠 end_date 判断即可覆盖全部按日期拉黑记录
+        return mapper.update(null, new LambdaUpdateWrapper<ContractPartnerBlacklist>()
+                .eq(ContractPartnerBlacklist::getStatus, ACTIVE)
+                .isNotNull(ContractPartnerBlacklist::getEndDate)
+                .lt(ContractPartnerBlacklist::getEndDate, now.toLocalDate())
+                .set(ContractPartnerBlacklist::getStatus, RELEASED)
+                .set(ContractPartnerBlacklist::getReleaseReason, "期限届满自动解除")
+                .set(ContractPartnerBlacklist::getReleasedAt, now)
+                .set(ContractPartnerBlacklist::getUpdatedAt, now));
     }
 
     /** 构造审批发起请求：移入/移出分 bizType，applicantId 必填（settings 表非空无默认值） */
@@ -404,9 +427,14 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
     }
 
     private void ensureNoDuplicate(String partnerCode, Long excludeId) {
+        LocalDate today = LocalDate.now();
         Long count = mapper.selectCount(new LambdaQueryWrapper<ContractPartnerBlacklist>()
                 .eq(ContractPartnerBlacklist::getPartnerCode, trim(partnerCode))
-                .in(ContractPartnerBlacklist::getStatus, BLOCKING_STATUS)
+                .and(w -> w.in(ContractPartnerBlacklist::getStatus, IN_FLIGHT_STATUS)
+                        .or(n -> n.eq(ContractPartnerBlacklist::getStatus, ACTIVE)
+                                // 永久（end_date 为空）或未到结束日才算占用；已过期的 ACTIVE 允许重新拉黑
+                                .and(m -> m.isNull(ContractPartnerBlacklist::getEndDate)
+                                        .or(o -> o.ge(ContractPartnerBlacklist::getEndDate, today)))))
                 .ne(excludeId != null, ContractPartnerBlacklist::getId, excludeId));
         if (count != null && count > 0) {
             throw new BizException(ContractErrorCode.BLACKLIST_EXISTS);
@@ -471,6 +499,7 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
         vo.setApplicantName(e.getApplicantName());
         vo.setReleaseReason(e.getReleaseReason());
         vo.setReleasedAt(e.getReleasedAt() == null ? null : e.getReleasedAt().toString());
+        vo.setCreatedAt(e.getCreatedAt() == null ? null : e.getCreatedAt().toString());
         List<String> fileIds = ContractAttachments.split(e.getFileIds());
         vo.setFileIds(fileIds);
         vo.setAttachmentUrls(ContractAttachments.signedUrls(fileIds, fileApi));

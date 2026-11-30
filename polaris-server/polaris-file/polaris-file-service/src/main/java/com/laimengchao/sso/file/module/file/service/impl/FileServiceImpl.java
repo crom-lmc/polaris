@@ -369,7 +369,8 @@ public class FileServiceImpl implements FileService {
                 .mapToLong(Long::longValue).sum();
         long todayCount = fileMapper.selectCount(new LambdaQueryWrapper<FileObject>()
                 .eq(FileObject::getStatus, STATUS_NORMAL)
-                .ge(FileObject::getCreatedAt, today.atStartOfDay()));
+                .ge(FileObject::getCreatedAt, today.atStartOfDay())
+                .lt(FileObject::getCreatedAt, today.plusDays(1).atStartOfDay()));
 
         java.util.List<java.util.Map<String, Object>> byBizType = fileMapper.selectMaps(
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<FileObject>()
@@ -381,7 +382,8 @@ public class FileServiceImpl implements FileService {
                         .select("DATE(created_at) AS day, COUNT(*) AS cnt")
                         .eq("status", STATUS_NORMAL)
                         .ge("created_at", today.minusDays(4).atStartOfDay())
-                        .groupBy("DATE(created_at)").orderByAsc("DATE(created_at)"));
+                        .lt("created_at", today.plusDays(1).atStartOfDay())
+                        .groupBy("DATE(created_at)").orderByDesc("DATE(created_at)"));
         java.util.List<FileObject> recent = fileMapper.selectList(new LambdaQueryWrapper<FileObject>()
                 .eq(FileObject::getStatus, STATUS_NORMAL)
                 .orderByDesc(FileObject::getCreatedAt).last("limit 5"));
@@ -400,7 +402,7 @@ public class FileServiceImpl implements FileService {
 
     /**
      * 按天统计上传量（抽屉自定义时间范围用）。
-     * 日期含首尾，缺失的日期补 0；不限制时间跨度。
+     * 日期含首尾，缺失的日期补 0；不限制时间跨度；结束日期不晚于今天，结果按日期倒序。
      */
     public List<Map<String, Object>> uploadTrend(String startDate, String endDate) {
         LocalDate start;
@@ -419,13 +421,20 @@ public class FileServiceImpl implements FileService {
             start = end;
             end = swap;
         }
+        LocalDate today = LocalDate.now();
+        if (end.isAfter(today)) {
+            end = today;
+        }
+        if (start.isAfter(end)) {
+            start = end;
+        }
         List<Map<String, Object>> rows = fileMapper.selectMaps(
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<FileObject>()
                         .select("DATE(created_at) AS day, COUNT(*) AS cnt, COALESCE(SUM(size),0) AS bytes")
                         .eq("status", STATUS_NORMAL)
                         .ge("created_at", start.atStartOfDay())
                         .lt("created_at", end.plusDays(1).atStartOfDay())
-                        .groupBy("DATE(created_at)").orderByAsc("DATE(created_at)"));
+                        .groupBy("DATE(created_at)").orderByDesc("DATE(created_at)"));
         Map<String, Map<String, Object>> byDay = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {
             Object day = row.get("day");
@@ -433,7 +442,7 @@ public class FileServiceImpl implements FileService {
             byDay.put(key, row);
         }
         List<Map<String, Object>> result = new java.util.ArrayList<>();
-        for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
+        for (LocalDate d = end; !d.isBefore(start); d = d.minusDays(1)) {
             String key = d.toString();
             Map<String, Object> row = byDay.get(key);
             Map<String, Object> item = new LinkedHashMap<>();

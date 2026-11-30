@@ -9,8 +9,15 @@ polaris/
 ├── README.md            # 本文件：总览与快速入口
 ├── polaris-server/      # 后端：Java 17 + Spring Boot 3 + Spring Cloud，多模块 Maven
 │   └── README.md        # 后端说明：本地部署、生产部署、模块、环境变量、FAQ
-└── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，14 个独立应用
-    └── README.md        # 前端说明：本地部署、生产部署、应用与端口、FAQ
+├── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，14 个独立应用
+│   └── README.md        # 前端说明：本地部署、生产部署、应用与端口、FAQ
+└── docs/                # 独立使用手册：审批、消息配置、埋点、接口平台、文件/附件、审计
+    ├── APPROVAL-GUIDE.md
+    ├── MESSAGE-CONFIG-GUIDE.md
+    ├── EMBED-POINT-GUIDE.md
+    ├── OPENAPI-GUIDE.md
+    ├── FILE-GUIDE.md
+    └── AUDIT-GUIDE.md
 ```
 
 ## 在线体验
@@ -296,14 +303,14 @@ cd polaris
 |---|---|---|---|
 | 北极星钥（统一账号中心） | gateway 9080 / auth 9001 / account 9002 | `polaris-sso-web` (5173) | 登录/验证码/单点登录、RS256 令牌签发与吊销、账号/角色/权限码、应用登记与授权、组织数据范围、审批中心、登录日志 |
 | 北极星宿（人力中心） | ehr 9006 | `polaris-ehr-web` (5179) | 组织树、员工档案、合同/司龄/年假、考勤与假勤、招聘、转正离职、审批协同、公告、人力台账 |
-| 北极星典（配置中心） | settings 9007 | `polaris-settings-web` (5180) | 数据字典、单号规则、主数据、审批流程与场景、统一待办已办、站内消息与安全配置 |
+| 北极星典（配置中心） | settings 9007 | `polaris-settings-web` (5180) | 数据字典、单号规则、主数据、审批流程与场景、统一待办已办、**消息配置（事件编码 + 模板 + 渠道）**、**埋点配置（key → JSON 值的业务开关 / 阈值 / 审批分流）**与安全配置；见 [消息配置指南](docs/MESSAGE-CONFIG-GUIDE.md)、[埋点配置指南](docs/EMBED-POINT-GUIDE.md) |
 | 北极星源（内容中心） | cms 9004 | `polaris-cms-web` (5177) | 文章草稿/审批/发布、Markdown 编辑、树形栏目、Banner/推荐位、媒体与友链 |
 | 北极星门（内容门户） | portal 9005 | `polaris-portal-web` (5178) | 聚合 CMS 公开内容、统一待办、招聘展示、门户首页与文章详情 |
 | 北极星轨（调度中心） | job 9008 | `polaris-job-web` (5181) | 任务定义与 Cron、执行器与 Handler、启停/触发、执行日志与失败报警 |
 | 北极星空（论坛前台）/ 北极星核（论坛管理后台） | forum 9009 | `polaris-forum-web` (5182) / `polaris-forum-admin-web` (5183) | 板块/标签/帖子、积分等级徽章、抽奖（九宫格/转盘）与礼品兑换、内容审核与活动运营 |
-| **北极星桥（接口开放平台）** | openapi 9010（独立库 `polaris_openapi`） | `polaris-openapi-web` (5184) | 第三方 `appCode+appSecret` 换票、接口级授权、入/出站调用、限流防重放、调用日志与统计、出站渠道凭证托管 |
-| **北极星云（统一文件服务）** | file 9011（独立库 `polaris_file`） | `polaris-file-web` (5185) | 附件/合同/档案统一存储，PUBLIC 直链与 PRIVATE 签名，分享提取码、回收站、配额、在线预览，图片/PDF/SVG/OFFICE 水印与下载留痕；概览近 5 天上传统计、日期含年份，上传趋势可跨年度统计 |
-| **北极星眼（审计中心）** | audit 9012（独立库 `polaris_audit`） | `polaris-audit-web` (5186) | 全量审计事件与系统日志、登录/敏感操作留痕、全局配置与保留期、CSV 导出，网关异步兜底上报 |
+| **北极星桥（接口开放平台）** | openapi 9010（独立库 `polaris_openapi`） | `polaris-openapi-web` (5184) | 第三方 `appCode+appSecret` 换票、接口级授权、入/出站调用、限流防重放、调用日志与统计、出站渠道凭证托管；见 [接口平台指南](docs/OPENAPI-GUIDE.md) |
+| **北极星云（统一文件服务）** | file 9011（独立库 `polaris_file`） | `polaris-file-web` (5185) | 附件/合同/档案统一存储，PUBLIC/PRIVATE 均走签名 URL，分享提取码、回收站、配额、在线预览，图片/PDF/SVG/OFFICE 水印与下载留痕；概览近 5 天上传统计、日期含年份，上传趋势可跨年度统计；见 [文件与附件指南](docs/FILE-GUIDE.md) |
+| **北极星眼（审计中心）** | audit 9012（独立库 `polaris_audit`） | `polaris-audit-web` (5186) | 全量审计事件与系统日志、登录/敏感操作留痕、全局配置与保留期、CSV 导出，网关异步兜底上报；见 [审计中心指南](docs/AUDIT-GUIDE.md) |
 | **北极星会（会议室管理）** | meeting 9013（独立库 `polaris_meetingroom`） | `polaris-meeting-web` (5187) | 大楼/楼层/会议室台账、24 小时时间轴选时与冲突检测、参会邀请与站内信、签到/延时/释放、未签到自动释放与爽约禁约规则，移动端兼容 |
 | **北极星账（财务中心）** | finance 9014（独立库 `polaris_finance`） | `polaris-finance-web` (5188) | 会计科目/预算科目、预算额度与执行率、费用报销、凭证与过账、应收应付与收款计划、核销与账龄、财务报表；审批回调生成凭证、核销后回填余额；月度收支按已过账凭证服务端聚合全年 12 个月，统计卡走 SQL 聚合 |
 | **北极星契（合同中心）** | contract 9015（独立库 `polaris_contract`） | `polaris-contract-web` (5189) | 合同概览、采购计划、采购/销售合同台账、清单验收、付款/收款计划、往来单位/物料分类/物料/项目主数据、供应商黑名单（移入/移出均走审批）；按节点阶段控制验收与收付款，跨服联动财务应收应付与预算 |
@@ -320,12 +327,80 @@ cd polaris
 
 最近新增的能力集中在合同、财务、文件三个域：
 
-- **合同概览与供应商黑名单**：合同概览用指标卡 + 近 6 个月趋势 + 最近合同 + 生效黑名单数呈现真实业务数据；黑名单支持永久或按日期拉黑、移入/移出审批、审批详情与撤回、执行中合同数提示。黑名单只拦截新合同/计划引用，执行中合同及其下游收款、付款、应收、应付均不受影响（详见 [合同中心](polaris-web/README.md#412-北极星契合同中心)）。
+- **合同概览与供应商黑名单**：合同概览用指标卡 + 近 6 个月趋势 + 最近合同 + 生效黑名单数呈现真实业务数据；黑名单支持永久或按日期拉黑、移入/移出审批、审批详情与撤回、执行中合同数提示。黑名单只拦截新合同/计划引用，执行中合同及其下游收款、付款、应收、应付均不受影响；按日期拉黑的到期后由任务中心每天自动归档为已移出，无需人工申请（详见 [合同中心](polaris-web/README.md#412-北极星契合同中心)）。
 - **财务全年月度收支**：凭证管理新增 `GET /api/finance/vouchers/monthly?year=`，按年份一次 SQL 聚合 `POSTED` 凭证（AR 为收入、其它为支出），缺月补 0；概览年度切换独立于列表的近一月筛选（详见 [财务中心](polaris-web/README.md#411-北极星账财务中心)）。
 - **查询性能与默认范围**：合同、财务列表默认近一个月创建范围并提供刷新；应收应付统计卡改 SQL 聚合、物料与伙伴筛选下推服务端、关键字 300ms 防抖、分页均为真实分页；索引迁移见 `polaris-server/deploy/sql/107-query-performance-indexes.sql`。
-- **文件统计与 PDF 预览**：上传趋势取消 366 天限制、日期含完整年份、概览近 5 天统计；PDF 内嵌预览由 Nginx 片段统一放行并保留安全头（片段见 `polaris-server/deploy/nginx/polaris-file-view-frame.inc`）。
+- **文件统计与 PDF 预览**：上传趋势取消 366 天限制、日期含完整年份、按日期倒序且截止今天；概览近 5 天统计；PDF 内嵌预览由 Nginx 片段统一放行并保留安全头（片段见 `polaris-server/deploy/nginx/polaris-file-view-frame.inc`）。
 
-审批模块的接入与配置（业务场景、业务点、审批人、审批页面、埋点分流、回调接入）见独立手册：[**审批模块使用指南**](docs/APPROVAL-GUIDE.md)。
+## 使用指南
+
+平台把跨应用的公共能力集中到少数几个应用里配置，下面按「先会用，再看实现」组织。六份手册都放在 `docs/`，可直接打开：
+
+| 指南 | 什么时候看 |
+|---|---|
+| [审批模块使用指南](docs/APPROVAL-GUIDE.md) | 把单据接入审批：业务场景、业务点、审批人、审批页面、埋点分流、回调接入 |
+| [消息配置使用指南](docs/MESSAGE-CONFIG-GUIDE.md) | 改模板/渠道/开关，或新增一类通知事件 |
+| [埋点配置使用指南](docs/EMBED-POINT-GUIDE.md) | 改业务开关 / 阈值 / 审批金额线 / 提醒收件人，或新增一个埋点 |
+| [接口平台使用指南](docs/OPENAPI-GUIDE.md) | 第三方对接换票、接口授权、签名、限流、排障 |
+| [文件与附件使用指南](docs/FILE-GUIDE.md) | 配存储策略、上传下载、业务接入 `file_id`、水印、签名 |
+| [审计中心使用指南](docs/AUDIT-GUIDE.md) | 查事件、导出合规、全局设置、开发侧埋点 |
+
+### 重点：settings 的消息配置怎么用
+
+**入口**：北极星典 → 左侧菜单「消息配置」（`/notices`）。查看需 `notice:view`，增删改需 `notice:manage`。它不是「给谁发消息」的配置，而是**按事件编码管理「发什么、走哪条渠道、是否启用」的规则表**：接收人由触发业务传入。
+
+```text
+业务动作（审批通过 / 会议邀请 / 面试安排 / 调度报警 …）
+  → 按事件编码调 NoticeApi.send(code, accountId, vars)
+  → settings 查 cfg_notice_rule（就是本页维护的规则）
+  → 停用或不存在则跳过；否则渲染 {变量} 并落 notice_message
+  → Web 待办(channel=1) / Web 消息(channel=2) / 邮件(email=1，可叠加)
+  → 用户在北极星钥右上角铃铛查看
+```
+
+**最常用操作（三分钟上手）**：
+
+1. 搜索事件编码（如 `approval.approved`）或点左侧「业务模块 → 应用 → 模块」树定位。
+2. 改文案：点「编辑」，改标题模板 / 内容模板；变量写 `{key}`，例如 `审批已通过：{bizName}`、`你发起的「{title}」已审批通过。`
+3. 改渠道：直接点行内「Web 待办 / Web 消息 / 邮件」开关；**待办与消息二选一互斥**，邮件可叠加。
+4. 临时停发：关「启用」开关，不要删内置规则（内置规则禁删，只能停用）；保存后立即生效，无需重启。
+5. 新增一类通知：点「新增配置」→ 填事件编码（小写字母开头，如 `oa.leave.apply`，保存后不可改）+ 描述 + 模板 + 渠道。**新增规则后还必须有业务代码按这个编码调用发送接口，否则不会有任何消息。**
+
+**三个必须知道的边界**：
+
+- 模板变量由调用方传入，未传的渲染为空；页面提示的常用变量是 `{bizName} {title} {bizNo} {applicantName} {opinion}`，各业务还有自己的变量（如 `{candidateName}`、`{roomName}`、`{jobName}`）。
+- 已接入的编码包括 `approval.task/approved/rejected/urge/sla`、`ehr.*` 各类提醒、`meeting.booking.invite`、`job.alarm`；其中部分写死了渠道，页面改 `channel` 不生效，但改模板和邮件开关仍然生效。合同、财务、公告的审批通知走 `approval.*`。
+- 消息配置层**没有**频率限制、免打扰时段或用户订阅开关；去重由各业务自己做（如 `approval.sla` 按天去重）。
+
+完整字段说明、事件编码清单、接收人来源、用户端接口、开发侧 Feign 接入与避坑清单见 [**消息配置使用指南**](docs/MESSAGE-CONFIG-GUIDE.md)。
+
+### 重点：埋点怎么用
+
+**入口**：北极星典 → 左侧菜单「埋点配置」（`/embed-points`）。查看需 `embed:view`，编辑需 `embed:manage`。它不是用户行为日志，而是**业务代码预留的 key → JSON 值旋钮**：开关、阈值、审批金额线、提醒收件人、城市假期政策等都在这里改。
+
+```text
+管理员在埋点配置改 value（合法 JSON）
+  → 写 settings.cfg_embed_point + 一条历史快照
+  → 财务 / 合同经 EmbedPointApi 直读：即时生效
+  → EHR / 论坛 / 会议室经 SettingsClient：本地缓存 60 秒后生效
+  → 读不到 / JSON 非法 / 配置中心故障：业务走内置默认值，不报错
+```
+
+**最常用操作（三分钟上手）**：
+
+1. 搜索 key（如 `finance.expense.approval-amount`）或点左侧「业务模块 → 应用 → 模块」树定位。
+2. 点「编辑」→ 用该 key 专属的结构化表单改值（数字 / 开关 / 部门人员 / 提醒天数 / 城市表格等）→ 保存。
+3. 点「历史记录」可查看每次保存后的旧值；要回滚就把控件改回旧值再保存，不会一键回滚。
+4. 页面**没有新增和删除**：新增埋点属于开发工作（种子 SQL + 业务代码 + 前端编辑器登记），见指南第九节。
+5. 值必须是合法 JSON：布尔 `true`、数字 `5000`、字符串 `"REMIND"`、对象 `{"maxLevel":20}`；裸值埋点与对象埋点不要混写。
+
+**三个必须知道的边界**：
+
+- 金额埋点（`contract.purchase/payment/receipt.approval-amount`、`finance.expense/ar-ap.approval-amount`）**只决定 default / senior 模板，金额严格大于阈值才走高级档；所有单据仍必须进审批中心**。
+- 改完不需要重启；60 秒缓存链路没有强制刷新入口，财务 / 合同则即时生效。生产 `sql.init.mode=never`，改 `data.sql` 不会覆盖生产已有值。
+- 安全 / 资金相关默认值按 fail-closed 设计：合同超预算默认拦截、付款前验收默认必须、凭证期间校验默认开启。
+
+完整 key 清单、编辑器对照、审批分流、历史回滚、开发侧接入与新增埋点步骤见 [**埋点配置使用指南**](docs/EMBED-POINT-GUIDE.md)。
 
 ## 约定
 

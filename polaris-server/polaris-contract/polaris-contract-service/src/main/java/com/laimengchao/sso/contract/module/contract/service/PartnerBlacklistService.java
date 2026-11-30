@@ -46,4 +46,7 @@ public interface PartnerBlacklistService {
 
     /** 当前生效中的供应商编码，供供应商选择弹窗二次过滤 */
     List<String> activePartnerCodes();
+
+    /** 到期自动解除：按日期拉黑且结束日期已过的 ACTIVE 记录归档为 RELEASED，返回处理条数 */
+    int expireByDate();
 }

@@ -414,6 +414,10 @@ polaris/
 - **安全配置**：`AdminSecurity` 初始密码策略、复杂度、失败锁定、会话设置。
 - **对外接口**：`PublicReference` 公开引用数据、`SsoExchange` SSO 换票、`InternalApproval`/`InternalNotice` 供其他服务复用审批与消息能力。
 
+**消息配置怎么用**（面向配置管理员，`/notices`，`notice:view` 查看 / `notice:manage` 增删改）：这是按**事件编码**驱动的规则表（`cfg_notice_rule`），不是按人配的通讯录。运营维护 `title_tpl/content_tpl`、`channel`（1=Web 待办、2=Web 消息，互斥）、`email`（叠加）、`enabled`；业务按 `ruleCode + accountId + vars` 调 `NoticeApi.send` 触发，规则停用则直接跳过。内置规则 `built_in=1` 禁删、只能停用；模板变量未传渲染为空，未识别的 `{xxx}` 抹空。消息落 `notice_message`，用户到统一账号中心铃铛查看；业务办结调 `biz-handled` 统一关待办。完整步骤、事件编码清单、变量表、内部接口与避坑见 [**消息配置使用指南**](../docs/MESSAGE-CONFIG-GUIDE.md)；审批配置见 [审批模块使用指南](../docs/APPROVAL-GUIDE.md)。
+
+**埋点配置怎么用**（`/embed-points`，`embed:view` 查看 / `embed:manage` 改值）：`cfg_embed_point` 是 **key → 合法 JSON 值**的业务旋钮表，控制开关、阈值、审批金额分流、提醒收件人、城市假期政策等；页面不改 key、不能新增或删除，保存写 `cfg_embed_point_history` 快照。读取有两条路径：EHR / 论坛 / 会议室经 `SettingsClient.embedPoint()`（60 秒本地缓存），财务 / 合同经 `EmbedPointApi.get()`（内部令牌直读，即时生效）；读不到或值非法时业务走内置默认值，fail-closed 开关（超预算默认拦截、付款前验收默认必须）不能缺失兜底。金额埋点只决定 default / senior 模板，不是「是否审批」开关。新增埋点必须同时补种子 SQL（含 `deploy/sql/` 幂等迁移，生产 `sql.init.mode=never`）、业务常量与兜底、前端 `EDITOR_BY_CODE` 登记。完整 key 清单、编辑器对照、审批分流、开发侧接口与避坑见 [**埋点配置使用指南**](../docs/EMBED-POINT-GUIDE.md)。
+
 ### 5.5 CMS / Portal
 
 **CMS（12 个 Controller）**：`AdminArticle` 文章草稿/提交审批/发布/下架、Markdown 编辑与安全清洗；`AdminTaxonomy` 树形栏目与标签；`AdminBanner` 门户 Banner/推荐位、`AdminPortalLayout` 门户布局；`AdminMedia`/`AdminFriendLink` 媒体库与友链；`PublicContent` 公开内容供门户与开放平台读取；`InternalApprovalCallback` 审批回调。
@@ -429,6 +433,8 @@ polaris/
 ### 5.7 北极星桥（接口开放平台）
 
 独立服务 `polaris-openapi :9010`（11 个 Controller），独立库 `polaris_openapi`，管理端为前端 `polaris-openapi-web`（:5184）。定位：**第三方系统通过标准协议调用平台能力（入站接口），以及平台内部服务调用外部渠道（出站渠道）**。注意这里的入/出站按**数据流向**定义：第三方调我们、平台返回数据给对方 = 出站；我们调第三方、对方返回数据给平台 = 入站。
+
+**怎么用**：管理员在管理端依次完成「API 管理确认接口 → 对接应用建应用并复制明文密钥 → 应用授权按接口粒度勾选 → 平台设置按需配 IP 白名单」；第三方用 `POST /api/open/token?app_code=&app_secret=` 换 Bearer 令牌（TTL 默认 3600 秒，无 refresh token），再带令牌调 `/api/open/v1/**`；排障用「调用日志」按 Trace ID 查脱敏报文。签名模式可用，但**密钥来自账号中心 `sso_application`、权限来自账号中心权限码，与 token 模式的本地应用/授权表是两套数据**，不要混用。完整接入流程、签名公式、错误码与避坑见 [**接口平台使用指南**](../docs/OPENAPI-GUIDE.md)。
 
 管理端界面（生产实测截图）：
 
@@ -462,11 +468,13 @@ polaris/
 - **出站渠道**：`api_outbound_channel` 配置目标渠道（目前邮件 SMTP），第三方口令用 AES-GCM 加密（`OPENAPI_CHANNEL_KEY`），适配器 SPI 便于扩展；非幂等接口自动把重试降为 0，避免重复投递。
 - **日志与统计**：`api_call_log` 记录脱敏调用日志，支持概览/趋势/失败 TOP/排行；前端展示的「出站/入站」按上述数据流向语义。
 
-数据表：`api_open_endpoint`、`api_call_log`、`api_open_setting`、`api_outbound_channel`、`api_client_app`、`api_client_app_permission`。第三方接入的完整调用示例（换票、Bearer Token 调用、错误码说明）见项目目录下的迭代文档 `openapi-platform-design.md`（迭代文档放仓库外，不纳入 Git）。
+数据表：`api_open_endpoint`、`api_call_log`、`api_open_setting`、`api_outbound_channel`、`api_client_app`、`api_client_app_permission`。第三方接入的完整步骤、调用示例与错误码见仓库内 [**接口平台使用指南**](../docs/OPENAPI-GUIDE.md)。
 
 ### 5.8 北极星云（统一文件服务）
 
 独立服务 `polaris-file :9011`，独立库 `polaris_file`，管理端为前端 `polaris-file-web`（:5185）。定位：**全平台附件、合同、档案的统一存储与访问入口**，业务服务通过 `polaris-file-client` 的 `FileApi`（`/internal/files/**`）调用，业务表只存 `file_id`，不自建附件表、不另存 URL。
+
+**怎么用**：先在「存储策略」按 `bizType` 配大小/扩展名/可见性/配额（未配置会报 8102），再在「文件管理」上传（>5MB 自动分片、按 SHA256 秒传）；预览/下载都由服务端现签 URL，PUBLIC 与 PRIVATE 都需签名，只是 purpose 与响应头不同；「附件设置」按 `bizType` 配水印（图片/PDF/SVG/OFFICE + VIEW/SHARE/DOWNLOAD）。业务前端用共享组件 `AttachmentUpload.vue` 注入自己的上传函数，详情用 `AttachmentLinks.vue` 展示后端现签的 `attachmentUrls`。完整流程与限制见 [**文件与附件使用指南**](../docs/FILE-GUIDE.md)。
 
 管理端界面（生产实测，白天模式，每个菜单一张）：
 
@@ -488,6 +496,8 @@ polaris/
 ### 5.9 北极星眼（审计中心）
 
 独立服务 `polaris-audit :9012`，独立库 `polaris_audit`，管理端为前端 `polaris-audit-web`（:5186）。定位：**全平台审计事件与系统日志的统一归集、检索与合规出口**。审计上报异步且失败只 warn，绝不回滚业务。
+
+**怎么用**：审计管理员在「审计事件」按应用/类别/结果/日期筛选，展开看脱敏入参与响应；登录失败去「登录审计」（记**尝试用户名**），运行错误去「系统日志/日志文件」；导出 CSV 需 `audit:events:export` + `export.enabled=true` + 填用途，且每次导出强制留一条 `SENSITIVE` 事件。「全局设置」五个分区（采集/忽略/留存/脱敏/导出）只在接收端即时生效，关源头需 Nacos 下发。开发侧写操作默认由 `AuditLogAspect` 自动记 `BUSINESS`，补语义用 **`@AuditLog`**（不是 `@OperateLog`），精确控制用 `AuditApi.report()`。完整说明见 [**审计中心使用指南**](../docs/AUDIT-GUIDE.md)。
 
 管理端界面（生产实测，白天模式，每个菜单一张）：
 
@@ -558,6 +568,7 @@ polaris/
 - **清单与验收**：合同清单在合同详情内维护；`ContractItemController` 支持仅草稿增删改，验收仅在已生效/执行中开放，采购结果「合格/不合格」、销售结果「通过/不通过」，到货/客户验收日期必填。
 - **收付款节点化**：`PaymentPlanController` / `PaymentTermController` 管理付款与收款计划，节点阶段 PREPAY/GOODS/ACCEPT/WARRANTY、比例合计 100%；申请按节点阶段差异化门槛与可用余额控制，存量无节点沿用全验收口径。
 - **供应商黑名单**：`contract_partner_blacklist` 存 HMD 单号、永久或起止日期、状态、归属组织与附件；`PartnerBlacklistController` 提供分页、详情、审批反查、草稿保存、提交移入与申请移出，`InternalApprovalCallbackController` 按 `contract.partner.blacklist` / `contract.partner.blacklist.release` 分流终态。权限码为 `contract:blacklist:list|edit|submit|release`，菜单 `contract:overview:view`；迁移 `deploy/sql/106-contract-partner-blacklist.sql` 幂等登记模板 9031/9032、业务场景、单号规则与授权。**黑名单只拦新合同/采购计划引用**（`PartnerServiceImpl` 的 `excludeBlacklisted` 与 `ContractServiceImpl` 保存/提交校验），执行中合同及其下游收款、付款、应收、应付不受影响。
+- **到期自动解除**：按日期拉黑的结束日一到，`status` 由 `ACTIVE` 自动归档为 `RELEASED`（`release_reason=期限届满自动解除`），无需人工申请移出。实现为 `PartnerBlacklistServiceImpl.expireByDate()` + `BlacklistExpireJob`（handler `contractBlacklistExpire`），由任务中心每天 01:05 派发，注册见 `deploy/sql/112-blacklist-expire-scheduler.sql`。业务拦截查询本身也带 `start_date/end_date` 动态判断，即使调度未跑也不会误拦；`ensureNoDuplicate` 忽略已过期的 ACTIVE，允许同一供应商到期后重新拉黑。
 - **主数据**：`PartnerController` 维护供应商/客户（与财务往来单位分工明确），列表/下拉支持 `type` 与 `excludeBlacklisted` 服务端筛选；物料分类与物料分表维护（`contract_material_category` 三级树 + `contract_material`），`ProjectController` 维护项目；组织/人员真相源为 EHR，业务表存名称与 `org_code`。
 - **跨服闭环**：通过 `polaris-finance-client` 引用预算科目、创建应收/应付并接收结算回调；通过 `polaris-ehr-client` 查组织与人员；所有 `/internal/**` 用 `X-Internal-Token` 准入，外部请求按 `contract:*` 权限码 + 组织数据范围双层拦截。
 - **附件与审批**：合同/验收附件只存 `file_id` 并走文件服务签名预览；审批详情统一复用审批中心同款抽屉，未开始审批可撤回（含黑名单移入/移出单）。

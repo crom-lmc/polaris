@@ -437,6 +437,8 @@ public final class ContractVOs {
         private String applicantName;
         private String releaseReason;
         private String releasedAt;
+        /** 单据创建时间，前端按 YYYY-MM-DD HH:mm 展示 */
+        private String createdAt;
         private List<String> fileIds;
         private List<String> attachmentUrls;
         /** 拉黑时引用该供应商的执行中/已生效合同数，仅作审批提示，不阻断申请 */

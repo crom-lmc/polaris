@@ -3,7 +3,8 @@
 -- 口径：
 --   1. PDF 模板已落到文件服务存储目录 209:/opt/polaris/uploads/file/seed-templates/*.pdf
 --   2. 每张单据持有独立 file_object 元数据（秒传共享模板字节），created_at 取业务单据创建时间，
---      因此 2022 年单据的附件上传日期就是 2022 年。
+--      因此 2022 年单据的附件上传日期就是 2022 年；业务单据日期可能在未来（如 2027 年付款计划），
+--      但附件是造数时实际上传的，统一 LEAST(业务创建时间, NOW()) 截到执行当天，避免出现未来上传日期。
 --   3. 固定 ID 段 41xx~46xx（与现有雪花 ID 3.8e17 隔离）；INSERT IGNORE + 空 file_ids 条件保证幂等。
 --   4. 审批单 form_data 同步写入 $.fileIds（其中采购计划配置是 TABLE source，另写带前缀 key）。
 -- 执行：mysql --default-character-set=utf8mb4 < 104-seed-attachments.sql
@@ -35,7 +36,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'contract_attachment', 'PRIVATE', CONCAT('采购计划-', no, '.pdf'),
        'application/pdf', 799, '97c99e1a7d8e05dcab11e3f673b3d1afaccf145521817bba5895431792859507',
-       'seed-templates/contract_purchase_plan.pdf', 'CONTRACT_PURCHASE_PLAN', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/contract_purchase_plan.pdf', 'CONTRACT_PURCHASE_PLAN', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_contract.contract_purchase_plan
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -45,7 +46,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'contract_attachment', 'PRIVATE', CONCAT('采购合同-', no, '.pdf'),
        'application/pdf', 803, 'bdd686ee1c18cf823784d4c1d11c5e82a3a1e00884f006f4e6fd248dec418d3f',
-       'seed-templates/contract_header_purchase.pdf', 'CONTRACT_HEADER', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/contract_header_purchase.pdf', 'CONTRACT_HEADER', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_contract.contract_header
 WHERE type = 'PURCHASE' AND (file_ids IS NULL OR file_ids = '');
 
@@ -55,7 +56,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'contract_attachment', 'PRIVATE', CONCAT('销售合同-', no, '.pdf'),
        'application/pdf', 800, 'e6c4098c418ebedae093887fb7f5c95749c1f1a8ce67e944565a74b074f658ec',
-       'seed-templates/contract_header_sales.pdf', 'CONTRACT_HEADER', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/contract_header_sales.pdf', 'CONTRACT_HEADER', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_contract.contract_header
 WHERE type = 'SALES' AND (file_ids IS NULL OR file_ids = '');
 
@@ -65,7 +66,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'contract_attachment', 'PRIVATE', CONCAT('收付款计划-', no, '.pdf'),
        'application/pdf', 808, 'c1c241d2e02ae0f6c7303f9e9f3d31c90b648433b402dbb7852b9e9a6163d9d9',
-       'seed-templates/contract_payment_plan.pdf', 'CONTRACT_PAYMENT_PLAN', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/contract_payment_plan.pdf', 'CONTRACT_PAYMENT_PLAN', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_contract.contract_payment_plan
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -75,7 +76,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'contract_attachment', 'PRIVATE', CONCAT('验收单-', no, '.pdf'),
        'application/pdf', 803, 'dad7d1317cba7d27c47fafebe5f0be640819f09cc4d10f66455f1d2b7d7df6af',
-       'seed-templates/contract_acceptance.pdf', 'CONTRACT_ACCEPTANCE', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/contract_acceptance.pdf', 'CONTRACT_ACCEPTANCE', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_contract.contract_acceptance
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -85,7 +86,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'contract_attachment', 'PRIVATE', CONCAT('签收单-', no, '.pdf'),
        'application/pdf', 802, 'e5dbd7022a1bd1183361061fcb455001af4b40cdf973ad44a3b3faa3100d6c40',
-       'seed-templates/contract_sign.pdf', 'CONTRACT_SIGN', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/contract_sign.pdf', 'CONTRACT_SIGN', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_contract.contract_sign
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -96,7 +97,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'finance_expense_attachment', 'PRIVATE', CONCAT('会计凭证-', no, '.pdf'),
        'application/pdf', 804, '84823c7d6502f3aeadb0125971784af7a71bad3c81465c638e856b46ceaabaf6',
-       'seed-templates/finance_voucher.pdf', 'FIN_VOUCHER', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/finance_voucher.pdf', 'FIN_VOUCHER', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_finance.fin_voucher
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -106,7 +107,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'finance_expense_attachment', 'PRIVATE', CONCAT('报销单-', no, '.pdf'),
        'application/pdf', 799, '2771a9e48645efd0f61b81066c50a189cc4b80ea6a1c91184ec10861e4576c25',
-       'seed-templates/finance_expense.pdf', 'FIN_EXPENSE', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/finance_expense.pdf', 'FIN_EXPENSE', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_finance.fin_expense
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -116,7 +117,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'finance_expense_attachment', 'PRIVATE', CONCAT('应收应付-', no, '.pdf'),
        'application/pdf', 806, '73702006a65aa23143bac6c66018f95bcb3b0c1a693e38e51055e701d7fc580d',
-       'seed-templates/finance_ar_ap.pdf', 'FIN_AR_AP', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/finance_ar_ap.pdf', 'FIN_AR_AP', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_finance.fin_ar_ap
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -126,7 +127,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'finance_expense_attachment', 'PRIVATE', CONCAT('收付款单-', no, '.pdf'),
        'application/pdf', 800, 'e2e2bf3062e3e95d92ad6908a346fa87e3cd9eabf451fbcc92bf974c9072d60c',
-       'seed-templates/finance_payment.pdf', 'FIN_PAYMENT', CAST(id AS CHAR), 0, 'NORMAL', created_at
+       'seed-templates/finance_payment.pdf', 'FIN_PAYMENT', CAST(id AS CHAR), 0, 'NORMAL', LEAST(created_at, NOW())
 FROM polaris_finance.fin_payment
 WHERE file_ids IS NULL OR file_ids = '';
 
@@ -220,7 +221,7 @@ INSERT IGNORE INTO polaris_file.file_object
    owner_type, owner_id, uploader_id, status, created_at)
 SELECT @rn := @rn + 1, 'contract_attachment', 'PRIVATE', CONCAT('审批附件-', ai.appr_no, '.pdf'),
        'application/pdf', 805, '60f18fe8a1e8ecf05423f7bcbede223d41b89a93db11d47c40a664a01afdf92d',
-       'seed-templates/approval_generic.pdf', 'APPR_INSTANCE', CAST(ai.id AS CHAR), 0, 'NORMAL', ai.created_at
+       'seed-templates/approval_generic.pdf', 'APPR_INSTANCE', CAST(ai.id AS CHAR), 0, 'NORMAL', LEAST(ai.created_at, NOW())
 FROM settings.appr_instance ai
 WHERE ai.biz_type NOT IN ('contract.plan', 'contract.purchase', 'contract.sales',
                           'contract.payment', 'contract.receipt', 'finance.expense', 'finance.ar_ap')
