@@ -480,7 +480,9 @@ polaris/
 
 - **对象与访问**：`file_object`/`file_storage_policy`/`file_alias` 三张核心表；PUBLIC 文件直链访问，PRIVATE 文件走 HMAC 签名 URL（`FILE_SIGN_SECRET`），签名 TTL 可配且有上限。
 - **能力**：秒传（哈希去重）、分片上传、回收站（标记删除与恢复）、分享（提取码 + 有效期/次数）、配额（上传前校验）、在线预览（图片/PDF）。
+- **统计**：概览展示总量、可见性与业务类型分布、近 5 天上传统计；上传趋势抽屉支持任意起止日期（不设 366 天上限），缺失日期补 0，前端日期带完整年份。
 - **水印**：图片、PDF、SVG、DOCX/XLSX/PPTX 全类型覆盖，**下载链路同样加水印**，不只加在预览；水印内容与生效环节在「附件设置」按业务类型配置，改动即时生效。
+- **PDF 内嵌预览**：业务详情在 iframe 中预览 PDF 时，由生产 Nginx 的 `deploy/nginx/polaris-file-view-frame.inc` 统一反代并下发 `X-Frame-Options: SAMEORIGIN` 与 `frame-ancestors 'self'`；片段必须在 file 站点的 server 块中 include，且 `proxy_pass` 指向双机拓扑中的网关地址，否则预览空白。
 - **接入纪律**：附件上传前校验配额与扩展名/魔数；PRIVATE 下载必须走签名接口；新业务表只存 `file_id`。
 
 ### 5.9 北极星眼（审计中心）
@@ -539,7 +541,8 @@ polaris/
 - **预算**：`BudgetController` 按部门/年度维护额度，历史归档 + 已过账凭证形成「已用」，合同承诺列单独展示不重复计入；执行率与预警阈值由 settings 埋点返回，服务端做最终边界校验。
 - **报销与凭证**：`ExpenseController` 走审批后生成凭证，`VoucherController` 提供凭证查询、来源单据追溯与过账；`InternalApprovalCallbackController` 接收审批终态回调，保证幂等。
 - **应收应付与收付款**：`ArApController` 管理应收/应付单、核销与账龄，`PaymentController` 管理付款动作与回写；应收可按合同域收款计划节点创建，财务核销后回调合同域推进合同完成态。
-- **派生统计**：概览、月度收支、账龄、报表均从凭证/单据派生刷新；余额按未核销口径（PAID 不计入），不再手工维护汇总值。
+- **派生统计**：概览、月度收支、账龄、报表均从凭证/单据派生刷新；余额按未核销口径（PAID 不计入），不再手工维护汇总值。`GET /api/finance/ar-ap/stats` 在 SQL 侧按当前筛选与组织范围聚合余额、逾期与笔数，替代前端拉全量明细；`GET /api/finance/vouchers/monthly?year=` 一次聚合指定年份的 `POSTED` 凭证（AR 来源记收入、其它来源记支出），服务端补齐 12 个月缺月为 0，前端年度切换不受列表近一月范围影响。
+- **查询性能**：合同/财务列表均为真实服务端分页；关键字 300ms 防抖，日期与筛选条件尽量下推 SQL。`deploy/sql/107-query-performance-indexes.sql` 为 `created_at/date/status/org_code/payment_plan_no` 等高频列补索引，可重复执行。
 - **数据范围与权限**：`finance:*` 权限码独立登记；薪资类金额按 `finance:salary:view` 服务端脱敏，前端只展示 `****`。
 
 ### 5.12 北极星契（合同中心）
@@ -550,12 +553,15 @@ polaris/
 |:---:|:---:|:---:|:---:|
 | ![采购计划](../docs/screenshots/106-contract-purchase-plan.png) | ![采购合同](../docs/screenshots/107-contract-purchase.png) | ![销售合同](../docs/screenshots/108-contract-sales.png) | ![收款计划](../docs/screenshots/110-contract-receipt-plan.png) |
 
+- **合同概览**：`GET /api/contract/contracts/stats` 按创建时间范围聚合合同数、金额、已付/待付；概览页另取计划、收付款计划与生效黑名单计数，近 6 个月趋势按合同生效日期归集采购/销售金额，最近合同走列表小页。
 - **采购到合同**：`PurchasePlanController` 维护采购计划与明细，可由计划直接转采购合同；`ContractController` 维护采购/销售合同台账，状态为流程结果（`草稿 → 审批中 → 已生效 → 执行中 → 可付款 → 完成`，可终止），由审批回调与业务动作自动推进。
 - **清单与验收**：合同清单在合同详情内维护；`ContractItemController` 支持仅草稿增删改，验收仅在已生效/执行中开放，采购结果「合格/不合格」、销售结果「通过/不通过」，到货/客户验收日期必填。
 - **收付款节点化**：`PaymentPlanController` / `PaymentTermController` 管理付款与收款计划，节点阶段 PREPAY/GOODS/ACCEPT/WARRANTY、比例合计 100%；申请按节点阶段差异化门槛与可用余额控制，存量无节点沿用全验收口径。
-- **主数据**：`PartnerController` 维护供应商/客户（与财务往来单位分工明确），物料分类与物料分表维护（`contract_material_category` 三级树 + `contract_material`），`ProjectController` 维护项目；组织/人员真相源为 EHR，业务表存名称与 `org_code`。
+- **供应商黑名单**：`contract_partner_blacklist` 存 HMD 单号、永久或起止日期、状态、归属组织与附件；`PartnerBlacklistController` 提供分页、详情、审批反查、草稿保存、提交移入与申请移出，`InternalApprovalCallbackController` 按 `contract.partner.blacklist` / `contract.partner.blacklist.release` 分流终态。权限码为 `contract:blacklist:list|edit|submit|release`，菜单 `contract:overview:view`；迁移 `deploy/sql/106-contract-partner-blacklist.sql` 幂等登记模板 9031/9032、业务场景、单号规则与授权。**黑名单只拦新合同/采购计划引用**（`PartnerServiceImpl` 的 `excludeBlacklisted` 与 `ContractServiceImpl` 保存/提交校验），执行中合同及其下游收款、付款、应收、应付不受影响。
+- **主数据**：`PartnerController` 维护供应商/客户（与财务往来单位分工明确），列表/下拉支持 `type` 与 `excludeBlacklisted` 服务端筛选；物料分类与物料分表维护（`contract_material_category` 三级树 + `contract_material`），`ProjectController` 维护项目；组织/人员真相源为 EHR，业务表存名称与 `org_code`。
 - **跨服闭环**：通过 `polaris-finance-client` 引用预算科目、创建应收/应付并接收结算回调；通过 `polaris-ehr-client` 查组织与人员；所有 `/internal/**` 用 `X-Internal-Token` 准入，外部请求按 `contract:*` 权限码 + 组织数据范围双层拦截。
-- **附件与审批**：合同/验收附件只存 `file_id` 并走文件服务签名预览；审批详情统一复用审批中心同款抽屉，未开始审批可撤回。
+- **附件与审批**：合同/验收附件只存 `file_id` 并走文件服务签名预览；审批详情统一复用审批中心同款抽屉，未开始审批可撤回（含黑名单移入/移出单）。
+- **查询性能**：合同列表按 `createdAt DESC, id DESC` 真实分页；采购计划与黑名单按当前页批量查明细/合同数，消除逐行 N+1。`deploy/sql/107-query-performance-indexes.sql` 补创建时间、组织、单号与黑名单日期索引，可重复执行。
 
 ### 5.13 Common 与各 Client
 

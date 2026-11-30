@@ -50,7 +50,13 @@ public enum ContractErrorCode implements IErrorCode {
     SIGN_NOT_FOUND(8437, "签收单不存在或已删除"),
     SIGN_QTY_INVALID(8438, "签收数量不合法：不能超过清单未签收数量"),
     SIGN_DATE_REQUIRED(8439, "签收日期不能为空"),
-    SIGN_REQUIRED(8440, "所选清单行尚未到货签收");
+    SIGN_REQUIRED(8440, "所选清单行尚未到货签收"),
+    BLACKLIST_NOT_FOUND(8441, "供应商黑名单记录不存在或已删除"),
+    BLACKLIST_STATUS_INVALID(8442, "黑名单状态不支持该操作"),
+    BLACKLIST_DATE_INVALID(8443, "黑名单起止日期不合法：非永久拉黑必须填写起止日期且结束日不早于开始日"),
+    BLACKLIST_EXISTS(8444, "该供应商已存在有效或在途的黑名单记录"),
+    PARTNER_BLACKLISTED(8445, "该供应商已被列入黑名单，不能关联新合同"),
+    BLACKLIST_APPROVAL_REQUIRED(8446, "移入/移出黑名单必须经审批中心审批，不能手工改状态");
 
     private final int code;
     private final String message;
@@ -63,7 +69,7 @@ public enum ContractErrorCode implements IErrorCode {
     @Override
     public int httpStatus() {
         return switch (code) {
-            case 8401, 8405, 8409, 8412, 8414, 8416, 8417, 8419, 8431 -> 404;
+            case 8401, 8405, 8409, 8412, 8414, 8416, 8417, 8419, 8431, 8441 -> 404;
             case 8404 -> 403;
             case 8422, 8425 -> 503;
             default -> 400;

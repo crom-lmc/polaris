@@ -37,11 +37,12 @@ public class PartnerServiceImpl implements PartnerService {
     private final DataScopeService dataScopeService;
     private final com.laimengchao.sso.contract.common.BizNoService bizNoService;
 
-    public PageResult<ContractVOs.PartnerVO> page(String code, String name, String role, String status,
-                                                   String keyword, int page, int size) {
+    public PageResult<ContractVOs.PartnerVO> page(String code, String name, String role, String type, String status,
+                                                   String keyword, boolean excludeBlacklisted, int page, int size) {
         LambdaQueryWrapper<ContractPartner> qw = new LambdaQueryWrapper<ContractPartner>()
                 .eq(code != null && !code.isBlank(), ContractPartner::getCode, trim(code))
                 .eq(role != null && !role.isBlank(), ContractPartner::getRole, trim(role))
+                .eq(type != null && !type.isBlank(), ContractPartner::getType, trim(type))
                 .eq(status != null && !status.isBlank(), ContractPartner::getStatus, trim(status))
                 .and(keyword != null && !keyword.isBlank(), w -> w
                         .like(ContractPartner::getName, trim(keyword))
@@ -52,6 +53,9 @@ public class PartnerServiceImpl implements PartnerService {
         if (name != null && !name.isBlank()) {
             qw.like(ContractPartner::getName, trim(name));
         }
+        if (excludeBlacklisted) {
+            excludeActiveBlacklist(qw);
+        }
         dataScopeService.applyOrgScope(qw, ContractPartner::getOrgCode);
         Page<ContractPartner> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);
         boolean bankVisible = dataScopeService.hasPermission(PermissionCodes.CONTRACT_PARTNER_BANK_VIEW);
@@ -60,21 +64,28 @@ public class PartnerServiceImpl implements PartnerService {
     }
 
     /** 下拉 / 跨服务只读：返回全局可见的合作中单位，但同样按数据范围收口 */
-    public List<ContractVOs.PartnerVO> list(String role, String status) {
+    public List<ContractVOs.PartnerVO> list(String role, String status, boolean excludeBlacklisted) {
         LambdaQueryWrapper<ContractPartner> qw = new LambdaQueryWrapper<ContractPartner>()
                 .eq(role != null && !role.isBlank(), ContractPartner::getRole, trim(role))
                 .eq(status != null && !status.isBlank(), ContractPartner::getStatus, trim(status))
                 .orderByAsc(ContractPartner::getCode);
+        if (excludeBlacklisted) {
+            excludeActiveBlacklist(qw);
+        }
         dataScopeService.applyOrgScope(qw, ContractPartner::getOrgCode);
         return mapper.selectList(qw).stream().map(e -> toVO(e, false)).toList();
     }
 
     /** internal Feign 下拉：调用方传账号，不能用当前请求上下文（无 X-Account-Id 会 fail-closed 空集） */
-    public List<ContractVOs.PartnerVO> optionsForAccount(String role, String status, Long accountId) {
+    public List<ContractVOs.PartnerVO> optionsForAccount(String role, String status, Long accountId,
+                                                         boolean excludeBlacklisted) {
         String scopeCode = accountId == null ? null : dataScopeService.scopeCodeOf(accountId);
         LambdaQueryWrapper<ContractPartner> qw = new LambdaQueryWrapper<ContractPartner>()
                 .eq(status != null && !status.isBlank(), ContractPartner::getStatus, trim(status))
                 .orderByAsc(ContractPartner::getCode);
+        if (excludeBlacklisted) {
+            excludeActiveBlacklist(qw);
+        }
         dataScopeService.applyOrgScope(qw, ContractPartner::getOrgCode, scopeCode);
         List<ContractVOs.PartnerVO> all = mapper.selectList(qw).stream().map(e -> toVO(e, false)).toList();
         if (role == null || role.isBlank()) {
@@ -169,6 +180,14 @@ public class PartnerServiceImpl implements PartnerService {
             throw new BizException(ContractErrorCode.PARTNER_IN_USE);
         }
         mapper.deleteById(id);
+    }
+
+    /** 排除当前生效的供应商黑名单；永久（end_date 为空）与日期区间都算生效。 */
+    private void excludeActiveBlacklist(LambdaQueryWrapper<ContractPartner> qw) {
+        qw.notExists("SELECT 1 FROM contract_partner_blacklist b "
+                + "WHERE b.partner_code = contract_partner.code AND b.deleted = 0 "
+                + "AND b.status = 'ACTIVE' "
+                + "AND (b.permanent = 1 OR (b.start_date <= CURDATE() AND b.end_date >= CURDATE()))");
     }
 
     private void apply(ContractPartner e, ContractRequests.PartnerSave req) {

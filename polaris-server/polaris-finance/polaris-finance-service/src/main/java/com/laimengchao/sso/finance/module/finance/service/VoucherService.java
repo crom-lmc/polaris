@@ -13,6 +13,9 @@ public interface VoucherService {
     /** 列表：来源追溯 + 数据范围 */
     R.Page<FinanceVOs.VoucherVO> page(String sourceType, String sourceNo, String status, String keyword, LocalDate from, LocalDate to, int page, int size);
 
+    /** 月度收支聚合：按年份返回各月收入(AR)/支出(其它来源)，SQL 侧一次聚合，不受列表分页与日期筛选影响 */
+    List<FinanceVOs.VoucherMonthVO> monthly(int year);
+
     /** 详情：先列表范围过滤口径，再单条二次校验 */
     FinanceVOs.VoucherVO detail(Long id);
 

@@ -264,3 +264,32 @@ CREATE TABLE IF NOT EXISTS `contract_change_log` (
   KEY `idx_change_contract` (`contract_no`,`deleted`),
   KEY `idx_change_org` (`org_code`,`deleted`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='合同变更记录（次数统计与审计留痕）';
+
+CREATE TABLE IF NOT EXISTS `contract_partner_blacklist` (
+  `id` bigint(20) NOT NULL COMMENT '雪花ID',
+  `no` varchar(32) NOT NULL COMMENT 'HMD-yyyy-XXXXXX（settings 单号规则）',
+  `partner_code` varchar(64) NOT NULL COMMENT '供应商编码（contract_partner.code）',
+  `partner_name` varchar(200) NOT NULL DEFAULT '' COMMENT '供应商名称快照',
+  `reason` varchar(500) NOT NULL DEFAULT '' COMMENT '拉黑原因',
+  `permanent` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=永久拉黑，0=按起止日期',
+  `start_date` date DEFAULT NULL COMMENT '拉黑起始日期；永久可空',
+  `end_date` date DEFAULT NULL COMMENT '拉黑结束日期；永久可空',
+  `status` varchar(24) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/PENDING/ACTIVE/REJECTED/RELEASING/RELEASED',
+  `dept` varchar(100) NOT NULL DEFAULT '' COMMENT '归属部门',
+  `org_code` varchar(64) NOT NULL DEFAULT '' COMMENT '归属组织（数据权限，取供应商 orgCode）',
+  `applicant_id` bigint(20) DEFAULT NULL COMMENT '申请人账号ID',
+  `applicant_name` varchar(64) NOT NULL DEFAULT '' COMMENT '申请人名称',
+  `file_ids` varchar(1000) NOT NULL DEFAULT '' COMMENT '附件 file_id，逗号分隔',
+  `release_reason` varchar(500) NOT NULL DEFAULT '' COMMENT '移出原因',
+  `release_applicant_id` bigint(20) DEFAULT NULL COMMENT '移出申请人账号ID',
+  `release_applicant_name` varchar(64) NOT NULL DEFAULT '' COMMENT '移出申请人名称',
+  `released_at` datetime DEFAULT NULL COMMENT '审批通过移出时间',
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `deleted` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_blacklist_no` (`no`,`deleted`),
+  KEY `idx_blacklist_partner` (`partner_code`,`status`,`deleted`),
+  KEY `idx_blacklist_org` (`org_code`,`status`,`deleted`),
+  KEY `idx_blacklist_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='供应商黑名单（移入/移出均走审批中心）';

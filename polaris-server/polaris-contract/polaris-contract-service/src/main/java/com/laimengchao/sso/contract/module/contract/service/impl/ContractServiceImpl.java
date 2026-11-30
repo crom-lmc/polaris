@@ -2,6 +2,7 @@ package com.laimengchao.sso.contract.module.contract.service.impl;
 
 import com.laimengchao.sso.contract.common.impl.BizNoServiceImpl;
 import com.laimengchao.sso.contract.module.contract.service.ContractService;
+import com.laimengchao.sso.contract.module.contract.service.PartnerBlacklistService;
 import com.laimengchao.sso.contract.module.contract.service.ProjectService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -87,6 +88,7 @@ public class ContractServiceImpl implements ContractService {
     private final ContractApprovalLauncher approvalLauncher;
     private final com.laimengchao.sso.contract.module.contract.support.ContractApprovalInfoSupport approvalInfoSupport;
     private final DataScopeService dataScopeService;
+    private final PartnerBlacklistService partnerBlacklistService;
     private final FileApi fileApi;
 
     /** 采购合同审批 bizType；超升级线用 senior 模板多一级审批（同 EHR 招聘双 bizType 模式） */
@@ -278,6 +280,10 @@ public class ContractServiceImpl implements ContractService {
             throw new BizException(ErrorCode.PARAM_ERROR,
                     (PURCHASE.equals(type) ? "采购合同" : "销售合同") + "的往来单位角色不匹配");
         }
+        // 新合同引用校验：仅采购合同受供应商黑名单约束；已生效/执行中合同不回溯
+        if (PURCHASE.equals(type)) {
+            partnerBlacklistService.assertNotBlacklisted(req.getPartnerCode(), req.getEffectiveDate());
+        }
         String orgCode = nvl(req.getOrgCode(), partner.getOrgCode());
         String projectNo = req.getProjectNo().trim();
         ContractProject project = projectService.requireUsable(projectNo);
@@ -302,6 +308,12 @@ public class ContractServiceImpl implements ContractService {
                                         String dept, String owner, String paymentTerms, String subject,
                                         String orgCode, String fileIds, String planNo,
                                         LocalDate signedDate, LocalDate effectiveDate, LocalDate endDate, String note) {
+        // 采购计划转合同同样属于「新合同引用」，必须走黑名单校验，避免绕过 save()
+        if (PURCHASE.equals(type)) {
+            LocalDate effective = effectiveDate == null
+                    ? (signedDate == null ? LocalDate.now() : signedDate) : effectiveDate;
+            partnerBlacklistService.assertNotBlacklisted(partnerCode, effective);
+        }
         ContractHeader entity = new ContractHeader();
         entity.setNo(bizNoService.next(PURCHASE.equals(type)
                 ? BizNoServiceImpl.TABLE_CONTRACT_PURCHASE : BizNoServiceImpl.TABLE_CONTRACT_SALES));
@@ -343,7 +355,13 @@ public class ContractServiceImpl implements ContractService {
         if (projectNo != null && !projectNo.equals(entity.getProjectNo())) {
             projectService.requireUsable(projectNo);
         }
-        apply(entity, req, nvl(req.getType(), entity.getType()), projectNo, nvl(req.getOrgCode(), entity.getOrgCode()));
+        String type = nvl(req.getType(), entity.getType());
+        if (PURCHASE.equals(type)) {
+            LocalDate effective = req.getEffectiveDate() == null ? entity.getEffectiveDate() : req.getEffectiveDate();
+            partnerBlacklistService.assertNotBlacklisted(
+                    nvl(req.getPartnerCode(), entity.getPartnerCode()), effective);
+        }
+        apply(entity, req, type, projectNo, nvl(req.getOrgCode(), entity.getOrgCode()));
         String after = changeSnapshot(entity);
         entity.setUpdatedAt(LocalDateTime.now());
         mapper.updateById(entity);
@@ -438,6 +456,10 @@ public class ContractServiceImpl implements ContractService {
                     .eq(com.laimengchao.sso.contract.module.contract.entity.ContractPaymentTerm::getContractNo, entity.getNo()));
             if (termCount == null || termCount == 0) {
                 throw new BizException(ContractErrorCode.CONTRACT_STATUS_INVALID, "请先配置付款节点，再提交审批");
+            }
+            // 提交审批是最后一道闸：草稿创建后供应商被拉黑，也必须在这里拦住
+            if (PURCHASE.equals(entity.getType())) {
+                partnerBlacklistService.assertNotBlacklisted(entity.getPartnerCode(), entity.getEffectiveDate());
             }
         }
         // 销售合同提交审批前做信用额度校验（埋点开启才生效，credit_limit=0 表示不限制）

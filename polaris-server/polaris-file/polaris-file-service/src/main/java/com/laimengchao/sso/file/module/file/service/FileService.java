@@ -56,7 +56,7 @@ public interface FileService {
 
     void savePolicy(StoragePolicy policy);
 
-    /** 存储概览统计：总量、可见性分布、业务类型分布、近 10 天上传趋势、最近上传。 */
+    /** 存储概览统计：总量、可见性分布、业务类型分布、近 5 天上传趋势、最近上传。 */
     java.util.Map<String, Object> overview();
 
     /**

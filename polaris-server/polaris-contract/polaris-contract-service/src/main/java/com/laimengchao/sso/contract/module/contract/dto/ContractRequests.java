@@ -233,4 +233,24 @@ public final class ContractRequests {
         private String orgCode;
     }
 
+    /** 供应商黑名单移入申请：permanent=true 时起止日期可为空；否则起止日期必填 */
+    @Data
+    public static class PartnerBlacklistSave {
+        private String partnerCode;
+        private String reason;
+        private Boolean permanent;
+        private LocalDate startDate;
+        private LocalDate endDate;
+        private String dept;
+        private String orgCode;
+        /** 附件 file_id 列表；null 表示局部更新时保留原值 */
+        private List<String> fileIds;
+    }
+
+    /** 供应商黑名单移出申请：仅 ACTIVE 可发起，需审批中心通过后才真正释放 */
+    @Data
+    public static class PartnerBlacklistRelease {
+        private String reason;
+    }
+
 }

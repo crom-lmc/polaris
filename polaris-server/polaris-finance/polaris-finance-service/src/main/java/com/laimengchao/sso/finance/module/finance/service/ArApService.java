@@ -12,6 +12,9 @@ public interface ArApService {
 
     R.Page<FinanceVOs.ArApVO> page(String type, String status, String keyword, String contractNo, LocalDate from, LocalDate to, int page, int size);
 
+    /** 统计卡：按当前筛选条件在 SQL 侧聚合应收/应付余额、逾期与笔数 */
+    FinanceVOs.ArApStatsVO stats(String type, String status, String keyword, String contractNo, LocalDate from, LocalDate to);
+
     FinanceVOs.ArApVO detail(Long id);
 
     FinanceVOs.ArApVO create(FinanceRequests.ArApSave req);

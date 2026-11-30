@@ -61,6 +61,43 @@ public class VoucherServiceImpl implements VoucherService {
         return R.Page.of(rows, p.getTotal());
     }
 
+    /** 月度收支聚合：按年份一次 SQL 汇总，不受列表日期筛选与分页影响 */
+    public java.util.List<FinanceVOs.VoucherMonthVO> monthly(int year) {
+        LocalDate from = LocalDate.of(year, 1, 1);
+        LocalDate to = LocalDate.of(year, 12, 31);
+        String scope = dataScopeService.currentScopeCode();
+        java.util.List<String> roots = new java.util.ArrayList<>();
+        if (scope != null && !scope.isBlank()) {
+            for (String root : scope.split(",")) {
+                if (!root.isBlank()) roots.add(root.trim());
+            }
+        }
+        java.util.Map<String, FinanceVOs.VoucherMonthVO> byMonth = new java.util.LinkedHashMap<>();
+        for (java.util.Map<String, Object> row : voucherMapper.monthly(roots, from, to)) {
+            FinanceVOs.VoucherMonthVO vo = new FinanceVOs.VoucherMonthVO();
+            vo.setMonth(String.valueOf(row.get("ym")));
+            Object income = row.get("income");
+            Object expense = row.get("expense");
+            vo.setIncome(income == null ? BigDecimal.ZERO : new BigDecimal(income.toString()));
+            vo.setExpense(expense == null ? BigDecimal.ZERO : new BigDecimal(expense.toString()));
+            byMonth.put(vo.getMonth(), vo);
+        }
+        // 补齐 12 个月，缺失月份补 0，前端趋势图月份轴稳定
+        java.util.List<FinanceVOs.VoucherMonthVO> result = new java.util.ArrayList<>();
+        for (int m = 1; m <= 12; m++) {
+            String ym = String.format("%d-%02d", year, m);
+            FinanceVOs.VoucherMonthVO vo = byMonth.get(ym);
+            if (vo == null) {
+                vo = new FinanceVOs.VoucherMonthVO();
+                vo.setMonth(ym);
+                vo.setIncome(BigDecimal.ZERO);
+                vo.setExpense(BigDecimal.ZERO);
+            }
+            result.add(vo);
+        }
+        return result;
+    }
+
     private LambdaQueryWrapper<FinVoucher> query(String sourceType, String sourceNo, String status,
                                                  String keyword, LocalDate from, LocalDate to) {
         LambdaQueryWrapper<FinVoucher> w = new LambdaQueryWrapper<>();

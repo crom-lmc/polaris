@@ -417,4 +417,29 @@ public final class ContractVOs {
         private BigDecimal inFlightAmount;
         private BigDecimal pendingAmount;
     }
+
+    /** 供应商黑名单：雪花 ID 全部按 String 下发，日期为 YYYY-MM-DD，endDate 空表示永久 */
+    @Data
+    public static class PartnerBlacklistVO {
+        @JsonSerialize(using = ToStringSerializer.class)
+        private Long id;
+        private String no;
+        private String partnerCode;
+        private String partnerName;
+        private String reason;
+        private Boolean permanent;
+        private String startDate;
+        private String endDate;
+        /** DRAFT/PENDING/ACTIVE/REJECTED/RELEASING/RELEASED */
+        private String status;
+        private String dept;
+        private String orgCode;
+        private String applicantName;
+        private String releaseReason;
+        private String releasedAt;
+        private List<String> fileIds;
+        private List<String> attachmentUrls;
+        /** 拉黑时引用该供应商的执行中/已生效合同数，仅作审批提示，不阻断申请 */
+        private Integer activeContractCount;
+    }
 }

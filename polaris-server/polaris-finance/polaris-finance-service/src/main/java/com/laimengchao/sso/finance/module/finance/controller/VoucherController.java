@@ -41,6 +41,15 @@ public class VoucherController {
         return R.ok(voucherService.page(sourceType, sourceNo, status, keyword, from, to, page, size));
     }
 
+    /** 月度收支聚合：概览趋势图使用，不受列表日期筛选影响 */
+    @GetMapping("/monthly")
+    @Permit(PermissionCodes.FINANCE_VOUCHER_LIST)
+    public R<java.util.List<FinanceVOs.VoucherMonthVO>> monthly(
+            @RequestParam(value = "year", required = false) Integer year) {
+        int y = year == null ? java.time.LocalDate.now().getYear() : year;
+        return R.ok(voucherService.monthly(y));
+    }
+
     @GetMapping("/{id}")
     @Permit(PermissionCodes.FINANCE_VOUCHER_LIST)
     public R<FinanceVOs.VoucherVO> detail(@PathVariable("id") Long id) {

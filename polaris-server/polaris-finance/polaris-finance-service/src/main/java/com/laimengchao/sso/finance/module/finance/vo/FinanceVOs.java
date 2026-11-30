@@ -195,6 +195,24 @@ public final class FinanceVOs {
         private Integer percent;
     }
 
+    /** 月度收支：凭证 SQL 聚合结果，供概览趋势图使用 */
+    @Data
+    public static class VoucherMonthVO {
+        private String month;
+        private BigDecimal income;
+        private BigDecimal expense;
+    }
+
+    /** 应收应付统计卡：SQL 侧一次聚合，替代前端拉全量 VO 后内存统计 */
+    @Data
+    public static class ArApStatsVO {
+        private BigDecimal arBalance;
+        private BigDecimal apBalance;
+        private BigDecimal overdue;
+        private long arCount;
+        private long apCount;
+    }
+
     @Data
     public static class PaymentVO {
         @JsonSerialize(using = ToStringSerializer.class)

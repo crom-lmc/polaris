@@ -41,6 +41,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** 应收应付单：过账 / 核销（仅结清当前单据）/ 销售验收推应收。 */
 @Slf4j
@@ -88,6 +89,39 @@ public class ArApServiceImpl implements ArApService {
             rows.add(toVO(a));
         }
         return R.Page.of(rows, p.getTotal());
+    }
+
+    /** 统计卡走 SQL 聚合，避免前端为了三四个数字拉 500 条完整 VO 并逐条签附件。 */
+    public FinanceVOs.ArApStatsVO stats(String type, String status, String keyword, String contractNo,
+                                         LocalDate from, LocalDate to) {
+        String scope = dataScopeService.currentScopeCode();
+        List<String> roots = new ArrayList<>();
+        if (scope != null && !scope.isBlank()) {
+            for (String root : scope.split(",")) {
+                if (!root.isBlank()) roots.add(root.trim());
+            }
+        }
+        Map<String, Object> row = arApMapper.stats(roots, trimmed(type), trimmed(status),
+                trimmed(keyword), trimmed(contractNo), from, to);
+        FinanceVOs.ArApStatsVO vo = new FinanceVOs.ArApStatsVO();
+        vo.setArBalance(decimalOf(row.get("ar_balance")));
+        vo.setApBalance(decimalOf(row.get("ap_balance")));
+        vo.setOverdue(decimalOf(row.get("overdue")));
+        vo.setArCount(longOf(row.get("ar_count")));
+        vo.setApCount(longOf(row.get("ap_count")));
+        return vo;
+    }
+
+    private static String trimmed(String v) {
+        return StringUtils.hasText(v) ? v.trim() : null;
+    }
+
+    private static BigDecimal decimalOf(Object v) {
+        return v == null ? BigDecimal.ZERO : new BigDecimal(v.toString());
+    }
+
+    private static long longOf(Object v) {
+        return v == null ? 0L : new BigDecimal(v.toString()).longValue();
     }
 
     private LambdaQueryWrapper<FinArAp> query(String type, String status, String keyword,

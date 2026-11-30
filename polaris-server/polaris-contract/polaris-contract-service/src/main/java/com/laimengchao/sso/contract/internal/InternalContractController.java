@@ -88,8 +88,9 @@ public class InternalContractController {
     @GetMapping("/partners")
     public R<List<ContractVOs.PartnerVO>> partners(
             @RequestParam(value = "role", required = false) String role,
-            @RequestParam(value = "status", required = false) String status) {
-        return R.ok(partnerService.list(role, status));
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "excludeBlacklisted", defaultValue = "false") boolean excludeBlacklisted) {
+        return R.ok(partnerService.list(role, status, excludeBlacklisted));
     }
 
     /** 跨服务下拉：用显式账号解析数据范围，internal Feign 无 X-Account-Id */
@@ -97,8 +98,9 @@ public class InternalContractController {
     public R<List<ContractVOs.PartnerVO>> partnerOptions(
             @RequestParam(value = "role", required = false) String role,
             @RequestParam(value = "status", required = false) String status,
-            @RequestParam(value = "accountId", required = false) Long accountId) {
-        return R.ok(partnerService.optionsForAccount(role, status, accountId));
+            @RequestParam(value = "accountId", required = false) Long accountId,
+            @RequestParam(value = "excludeBlacklisted", defaultValue = "false") boolean excludeBlacklisted) {
+        return R.ok(partnerService.optionsForAccount(role, status, accountId, excludeBlacklisted));
     }
 
     @GetMapping("/partners/{code}")

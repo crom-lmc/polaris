@@ -39,6 +39,8 @@ public class BizNoServiceImpl implements BizNoService {
     public static final String TABLE_CONTRACT_CHANGE = "contract_change_log";
     /** 往来单位（供应商/客户/两者）GYS-yyyy-XXXXXX */
     public static final String TABLE_PARTNER = "contract_partner";
+    /** 供应商黑名单 HMD-yyyy-XXXXXX */
+    public static final String TABLE_PARTNER_BLACKLIST = "contract_partner_blacklist";
 
     private final CodeRuleApi codeRuleApi;
 

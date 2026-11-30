@@ -3,6 +3,7 @@ package com.laimengchao.sso.contract.internal;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.module.contract.dto.ApprovalCallbackRequest;
 import com.laimengchao.sso.contract.module.contract.service.ContractService;
+import com.laimengchao.sso.contract.module.contract.service.PartnerBlacklistService;
 import com.laimengchao.sso.contract.module.contract.service.PaymentPlanService;
 import com.laimengchao.sso.contract.module.contract.service.ProjectService;
 import com.laimengchao.sso.contract.module.contract.service.PurchasePlanService;
@@ -34,8 +35,11 @@ public class InternalApprovalCallbackController {
     private static final String BIZ_SALES = "contract.sales";
     private static final String BIZ_PLAN = "contract.plan";
     private static final String BIZ_PROJECT = "contract.project";
+    private static final String BIZ_BLACKLIST = "contract.partner.blacklist";
+    private static final String BIZ_BLACKLIST_RELEASE = "contract.partner.blacklist.release";
 
     private final ContractService contractService;
+    private final PartnerBlacklistService partnerBlacklistService;
     private final PaymentPlanService paymentPlanService;
     private final PurchasePlanService purchasePlanService;
     private final ProjectService projectService;
@@ -57,6 +61,10 @@ public class InternalApprovalCallbackController {
                 purchasePlanService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
             } else if (BIZ_PROJECT.equals(req.getBizType())) {
                 projectService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
+            } else if (BIZ_BLACKLIST.equals(req.getBizType())) {
+                partnerBlacklistService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
+            } else if (BIZ_BLACKLIST_RELEASE.equals(req.getBizType())) {
+                partnerBlacklistService.handleReleaseApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
             } else {
                 log.warn("合同审批回调 bizType 未识别：{}", req.getBizType());
             }

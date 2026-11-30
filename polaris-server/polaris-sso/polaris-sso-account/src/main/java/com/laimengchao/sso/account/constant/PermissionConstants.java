@@ -436,8 +436,14 @@ public final class PermissionConstants {
     public static final String CONTRACT_LEDGER_ATTACHMENT_UPLOAD = "contract:ledger:attachment:upload";
     public static final String CONTRACT_ITEM_ATTACHMENT_UPLOAD = "contract:item:attachment:upload";
     public static final String CONTRACT_PAYMENT_ATTACHMENT_UPLOAD = "contract:payment:attachment:upload";
+    public static final String CONTRACT_OVERVIEW_VIEW = "contract:overview:view";
+    public static final String CONTRACT_BLACKLIST_LIST = "contract:blacklist:list";
+    public static final String CONTRACT_BLACKLIST_EDIT = "contract:blacklist:edit";
+    public static final String CONTRACT_BLACKLIST_SUBMIT = "contract:blacklist:submit";
+    public static final String CONTRACT_BLACKLIST_RELEASE = "contract:blacklist:release";
 
     public static final java.util.List<PermDef> CONTRACT_BUILTIN = java.util.List.of(
+            new PermDef("合同概览", CONTRACT_OVERVIEW_VIEW, PermissionType.MENU, null, 0),
             new PermDef("采购计划", CONTRACT_PLAN_LIST, PermissionType.MENU, null, 1),
             new PermDef("往来单位维护", CONTRACT_PARTNER_LIST, PermissionType.MENU, null, 2),
             new PermDef("物料库", CONTRACT_MATERIAL_LIST, PermissionType.MENU, null, 3),
@@ -449,6 +455,7 @@ public final class PermissionConstants {
             new PermDef("收付款计划", CONTRACT_PAYMENT_LIST, PermissionType.MENU, null, 7),
             new PermDef("付款计划", CONTRACT_PAYMENT_PURCHASE_LIST, PermissionType.MENU, CONTRACT_PAYMENT_LIST, 1),
             new PermDef("收款计划", CONTRACT_PAYMENT_SALES_LIST, PermissionType.MENU, CONTRACT_PAYMENT_LIST, 2),
+            new PermDef("供应商黑名单", CONTRACT_BLACKLIST_LIST, PermissionType.MENU, null, 8),
             new PermDef("新增/审批采购计划", CONTRACT_PLAN_EDIT, PermissionType.BUTTON, CONTRACT_PLAN_LIST, 1),
             new PermDef("维护往来单位", CONTRACT_PARTNER_EDIT, PermissionType.BUTTON, CONTRACT_PARTNER_LIST, 1),
             new PermDef("维护物料", CONTRACT_MATERIAL_EDIT, PermissionType.BUTTON, CONTRACT_MATERIAL_MAINTAIN_LIST, 1),
@@ -465,7 +472,10 @@ public final class PermissionConstants {
             new PermDef("上传采购计划附件", CONTRACT_PLAN_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_PLAN_LIST, 2),
             new PermDef("上传合同附件", CONTRACT_LEDGER_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_LEDGER_LIST, 3),
             new PermDef("上传验收凭证", CONTRACT_ITEM_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_LEDGER_LIST, 4),
-            new PermDef("上传付款凭证", CONTRACT_PAYMENT_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_PAYMENT_LIST, 2)
+            new PermDef("上传付款凭证", CONTRACT_PAYMENT_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_PAYMENT_LIST, 2),
+            new PermDef("维护黑名单", CONTRACT_BLACKLIST_EDIT, PermissionType.BUTTON, CONTRACT_BLACKLIST_LIST, 1),
+            new PermDef("提交黑名单审批", CONTRACT_BLACKLIST_SUBMIT, PermissionType.BUTTON, CONTRACT_BLACKLIST_LIST, 2),
+            new PermDef("移出黑名单", CONTRACT_BLACKLIST_RELEASE, PermissionType.BUTTON, CONTRACT_BLACKLIST_LIST, 3)
     );
 
     /* ---------- 业务应用 forum（社区论坛）的内置权限 ---------- */

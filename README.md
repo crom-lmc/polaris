@@ -42,7 +42,7 @@ polaris/
 
 ## 界面预览
 
-以下截图共 **113 张**，覆盖全部 14 个前端应用的每个应用 / 模块 / 菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。
+以下截图共 **113 张**，覆盖 14 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单等页面以功能清单为准，截图后续补齐。
 
 **快速预览**
 
@@ -302,11 +302,11 @@ cd polaris
 | 北极星轨（调度中心） | job 9008 | `polaris-job-web` (5181) | 任务定义与 Cron、执行器与 Handler、启停/触发、执行日志与失败报警 |
 | 北极星空（论坛前台）/ 北极星核（论坛管理后台） | forum 9009 | `polaris-forum-web` (5182) / `polaris-forum-admin-web` (5183) | 板块/标签/帖子、积分等级徽章、抽奖（九宫格/转盘）与礼品兑换、内容审核与活动运营 |
 | **北极星桥（接口开放平台）** | openapi 9010（独立库 `polaris_openapi`） | `polaris-openapi-web` (5184) | 第三方 `appCode+appSecret` 换票、接口级授权、入/出站调用、限流防重放、调用日志与统计、出站渠道凭证托管 |
-| **北极星云（统一文件服务）** | file 9011（独立库 `polaris_file`） | `polaris-file-web` (5185) | 附件/合同/档案统一存储，PUBLIC 直链与 PRIVATE 签名，分享提取码、回收站、配额、在线预览，图片/PDF/SVG/OFFICE 水印与下载留痕 |
+| **北极星云（统一文件服务）** | file 9011（独立库 `polaris_file`） | `polaris-file-web` (5185) | 附件/合同/档案统一存储，PUBLIC 直链与 PRIVATE 签名，分享提取码、回收站、配额、在线预览，图片/PDF/SVG/OFFICE 水印与下载留痕；概览近 5 天上传统计、日期含年份，上传趋势可跨年度统计 |
 | **北极星眼（审计中心）** | audit 9012（独立库 `polaris_audit`） | `polaris-audit-web` (5186) | 全量审计事件与系统日志、登录/敏感操作留痕、全局配置与保留期、CSV 导出，网关异步兜底上报 |
 | **北极星会（会议室管理）** | meeting 9013（独立库 `polaris_meetingroom`） | `polaris-meeting-web` (5187) | 大楼/楼层/会议室台账、24 小时时间轴选时与冲突检测、参会邀请与站内信、签到/延时/释放、未签到自动释放与爽约禁约规则，移动端兼容 |
-| **北极星账（财务中心）** | finance 9014（独立库 `polaris_finance`） | `polaris-finance-web` (5188) | 会计科目/预算科目、预算额度与执行率、费用报销、凭证与过账、应收应付与收款计划、核销与账龄、财务报表；审批回调生成凭证、核销后回填余额 |
-| **北极星契（合同中心）** | contract 9015（独立库 `polaris_contract`） | `polaris-contract-web` (5189) | 采购计划、采购/销售合同台账、清单验收、付款/收款计划、往来单位/物料分类/物料/项目主数据；按节点阶段控制验收与收付款，跨服联动财务应收应付与预算 |
+| **北极星账（财务中心）** | finance 9014（独立库 `polaris_finance`） | `polaris-finance-web` (5188) | 会计科目/预算科目、预算额度与执行率、费用报销、凭证与过账、应收应付与收款计划、核销与账龄、财务报表；审批回调生成凭证、核销后回填余额；月度收支按已过账凭证服务端聚合全年 12 个月，统计卡走 SQL 聚合 |
+| **北极星契（合同中心）** | contract 9015（独立库 `polaris_contract`） | `polaris-contract-web` (5189) | 合同概览、采购计划、采购/销售合同台账、清单验收、付款/收款计划、往来单位/物料分类/物料/项目主数据、供应商黑名单（移入/移出均走审批）；按节点阶段控制验收与收付款，跨服联动财务应收应付与预算 |
 
 四条横向能力贯穿所有业务域：
 
@@ -317,6 +317,13 @@ cd polaris
 - **合同财务闭环**：合同中心维护采购计划、合同、清单验收与收付款计划；经内部令牌调用财务中心的预算科目/预算占用、应收应付创建与结算回调，形成「计划 → 合同 → 验收 → 收付款 → 凭证 → 账表」全链路。
 
 各模块的完整功能清单见：[后端 README · 五、功能模块](polaris-server/README.md#五功能模块) 与 [前端 README · 四、功能模块](polaris-web/README.md#四功能模块)。
+
+最近新增的能力集中在合同、财务、文件三个域：
+
+- **合同概览与供应商黑名单**：合同概览用指标卡 + 近 6 个月趋势 + 最近合同 + 生效黑名单数呈现真实业务数据；黑名单支持永久或按日期拉黑、移入/移出审批、审批详情与撤回、执行中合同数提示。黑名单只拦截新合同/计划引用，执行中合同及其下游收款、付款、应收、应付均不受影响（详见 [合同中心](polaris-web/README.md#412-北极星契合同中心)）。
+- **财务全年月度收支**：凭证管理新增 `GET /api/finance/vouchers/monthly?year=`，按年份一次 SQL 聚合 `POSTED` 凭证（AR 为收入、其它为支出），缺月补 0；概览年度切换独立于列表的近一月筛选（详见 [财务中心](polaris-web/README.md#411-北极星账财务中心)）。
+- **查询性能与默认范围**：合同、财务列表默认近一个月创建范围并提供刷新；应收应付统计卡改 SQL 聚合、物料与伙伴筛选下推服务端、关键字 300ms 防抖、分页均为真实分页；索引迁移见 `polaris-server/deploy/sql/107-query-performance-indexes.sql`。
+- **文件统计与 PDF 预览**：上传趋势取消 366 天限制、日期含完整年份、概览近 5 天统计；PDF 内嵌预览由 Nginx 片段统一放行并保留安全头（片段见 `polaris-server/deploy/nginx/polaris-file-view-frame.inc`）。
 
 审批模块的接入与配置（业务场景、业务点、审批人、审批页面、埋点分流、回调接入）见独立手册：[**审批模块使用指南**](docs/APPROVAL-GUIDE.md)。
 

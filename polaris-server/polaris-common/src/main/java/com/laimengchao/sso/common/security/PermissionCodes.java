@@ -609,4 +609,11 @@ public final class PermissionCodes {
     public static final String CONTRACT_LEDGER_ATTACHMENT_UPLOAD = "contract:ledger:attachment:upload";
     public static final String CONTRACT_ITEM_ATTACHMENT_UPLOAD = "contract:item:attachment:upload";
     public static final String CONTRACT_PAYMENT_ATTACHMENT_UPLOAD = "contract:payment:attachment:upload";
+    /** 合同概览（财务同款，菜单权限码） */
+    public static final String CONTRACT_OVERVIEW_VIEW = "contract:overview:view";
+    /** 供应商黑名单：菜单 + 独立按钮码，不复用往来单位编辑权限 */
+    public static final String CONTRACT_BLACKLIST_LIST = "contract:blacklist:list";
+    public static final String CONTRACT_BLACKLIST_EDIT = "contract:blacklist:edit";
+    public static final String CONTRACT_BLACKLIST_SUBMIT = "contract:blacklist:submit";
+    public static final String CONTRACT_BLACKLIST_RELEASE = "contract:blacklist:release";
 }

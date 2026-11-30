@@ -24,7 +24,6 @@ import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -355,7 +354,7 @@ public class FileServiceImpl implements FileService {
         }
     }
 
-    /** 存储概览统计：总量、可见性分布、业务类型分布、近 10 天上传趋势、最近上传。 */
+    /** 存储概览统计：总量、可见性分布、业务类型分布、近 5 天上传趋势、最近上传。 */
     public java.util.Map<String, Object> overview() {
         LocalDate today = LocalDate.now();
         long total = fileMapper.selectCount(new LambdaQueryWrapper<FileObject>()
@@ -381,7 +380,7 @@ public class FileServiceImpl implements FileService {
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<FileObject>()
                         .select("DATE(created_at) AS day, COUNT(*) AS cnt")
                         .eq("status", STATUS_NORMAL)
-                        .ge("created_at", today.minusDays(9).atStartOfDay())
+                        .ge("created_at", today.minusDays(4).atStartOfDay())
                         .groupBy("DATE(created_at)").orderByAsc("DATE(created_at)"));
         java.util.List<FileObject> recent = fileMapper.selectList(new LambdaQueryWrapper<FileObject>()
                 .eq(FileObject::getStatus, STATUS_NORMAL)
@@ -401,7 +400,7 @@ public class FileServiceImpl implements FileService {
 
     /**
      * 按天统计上传量（抽屉自定义时间范围用）。
-     * 日期含首尾，缺失的日期补 0；范围上限 366 天，避免一次扫描过大。
+     * 日期含首尾，缺失的日期补 0；不限制时间跨度。
      */
     public List<Map<String, Object>> uploadTrend(String startDate, String endDate) {
         LocalDate start;
@@ -419,9 +418,6 @@ public class FileServiceImpl implements FileService {
             LocalDate swap = start;
             start = end;
             end = swap;
-        }
-        if (ChronoUnit.DAYS.between(start, end) >= 366) {
-            throw new BizException(FileErrorCode.STATS_PARAM_INVALID, "统计范围不能超过 366 天");
         }
         List<Map<String, Object>> rows = fileMapper.selectMaps(
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<FileObject>()

@@ -43,6 +43,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** 采购计划：审批通过后转采购合同，明细带入合同清单。 */
 @Slf4j
@@ -149,7 +150,12 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
                 .orderByDesc(ContractPurchasePlan::getId);
         dataScopeService.applyOrgScope(qw, ContractPurchasePlan::getOrgCode);
         Page<ContractPurchasePlan> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);
-        return PageResult.of(p.getRecords().stream().map(this::toVO).toList(),
+        // 当前页明细一次批量查出，避免每行一次 SQL（N+1）
+        Map<String, List<ContractPurchasePlanItem>> itemsByPlan = itemsOfBatch(
+                p.getRecords().stream().map(ContractPurchasePlan::getNo).toList());
+        return PageResult.of(p.getRecords().stream()
+                        .map(e -> toVO(e, itemsByPlan.getOrDefault(e.getNo(), List.of())))
+                        .toList(),
                 p.getTotal(), p.getCurrent(), p.getSize());
     }
 
@@ -437,7 +443,24 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         return itemMapper.selectList(qw);
     }
 
+    /** 列表当前页批量取明细，key=计划单号；子表不重复套数据权限，沿用主表已过滤结果 */
+    private Map<String, List<ContractPurchasePlanItem>> itemsOfBatch(List<String> planNos) {
+        if (planNos == null || planNos.isEmpty()) {
+            return Map.of();
+        }
+        LambdaQueryWrapper<ContractPurchasePlanItem> qw = new LambdaQueryWrapper<ContractPurchasePlanItem>()
+                .in(ContractPurchasePlanItem::getPlanNo, planNos)
+                .orderByAsc(ContractPurchasePlanItem::getPlanNo)
+                .orderByAsc(ContractPurchasePlanItem::getId);
+        return itemMapper.selectList(qw).stream()
+                .collect(Collectors.groupingBy(ContractPurchasePlanItem::getPlanNo));
+    }
+
     private ContractVOs.PurchasePlanVO toVO(ContractPurchasePlan e) {
+        return toVO(e, itemsOf(e.getNo()));
+    }
+
+    private ContractVOs.PurchasePlanVO toVO(ContractPurchasePlan e, List<ContractPurchasePlanItem> items) {
         ContractVOs.PurchasePlanVO vo = new ContractVOs.PurchasePlanVO();
         vo.setId(e.getId());
         vo.setNo(e.getNo());
@@ -449,7 +472,6 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         vo.setStatus(e.getStatus());
         vo.setContractNo(e.getContractNo());
         vo.setOrgCode(e.getOrgCode());
-        List<ContractPurchasePlanItem> items = itemsOf(e.getNo());
         BigDecimal amount = items.stream().map(i -> i.getAmount() == null ? BigDecimal.ZERO : i.getAmount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         vo.setAmount(amount);

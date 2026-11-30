@@ -44,6 +44,19 @@ public class ArApController {
         return R.ok(arApService.page(type, status, keyword, contractNo, from, to, page, size));
     }
 
+    /** 统计卡：SQL 侧聚合，替代前端拉 500 条明细后内存统计 */
+    @GetMapping("/stats")
+    @Permit(PermissionCodes.FINANCE_AR_AP_LIST)
+    public R<FinanceVOs.ArApStatsVO> stats(
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "contractNo", required = false) String contractNo,
+            @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return R.ok(arApService.stats(type, status, keyword, contractNo, from, to));
+    }
+
     /** 合同下可建应付单的付款申请：已审批待付且尚未建单 */
     @GetMapping("/payment-plan-options")
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
