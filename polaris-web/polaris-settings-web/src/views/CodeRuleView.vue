@@ -31,12 +31,12 @@
             :custom-row="onRowClick"
             size="small"
             :pagination="false"
-            :scroll="{ x: 1200 }"
+            :scroll="{ x: 1260 }"
           >
             <template #bodyCell="{ column, record, index }">
               <template v-if="column.key === 'index'">{{ index + 1 }}</template>
               <template v-else-if="column.key === 'appCode'">
-                {{ appNameOf(record.appCode) }}
+                <span class="app-name-cell">{{ appNameOf(record.appCode) }}</span>
               </template>
               <template v-else-if="column.key === 'remark'">
                 {{ remarkOf(record) }}
@@ -216,7 +216,7 @@ const canManage = computed(() => store.can('code:manage'))
 
 const columns = [
   { title: '序号', key: 'index', width: 60 },
-  { title: '应用', key: 'appCode', width: 110, ellipsis: true },
+  { title: '应用', key: 'appCode', width: 170 },
   { title: '数据库表名', dataIndex: 'tableName', key: 'tableName', width: 170, ellipsis: true },
   { title: '备注', key: 'remark', width: 150, ellipsis: true },
   { title: '前缀', dataIndex: 'prefix', key: 'prefix', width: 80 },
@@ -625,5 +625,9 @@ async function submitAdjust() {
 .sample-tip {
   margin-left: 8px;
   font-size: 12px;
+}
+/* 应用名完整单行展示：列宽已给足(170)且去掉 ellipsis，这里再兜底禁止折行 */
+.app-name-cell {
+  white-space: nowrap;
 }
 </style>
