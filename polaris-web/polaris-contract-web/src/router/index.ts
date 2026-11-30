@@ -11,12 +11,14 @@ const router = createRouter({
       path: '/',
       component: () => import('@/layout/ContractLayout.vue'),
       children: [
-        { path: '', redirect: '/purchase-plan' },
+        { path: '', redirect: '/overview' },
+        { path: 'overview', component: () => import('@/views/OverviewView.vue'), meta: { title: '合同概览', perm: 'contract:overview:view' } },
         { path: 'purchase-plan', component: () => import('@/views/PurchasePlanView.vue'), meta: { title: '采购计划', perm: 'contract:plan:list' } },
         { path: 'partner', component: () => import('@/views/PartnerView.vue'), meta: { title: '往来单位维护', perm: 'contract:partner:list' } },
         { path: 'material', component: () => import('@/views/MaterialView.vue'), meta: { title: '物料库', perm: 'contract:material:list' } },
         { path: 'material-maintain', component: () => import('@/views/MaterialMaintainView.vue'), meta: { title: '物料维护', perm: 'contract:material-maintain:list' } },
         { path: 'project', component: () => import('@/views/ProjectView.vue'), meta: { title: '项目维护', perm: 'contract:project:list' } },
+        { path: 'blacklist', component: () => import('@/views/BlacklistView.vue'), meta: { title: '供应商黑名单', perm: 'contract:blacklist:list' } },
         { path: 'contract', redirect: '/contract/purchase' },
         { path: 'contract/purchase', component: () => import('@/views/ContractLedgerView.vue'), meta: { title: '采购合同', perm: 'contract:ledger:purchase:list', contractType: 'PURCHASE' } },
         { path: 'contract/sales', component: () => import('@/views/ContractLedgerView.vue'), meta: { title: '销售合同', perm: 'contract:ledger:sales:list', contractType: 'SALES' } },
@@ -26,7 +28,7 @@ const router = createRouter({
         { path: 'no-access', component: () => import('@/views/NoAccessView.vue'), meta: { title: '无权限', public: true } }
       ]
     },
-    { path: '/:pathMatch(.*)*', redirect: '/purchase-plan' }
+    { path: '/:pathMatch(.*)*', redirect: '/overview' }
   ]
 })
 

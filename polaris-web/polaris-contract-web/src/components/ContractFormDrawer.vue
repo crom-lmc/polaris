@@ -134,7 +134,11 @@ watch(() => createForm.type, () => {
 async function loadPartnerPicker(params: PickerLoadParams): Promise<PickerResult> {
   const role = createForm.type === 'SALES' ? 'CUSTOMER' : 'SUPPLIER'
   try {
-    const res = await listPartners({ role, status: 'COOPERATING', keyword: params.keyword || undefined, page: params.page, size: params.size })
+    // 采购新合同/转合同不允许引用黑名单供应商；服务端按 partner_code 排除，前端不再二次猜测
+    const res = await listPartners({
+      role, status: 'COOPERATING', keyword: params.keyword || undefined,
+      excludeBlacklisted: createForm.type !== 'SALES', page: params.page, size: params.size
+    })
     const records = (res.records || []).map((p: PartnerVO) => ({
       code: p.code, name: p.name, roleLabel: roleLabel[p.role] || p.role, statusLabel: '合作中', raw: p
     }))

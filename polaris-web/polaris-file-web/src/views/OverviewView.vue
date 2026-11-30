@@ -32,7 +32,7 @@
       </a-col>
     </a-row>
 
-    <a-row :gutter="14" style="margin-top:14px">
+    <a-row :gutter="14" class="overview-pair-row" style="margin-top:14px">
       <a-col :span="12">
         <a-card class="panel">
           <template #title>
@@ -65,18 +65,18 @@
       </a-col>
       <a-col :span="12">
         <a-card class="panel">
-          <template #title><span class="card-title">近 10 天上传统计</span></template>
+          <template #title><span class="card-title">近 5 天上传统计</span></template>
           <template #extra>
             <a-button type="link" size="small" @click="openTrendDrawer">查看更多</a-button>
           </template>
           <div v-if="trendRows.length" class="bars">
             <div v-for="row in trendRows" :key="row.day" class="bar-row">
-              <span class="bar-label">{{ String(row.day).slice(5) }}</span>
+              <span class="bar-label">{{ row.day }}</span>
               <div class="bar-track"><div class="bar-fill alt" :style="{ width: trendWidth(row.cnt) }"></div></div>
               <span class="bar-val">{{ fmt(row.cnt) }}</span>
             </div>
           </div>
-          <a-empty v-else description="近 10 天暂无上传" />
+          <a-empty v-else description="近 5 天暂无上传" />
         </a-card>
       </a-col>
     </a-row>
@@ -308,7 +308,7 @@ function bizLabel(type: string) {
 
 function openTrendDrawer() {
   trendError.value = ''
-  trendRange.value = [dayjs().subtract(6, 'day').startOf('day'), dayjs()]
+  trendRange.value = [dayjs().subtract(4, 'day').startOf('day'), dayjs()]
   trendDrawerOpen.value = true
   void loadTrend()
 }
@@ -353,6 +353,9 @@ async function loadTrend() {
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .panel { border-radius: 10px; min-height: 240px; }
+.overview-pair-row { align-items: stretch; }
+.overview-pair-row > .ant-col { display: flex; }
+.overview-pair-row > .ant-col > .panel { width: 100%; }
 .card-title { font-weight: 600; }
 .title-info { margin-left: 6px; color: var(--muted); font-size: 13px; cursor: help; }
 .hint-tip { max-width: 300px; line-height: 1.7; font-size: 12px; }

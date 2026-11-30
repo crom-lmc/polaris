@@ -164,6 +164,24 @@ body {
 .panel-stat-label, .st-label { color: var(--muted); font-size: 12px; }
 .panel-stat-value, .st-value { font-size: 20px; font-weight: 600; }
 .panel-stat-foot, .st-foot { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+/* 概览页四列统计卡与 6 个月趋势图（与财务概览同口径） */
+.stat-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat-card.clickable { cursor: pointer; }
+.stat-card.clickable:hover { border-color: var(--primary); }
+.st-foot b { font-size: 12px; font-weight: 500; }
+.chart-legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.chart-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.dot.income { background: #2f54eb; }
+.dot.expense { background: #faad14; }
+.chart { display: flex; align-items: flex-end; gap: 16px; height: 180px; padding: 8px 4px 0; }
+.bar-group { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.bars { flex: 1 1 auto; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+.bar { display: block; width: 16px; border-radius: 3px 3px 0 0; transition: height 0.3s; }
+.bar.income { background: #2f54eb; }
+.bar.expense { background: #faad14; }
+.bar-label { font-size: 11px; color: var(--muted); }
+@media (max-width: 1024px) { .stat-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .stat-grid.four { grid-template-columns: 1fr; } .chart { gap: 6px; } .bar { width: 10px; } }
 .panel-tree-layout { display: flex; gap: 12px; height: 100%; min-height: 0; }
 .panel-tree-side { width: 260px; flex: 0 0 260px; overflow: auto; padding: 10px; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 8px; }
 .panel-tree-main { flex: 1 1 auto; min-width: 0; overflow: auto; }

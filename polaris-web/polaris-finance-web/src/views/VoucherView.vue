@@ -15,6 +15,7 @@ import { useUserStore } from '@/stores/user'
 import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/useOrgDirectory'
 import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
 import { useCreatedRange } from '@/composables/useCreatedRange'
+import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 import { fmtDate, sourceLabel, statusColor, statusLabel, subjectName, yuan } from '@/utils/format'
 
 const filterOption = orgFilterOption
@@ -106,7 +107,8 @@ function reset() {
   page.value = 1
   load()
 }
-watch([keyword, status, sourceType, createdRange], () => { page.value = 1; load() })
+watch([status, sourceType, createdRange], () => { page.value = 1; load() })
+useDebouncedWatch(keyword, () => { page.value = 1; load() })
 
 onMounted(async () => {
   try { subjects.value = await subjectOptions() } catch { /* 下拉可空，不阻断列表 */ }

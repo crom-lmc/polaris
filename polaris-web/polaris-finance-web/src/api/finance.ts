@@ -365,6 +365,10 @@ export interface VoucherQuery {
 }
 export const listVouchers = (params: VoucherQuery) =>
   request.get<never, Page<VoucherVO>>('/api/finance/vouchers', { params })
+/** 月度收支聚合：概览趋势图，全年 12 个月 */
+export interface VoucherMonthVO { month: string; income: number; expense: number }
+export const listVoucherMonthly = (year: number) =>
+  request.get<never, VoucherMonthVO[]>('/api/finance/vouchers/monthly', { params: { year } })
 export const getVoucher = (id: string) => request.get<never, VoucherVO>(`/api/finance/vouchers/${id}`)
 export const createVoucher = (data: VoucherSave) => request.post<never, VoucherVO>('/api/finance/vouchers', data)
 export const submitVoucherReview = (id: string) => request.post<never, void>(`/api/finance/vouchers/${id}/submit-review`)
@@ -471,6 +475,16 @@ export interface ArApQuery {
 }
 export const listArAp = (params: ArApQuery) =>
   request.get<never, Page<ArApVO>>('/api/finance/ar-ap', { params })
+/** 应收应付统计卡：服务端 SQL 聚合，不再拉全量明细前端统计 */
+export interface ArApStatsVO {
+  arBalance: number
+  apBalance: number
+  overdue: number
+  arCount: number
+  apCount: number
+}
+export const getArApStats = (params: Omit<ArApQuery, 'page' | 'size'>) =>
+  request.get<never, ArApStatsVO>('/api/finance/ar-ap/stats', { params })
 /** 合同下可建应付单的付款申请：已审批待付且尚未建满应付单 */
 export interface PaymentPlanOptionVO {
   no: string

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import {
-  getCategoryTree, getCategoryList, getMaterials, toggleCategoryStatus,
+  getCategoryTree, getCategoryList, searchMaterials, toggleCategoryStatus,
   saveCategory, updateCategory, deleteCategory,
   saveMaterial, updateMaterial, deleteMaterial,
   type MaterialCategoryVO, type MaterialVO,
@@ -91,19 +91,25 @@ const materialLevelOk = computed(() => selectedLevel.value === 3)
 /* ============ 右侧列表数据 ============ */
 const categoryRows = ref<MaterialCategoryVO[]>([])
 const materialRows = ref<MaterialVO[]>([])
+const materialTotal = ref(0)
 const rowsLoading = ref(false)
 const page = ref(1)
 const pageSize = ref(20)
-async function loadRows() {
+async function loadRows(resetPage = true) {
+  if (resetPage) page.value = 1
   rowsLoading.value = true
-  page.value = 1
   try {
     if (!manage.value) {
       categoryRows.value = await getCategoryList(currentNode.value?.id || null)
     } else {
-      // 分类码是层级前缀（01/0101/010101），物料码=分类码+6位流水。
-      // 选中任意级分类，后端按分类码前缀 like 返回该分类及其全部子孙分类下的物料。
-      materialRows.value = await getMaterials(currentNode.value?.id || null)
+      // 物料维护页使用服务端分页：分类码是层级前缀，后端按前缀包含子孙分类下的物料。
+      const res = await searchMaterials({
+        categoryId: currentNode.value?.id || null,
+        keyword: keyword.value.trim() || undefined,
+        page: page.value, size: pageSize.value
+      })
+      materialRows.value = res.records || []
+      materialTotal.value = res.total || 0
     }
   } catch (e: any) { message.error(e?.message || '加载列表失败') }
   finally { rowsLoading.value = false }
@@ -112,14 +118,24 @@ const keywordFiltered = <T extends { code?: string; name?: string }>(list: T[]) 
   const kw = keyword.value.trim().toLowerCase()
   return list.filter((n) => !kw || (n.code || '').toLowerCase().includes(kw) || (n.name || '').toLowerCase().includes(kw))
 }
-const filteredRows = computed(() => (manage.value ? keywordFiltered(materialRows.value) : keywordFiltered(categoryRows.value)))
-/** 本地分页：数据量为分类/物料全量（百级），前端切片即可；分页固定右下角由 .ft-bottom 样式实现 */
-const rows = computed(() => filteredRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const filteredCategories = computed(() => keywordFiltered(categoryRows.value))
+/** 分类数量稳定且很少，继续本地分页；物料已改服务端真分页，total 来自后端 count。 */
+const rows = computed(() => manage.value
+  ? materialRows.value
+  : filteredCategories.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const totalRows = computed(() => manage.value ? materialTotal.value : filteredCategories.value.length)
 const pagination = computed(() => ({
-  current: page.value, pageSize: pageSize.value, total: filteredRows.value.length,
+  current: page.value, pageSize: pageSize.value, total: totalRows.value,
   showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`,
-  onChange: (p: number, size: number) => { page.value = p; pageSize.value = size }
+  onChange: (p: number, size: number) => { page.value = p; pageSize.value = size; void loadRows(false) }
 }))
+/** 物料关键字下推后端；分类保持本地过滤，无需请求。 */
+let keywordTimer: ReturnType<typeof setTimeout> | undefined
+watch(keyword, () => {
+  if (!manage.value) { page.value = 1; return }
+  if (keywordTimer) clearTimeout(keywordTimer)
+  keywordTimer = setTimeout(() => void loadRows(true), 300)
+})
 
 /* ============ 表格列 ============ */
 const categoryColumns = [
@@ -339,8 +355,8 @@ onMounted(async () => { await loadTree(); await loadRows() })
         <div class="panel-tree-main ft-bottom">
           <a-card size="small" class="panel-card tree-table-card">
             <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="rowsLoading"
-                     :pagination="pagination" :class="{ 'panel-empty-mode': !filteredRows.length }"
-                     :scroll="filteredRows.length ? { x: manage ? 900 : 700 } : undefined">
+                     :pagination="pagination" :class="{ 'panel-empty-mode': !rows.length }"
+                     :scroll="rows.length ? { x: manage ? 900 : 700 } : undefined">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
                   <a-tooltip :title="`${record.name}`"><span class="cell-ellipsis">{{ record.name }}</span></a-tooltip>

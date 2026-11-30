@@ -4,10 +4,10 @@ import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import {
-  listArAp, listAging, getArAp, createArAp, updateArAp, submitArAp, fetchArApApprovalInfo,
+  listArAp, getArApStats, listAging, getArAp, createArAp, updateArAp, submitArAp, fetchArApApprovalInfo,
   approveArAp, postArAp, writeOffArAp, deleteArAp, uploadArApAttachment,
   fetchPublicDict, fetchPartnerOptions, fetchContractOptions, subjectOptions, fetchPayablePaymentPlans, fetchReceivablePaymentPlans,
-  type ArApVO, type ArApSave, type AgingBucketVO, type WriteOffRequest, type DictOption, type PaymentPlanOptionVO
+  type ArApVO, type ArApStatsVO, type ArApSave, type AgingBucketVO, type WriteOffRequest, type DictOption, type PaymentPlanOptionVO
 } from '@/api/finance'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
@@ -17,6 +17,7 @@ import { useUserStore } from '@/stores/user'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
 import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
 import { useCreatedRange } from '@/composables/useCreatedRange'
+import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 import EntityPickerModal, { type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import { arApTypeColor, arApTypeLabel, fmtDate, fmtDateTime, statusColor, statusLabel, subjectName, yuan, yuanOrMasked } from '@/utils/format'
 
@@ -26,7 +27,7 @@ const { orgNodes, pathOf, load: loadOrgDirectory } = useOrgDirectory()
 
 const loading = ref(false)
 const rows = ref<ArApVO[]>([])
-const statRows = ref<ArApVO[]>([])
+const stats = ref<ArApStatsVO>({ arBalance: 0, apBalance: 0, overdue: 0, arCount: 0, apCount: 0 })
 const aging = ref<AgingBucketVO[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -104,11 +105,12 @@ const columns = [
   { title: '日期', dataIndex: 'date', key: 'date', width: 110 },
   { title: '操作', key: 'action', width: 340 }
 ]
-const query = (p: number, s: number) => ({
+const filterParams = () => ({
   type: type.value || undefined, status: status.value || undefined,
   keyword: keyword.value || undefined, contractNo: contractNo.value || undefined,
-  ...createdParams.value, page: p, size: s
+  ...createdParams.value
 })
+const query = (p: number, s: number) => ({ ...filterParams(), page: p, size: s })
 
 async function load() {
   loading.value = true
@@ -121,8 +123,8 @@ async function load() {
 }
 async function loadStats() {
   try {
-    const [stat, buckets] = await Promise.all([listArAp(query(1, 500)), listAging()])
-    statRows.value = stat.list || []
+    const [s, buckets] = await Promise.all([getArApStats(filterParams()), listAging()])
+    stats.value = s
     aging.value = buckets || []
   } catch { /* 统计失败不影响列表 */ }
 }
@@ -137,7 +139,8 @@ function reset() {
   contractNo.value = undefined; resetCreatedRange(); ageFilter.value = null
   page.value = 1; load(); loadStats()
 }
-watch([type, status, keyword, contractNo, createdRange], () => { page.value = 1; load(); loadStats() })
+watch([type, status, contractNo, createdRange], () => { page.value = 1; load(); loadStats() })
+useDebouncedWatch(keyword, () => { page.value = 1; load(); loadStats() })
 
 const invoiceTypeOptions = ref<{ label: string; value: string }[]>([])
 const creditPeriodOptions = ref<{ label: string; value: number }[]>([])
@@ -200,10 +203,10 @@ onMounted(async () => {
   load(); loadStats(); loadOrgDirectory()
 })
 
-const unsettled = (a: ArApVO) => a.status === 'APPROVED' || a.status === 'POSTED'
-const arBalance = computed(() => statRows.value.filter((a) => a.type === 'AR' && unsettled(a)).reduce((s, a) => s + Number(a.balance || 0), 0))
-const apBalance = computed(() => statRows.value.filter((a) => a.type === 'AP' && unsettled(a)).reduce((s, a) => s + Number(a.balance || 0), 0))
-const overdue = computed(() => statRows.value.filter((a) => a.type === 'AR' && a.ageDays > 30 && unsettled(a)).reduce((s, a) => s + Number(a.balance || 0), 0))
+// 余额、逾期与笔数均由后端 SQL 聚合，避免拉全量 VO 到前端统计
+const arBalance = computed(() => stats.value.arBalance || 0)
+const apBalance = computed(() => stats.value.apBalance || 0)
+const overdue = computed(() => stats.value.overdue || 0)
 
 function pickAging(b: AgingBucketVO) {
   ageFilter.value = ageFilter.value?.label === b.label ? null : b
@@ -444,7 +447,7 @@ async function submitCreate() {
         <div class="stat-card clickable" @click="type = 'AP'">
           <span class="st-label">应付余额（未付款）</span>
           <strong class="st-value">{{ yuanOrMasked(apBalance) }}</strong>
-          <span class="st-foot"><b class="trend-down">{{ statRows.filter((a) => a.type === 'AP').length }} 笔</b><span class="muted">含合同应付</span></span>
+          <span class="st-foot"><b class="trend-down">{{ stats.apCount }} 笔</b><span class="muted">含合同应付</span></span>
         </div>
       </div>
       <a-card class="panel-card" title="应收账龄分布（区间来自后端埋点，点击筛选当前页明细）" size="small">

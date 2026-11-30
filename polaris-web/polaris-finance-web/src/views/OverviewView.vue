@@ -4,16 +4,23 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
-  listVouchers, listExpenses, listArAp, listBudgets, getVoucher, subjectOptions,
-  type VoucherVO, type ArApVO, type BudgetVO, type SubjectVO
+  listVouchers, listExpenses, listArAp, listBudgets, getVoucher, subjectOptions, listVoucherMonthly,
+  type VoucherVO, type ArApVO, type BudgetVO, type SubjectVO, type VoucherMonthVO
 } from '@/api/finance'
 import { dateOf, fmtDate, sourceLabel, statusColor, statusLabel, subjectName, yuan, yuanOrMasked } from '@/utils/format'
 
 const router = useRouter()
 const loading = ref(false)
-const range = ref<[Dayjs, Dayjs] | null>([dayjs().subtract(6, 'day').startOf('day'), dayjs()])
+const range = ref<[Dayjs, Dayjs] | null>([dayjs().subtract(1, 'month').startOf('day'), dayjs()])
+/** 月度收支趋势所属年份，独立于顶部近一月筛选，默认今年 */
+const chartYear = ref<number>(dayjs().year())
+const yearOptions = computed(() => {
+  const now = dayjs().year()
+  return Array.from({ length: 6 }, (_, i) => now - i)
+})
 
 const allVouchers = ref<VoucherVO[]>([])
+const voucherMonths = ref<VoucherMonthVO[]>([])
 const arAps = ref<ArApVO[]>([])
 const budgets = ref<BudgetVO[]>([])
 const subjects = ref<SubjectVO[]>([])
@@ -25,21 +32,35 @@ const expensePending = ref(0)
 async function load() {
   loading.value = true
   try {
-    const [v, pending, a, b] = await Promise.all([
-      listVouchers({ page: 1, size: 500 }),
+    // 日期范围下推后端过滤（不再拉全量前端过滤）；size 与服务端分页上限一致，避免无效请求
+    const from = dateOf(range.value?.[0])
+    const to = dateOf(range.value?.[1])
+    const [v, pending, a, b, monthly] = await Promise.all([
+      listVouchers({ page: 1, size: 200, from, to }),
       listExpenses({ page: 1, size: 1, status: 'PENDING' }),
-      listArAp({ page: 1, size: 500 }),
-      listBudgets({ page: 1, size: 500, year: dayjs().year() })
+      listArAp({ page: 1, size: 200, from, to }),
+      listBudgets({ page: 1, size: 200, year: dayjs().year() }),
+      listVoucherMonthly(chartYear.value)
     ])
     allVouchers.value = v.list || []
     voucherTotal.value = v.total
     expensePending.value = pending.total
     arAps.value = a.list || []
     budgets.value = b.list || []
+    voucherMonths.value = monthly || []
   } catch (e: any) {
     message.error(e?.message || '加载概览数据失败')
   } finally {
     loading.value = false
+  }
+}
+
+/** 仅刷新趋势图（切换年度时用，不影响顶部近一月列表与统计卡） */
+async function loadYearOnly() {
+  try {
+    voucherMonths.value = await listVoucherMonthly(chartYear.value) || []
+  } catch (e: any) {
+    message.error(e?.message || '加载月度收支失败')
   }
 }
 
@@ -56,21 +77,12 @@ const inRange = (d?: string) => {
 }
 const rangedVouchers = computed(() => allVouchers.value.filter((v) => inRange(v.date)))
 
-/** 近 6 个月收支：收入取 AR 来源凭证，支出取其它来源凭证，全部来自真实列表 */
-const months = computed(() => {
-  const buckets: { label: string; income: number; expense: number }[] = []
-  for (let i = 5; i >= 0; i--) {
-    buckets.push({ label: dayjs().subtract(i, 'month').format('YYYY-MM'), income: 0, expense: 0 })
-  }
-  for (const v of allVouchers.value) {
-    const key = (v.date || '').slice(0, 7)
-    const bucket = buckets.find((b) => b.label === key)
-    if (!bucket) continue
-    if (v.sourceType === 'AR') bucket.income += Number(v.amount || 0)
-    else bucket.expense += Number(v.amount || 0)
-  }
-  return buckets
-})
+/** 月度收支：来自后端 SQL 聚合（POSTED 凭证按来源），全年 12 个月，不受顶部近一月筛选影响 */
+const months = computed(() => voucherMonths.value.map((m) => ({
+  label: m.month,
+  income: Number(m.income || 0),
+  expense: Number(m.expense || 0)
+})))
 const chartMax = computed(() => Math.max(1, ...months.value.flatMap((m) => [m.income, m.expense])))
 function barHeight(v: number) { return `${Math.max(4, Math.round((v / chartMax.value) * 100))}%` }
 
@@ -88,9 +100,12 @@ const budgetAmount = computed(() => budgets.value.reduce((sum, b) => sum + Numbe
 const budgetUsed = computed(() => budgets.value.reduce((sum, b) => sum + Number(b.used || 0), 0))
 const budgetRate = computed(() => budgetAmount.value ? Math.round((budgetUsed.value / budgetAmount.value) * 100) : 0)
 
+/** 当前自然月在那一年 12 个月数组里的下标（非今年则取 12 月，展示全年末月） */
+const currentMonthIndex = computed(() =>
+  chartYear.value === dayjs().year() ? dayjs().month() : 11)
 const cards = computed(() => [
-  { label: '本期收入', value: yuan(months.value[5]?.income), hint: 'AR 来源凭证 · 当月', trend: `${months.value.length} 个月趋势`, to: '/ar-ap' },
-  { label: '本期支出', value: yuan(months.value[5]?.expense), hint: '非 AR 凭证 · 当月', trend: `${voucherTotal.value} 张凭证`, to: '/voucher' },
+  { label: '本期收入', value: yuan(months.value[currentMonthIndex.value]?.income), hint: 'AR 来源凭证 · 当月', trend: `全年 12 个月趋势`, to: '/ar-ap' },
+  { label: '本期支出', value: yuan(months.value[currentMonthIndex.value]?.expense), hint: '非 AR 凭证 · 当月', trend: `${voucherTotal.value} 张凭证`, to: '/voucher' },
   { label: '待审批单据', value: String(pendingCount.value), hint: '报销 + 应收应付', trend: '需财务处理', to: '/expense' },
   { label: '逾期应收', value: yuanOrMasked(overdue.value), hint: '账龄 > 30 天', trend: '需催收', to: '/ar-ap' },
   { label: '应收余额', value: yuanOrMasked(arBalance.value), hint: '未核销 · 已通过/已入账', trend: `${arAps.value.filter((a) => a.type === 'AR').length} 笔`, to: '/ar-ap' },
@@ -138,7 +153,7 @@ function goTraceSource() {
 <template>
   <section class="ft-page">
     <section class="ft-head toolbar">
-      <a-range-picker v-model:value="range" format="YYYY-MM-DD" />
+      <a-range-picker v-model:value="range" format="YYYY-MM-DD" @change="load" />
       <span class="grow" />
       <a-button :loading="loading" @click="load">刷新</a-button>
     </section>
@@ -151,7 +166,12 @@ function goTraceSource() {
             <span class="st-foot"><b class="trend-up">{{ s.trend }}</b><span class="muted">{{ s.hint }}</span></span>
           </div>
         </div>
-        <a-card class="panel-card" title="月度收支趋势（近 6 个月，由凭证按来源汇总）" size="small">
+        <a-card class="panel-card" title="月度收支趋势（全年，由已过账凭证按来源汇总）" size="small">
+          <template #extra>
+            <a-select v-model:value="chartYear" size="small" style="width: 92px" @change="loadYearOnly">
+              <a-select-option v-for="y in yearOptions" :key="y" :value="y">{{ y }} 年</a-select-option>
+            </a-select>
+          </template>
           <div class="chart-legend">
             <span><i class="dot income" />收入（AR 来源凭证）</span>
             <span><i class="dot expense" />支出（其它来源凭证）</span>
@@ -162,7 +182,7 @@ function goTraceSource() {
                 <i class="bar income" :style="{ height: barHeight(m.income) }" />
                 <i class="bar expense" :style="{ height: barHeight(m.expense) }" />
               </div>
-              <span class="bar-label">{{ m.label }}</span>
+              <span class="bar-label">{{ m.label.slice(5) }}月</span>
             </div>
           </div>
         </a-card>

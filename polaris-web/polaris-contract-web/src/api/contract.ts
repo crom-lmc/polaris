@@ -153,7 +153,8 @@ export interface PartnerSave {
 }
 
 export const listPartners = (params: {
-  code?: string; name?: string; role?: string; status?: string; keyword?: string; page: number; size: number
+  code?: string; name?: string; role?: string; type?: string; status?: string; keyword?: string;
+  excludeBlacklisted?: boolean; page: number; size: number
 }) => request.get<never, PageResult<PartnerVO>>('/api/contract/partners', { params })
 export const getPartner = (id: string) => request.get<never, PartnerVO>(`/api/contract/partners/${id}`)
 export const savePartner = (data: PartnerSave) => request.post<never, PartnerVO>('/api/contract/partners', data)
@@ -835,3 +836,58 @@ export const fetchOrgTree = () => request.get<never, OrgNodeVO[]>('/api/contract
 
 /** 全部已开户、未离职员工，人员下拉候选（姓名/工号）。 */
 export const fetchActiveEmployees = () => request.get<never, OrgEmployeeVO[]>('/api/contract/orgs/employees/active')
+
+/* ==================== 供应商黑名单 ==================== */
+
+export interface BlacklistVO {
+  id: string
+  no: string
+  partnerCode: string
+  partnerName: string
+  reason: string
+  /** true=永久拉黑；endDate 为空也表示永久 */
+  permanent: boolean
+  startDate?: string | null
+  endDate?: string | null
+  /** DRAFT/PENDING/ACTIVE/REJECTED/RELEASING/RELEASED */
+  status: string
+  dept?: string
+  orgCode?: string
+  applicantName?: string
+  releaseReason?: string
+  releasedAt?: string
+  fileIds: string[]
+  attachmentUrls: string[]
+  activeContractCount?: number
+}
+
+export interface BlacklistSave {
+  partnerCode: string
+  reason: string
+  permanent: boolean
+  startDate?: string | null
+  endDate?: string | null
+  dept?: string
+  orgCode?: string
+  fileIds?: string[]
+}
+
+export const listBlacklist = (params: {
+  keyword?: string; partnerCode?: string; status?: string; permanent?: boolean;
+  from?: string; to?: string; page: number; size: number
+}) => request.get<never, PageResult<BlacklistVO>>('/api/contract/partner-blacklists', { params })
+export const getBlacklist = (id: string) =>
+  request.get<never, BlacklistVO>(`/api/contract/partner-blacklists/${id}`)
+export const listActiveBlacklistedPartnerCodes = () =>
+  request.get<never, string[]>('/api/contract/partner-blacklists/active-partner-codes')
+export const saveBlacklist = (data: BlacklistSave) =>
+  request.post<never, BlacklistVO>('/api/contract/partner-blacklists', data)
+export const updateBlacklist = (id: string, data: BlacklistSave) =>
+  request.put<never, void>(`/api/contract/partner-blacklists/${id}`, data)
+export const submitBlacklist = (id: string) =>
+  request.post<never, void>(`/api/contract/partner-blacklists/${id}/submit`)
+export const releaseBlacklist = (id: string, reason?: string) =>
+  request.post<never, void>(`/api/contract/partner-blacklists/${id}/release`, { reason: reason || '' })
+/** 审批信息反查（移入/移出共用，取最新实例），详情复用 ApprovalDetailDrawer */
+export const fetchBlacklistApprovalInfo = (id: string) =>
+  request.get<never, ApprovalInfo | null>(`/api/contract/partner-blacklists/${id}/approval`)

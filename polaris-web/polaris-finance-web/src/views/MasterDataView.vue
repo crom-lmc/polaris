@@ -9,6 +9,7 @@ import {
   type SubjectVO, type BudgetSubjectVO, type SubjectSave, type BudgetSubjectSave
 } from '@/api/finance'
 import { useUserStore } from '@/stores/user'
+import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 import { categoryLabel, directionLabel, fmtDateTime, statusColor, statusLabel, yuan } from '@/utils/format'
 
 const route = useRoute()
@@ -103,7 +104,8 @@ function resetFilter() {
   keyword.value = ''; status.value = undefined; level.value = undefined
   category.value = undefined; year.value = undefined; page.value = 1; load()
 }
-watch([keyword, status, level, category, year], () => { page.value = 1; load() })
+watch([status, level, category, year], () => { page.value = 1; load() })
+useDebouncedWatch(keyword, () => { page.value = 1; load() })
 watch(() => route.path, (p) => {
   const next: Kind = p === '/budget-subject' ? 'budget' : 'subject'
   if (next !== kind.value) kind.value = next

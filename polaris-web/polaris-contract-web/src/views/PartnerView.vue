@@ -49,8 +49,6 @@ const termsLabel = (v?: string) => {
   return termsOptions.value.find((o) => o.value === normalized)?.label || v || '-'
 }
 const bankEditable = computed(() => store.can('contract:partner:bank:view'))
-/** 后端不提供 type 查询参数，企业类型按当前页数据本地过滤 */
-const displayRows = computed(() => (query.type ? rows.value.filter((r) => r.type === query.type) : rows.value))
 
 const stats = computed(() => ({
   total: total.value,
@@ -70,7 +68,7 @@ async function load() {
   try {
     const res = await listPartners({
       code: query.code || undefined, keyword: query.keyword || undefined,
-      role: query.role, status: query.status, page: query.page, size: query.size
+      role: query.role, type: query.type, status: query.status, page: query.page, size: query.size
     })
     rows.value = res.records || []
     total.value = res.total || 0
@@ -231,9 +229,9 @@ onMounted(() => {
         <div class="stat-card"><span class="st-label">供应商</span><strong class="st-value">{{ stats.supplier }} 家</strong><span class="st-foot"><b>本页 · 可用于采购合同</b></span></div>
         <div class="stat-card"><span class="st-label">客户</span><strong class="st-value">{{ stats.customer }} 家</strong><span class="st-foot"><b>本页 · 可用于销售合同</b></span></div>
       </div>
-      <a-table class="ft-table partner-table" row-key="id" :columns="columns" :data-source="displayRows" :loading="loading"
-               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !displayRows.length }"
-               :scroll="displayRows.length ? { x: 1840 } : undefined">
+      <a-table class="ft-table partner-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
+               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
+               :scroll="rows.length ? { x: 1840 } : undefined">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'code'">
             <a-tooltip :title="record.code"><span class="cell-ellipsis">{{ record.code }}</span></a-tooltip>

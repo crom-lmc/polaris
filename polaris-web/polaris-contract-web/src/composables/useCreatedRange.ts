@@ -3,14 +3,14 @@ import dayjs from 'dayjs'
 
 export type CreatedRange = [string, string] | null
 
-/** 含今天的最近 7 个自然日，与全平台查询类日期范围口径一致 */
+/** 含今天的近一个月（同日回溯一个月），财务/合同模块查询默认口径 */
 export function defaultCreatedRange(): [string, string] {
   const today = dayjs()
-  return [today.subtract(6, 'day').format('YYYY-MM-DD'), today.format('YYYY-MM-DD')]
+  return [today.subtract(1, 'month').format('YYYY-MM-DD'), today.format('YYYY-MM-DD')]
 }
 
 /**
- * 列表创建时间范围：默认最近一周，用户清空后传空参数查全部。
+ * 列表创建时间范围：默认近一个月，用户清空后传空参数查全部。
  * 返回的字符串参数是 YYYY-MM-DD，后端按 [from 00:00:00, to+1 00:00:00) 过滤 created_at。
  */
 export function useCreatedRange() {

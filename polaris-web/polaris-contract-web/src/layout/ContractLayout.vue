@@ -62,8 +62,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
-  AppstoreOutlined, DownOutlined, EditOutlined, FileTextOutlined, LogoutOutlined,
-  MenuOutlined, MoreOutlined, ProjectOutlined, ShoppingCartOutlined, TeamOutlined, WalletOutlined
+  AppstoreOutlined, DashboardOutlined, DownOutlined, EditOutlined, FileTextOutlined, LogoutOutlined,
+  MenuOutlined, MoreOutlined, ProjectOutlined, ShoppingCartOutlined, TeamOutlined, WalletOutlined, WarningOutlined
 } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
@@ -94,11 +94,13 @@ interface AppMenuItem {
 
 // 前端只保存「权限码 -> 路由/图标」映射；菜单名称、排序、层级一律来自 SSO 权限树
 const menuRoutes: Record<string, { path: string; icon: any }> = {
+  'contract:overview:view': { path: '/overview', icon: DashboardOutlined },
   'contract:plan:list': { path: '/purchase-plan', icon: ShoppingCartOutlined },
   'contract:partner:list': { path: '/partner', icon: TeamOutlined },
   'contract:material:list': { path: '/material', icon: AppstoreOutlined },
   'contract:material-maintain:list': { path: '/material-maintain', icon: EditOutlined },
   'contract:project:list': { path: '/project', icon: ProjectOutlined },
+  'contract:blacklist:list': { path: '/blacklist', icon: WarningOutlined },
   'contract:ledger:list': { path: '/contract', icon: FileTextOutlined },
   'contract:ledger:purchase:list': { path: '/contract/purchase', icon: FileTextOutlined },
   'contract:ledger:sales:list': { path: '/contract/sales', icon: FileTextOutlined },

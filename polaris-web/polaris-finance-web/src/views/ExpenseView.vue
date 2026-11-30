@@ -14,6 +14,7 @@ import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/
 import { dateOf, fmtDate, statusColor, statusLabel, yuan } from '@/utils/format'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
+import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 
 const router = useRouter()
 const store = useUserStore()
@@ -30,7 +31,11 @@ const size = ref(20)
 const keyword = ref('')
 const status = ref<string>()
 const dept = ref<string>()
-const range = ref<[Dayjs, Dayjs] | null>(null)
+/** 报销列表默认近一个月（同日回溯一个月，含今天）；清空后查全部 */
+function defaultRange(): [Dayjs, Dayjs] {
+  return [dayjs().subtract(1, 'month').startOf('day'), dayjs()]
+}
+const range = ref<[Dayjs, Dayjs] | null>(defaultRange())
 
 /** 报销类型来自 settings 字典；remark 承载「类型 → 会计科目」映射 */
 const expenseTypes = ref<ExpenseTypeOption[]>([])
@@ -81,10 +86,11 @@ function onTableChange(p: any) {
   load()
 }
 function reset() {
-  keyword.value = ''; status.value = undefined; dept.value = undefined; range.value = null
+  keyword.value = ''; status.value = undefined; dept.value = undefined; range.value = defaultRange()
   page.value = 1; load()
 }
-watch([keyword, status, dept, range], () => { page.value = 1; load() })
+watch([status, dept, range], () => { page.value = 1; load() })
+useDebouncedWatch(keyword, () => { page.value = 1; load() })
 
 onMounted(async () => {
   try { expenseTypes.value = await fetchExpenseTypeOptions() } catch { /* 字典可空，后端仍会校验报销类型 */ }

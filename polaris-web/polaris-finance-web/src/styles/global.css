@@ -145,10 +145,10 @@ body {
 .chart-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
 .dot.income { background: #2f54eb; }
 .dot.expense { background: #faad14; }
-.chart { display: flex; align-items: flex-end; gap: 16px; height: 180px; padding: 8px 4px 0; }
-.bar-group { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
-.bars { flex: 1 1 auto; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
-.bar { display: block; width: 16px; border-radius: 3px 3px 0 0; transition: height 0.3s; }
+.chart { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding: 8px 4px 0; }
+.bar-group { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.bars { flex: 1 1 auto; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.bar { display: block; width: 12px; border-radius: 3px 3px 0 0; transition: height 0.3s; }
 .bar.income { background: #2f54eb; }
 .bar.expense { background: #faad14; }
 .bar-label { font-size: 11px; color: var(--muted); }

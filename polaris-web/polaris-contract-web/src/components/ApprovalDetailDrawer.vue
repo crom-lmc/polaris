@@ -45,7 +45,10 @@ const title = computed(() => {
 const DEFAULT_LABELS: Record<string, string> = {
   orgPath: '所属组织', submitter: '提交人', applicantName: '发起人', bizNo: '审批单号',
   title: '标题', amount: '金额', contractNo: '合同编号', contractName: '合同名称',
-  dept: '部门', partnerCode: '往来单位编码', payment: '付款阶段', stage: '付款阶段'
+  dept: '部门', partnerCode: '往来单位编码', payment: '付款阶段', stage: '付款阶段',
+  blacklistId: '黑名单ID', no: '单号', partnerName: '供应商名称', reason: '原因',
+  permanent: '拉黑方式', startDate: '拉黑起始日期', endDate: '拉黑结束日期',
+  fileIds: '附件', applicant: '申请人', activeContractCount: '执行中合同数', releaseReason: '移出原因'
 }
 const sections = computed<ApprovalPageSection[]>(() => {
   const configured = ctx.value?.page?.sections

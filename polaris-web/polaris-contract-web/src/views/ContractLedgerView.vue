@@ -102,7 +102,8 @@ async function loadOptions() {
   } catch { projectOptions.value = [] }
   try {
     const res = await listPartners({
-      role: fixedType.value === 'SALES' ? 'CUSTOMER' : 'SUPPLIER', page: 1, size: 200
+      role: fixedType.value === 'SALES' ? 'CUSTOMER' : 'SUPPLIER',
+      excludeBlacklisted: fixedType.value !== 'SALES', page: 1, size: 200
     })
     partnerOptions.value = (res.records || []).map((p) => ({ label: `${p.code} · ${p.name}`, value: p.code }))
   } catch { partnerOptions.value = [] }
