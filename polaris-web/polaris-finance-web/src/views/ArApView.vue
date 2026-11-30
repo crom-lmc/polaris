@@ -215,7 +215,7 @@ function pickAging(b: AgingBucketVO) {
 }
 const displayRows = computed(() => {
   if (!ageFilter.value) return rows.value
-  return rows.value.filter((a) => a.ageDays >= ageFilter.value!.minDays && a.ageDays <= ageFilter.value!.maxDays)
+  return rows.value.filter((a) => a.ageDays != null && a.ageDays >= ageFilter.value!.minDays && a.ageDays <= ageFilter.value!.maxDays)
 })
 
 async function act(row: ArApVO, fn: (id: string) => Promise<unknown>, ok: string) {
@@ -518,7 +518,11 @@ async function saveAndSubmit() {
                 <span>{{ yuanOrMasked(record.balance) }}</span>
               </a-tooltip>
             </template>
-            <template v-else-if="column.key === 'ageDays'">{{ record.ageDays }} 天</template>
+            <template v-else-if="column.key === 'ageDays'">
+              <a-tooltip :title="record.ageDays == null ? '已结清、无未核销余额或单据日期在未来，不计算账龄' : `${record.ageDays} 天`">
+                <span>{{ record.ageDays == null ? '—' : `${record.ageDays} 天` }}</span>
+              </a-tooltip>
+            </template>
             <template v-else-if="column.key === 'contract'">
               <a-tooltip v-if="record.contractNo" :title="record.contractNo">
                 <a class="cell-ellipsis" @click="message.info(`合同号 ${record.contractNo}`)">{{ record.contractNo }}</a>
@@ -689,7 +693,7 @@ async function saveAndSubmit() {
           <a-descriptions-item label="账期天数">{{ detail.creditDays ?? '-' }}</a-descriptions-item>
           <a-descriptions-item label="到期日">{{ fmtDate(detail.dueDate) }}</a-descriptions-item>
           <a-descriptions-item label="发生日期">{{ fmtDate(detail.date) }}</a-descriptions-item>
-          <a-descriptions-item label="账龄">{{ detail.ageDays }} 天</a-descriptions-item>
+          <a-descriptions-item label="账龄">{{ detail.ageDays == null ? '—' : `${detail.ageDays} 天` }}</a-descriptions-item>
           <a-descriptions-item label="会计科目" :span="2">{{ subjectName(detail.subject, allSubjects) }}</a-descriptions-item>
           <a-descriptions-item label="归属部门">{{ detail.dept || '-' }}</a-descriptions-item>
           <a-descriptions-item label="创建时间">{{ fmtDateTime(detail.createdAt) }}</a-descriptions-item>

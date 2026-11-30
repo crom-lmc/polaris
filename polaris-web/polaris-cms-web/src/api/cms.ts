@@ -72,7 +72,8 @@ export function fetchMe() {
 // ---------------- 内容管理 ----------------
 
 export interface ArticleItem {
-  id: number
+  /** 雪花ID，后端按字符串下发；用 number 会精度丢失导致打开编辑报「文章不存在」 */
+  id: string
   title: string
   summary?: string
   content?: string
@@ -87,6 +88,8 @@ export interface ArticleItem {
   seoDescription?: string
   publishAt?: string | null
   publishedAt?: string | null
+  /** 作者账号ID，字符串下发；用于创建人判定（精确匹配优先，Number 兼容旧数字） */
+  authorId?: string | number
   authorName?: string
   submitNote?: string
   auditNote?: string
@@ -166,8 +169,9 @@ export function deleteArticleForever(id: string | number) {
 }
 
 export interface VersionItem {
-  id: number
-  articleId: number
+  /** 版本ID与文章ID均为雪花ID，后端按字符串下发 */
+  id: string
+  articleId: string
   title: string
   summary?: string
   content?: string
@@ -180,7 +184,7 @@ export function listVersions(id: string | number) {
   return request.get<never, VersionItem[]>(`/api/cms/articles/${id}/versions`)
 }
 
-export function rollbackVersion(id: string | number, versionId: number) {
+export function rollbackVersion(id: string | number, versionId: string | number) {
   return request.post(`/api/cms/articles/${id}/rollback/${versionId}`)
 }
 

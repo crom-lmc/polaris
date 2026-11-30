@@ -22,7 +22,7 @@ import {
   buildBizRefs,
   fetchLatestApprovals,
   runningBriefOf,
-  rejectedBriefOf,
+  pickFinalBrief,
   type ApprovalBrief
 } from '@/api/approvals'
 import { useUserStore } from '@/stores/user'
@@ -33,6 +33,21 @@ const store = useUserStore()
 
 const STATUS = ['草稿', '待审核', '待发布', '已发布', '驳回', '已下线', '审批中']
 const STATUS_COLOR = ['default', 'orange', 'purple', 'green', 'red', 'default', 'processing']
+const STATUS_PUBLISHED = 3
+const STATUS_OFFLINE = 5
+const STATUS_RECYCLED = -1
+
+/**
+ * 创建人判定：编辑 / 撤回审批 / 删除 只认文章的 author_id，超管也不放行。
+ * 雪花 ID 在 /me 与列表里都按字符串下发，优先字符串精确比对；
+ * Number 比对兼容历史返回数字的场景（19 位会丢精度，但两侧同源舍入结果一致）。
+ */
+function isCreator(r: ArticleItem): boolean {
+  const aid = r.authorId == null ? '' : String(r.authorId)
+  const mid = store.me?.accountId == null ? '' : String(store.me.accountId)
+  if (!aid || !mid) return false
+  return aid === mid || Number(aid) === Number(mid)
+}
 
 const loading = ref(false)
 const records = ref<ArticleItem[]>([])
@@ -69,8 +84,13 @@ function runningBriefForRow(r: ArticleItem) {
     'cms.article_publish'
   )
 }
-function rejectedBriefForRow(r: ArticleItem) {
-  return rejectedBriefOf(briefsForRow(approvalBriefs.value, r.id))
+/**
+ * 「查看审批」入口：只要能反查到审批单就显示，不受业务状态限制。
+ * 已发布 / 已驳回 / 已撤回的单据同样要能回看审批过程与驳回意见。
+ */
+function approvalBriefForRow(r: ArticleItem): ApprovalBrief | null {
+  const list = briefsForRow(approvalBriefs.value, r.id)
+  return runningBriefForRow(r) || pickFinalBrief(list)
 }
 
 /** 拒绝理由弹窗 */
@@ -85,7 +105,7 @@ const columns = [
   { title: '标记', key: 'flags', width: 110 },
   { title: '作者', dataIndex: 'authorName', width: 100 },
   { title: '更新时间', dataIndex: 'updatedAt', width: 160 },
-  { title: '操作', key: 'action', width: 300 }
+  { title: '操作', key: 'action', width: 320 }
 ]
 
 onMounted(load)
@@ -257,13 +277,11 @@ const toggleFlag = (r: ArticleItem, flag: 'pin' | 'recommend') =>
 
         <template v-else-if="column.key === 'action'">
           <a-space size="0">
-            <a-button v-if="runningBriefForRow(record)" type="link" size="small"
-              @click="openApprovalDetail(runningBriefForRow(record)!.id)">审批详情</a-button>
-            <a-button v-else-if="rejectedBriefForRow(record)" type="link" size="small"
-              @click="openApprovalDetail(rejectedBriefForRow(record)!.id)">审批信息</a-button>
-            <a-button v-if="store.can('article:edit') && record.status !== -1" type="link" size="small"
+            <a-button v-if="approvalBriefForRow(record)" type="link" size="small"
+              @click="openApprovalDetail(approvalBriefForRow(record)!.id)">查看审批</a-button>
+            <a-button v-if="isCreator(record) && store.can('article:edit') && record.status !== STATUS_RECYCLED && record.status !== STATUS_PUBLISHED" type="link" size="small"
               @click="router.push(`/articles/${record.id}/edit`)">编辑</a-button>
-            <a-button v-if="store.can('article:view') && record.status !== -1" type="link" size="small"
+            <a-button v-if="store.can('article:view') && record.status !== STATUS_RECYCLED" type="link" size="small"
               @click="router.push(`/articles/${record.id}/edit`)">查看</a-button>
             <template v-if="record.status === 0 || record.status === 4">
               <a-button type="link" size="small" @click="askSubmit(record)">提审</a-button>
@@ -271,30 +289,29 @@ const toggleFlag = (r: ArticleItem, flag: 'pin' | 'recommend') =>
             <template v-if="record.status === 2 && store.can('article:publish')">
               <a-button type="link" size="small" @click="askPublish(record)">发布</a-button>
             </template>
-            <template v-if="record.status === 6">
+            <template v-if="record.status === 6 && runningBriefForRow(record) && isCreator(record) && store.can('article:edit')">
               <a-button type="link" size="small" danger @click="askWithdraw(record)">撤回审批</a-button>
             </template>
             <template v-if="record.status === 1 && store.can('article:audit')">
               <a-button type="link" size="small" @click="askApprove(record)">通过</a-button>
               <a-button type="link" size="small" danger @click="openAskReject(record.id)">驳回</a-button>
             </template>
-            <template v-if="record.status === 3 && store.can('article:publish')">
+            <template v-if="record.status === STATUS_PUBLISHED && store.can('article:publish')">
               <a-button type="link" size="small" danger @click="askOffline(record)">下线</a-button>
             </template>
-            <template v-if="record.status !== -1 && store.can('article:pin')">
-              <a-button type="link" size="small" @click="toggleFlag(record, 'pin')">
-                {{ record.pinned ? '取消置顶' : '置顶' }}
-              </a-button>
+            <template v-if="record.status !== STATUS_RECYCLED && store.can('article:pin')">
+              <a-button v-if="!record.pinned" type="link" size="small" @click="toggleFlag(record, 'pin')">置顶</a-button>
+              <a-button v-else type="link" size="small" @click="toggleFlag(record, 'pin')">取消置顶</a-button>
               <a-button type="link" size="small" @click="toggleFlag(record, 'recommend')">
                 {{ record.recommended ? '取消推荐' : '推荐' }}
               </a-button>
             </template>
-            <template v-if="record.status !== -1 && store.can('article:delete')">
+            <template v-if="record.status === STATUS_OFFLINE && isCreator(record) && store.can('article:delete')">
               <a-button type="link" size="small" danger @click="askRecycle(record)">删除</a-button>
             </template>
-            <template v-if="record.status === -1">
-              <a-button v-if="store.can('article:delete')" type="link" size="small" @click="askRestore(record)">恢复</a-button>
-              <a-button v-if="store.can('article:delete')" type="link" size="small" danger @click="askForever(record)">彻底删除</a-button>
+            <template v-if="record.status === STATUS_RECYCLED">
+              <a-button v-if="isCreator(record) && store.can('article:delete')" type="link" size="small" @click="askRestore(record)">恢复</a-button>
+              <a-button v-if="isCreator(record) && store.can('article:delete')" type="link" size="small" danger @click="askForever(record)">彻底删除</a-button>
             </template>
           </a-space>
         </template>
@@ -313,7 +330,7 @@ const toggleFlag = (r: ArticleItem, flag: 'pin' | 'recommend') =>
       <a-textarea v-model:value="rejectNote" :rows="3" placeholder="填写驳回理由（作者可见）" />
     </a-modal>
 
-    <ApprovalDetailDrawer v-model:open="detailOpen" :instance-id="detailId" />
+    <ApprovalDetailDrawer v-model:open="detailOpen" :instance-id="detailId" @done="load" />
   </div>
 </template>
 

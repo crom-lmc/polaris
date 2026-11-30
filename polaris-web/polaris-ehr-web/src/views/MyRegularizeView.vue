@@ -114,15 +114,10 @@
               <div class="row-actions">
                 <a class="act" @click="openDetail(record)">详情</a>
                 <a
-                  v-if="runningBriefForRow(record)"
+                  v-if="approvalBriefForRow(record)"
                   class="act"
-                  @click="openApprovalDetail(runningBriefForRow(record)!.id)"
-                >审批详情</a>
-                <a
-                  v-else-if="rejectedBriefForRow(record)"
-                  class="act"
-                  @click="openApprovalDetail(rejectedBriefForRow(record)!.id)"
-                >审批信息</a>
+                  @click="openApprovalDetail(approvalBriefForRow(record)!.id)"
+                >查看审批</a>
                 <a-popconfirm
                   v-if="record.status === 0 && record.mine"
                   title="撤销后需要重新提交，确定撤销？"
@@ -226,15 +221,10 @@
           <a-descriptions-item label="状态">
             <a-tag :color="statusColor(detail.status)">{{ detail.statusName }}</a-tag>
             <a
-              v-if="runningBriefForRow(detail)"
+              v-if="approvalBriefForRow(detail)"
               style="margin-left: 8px"
-              @click="openApprovalDetail(runningBriefForRow(detail)!.id)"
-            >查看审批流程</a>
-            <a
-              v-else-if="rejectedBriefForRow(detail)"
-              style="margin-left: 8px"
-              @click="openApprovalDetail(rejectedBriefForRow(detail)!.id)"
-            >查看审批信息</a>
+              @click="openApprovalDetail(approvalBriefForRow(detail)!.id)"
+            >查看审批</a>
             <span v-else-if="detail.status === 0" class="muted" style="margin-left: 8px">
               审批中心流转中
             </span>
@@ -273,8 +263,8 @@ import {
   briefsForRow,
   buildBizRefs,
   fetchLatestApprovals,
+  pickFinalBrief,
   runningBriefOf,
-  rejectedBriefOf,
   type ApprovalBrief
 } from '@/api/approvals'
 
@@ -283,7 +273,7 @@ const canApply = computed(() => store.can('regularize:apply'))
 // 「全部」页签独立授权：HR 与部门负责人只拿查看码也能进入，不需要有发起权限
 const canViewAll = computed(() => store.can('regularize:view-all'))
 
-/* ---------- 在途审批详情：审批动作统一在审批中心完成 ---------- */
+/* ---------- 审批详情：审批动作统一在审批中心完成 ---------- */
 const approvalDrawerOpen = ref(false)
 const approvalInstanceId = ref<string | null>(null)
 
@@ -332,7 +322,7 @@ const columns = computed(() => {
     { title: '被办理人', key: 'subject', width: 160 },
     { title: '申请理由', key: 'summary', ellipsis: true },
     { title: '审批状态', key: 'status', width: 220 },
-    // 操作列要容下「详情 / 审批详情 / 撤销」三个按钮，窄了会被挤成竖排
+    // 操作列要容下「详情 / 查看审批 / 撤销」三个按钮，窄了会被挤成竖排
     { title: '操作', key: 'action', width: 220 }
   ]
   return cols
@@ -362,10 +352,10 @@ function runningBriefForRow(r: ApprovalRowLike | null | undefined) {
   )
 }
 
-/** 审批完成后不再给详情入口，只有被驳回时需要查看驳回意见 */
-function rejectedBriefForRow(r: ApprovalRowLike | null | undefined) {
+/** 只要反查到审批单就给详情入口（在途 / 通过 / 驳回 / 撤回都算），与平台其它业务列表同口径 */
+function approvalBriefForRow(r: ApprovalRowLike | null | undefined) {
   if (!r?.id) return null
-  return rejectedBriefOf(briefsForRow(approvalBriefs.value, r.id))
+  return runningBriefForRow(r) || pickFinalBrief(briefsForRow(approvalBriefs.value, r.id))
 }
 
 async function loadRows() {

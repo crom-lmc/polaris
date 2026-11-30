@@ -68,7 +68,8 @@ async function load() {
   try {
     const res = await listPartners({
       code: query.code || undefined, keyword: query.keyword || undefined,
-      role: query.role, type: query.type, status: query.status, page: query.page, size: query.size
+      role: query.role, type: query.type, status: query.status,
+      excludeBlacklisted: true, page: query.page, size: query.size
     })
     rows.value = res.records || []
     total.value = res.total || 0

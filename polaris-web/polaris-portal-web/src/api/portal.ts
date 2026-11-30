@@ -132,7 +132,8 @@ export function fetchBanners() {
 }
 
 export interface ArticleItem {
-  id: number
+  /** 文章ID为雪花ID，后端按字符串下发，避免 JS 精度丢失 */
+  id: string
   title: string
   summary?: string
   content?: string

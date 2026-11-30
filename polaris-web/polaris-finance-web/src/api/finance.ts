@@ -179,7 +179,8 @@ export interface ArApVO {
   type: string
   amount: number | null
   balance: number | null
-  ageDays: number
+  /** 已结清、无未核销余额或单据日期在未来时为 null，页面显示「—」 */
+  ageDays: number | null
   contractNo?: string
   /** 来源付款申请单号（应付单按单笔申请建单） */
   paymentPlanNo?: string

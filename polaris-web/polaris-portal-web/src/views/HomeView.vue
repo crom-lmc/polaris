@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
   if (IS_PREVIEW) window.removeEventListener('message', onPreviewMessage)
 })
 
-function goArticle(id: number) {
+function goArticle(id: string | number) {
   if (IS_PREVIEW) return
   router.push(`/article/${id}`)
 }

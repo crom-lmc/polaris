@@ -28,13 +28,19 @@ export interface ApprovalBrief {
 
 export interface ApprovalTask {
   id: string
+  instanceId?: string
   stepSeq: number
   stepName?: string
+  nodeSeq?: number
   nodeName?: string
   approverName?: string
   approverId?: string
+  approverSource?: string
+  delegateOwnerName?: string
+  taskKind?: string
   status: number
   statusName?: string
+  approveMode?: string
   opinion?: string
   actedAt?: string
   createdAt?: string
@@ -49,15 +55,57 @@ export interface ApprovalStep {
 export interface ApprovalInstance {
   id: string
   bizType: string
+  bizName?: string
   bizId: string
+  bizNo?: string
   title: string
+  applicantId?: string | number
+  applicantName?: string
+  orgPath?: string
+  status: ApprovalStatus
+  statusName?: string
+  currentStep?: number
+  totalStep?: number
+  createdAt?: string
+  finishedAt?: string
+  formData?: Record<string, unknown>
+  steps?: ApprovalStep[]
+  tasks?: ApprovalTask[]
+}
+
+export interface ApprovalPageField {
+  key: string
+  label: string
+  source?: string
+  format?: 'text' | 'date' | 'datetime' | 'money' | 'enum' | 'tag' | 'tags' | 'progress' | 'duration' | 'link' | 'richText' | 'json' | 'attachment' | 'table'
+  tableColumns?: { key: string; label: string; code?: string }[]
+  path?: string
+  span?: number
+}
+
+export interface ApprovalPageSection {
+  key: string
+  title?: string
+  columns?: number
+  emphasis?: boolean
+  fields: ApprovalPageField[]
+}
+
+/** 审批详情渲染上下文：版式 + 已算好的字段值 / 中文标签 / 附件链接 */
+export interface ApprovalContext {
+  instanceId: string
+  bizType: string
+  bizName?: string
+  title?: string
   applicantName?: string
   status: ApprovalStatus
   statusName?: string
-  createdAt?: string
-  finishedAt?: string
-  steps?: ApprovalStep[]
-  tasks?: ApprovalTask[]
+  values: Record<string, unknown>
+  tableModes?: Record<string, string>
+  labels?: Record<string, string>
+  rowLabels?: Record<string, Record<string, Record<string, string>>[]>
+  attachmentUrls?: Record<string, { fileId: string; name: string; url?: string | null }[]>
+  page?: { titleTpl?: string; sections?: ApprovalPageSection[] } | null
 }
 
 export function fetchLatestApprovals(refs: BizRef[]) {
@@ -66,6 +114,18 @@ export function fetchLatestApprovals(refs: BizRef[]) {
 
 export function fetchApprovalDetail(id: string) {
   return request.get<never, ApprovalInstance>(`/api/accounts/approvals/${id}`)
+}
+
+/** 渲染上下文：版式 + 已算好的字段值（未配置版式时 page 为 null，走默认铺开） */
+export function fetchApprovalContext(id: string) {
+  return request.get<never, ApprovalContext>(`/api/accounts/approvals/${id}/context`, {
+    params: { view: 'APPROVAL' }
+  })
+}
+
+/** 撤回：仅发起人、流程进行中可撤回；账号中心透传到审批中心校验身份 */
+export function withdrawApproval(id: string, note?: string) {
+  return request.post<never, ApprovalInstance>(`/api/accounts/approvals/${id}/withdraw`, { note })
 }
 
 /** 一行 × 该页可能出现的业务类型，拼成批量查询入参（一次请求，别逐行发） */

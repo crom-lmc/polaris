@@ -93,7 +93,7 @@ const apBalance = computed(() => arAps.value
   .filter((a) => a.type === 'AP' && (a.status === 'APPROVED' || a.status === 'POSTED'))
   .reduce((sum, a) => sum + Number(a.balance || 0), 0))
 const overdue = computed(() => arAps.value
-  .filter((a) => a.type === 'AR' && a.ageDays > 30 && (a.status === 'APPROVED' || a.status === 'POSTED'))
+  .filter((a) => a.type === 'AR' && a.ageDays != null && a.ageDays > 30 && (a.status === 'APPROVED' || a.status === 'POSTED'))
   .reduce((sum, a) => sum + Number(a.balance || 0), 0))
 const pendingCount = computed(() => expensePending.value + arAps.value.filter((a) => a.status === 'PENDING').length)
 const budgetAmount = computed(() => budgets.value.reduce((sum, b) => sum + Number(b.amount || 0), 0))
