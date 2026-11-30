@@ -81,24 +81,23 @@
                 <span class="reason-text">{{ record.reason || '—' }}</span>
               </template>
               <template v-else-if="column.key === 'status'">
-                <a-tag
-                  :color="statusColor(record.status)"
-                  :style="record.status === 0 && record.approvalInstanceId ? 'cursor:pointer' : ''"
-                  @click="record.status === 0 && record.approvalInstanceId && openApprovalDrawer(record.approvalInstanceId)"
-                >{{ record.statusName }}</a-tag>
+                <a-tag :color="statusColor(record.status)">{{ record.statusName }}</a-tag>
                 <div v-if="record.approveNote" class="muted cell-sub">{{ record.approveNote }}</div>
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-popconfirm
-                  v-if="canOvertimeCancel && record.status === 0 && record.mine"
-                  title="撤销后需要重新提交，确定撤销？"
-                  ok-text="撤销"
-                  cancel-text="取消"
-                  @confirm="doCancel(record)"
-                >
-                  <a class="danger">撤销</a>
-                </a-popconfirm>
-                <span v-else class="muted">—</span>
+                <div class="row-actions">
+                  <a class="act" @click="openOvertimeDetail(record)">查看</a>
+                  <a v-if="record.approvalInstanceId" class="act" @click="openApprovalDrawer(record.approvalInstanceId!)">审批详情</a>
+                  <a-popconfirm
+                    v-if="canOvertimeCancel && record.status === 0 && record.mine"
+                    title="撤销后需要重新提交，确定撤销？"
+                    ok-text="撤销"
+                    cancel-text="取消"
+                    @confirm="doCancel(record)"
+                  >
+                    <a class="danger">撤销</a>
+                  </a-popconfirm>
+                </div>
               </template>
             </template>
           </a-table>
@@ -164,13 +163,7 @@
                   type="link"
                   @click="doConfirm(record)"
                 >确认</a-button>
-                <a-button
-                  v-else-if="canMonthUnlock && record.confirmed === 1"
-                  size="small"
-                  type="link"
-                  danger
-                  @click="openUnlock(record)"
-                >解锁</a-button>
+                <a-tag v-else-if="record.confirmed === 1" color="green">已确认</a-tag>
                 <span v-else class="muted">—</span>
               </template>
             </template>
@@ -428,11 +421,12 @@
               </template>
               <template v-else-if="column.key === 'createdAt'">{{ fmtTime(record.createdAt) }}</template>
               <template v-else-if="column.key === 'action'">
-                <a-space v-if="record.status === 0 && (canCorrectionApprove || canCorrectionReject)" size="small">
-                  <a v-if="canCorrectionApprove" @click="openReview(record, 'approve')">通过</a>
-                  <a v-if="canCorrectionReject" class="danger" @click="openReview(record, 'reject')">驳回</a>
-                </a-space>
-                <span v-else class="muted">—</span>
+                <div class="row-actions">
+                  <a class="act" @click="openCorrectionDetail(record)">查看</a>
+                  <a v-if="record.approvalInstanceId" class="act" @click="openApprovalDrawer(record.approvalInstanceId!)">审批详情</a>
+                  <a v-if="record.status === 0 && canCorrectionApprove" class="act" @click="openReview(record, 'approve')">通过</a>
+                  <a v-if="record.status === 0 && canCorrectionReject" class="act danger" @click="openReview(record, 'reject')">驳回</a>
+                </div>
               </template>
             </template>
           </a-table>
@@ -735,6 +729,47 @@
       mode="view"
       @done="() => reload()"
     />
+
+    <!-- 补卡「查看」抽屉：仅业务申请信息；审批详情走统一 ApprovalDetailDrawer -->
+    <a-drawer
+      v-model:open="corrDetailOpen"
+      title="补卡申请详情"
+      width="520"
+      :footer="null"
+    >
+      <a-descriptions :column="1" bordered size="small" class="corr-detail-desc">
+        <a-descriptions-item label="员工">{{ corrDetail?.employeeName || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="补卡日期">{{ corrDetail?.workDate || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="补卡类型">{{ correctionTypeText(corrDetail?.type) }}</a-descriptions-item>
+        <a-descriptions-item label="打卡类型">{{ corrDetail?.punchType === 'IN' ? '上班卡（IN）' : corrDetail?.punchType === 'OUT' ? '下班卡（OUT）' : '—' }}</a-descriptions-item>
+        <a-descriptions-item label="补卡时间">{{ fmtTime(corrDetail?.punchTime) }}</a-descriptions-item>
+        <a-descriptions-item label="补卡事由">{{ corrDetail?.reason || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="申请人">{{ corrDetail?.applicantName || corrDetail?.employeeName || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="申请时间">{{ fmtTime(corrDetail?.createdAt) }}</a-descriptions-item>
+      </a-descriptions>
+    </a-drawer>
+
+    <!-- 加班「查看」抽屉：仅业务申请信息；审批详情走统一 ApprovalDetailDrawer -->
+    <a-drawer
+      v-model:open="overtimeDetailOpen"
+      title="加班申请详情"
+      width="520"
+      :footer="null"
+    >
+      <a-descriptions :column="1" bordered size="small" class="corr-detail-desc">
+        <a-descriptions-item label="员工">{{ overtimeDetail?.employeeName || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="加班日期">{{ overtimeDetail?.workDate || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="加班类型">{{ overtimeDetail?.typeName || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="加班时段">{{ overtimeDetail?.startTime && overtimeDetail?.endTime ? overtimeDetail.startTime + ' ~ ' + overtimeDetail.endTime : '—' }}</a-descriptions-item>
+        <a-descriptions-item label="有效时长">{{ overtimeDetail?.hours != null ? overtimeDetail.hours + ' 小时' : '—' }}</a-descriptions-item>
+        <a-descriptions-item label="加班事由">{{ overtimeDetail?.reason || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="审批状态">
+          <a-tag v-if="overtimeDetail" :color="statusColor(overtimeDetail.status)">{{ overtimeDetail.statusName }}</a-tag>
+          <span v-else>—</span>
+        </a-descriptions-item>
+        <a-descriptions-item label="申请时间">{{ fmtTime(overtimeDetail?.createdAt) }}</a-descriptions-item>
+      </a-descriptions>
+    </a-drawer>
 
     <!-- 补卡申请 -->
     <a-modal
@@ -1118,22 +1153,6 @@
       </a-form>
     </a-modal>
 
-    <a-modal
-      v-model:open="unlockOpen"
-      title="解锁月度考勤"
-      :confirm-loading="unlockSaving"
-      @ok="doUnlock"
-    >
-      <p class="muted">解锁后该月日结果与汇总可重新计算，请填写原因留痕。</p>
-      <a-textarea
-        v-model:value="unlockReason"
-        :rows="3"
-        :maxlength="255"
-        show-count
-        placeholder="如：补录漏打卡 / 请假单补审"
-      />
-    </a-modal>
-
   </div>
 </template>
 
@@ -1178,7 +1197,6 @@ import {
   submitOvertime,
   previewOvertime,
   toggleAttendanceRule,
-  unlockAttendanceMonthly,
   updateAnnualLeavePolicy,
   updateAttendanceRule,
   type AnnualLeavePolicyBody,
@@ -1225,7 +1243,6 @@ const canOvertimePreview = computed(() => store.can('attendance:overtime:preview
 const canOvertimeSubmit = computed(() => store.can('attendance:overtime:submit'))
 const canOvertimeCancel = computed(() => store.can('attendance:overtime:cancel'))
 const canMonthConfirm = computed(() => store.can('attendance:monthly:confirm'))
-const canMonthUnlock = computed(() => store.can('attendance:monthly:unlock'))
 const canMonthExport = computed(() => store.can('attendance:monthly:export'))
 const canMyCorrectionApply = computed(() => store.can('attendance:my:correction:apply'))
 const canDailyGenerate = computed(() => store.can('attendance:daily:generate'))
@@ -1396,7 +1413,7 @@ const columns = [
   { title: '时长', key: 'hours', width: 100 },
   { title: '事由', key: 'reason' },
   { title: '状态', key: 'status', width: 150 },
-  { title: '操作', key: 'action', width: 90 }
+  { title: '操作', key: 'action', width: 210 }
 ]
 
 const pagination = computed(() => ({
@@ -1594,38 +1611,6 @@ async function doConfirm(record: AttendanceMonthItem) {
   }
 }
 
-/* 解锁已确认月份：必须填写原因 */
-const unlockOpen = ref(false)
-const unlockSaving = ref(false)
-const unlockTarget = ref<AttendanceMonthItem | null>(null)
-const unlockReason = ref('')
-
-function openUnlock(record: AttendanceMonthItem) {
-  unlockTarget.value = record
-  unlockReason.value = ''
-  unlockOpen.value = true
-}
-
-async function doUnlock() {
-  if (!unlockTarget.value) return
-  const reason = unlockReason.value.trim()
-  if (!reason) {
-    message.warning('请填写解锁原因')
-    return
-  }
-  unlockSaving.value = true
-  try {
-    await unlockAttendanceMonthly(summaryMonth.value, unlockTarget.value.employeeId, reason)
-    message.success('已解锁，可重新生成考勤')
-    unlockOpen.value = false
-    await loadMonthly()
-  } catch (e: any) {
-    message.error(e?.message || '解锁失败')
-  } finally {
-    unlockSaving.value = false
-  }
-}
-
 /* ---------- 导出月度考勤 ---------- */
 const attendanceExporting = ref(false)
 
@@ -1681,6 +1666,22 @@ async function loadMy() {
   } finally {
     myLoading.value = false
   }
+}
+
+/* ---------- 补卡「查看」抽屉（审批详情另走统一审批抽屉） ---------- */
+const corrDetailOpen = ref(false)
+const corrDetail = ref<AttendanceCorrectionItem | null>(null)
+function openCorrectionDetail(record: AttendanceCorrectionItem) {
+  corrDetail.value = record
+  corrDetailOpen.value = true
+}
+
+/* ---------- 加班「查看」抽屉 ---------- */
+const overtimeDetailOpen = ref(false)
+const overtimeDetail = ref<OvertimeItem | null>(null)
+function openOvertimeDetail(record: OvertimeItem) {
+  overtimeDetail.value = record
+  overtimeDetailOpen.value = true
 }
 
 /* ---------- 补卡申请 ---------- */
@@ -1950,7 +1951,7 @@ async function submitPunch() {
 
 /* ================= 补卡审批 ================= */
 const corrFilters = reactive<{ status?: number; month?: string }>({
-  status: 0,
+  status: undefined,
   month: undefined
 })
 const corrRows = ref<AttendanceCorrectionItem[]>([])
@@ -1974,7 +1975,7 @@ const corrColumns = [
   { title: '事由', dataIndex: 'reason', ellipsis: true },
   { title: '状态', key: 'status', width: 130 },
   { title: '申请时间', key: 'createdAt', width: 150 },
-  { title: '操作', key: 'action', width: 100 }
+  { title: '操作', key: 'action', width: 280 }
 ]
 
 const corrPagination = computed(() => ({
@@ -2766,5 +2767,39 @@ watch(
 }
 .danger {
   color: #ff4d4f;
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+  white-space: nowrap;
+}
+.row-actions > * {
+  flex: 0 0 auto;
+}
+.row-actions .act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1;
+  transition: background-color 0.15s;
+}
+.row-actions .act:hover {
+  background: var(--code-bg);
+}
+.row-actions .act.danger:hover {
+  background: rgba(255, 77, 79, 0.1);
+}
+.corr-detail-desc {
+  margin-top: 8px;
+}
+.corr-detail-note {
+  margin-top: 14px;
+  font-size: 12px;
 }
 </style>

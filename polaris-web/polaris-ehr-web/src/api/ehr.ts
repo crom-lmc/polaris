@@ -1589,7 +1589,7 @@ export interface OvertimeItem {
   approveNote?: string
   createdAt?: string
   mine?: boolean
-  /** 审批中心在途实例 ID（仅 status=0 时有值） */
+  /** 审批中心实例 ID（终态也有值，供「审批详情」打开统一抽屉） */
   approvalInstanceId?: string | null
 }
 
@@ -2065,6 +2065,9 @@ export interface AttendanceCorrectionItem {
   approvedAt?: string
   applicantName?: string
   createdAt?: string
+  /** 审批中心实例 ID（有值即可打开统一审批详情抽屉） */
+  approvalInstanceId?: string | null
+  approvalBizType?: string
 }
 
 export interface AttendanceCorrectionBody {
