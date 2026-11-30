@@ -164,7 +164,7 @@
 |---|---|---|
 | `finance.voucher.auto-post` | `false` | 审批通过是否自动生成凭证；默认 false，保留手动过账 |
 | `finance.voucher.period-check` | `true` | 是否校验凭证期间（默认拦截） |
-| `finance.aging.buckets` | `[30,60,90,180,365]` | 应收账龄分档上界（天） |
+| `finance.aging.buckets` | `[30,60,90,180,365]` | 应收账龄分档上界（天）；末档后自动追加开放式「1 年以上」档，按未核销余额统计 |
 | `finance.budget.alert-ratio` | `80` | 预算执行率预警线（%），业务侧限制 1~1000 |
 | `finance.budget.control-mode` | `"REMIND"` | 预算控制模式：`REMIND` 提醒 / `STRICT` 严格拦截 |
 | `finance.expense.approval-amount` | `5000` | 报销金额超过该值走 `finance.expense.senior` 模板 |

@@ -34,7 +34,7 @@ public class CategoryServiceImpl implements CategoryService {
                 .map(c -> {
                     TagVO vo = TagVO.of(c.getId(), c.getName(), 0);
                     vo.setSort(c.getSort());
-                    vo.setArticleCount(articleMapper.countByCategory(c.getId()));
+                    vo.setArticleCount(articleMapper.countByCategory(c.getId(), dataScopeService.currentScopeRoots()));
                     return vo;
                 }).toList();
     }
@@ -72,7 +72,7 @@ public class CategoryServiceImpl implements CategoryService {
             throw new BizException(CmsErrorCode.DATA_NOT_FOUND, "分类不存在");
         }
         dataScopeService.assertCanAccessOrg(c.getOrgCode());
-        if (articleMapper.countByCategory(id) > 0) {
+        if (articleMapper.countByCategory(id, dataScopeService.currentScopeRoots()) > 0) {
             throw new BizException(CmsErrorCode.CATEGORY_IN_USE);
         }
         categoryMapper.deleteById(id);

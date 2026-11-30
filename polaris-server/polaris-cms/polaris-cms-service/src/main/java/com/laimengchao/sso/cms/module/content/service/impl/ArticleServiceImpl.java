@@ -25,6 +25,7 @@ import com.laimengchao.sso.cms.module.content.mapper.TagMapper;
 import com.laimengchao.sso.common.security.HtmlSanitizer;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.cms.security.DataScopeService;
+import com.laimengchao.sso.client.api.AccountApi;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
 import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
 import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
@@ -71,6 +72,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final CategoryMapper categoryMapper;
     private final TagMapper tagMapper;
     private final ApprovalApi approvalApi;
+    private final AccountApi accountApi;
     private final DataScopeService dataScopeService;
     /** 终审回调地址：settings 直连 CMS，不经网关 */
     @Value("${cms.self-base-url:http://127.0.0.1:9004}")
@@ -84,9 +86,10 @@ public class ArticleServiceImpl implements ArticleService {
         if (req.getId() == null) {
             article = new Article();
             article.setStatus(Article.STATUS_DRAFT);
-            article.setAuthorId(requireUserId());
-            article.setAuthorName(SecurityUtils.currentUsername().orElse("unknown"));
-            article.setOrgCode(dataScopeService.currentScopeCode());
+            Long authorId = requireUserId();
+            article.setAuthorId(authorId);
+            article.setAuthorName(resolveAuthorName(authorId));
+            article.setOrgCode(requireScopeCode());
             applyContent(article, req);
             applyTag(article, req.getTagId());
             decideSchedule(article, req);
@@ -95,6 +98,7 @@ public class ArticleServiceImpl implements ArticleService {
         } else {
             article = requireArticle(req.getId());
             dataScopeService.assertCanAccessOrg(article.getOrgCode());
+            requireOwner(article);
             // 已发布内容先快照：改坏了可以一键回滚
             if (article.published()) {
                 snapshot(article, "编辑前自动快照", SecurityUtils.currentUsername().orElse(""));
@@ -169,7 +173,8 @@ public class ArticleServiceImpl implements ArticleService {
     public R.Page<ArticleVO> page(ArticleQuery q) {
         if (q.getStatus() != null && q.getStatus() == -1) {
             IPage<Article> p = articleMapper.pageRecycle(
-                    Page.of(q.getPage(), q.getSize()), nvl(q.getKeyword()));
+                    Page.of(q.getPage(), q.getSize()), nvl(q.getKeyword()),
+                    dataScopeService.currentScopeRoots());
             return R.Page.of(p.getRecords().stream().map(a -> toVO(a, false)).toList(), p.getTotal());
         }
         LambdaQueryWrapper<Article> w = new LambdaQueryWrapper<>();
@@ -354,7 +359,7 @@ public class ArticleServiceImpl implements ArticleService {
     public void withdraw(Long id) {
         Article article = requireArticle(id);
         dataScopeService.assertCanAccessOrg(article.getOrgCode());
-        requireOwnerOrSuper(article);
+        requireOwner(article);
         if (article.getStatus() == null || article.getStatus() != Article.STATUS_APPROVING) {
             throw new BizException(CmsErrorCode.ILLEGAL_STATE, "只有审批中的稿件可以撤回");
         }
@@ -478,6 +483,7 @@ public class ArticleServiceImpl implements ArticleService {
     public void toRecycle(Long id) {
         Article article = requireArticle(id);
         dataScopeService.assertCanAccessOrg(article.getOrgCode());
+        requireOwner(article);
         if (article.published()) {
             throw new BizException(ErrorCode.BIZ_ERROR, "已发布的文章请先下线再删除");
         }
@@ -490,6 +496,7 @@ public class ArticleServiceImpl implements ArticleService {
     public void restore(Long id) {
         Article article = requireArticle(id);
         dataScopeService.assertCanAccessOrg(article.getOrgCode());
+        requireOwner(article);
         articleMapper.restore(id);
     }
 
@@ -500,6 +507,7 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BizException(CmsErrorCode.DATA_NOT_FOUND);
         }
         dataScopeService.assertCanAccessOrg(article.getOrgCode());
+        requireOwner(article);
         versionMapper.delete(new LambdaQueryWrapper<ArticleVersion>()
                 .eq(ArticleVersion::getArticleId, id));
         articleMapper.deleteForever(id);
@@ -636,12 +644,57 @@ public class ArticleServiceImpl implements ArticleService {
         }
     }
 
+    /**
+     * 严格创建人校验（含超管）：编辑、撤回、删除、恢复等改写动作只认 author_id。
+     * 与列表按钮显隐一致，避免超管在列表看不到按钮却能直调接口绕过。
+     */
+    private void requireOwner(Article article) {
+        Long uid = SecurityUtils.currentUserId();
+        if (uid == null || !uid.equals(article.getAuthorId())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能由创建人操作");
+        }
+    }
+
+    /** 取作者中文昵称：账号中心不可用时回落登录名，新建稿件不因铁服务故障失败 */
+    private String resolveAuthorName(Long authorId) {
+        String login = SecurityUtils.currentUsername().orElse("unknown");
+        if (authorId == null) {
+            return login;
+        }
+        try {
+            com.laimengchao.sso.client.dto.R<List<com.laimengchao.sso.client.dto.Contact>> resp =
+                    accountApi.contacts(String.valueOf(authorId));
+            if (resp != null && resp.ok() && resp.getData() != null) {
+                for (com.laimengchao.sso.client.dto.Contact c : resp.getData()) {
+                    if (authorId.equals(c.getAccountId()) && StringUtils.hasText(c.getNickname())) {
+                        return c.getNickname();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("查询作者中文昵称失败，回落登录名：authorId={}，原因={}", authorId, e.getMessage());
+        }
+        return login;
+    }
+
     private Long requireUserId() {
         Long uid = SecurityUtils.currentUserId();
         if (uid == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
         return uid;
+    }
+
+    /**
+     * 新建稿件必须落非空 org_code：未配置数据范围直接拒绝保存（fail-closed）；
+     * 多根范围取第一个有效根作为归属，避免把 "A,B" 整串当成组织编码落库。
+     */
+    private String requireScopeCode() {
+        List<String> roots = dataScopeService.currentScopeRoots();
+        if (roots.isEmpty()) {
+            throw new BizException(ErrorCode.FORBIDDEN, "当前账号未配置数据权限组织，无法新建内容");
+        }
+        return roots.get(0);
     }
 
     /** 正文入库前做 XSS 清洗（编辑器允许的标签白名单） */

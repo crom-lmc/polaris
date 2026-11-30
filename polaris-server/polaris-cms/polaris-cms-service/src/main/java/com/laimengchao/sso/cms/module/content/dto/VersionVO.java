@@ -8,7 +8,12 @@ import java.time.LocalDateTime;
 @Data
 public class VersionVO {
 
+    /** 版本ID与文章ID均为雪花ID，按字符串下发避免前端精度丢失 */
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(
+            using = com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class)
     private Long id;
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(
+            using = com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class)
     private Long articleId;
     private String title;
     private String summary;

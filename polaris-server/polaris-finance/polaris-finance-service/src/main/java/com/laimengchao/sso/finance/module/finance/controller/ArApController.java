@@ -71,7 +71,7 @@ public class ArApController {
         return R.ok(arApService.receivableOptions(contractNo));
     }
 
-    /** 账龄分档：区间由埋点 finance.aging.buckets 决定 */
+    /** 账龄分档：区间由埋点 finance.aging.buckets 决定，末档之后自动追加开放式超期档 */
     @GetMapping("/aging")
     @Permit(PermissionCodes.FINANCE_AR_AP_LIST)
     public R<List<FinanceVOs.AgingBucketVO>> aging() {

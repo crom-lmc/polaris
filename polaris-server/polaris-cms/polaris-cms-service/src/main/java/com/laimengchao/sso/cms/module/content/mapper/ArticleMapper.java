@@ -14,11 +14,19 @@ import java.util.List;
 @Mapper
 public interface ArticleMapper extends BaseMapper<Article> {
 
-    /** 回收站列表（@TableLogic 会拦住普通查询，回收站走原生 SQL） */
+    /**
+     * 回收站列表（@TableLogic 会拦住普通查询，回收站走原生 SQL）。
+     * scopeRoots 为空时写 __NO_ACCESS__，与 LambdaQueryWrapper 的 applyOrgScope 同口径。
+     */
     @Select("<script>SELECT * FROM cms_article WHERE deleted = 1"
             + " <if test='kw != null and kw != \"\"'> AND (title LIKE CONCAT('%', #{kw}, '%'))</if>"
+            + " <if test='scopeRoots == null or scopeRoots.size() == 0'> AND org_code = '__NO_ACCESS__'</if>"
+            + " <if test='scopeRoots != null and scopeRoots.size() > 0'> AND ("
+            + " <foreach collection='scopeRoots' item='root' separator=' OR '>org_code LIKE CONCAT(#{root}, '%')</foreach>"
+            + " )</if>"
             + " ORDER BY updated_at DESC</script>")
-    IPage<Article> pageRecycle(IPage<Article> page, @Param("kw") String kw);
+    IPage<Article> pageRecycle(IPage<Article> page, @Param("kw") String kw,
+                               @Param("scopeRoots") List<String> scopeRoots);
 
     /** 从回收站恢复 */
     @Update("UPDATE cms_article SET deleted = 0 WHERE id = #{id}")
@@ -49,11 +57,21 @@ public interface ArticleMapper extends BaseMapper<Article> {
             + "ORDER BY pinned DESC, published_at DESC LIMIT #{limit}")
     List<Article> searchLike(@Param("kw") String kw, @Param("limit") int limit);
 
-    /** 统计某分类的文章数（不含回收站） */
-    @Select("SELECT COUNT(*) FROM cms_article WHERE deleted = 0 AND category_id = #{categoryId}")
-    long countByCategory(@Param("categoryId") Long categoryId);
+    /** 统计某分类的文章数（不含回收站，按数据范围过滤，避免跨组织数量泄露） */
+    @Select("<script>SELECT COUNT(*) FROM cms_article WHERE deleted = 0 AND category_id = #{categoryId}"
+            + " <if test='scopeRoots == null or scopeRoots.size() == 0'> AND org_code = '__NO_ACCESS__'</if>"
+            + " <if test='scopeRoots != null and scopeRoots.size() > 0'> AND ("
+            + " <foreach collection='scopeRoots' item='root' separator=' OR '>org_code LIKE CONCAT(#{root}, '%')</foreach>"
+            + " )</if></script>")
+    long countByCategory(@Param("categoryId") Long categoryId,
+                         @Param("scopeRoots") List<String> scopeRoots);
 
-    /** 统计某标签的文章数（不含回收站）：标签已内联到 cms_article.tag_id */
-    @Select("SELECT COUNT(*) FROM cms_article WHERE deleted = 0 AND tag_id = #{tagId}")
-    long countByTag(@Param("tagId") Long tagId);
+    /** 统计某标签的文章数（不含回收站，按数据范围过滤）：标签已内联到 cms_article.tag_id */
+    @Select("<script>SELECT COUNT(*) FROM cms_article WHERE deleted = 0 AND tag_id = #{tagId}"
+            + " <if test='scopeRoots == null or scopeRoots.size() == 0'> AND org_code = '__NO_ACCESS__'</if>"
+            + " <if test='scopeRoots != null and scopeRoots.size() > 0'> AND ("
+            + " <foreach collection='scopeRoots' item='root' separator=' OR '>org_code LIKE CONCAT(#{root}, '%')</foreach>"
+            + " )</if></script>")
+    long countByTag(@Param("tagId") Long tagId,
+                    @Param("scopeRoots") List<String> scopeRoots);
 }

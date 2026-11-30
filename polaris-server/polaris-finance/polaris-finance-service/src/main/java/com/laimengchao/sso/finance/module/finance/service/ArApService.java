@@ -62,7 +62,7 @@ public interface ArApService {
      */
     FinanceVOs.ArApVO createFromAcceptance(FinanceRequests.AcceptanceArRequest req);
 
-    /** 应收账龄：分档来自埋点 finance.aging.buckets，未核销（APPROVED/POSTED）才计入 */
+    /** 应收账龄：埋点 finance.aging.buckets 定义分档并自动追加开放式超期档，按未核销余额计入 */
     List<FinanceVOs.AgingBucketVO> aging();
 
     /** 合同域按合同号查应付单（系统间调用，不经用户数据范围） */

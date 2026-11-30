@@ -34,7 +34,7 @@ public class PartnerController {
                      @RequestParam(required = false) String type,
                      @RequestParam(required = false) String status,
                      @RequestParam(required = false) String keyword,
-                     @RequestParam(defaultValue = "false") boolean excludeBlacklisted,
+                     @RequestParam(defaultValue = "true") boolean excludeBlacklisted,
                      @RequestParam(defaultValue = "1") int page,
                      @RequestParam(defaultValue = "20") int size) {
         return R.ok(partnerService.page(code, name, role, type, status, keyword, excludeBlacklisted, page, size));

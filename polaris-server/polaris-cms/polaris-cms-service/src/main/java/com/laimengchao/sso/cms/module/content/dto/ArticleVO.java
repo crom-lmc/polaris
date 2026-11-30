@@ -8,6 +8,9 @@ import java.time.LocalDateTime;
 @Data
 public class ArticleVO {
 
+    /** 文章ID（雪花ID序列化成字符串，前端按字符串处理，避免 JS 精度丢失） */
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(
+            using = com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class)
     private Long id;
     private String title;
     private String summary;
@@ -27,6 +30,9 @@ public class ArticleVO {
     private LocalDateTime publishAt;
     private LocalDateTime publishedAt;
 
+    /** 作者账号ID（雪花ID按字符串下发，前端与 /me 的 accountId 做创建人比对） */
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(
+            using = com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class)
     private Long authorId;
     private String authorName;
 

@@ -12,12 +12,18 @@ import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * CMS 模块的数据权限服务。实现 common 的 {@link DataScope} 接口。
  */
 @Service
 @RequiredArgsConstructor
 public class DataScopeServiceImpl implements DataScopeService, DataScope {
+
+    /** 空数据范围兜底值：与平台其它模块一致，保证 LIKE/IN 查询返回空集而不是全量 */
+    private static final String NO_ACCESS = "__NO_ACCESS__";
 
     private final ScopeCodeCache scopeCodeCache;
 
@@ -32,25 +38,38 @@ public class DataScopeServiceImpl implements DataScopeService, DataScope {
         return scopeCodeCache.get(accountId);
     }
 
-    /** 把数据范围拼进任意业务单据的 LambdaQueryWrapper */
-    public <T> void applyOrgScope(LambdaQueryWrapper<T> wrapper, SFunction<T, String> orgCodeFn) {
+    @Override
+    public List<String> currentScopeRoots() {
         String scopeCode = currentScopeCode();
         if (scopeCode == null || scopeCode.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(scopeCode.split(","))
+                .map(String::trim)
+                .filter(root -> !root.isEmpty())
+                .toList();
+    }
+
+    /**
+     * 把数据范围拼进任意业务单据的 LambdaQueryWrapper。
+     * 空 scopeCode（未配置）→ WHERE org_code = '__NO_ACCESS__'（安全兜底空集）。
+     */
+    public <T> void applyOrgScope(LambdaQueryWrapper<T> wrapper, SFunction<T, String> orgCodeFn) {
+        List<String> roots = currentScopeRoots();
+        if (roots.isEmpty()) {
+            wrapper.eq(orgCodeFn, NO_ACCESS);
             return;
         }
-        String[] roots = scopeCode.split(",");
-        if (roots.length == 1) {
-            wrapper.likeRight(orgCodeFn, roots[0].trim());
-        } else {
-            wrapper.and(w -> {
-                for (int i = 0; i < roots.length; i++) {
-                    String r = roots[i].trim();
-                    if (r.isEmpty()) continue;
-                    if (i == 0) w.likeRight(orgCodeFn, r);
-                    else w.or().likeRight(orgCodeFn, r);
-                }
-            });
+        if (roots.size() == 1) {
+            wrapper.likeRight(orgCodeFn, roots.get(0));
+            return;
         }
+        wrapper.and(w -> {
+            for (int i = 0; i < roots.size(); i++) {
+                if (i == 0) w.likeRight(orgCodeFn, roots.get(i));
+                else w.or().likeRight(orgCodeFn, roots.get(i));
+            }
+        });
     }
 
     public boolean canAccessOrg(String orgCode) {

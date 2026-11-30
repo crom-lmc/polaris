@@ -36,7 +36,7 @@ public class TagServiceImpl implements TagService {
         return tagMapper.selectList(w).stream()
                 .map(t -> {
                     TagVO vo = TagVO.of(t.getId(), t.getName(), 0);
-                    vo.setArticleCount(articleMapper.countByTag(t.getId()));
+                    vo.setArticleCount(articleMapper.countByTag(t.getId(), dataScopeService.currentScopeRoots()));
                     return vo;
                 }).toList();
     }
@@ -52,7 +52,7 @@ public class TagServiceImpl implements TagService {
                 .eq(Tag::getName, n)
                 .eq(Tag::getOrgCode, orgCode));
         if (exist != null) {
-            return TagVO.of(exist.getId(), exist.getName(), articleMapper.countByTag(exist.getId()));
+            return TagVO.of(exist.getId(), exist.getName(), articleMapper.countByTag(exist.getId(), dataScopeService.currentScopeRoots()));
         }
         Tag t = new Tag();
         t.setName(n);
@@ -84,7 +84,7 @@ public class TagServiceImpl implements TagService {
             throw new BizException(CmsErrorCode.DATA_NOT_FOUND, "标签不存在");
         }
         dataScopeService.assertCanAccessOrg(t.getOrgCode());
-        if (articleMapper.countByTag(id) > 0) {
+        if (articleMapper.countByTag(id, dataScopeService.currentScopeRoots()) > 0) {
             throw new BizException(CmsErrorCode.TAG_IN_USE);
         }
         tagMapper.deleteById(id);

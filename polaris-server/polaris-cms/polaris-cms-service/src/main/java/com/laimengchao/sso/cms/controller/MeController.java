@@ -32,6 +32,9 @@ public class MeController {
 
     @Data
     public static class Me {
+        /** 雪花ID按字符串下发，与文章 authorId 精确比对创建人 */
+        @com.fasterxml.jackson.databind.annotation.JsonSerialize(
+                using = com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class)
         private Long accountId;
         private String username;
         private boolean superAdmin;

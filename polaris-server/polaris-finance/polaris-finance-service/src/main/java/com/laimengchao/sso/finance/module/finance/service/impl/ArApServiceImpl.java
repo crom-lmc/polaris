@@ -579,28 +579,29 @@ public class ArApServiceImpl implements ArApService {
         return toVO(a);
     }
 
-    /** 应收账龄：分档来自埋点 finance.aging.buckets，未核销（APPROVED/POSTED）才计入 */
+    /** 应收账龄：分档来自埋点 finance.aging.buckets，计入未核销余额；已结清/未来日期不计入 */
     public List<FinanceVOs.AgingBucketVO> aging() {
         LambdaQueryWrapper<FinArAp> w = new LambdaQueryWrapper<>();
         dataScopeService.applyOrgScope(w, FinArAp::getOrgCode);
         w.eq(FinArAp::getType, AR)
                 .in(FinArAp::getStatus, APPROVED, POSTED)
-                .select(FinArAp::getDate, FinArAp::getAmount);
+                .select(FinArAp::getDate, FinArAp::getAmount, FinArAp::getWrittenOffAmount);
         List<FinArAp> rows = arApMapper.selectList(w);
-        List<Integer> buckets = embedPointService.agingBuckets();
+        List<Integer> configured = embedPointService.agingBuckets();
+        if (configured == null || configured.isEmpty()) {
+            configured = List.of(30, 60, 90, 180, 365);
+        }
         List<FinanceVOs.AgingBucketVO> out = new ArrayList<>();
         int min = 0;
-        for (int max : buckets) {
+        int lastMax = 0;
+        for (int max : configured) {
             final int lo = min;
             final int hi = max;
             BigDecimal value = BigDecimal.ZERO;
             for (FinArAp a : rows) {
-                if (a.getAmount() == null || a.getDate() == null) {
-                    continue;
-                }
-                long age = ChronoUnit.DAYS.between(a.getDate(), LocalDate.now());
-                if (age >= lo && age <= hi) {
-                    value = value.add(a.getAmount());
+                Long age = ageOf(a);
+                if (age != null && age >= lo && age <= hi) {
+                    value = value.add(balanceOf(a));
                 }
             }
             FinanceVOs.AgingBucketVO vo = new FinanceVOs.AgingBucketVO();
@@ -610,6 +611,24 @@ public class ArApServiceImpl implements ArApService {
             vo.setValue(value);
             out.add(vo);
             min = max + 1;
+            lastMax = max;
+        }
+        // 配置末档通常是 365 天，超过部分不能丢弃；统一补一个开放式「1 年以上」档
+        if (lastMax < Integer.MAX_VALUE) {
+            final int lo = lastMax + 1;
+            BigDecimal value = BigDecimal.ZERO;
+            for (FinArAp a : rows) {
+                Long age = ageOf(a);
+                if (age != null && age >= lo) {
+                    value = value.add(balanceOf(a));
+                }
+            }
+            FinanceVOs.AgingBucketVO vo = new FinanceVOs.AgingBucketVO();
+            vo.setLabel(lastMax == 365 ? "1 年以上" : lo + " 天以上");
+            vo.setMinDays(lo);
+            vo.setMaxDays(Integer.MAX_VALUE);
+            vo.setValue(value);
+            out.add(vo);
         }
         BigDecimal total = out.stream().map(FinanceVOs.AgingBucketVO::getValue)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -822,6 +841,16 @@ public class ArApServiceImpl implements ArApService {
         return done.compareTo(total) >= 0 ? BigDecimal.ZERO : total.subtract(done);
     }
 
+    /** 账龄天数：仅未结清、有未核销余额且单据日期不晚于今天才计算；否则返回 null 供前端显示「—」。 */
+    private Long ageOf(FinArAp a) {
+        if (a == null || a.getDate() == null || PAID.equals(a.getStatus())
+                || balanceOf(a).compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+        long age = ChronoUnit.DAYS.between(a.getDate(), LocalDate.now());
+        return age < 0 ? null : age;
+    }
+
     /**
      * 过账 / 核销成功后回写合同计划：累计入账金额取该单号下所有已入账 / 已付款单据金额之和。
      * AP 单按 FK 单号回写付款计划；AR 单按 SK 单号回写收款计划（2026-11-28 收款计划上线）。
@@ -880,8 +909,8 @@ public class ArApServiceImpl implements ArApService {
         boolean reveal = !salary || dataScopeService.canRevealSalary();
         vo.setAmount(reveal ? a.getAmount() : null);
         vo.setBalance(reveal ? balanceOf(a) : null);
-        vo.setAgeDays(a.getDate() == null ? 0
-                : (int) ChronoUnit.DAYS.between(a.getDate(), LocalDate.now()));
+        Long age = ageOf(a);
+        vo.setAgeDays(age == null ? null : (int) Math.min(age, Integer.MAX_VALUE));
         vo.setContractNo(a.getContractNo());
         vo.setPaymentPlanNo(a.getPaymentPlanNo());
         vo.setVoucherNo(a.getVoucherNo());
