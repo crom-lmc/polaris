@@ -23,7 +23,7 @@ public class Announcement extends BaseEntity {
     private String title;
     /** 摘要：列表里展示，避免把富文本正文塞进表格 */
     private String summary;
-    /** 分类：取值见配置中心字典 ehr.announcement_category（HOLIDAY 节假日 / COMMENDATION 表彰 / DEPARTMENT 部门 / POLICY 制度 / APPOINTMENT 部门任命 / OTHER 其他） */
+    /** 分类：取值见配置中心字典 ehr.announcement_category（HOLIDAY 节假日 / COMMENDATION 表彰 / DEPARTMENT 部门 / POLICY 制度 / APPOINTMENT 部门任命 / RECRUITMENT 招聘通知（内推） / PROMOTION 晋升通知 / OTHER 其他） */
     private String category;
     /** 富文本正文（HTML） */
     private String content;

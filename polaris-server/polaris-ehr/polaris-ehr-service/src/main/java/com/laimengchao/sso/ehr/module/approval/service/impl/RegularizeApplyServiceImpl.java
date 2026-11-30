@@ -415,13 +415,17 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
         return toVO(detail, currentUserOrNull());
     }
 
-    /** scope=mine 我提交的；scope=all 全部（需人员编辑权限） */
+    /** scope=mine 我提交的；scope=all 全部（需 regularize:view-all；兼容历史人员编辑权限） */
     public R.Page<RegularizeApplyVO> page(String scope, Integer status, int page, int size) {
         SecurityUser user = currentUser();
         LambdaQueryWrapper<RegularizeApply> w = new LambdaQueryWrapper<>();
         if ("all".equalsIgnoreCase(scope)) {
-            if (!user.isSuperAdmin() && !user.getPermissions().contains(PermissionCodes.EMPLOYEE_EDIT)) {
-                throw new BizException(ErrorCode.FORBIDDEN, "没有人员管理权限，只能查看自己提交的申请");
+            // 自助页「全部」页签用 regularize:view-all；EMPLOYEE_EDIT 仅兼容历史授权
+            boolean canViewAll = user.isSuperAdmin()
+                    || user.getPermissions().contains(PermissionCodes.REGULARIZE_VIEW_ALL)
+                    || user.getPermissions().contains(PermissionCodes.EMPLOYEE_EDIT);
+            if (!canViewAll) {
+                throw new BizException(ErrorCode.FORBIDDEN, "没有查看全部转正申请的权限，只能查看自己提交的申请");
             }
         } else {
             w.eq(RegularizeApply::getApplicantAccountId, user.getAccountId());

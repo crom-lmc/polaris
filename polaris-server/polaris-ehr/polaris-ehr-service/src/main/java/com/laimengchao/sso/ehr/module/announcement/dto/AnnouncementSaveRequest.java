@@ -18,7 +18,7 @@ public class AnnouncementSaveRequest {
     @Size(max = 500, message = "摘要不能超过 500 字")
     private String summary;
 
-    /** 取值见配置中心字典 ehr.announcement_category（HOLIDAY/COMMENDATION/DEPARTMENT/POLICY/APPOINTMENT/OTHER），留空按 OTHER */
+    /** 取值见配置中心字典 ehr.announcement_category（HOLIDAY/COMMENDATION/DEPARTMENT/POLICY/APPOINTMENT/RECRUITMENT/PROMOTION/OTHER），留空按 OTHER */
     private String category;
 
     @NotBlank(message = "通知内容不能为空")

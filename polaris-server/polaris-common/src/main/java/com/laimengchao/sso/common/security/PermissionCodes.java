@@ -216,7 +216,9 @@ public final class PermissionCodes {
 
     /* 离职/转正自助 */
     public static final String RESIGN_APPLY = "resign:apply";
+    public static final String RESIGN_VIEW_ALL = "resign:view-all";
     public static final String REGULARIZE_APPLY = "regularize:apply";
+    public static final String REGULARIZE_VIEW_ALL = "regularize:view-all";
 
     /* 审批中心：页签 */
     public static final String APPROVAL_TODO = "approval:todo";

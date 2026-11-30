@@ -8,12 +8,15 @@ import com.laimengchao.sso.ehr.module.recruit.vo.CandidateVO;
 import com.laimengchao.sso.ehr.module.recruit.vo.OfferVO;
 import org.springframework.core.io.Resource;
 
+import java.time.LocalDate;
+
 public interface RecruitService {
 
     public record ResumeDownload(Resource resource, String fileName) {
     }
 
-    R.Page<CandidateVO> pageCandidates(String stage, String keyword, int page, int size);
+    /** from/to 按创建日期过滤（含首尾，空则不限） */
+    R.Page<CandidateVO> pageCandidates(String stage, String keyword, LocalDate from, LocalDate to, int page, int size);
 
     CandidateVO createCandidate(CandidateRequest req);
 
@@ -27,7 +30,8 @@ public interface RecruitService {
     /** 恢复：已淘汰 → 面试中 */
     void restore(Long id);
 
-    R.Page<OfferVO> pageOffers(String status, String keyword, int page, int size);
+    /** from/to 按创建日期过滤（含首尾，空则不限） */
+    R.Page<OfferVO> pageOffers(String status, String keyword, LocalDate from, LocalDate to, int page, int size);
 
     /**
      * 发起录用审批：本地先落 APPROVING 并提交，再远程发起（三段式避免同步回调读到未提交数据）。

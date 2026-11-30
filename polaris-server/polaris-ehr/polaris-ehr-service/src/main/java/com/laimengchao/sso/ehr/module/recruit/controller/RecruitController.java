@@ -19,6 +19,7 @@ import com.laimengchao.sso.ehr.security.Permit;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -53,9 +55,11 @@ public class RecruitController {
     public R<R.Page<CandidateVO>> candidates(
             @RequestParam(required = false) String stage,
             @RequestParam(required = false) String keyword,
+            @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "200") int size) {
-        return R.ok(recruitService.pageCandidates(stage, keyword, page, Math.min(size, 500)));
+        return R.ok(recruitService.pageCandidates(stage, keyword, from, to, page, Math.min(size, 500)));
     }
 
     @PostMapping("/candidates")
@@ -101,9 +105,11 @@ public class RecruitController {
     public R<R.Page<OfferVO>> offers(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String keyword,
+            @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return R.ok(recruitService.pageOffers(status, keyword, page, size));
+        return R.ok(recruitService.pageOffers(status, keyword, from, to, page, size));
     }
 
     @PostMapping("/offers")

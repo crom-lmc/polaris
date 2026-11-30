@@ -68,6 +68,9 @@ public final class PermissionConstants {
     public static final String EHR_APP = "ehr";
     public static final String EHR_MENU_ANNOUNCEMENT = "announcement";
     public static final String EHR_ANNOUNCEMENT_MANAGE = "announcement:manage";
+    /** 离职/转正自助页「全部」页签：HR 与部门负责人查看记录，仍受组织数据范围限制 */
+    public static final String EHR_RESIGN_VIEW_ALL = "resign:view-all";
+    public static final String EHR_REGULARIZE_VIEW_ALL = "regularize:view-all";
     /** 审批运营：时效统计、积压看板、催办、导出（HR / 超管） */
     public static final String APPROVAL_OPS = "approval:ops";
 
@@ -129,7 +132,9 @@ public final class PermissionConstants {
      */
     public static final java.util.List<PermDef> EHR_BUILTIN = java.util.List.of(
             new PermDef("通知管理", EHR_MENU_ANNOUNCEMENT, PermissionType.MENU, null, 6),
-            new PermDef("维护通知", EHR_ANNOUNCEMENT_MANAGE, PermissionType.BUTTON, EHR_MENU_ANNOUNCEMENT, 1)
+            new PermDef("维护通知", EHR_ANNOUNCEMENT_MANAGE, PermissionType.BUTTON, EHR_MENU_ANNOUNCEMENT, 1),
+            new PermDef("查看全部离职申请", EHR_RESIGN_VIEW_ALL, PermissionType.BUTTON, "resign", 2),
+            new PermDef("查看全部转正申请", EHR_REGULARIZE_VIEW_ALL, PermissionType.BUTTON, "regularize", 2)
     );
 
     /* ---------- 业务应用 openapi（接口开放平台）的内置权限 ---------- */

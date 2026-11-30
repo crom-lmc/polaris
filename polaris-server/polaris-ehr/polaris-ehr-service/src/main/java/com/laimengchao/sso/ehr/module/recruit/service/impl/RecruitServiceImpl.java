@@ -109,7 +109,8 @@ public class RecruitServiceImpl implements RecruitService {
 
     /* ---------------- 候选人 ---------------- */
 
-    public R.Page<CandidateVO> pageCandidates(String stage, String keyword, int page, int size) {
+    public R.Page<CandidateVO> pageCandidates(String stage, String keyword, LocalDate from, LocalDate to,
+                                              int page, int size) {
         LambdaQueryWrapper<Candidate> w = new LambdaQueryWrapper<>();
         if (stage != null && !stage.isBlank()) {
             w.eq(Candidate::getStage, stage);
@@ -119,6 +120,12 @@ public class RecruitServiceImpl implements RecruitService {
             w.and(q -> q.like(Candidate::getName, kw)
                     .or().like(Candidate::getMobile, kw)
                     .or().like(Candidate::getPosition, kw));
+        }
+        if (from != null) {
+            w.ge(Candidate::getCreatedAt, from.atStartOfDay());
+        }
+        if (to != null) {
+            w.lt(Candidate::getCreatedAt, to.plusDays(1).atStartOfDay());
         }
         dataScopeService.applyOrgScope(w, Candidate::getOrgCode);
         w.orderByDesc(Candidate::getCreatedAt);
@@ -251,7 +258,8 @@ public class RecruitServiceImpl implements RecruitService {
 
     /* ---------------- Offer ---------------- */
 
-    public R.Page<OfferVO> pageOffers(String status, String keyword, int page, int size) {
+    public R.Page<OfferVO> pageOffers(String status, String keyword, LocalDate from, LocalDate to,
+                                      int page, int size) {
         LambdaQueryWrapper<Offer> w = new LambdaQueryWrapper<>();
         if (status != null && !status.isBlank()) {
             w.eq(Offer::getStatus, status);
@@ -265,6 +273,12 @@ public class RecruitServiceImpl implements RecruitService {
                 return R.Page.of(List.of(), 0);
             }
             w.in(Offer::getCandidateId, candidateIds);
+        }
+        if (from != null) {
+            w.ge(Offer::getCreatedAt, from.atStartOfDay());
+        }
+        if (to != null) {
+            w.lt(Offer::getCreatedAt, to.plusDays(1).atStartOfDay());
         }
         // 一位候选人只展示最近一张 Offer：同一人「撤回/驳回 → 重新提交」历史遗留的重复行不再重复列出
         w.inSql(Offer::getId, "select max(id) from ehr_offer group by candidate_id");

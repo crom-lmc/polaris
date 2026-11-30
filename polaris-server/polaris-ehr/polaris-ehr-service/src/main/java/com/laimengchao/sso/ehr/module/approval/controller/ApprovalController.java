@@ -226,7 +226,8 @@ public class ApprovalController {
 
     /** scope=mine 我提交的离职/减员申请；scope=all 全部（需查看全部权限） */
     @GetMapping("/resigns")
-    @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.APPROVAL_RESIGN_APPLY, PermissionCodes.RESIGN_APPLY})
+    @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.APPROVAL_RESIGN_APPLY,
+            PermissionCodes.APPROVAL_RESIGN_VIEW_ALL, PermissionCodes.RESIGN_APPLY, PermissionCodes.RESIGN_VIEW_ALL})
     public R<R.Page<ResignApplyVO>> pageResigns(
             @RequestParam(defaultValue = "mine") String scope,
             @RequestParam(required = false) Integer status,
@@ -243,7 +244,7 @@ public class ApprovalController {
     }
 
     @PostMapping("/resigns/{id}/cancel")
-    @Permit({PermissionCodes.APPROVAL_RESIGN_CANCEL, PermissionCodes.RESIGN_APPLY})
+    @Permit({PermissionCodes.APPROVAL_RESIGN_CANCEL, PermissionCodes.RESIGN_APPLY, PermissionCodes.RESIGN_VIEW_ALL})
     public R<ResignApplyVO> cancelResign(@PathVariable Long id) {
         return R.ok(resignApplyService.cancel(id));
     }
@@ -251,7 +252,8 @@ public class ApprovalController {
     /** 单据详情（含交接清单），审批弹窗用 */
     @GetMapping("/resigns/{id}")
     @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.APPROVAL_RESIGN_APPLY,
-            PermissionCodes.APPROVAL_HANDOVER, PermissionCodes.RESIGN_APPLY, PermissionCodes.EMPLOYEE_RESIGN})
+            PermissionCodes.APPROVAL_RESIGN_VIEW_ALL, PermissionCodes.APPROVAL_HANDOVER,
+            PermissionCodes.RESIGN_APPLY, PermissionCodes.RESIGN_VIEW_ALL, PermissionCodes.EMPLOYEE_RESIGN})
     public R<ResignApplyVO> resignDetail(@PathVariable Long id) {
         return R.ok(resignApplyService.detail(id));
     }
@@ -323,7 +325,7 @@ public class ApprovalController {
      * scope=mine 已在服务端按申请人账号过滤，普通员工只能看到自己的单。
      */
     @GetMapping("/regularizes")
-    @Permit({PermissionCodes.EMPLOYEE_EDIT, PermissionCodes.REGULARIZE_APPLY})
+    @Permit({PermissionCodes.EMPLOYEE_EDIT, PermissionCodes.REGULARIZE_APPLY, PermissionCodes.REGULARIZE_VIEW_ALL})
     public R<R.Page<RegularizeApplyVO>> pageRegularizes(
             @RequestParam(defaultValue = "mine") String scope,
             @RequestParam(required = false) Integer status,
@@ -333,13 +335,13 @@ public class ApprovalController {
     }
 
     @GetMapping("/regularizes/{id}")
-    @Permit({PermissionCodes.EMPLOYEE_EDIT, PermissionCodes.REGULARIZE_APPLY})
+    @Permit({PermissionCodes.EMPLOYEE_EDIT, PermissionCodes.REGULARIZE_APPLY, PermissionCodes.REGULARIZE_VIEW_ALL})
     public R<RegularizeApplyVO> regularizeDetail(@PathVariable Long id) {
         return R.ok(regularizeApplyService.detail(id));
     }
 
     @PostMapping("/regularizes/{id}/cancel")
-    @Permit({PermissionCodes.EMPLOYEE_EDIT, PermissionCodes.REGULARIZE_APPLY})
+    @Permit({PermissionCodes.EMPLOYEE_EDIT, PermissionCodes.REGULARIZE_APPLY, PermissionCodes.REGULARIZE_VIEW_ALL})
     public R<RegularizeApplyVO> cancelRegularize(@PathVariable Long id) {
         return R.ok(regularizeApplyService.cancel(id));
     }

@@ -635,8 +635,11 @@ public class ResignApplyServiceImpl implements ResignApplyService {
         LambdaQueryWrapper<ResignApply> w = new LambdaQueryWrapper<>();
         boolean all = "all".equalsIgnoreCase(scope);
         if (all) {
-            if (!user.isSuperAdmin()
-                    && !user.getPermissions().contains(PermissionCodes.APPROVAL_RESIGN_VIEW_ALL)) {
+            // 自助页「全部」页签用 resign:view-all；审批中心历史入口沿用 approval:resign:view-all
+            boolean canViewAll = user.isSuperAdmin()
+                    || user.getPermissions().contains(PermissionCodes.RESIGN_VIEW_ALL)
+                    || user.getPermissions().contains(PermissionCodes.APPROVAL_RESIGN_VIEW_ALL);
+            if (!canViewAll) {
                 throw new BizException(ErrorCode.FORBIDDEN, "没有查看全部离职/减员申请的权限");
             }
         } else {

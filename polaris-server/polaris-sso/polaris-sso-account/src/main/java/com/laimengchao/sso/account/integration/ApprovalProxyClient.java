@@ -1,11 +1,13 @@
 package com.laimengchao.sso.account.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.account.dto.request.ApprovalActionRequest;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
 import com.laimengchao.sso.settings.client.dto.R;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -35,6 +37,7 @@ import java.util.function.Supplier;
 public class ApprovalProxyClient {
 
     private final ApprovalApi approvalApi;
+    private final ObjectMapper objectMapper;
 
     /* ---------------- 查询 ---------------- */
 
@@ -205,6 +208,8 @@ public class ApprovalProxyClient {
             return res.getData();
         } catch (BizException e) {
             throw e;
+        } catch (FeignException e) {
+            throw translateFeignError(e, path);
         } catch (Exception e) {
             log.error("调用审批中心失败：path={} err={}", path, e.getMessage());
             throw new BizException(ErrorCode.SYSTEM_ERROR, "审批中心暂时不可用，请稍后重试");
@@ -216,9 +221,37 @@ public class ApprovalProxyClient {
             action.run();
         } catch (BizException e) {
             throw e;
+        } catch (FeignException e) {
+            throw translateFeignError(e, path);
         } catch (Exception e) {
             log.error("调用审批中心失败：path={} err={}", path, e.getMessage());
             throw new BizException(ErrorCode.SYSTEM_ERROR, "审批中心暂时不可用，请稍后重试");
         }
+    }
+
+    /**
+     * settings 的 GlobalExceptionHandler 对 401/403/404 等会同步设置 HTTP 状态，
+     * Feign 默认解码器因此抛 FeignException 而不是带业务码的 R。这里把响应体里的
+     * code/message 还原成 BizException，避免「无权查看该审批单」被统一改写成
+     * 「审批中心暂时不可用」——前端需要按 403 判定空态，不能只看作系统故障。
+     */
+    private BizException translateFeignError(FeignException e, String path) {
+        JsonNode body = null;
+        try {
+            String content = e.contentUTF8();
+            if (content != null && !content.isBlank()) {
+                body = objectMapper.readTree(content);
+            }
+        } catch (Exception ignored) {
+            // 非 JSON 响应体按系统故障处理
+        }
+        if (body != null && body.path("code").canConvertToInt()) {
+            int code = body.path("code").asInt();
+            String msg = body.path("message").asText("审批中心返回错误");
+            log.warn("审批中心返回业务错误：path={} http={} code={} msg={}", path, e.status(), code, msg);
+            return new BizException(code, msg);
+        }
+        log.error("调用审批中心失败：path={} http={} err={}", path, e.status(), e.getMessage());
+        return new BizException(ErrorCode.SYSTEM_ERROR, "审批中心暂时不可用，请稍后重试");
     }
 }
