@@ -2802,4 +2802,36 @@ watch(
   margin-top: 14px;
   font-size: 12px;
 }
+
+/* ===== 分页条穿模修复（同 EmployeeView 口径）=====
+   根因：.ft-scroll.ft-bottom 让 panel-body 自身成为滚动容器、分页条 sticky 悬浮在其底部，
+   数据行滚到分页条下面时被拦腰截断（看着像穿模）。改为面板不滚动、滚动收进
+   .ant-table-container，分页条改 static 作为 flex 尾项落底——滚动条下端停在分页条上方，
+   不再与数据行重叠。用 .ft-scroll.ft-bottom 前缀 + :deep 提权，压过 global.css /
+   responsive.css 里 ft-bottom 的同名规则；对上述 9 个 table-body 面板统一生效。 */
+.table-body.panel-body.ft-scroll.ft-bottom {
+  overflow: hidden;
+}
+.table-body.panel-body.ft-scroll.ft-bottom :deep(.ant-table-wrapper),
+.table-body.panel-body.ft-scroll.ft-bottom :deep(.ant-table-wrapper .ant-spin-nested-loading),
+.table-body.panel-body.ft-scroll.ft-bottom :deep(.ant-table-wrapper .ant-spin-container),
+.table-body.panel-body.ft-scroll.ft-bottom :deep(.ant-table-wrapper .ant-table) {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.table-body.panel-body.ft-scroll.ft-bottom :deep(.ant-table-wrapper .ant-table .ant-table-container) {
+  display: block !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+}
+.table-body.panel-body.ft-scroll.ft-bottom :deep(.ant-table-wrapper .ant-table-pagination) {
+  flex: 0 0 auto !important;
+  position: static !important;
+  bottom: auto !important;
+  z-index: auto !important;
+  margin: 12px 0 0 !important;
+}
 </style>
