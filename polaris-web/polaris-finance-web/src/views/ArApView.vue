@@ -384,8 +384,8 @@ async function openEdit(row: ArApVO) {
     message.error(e?.message || '加载单据失败')
   }
 }
-async function submitCreate() {
-  // 除摘要外全部必填；逐项列出缺失字段，避免用户反复提交
+/** 校验 + 构造载荷；下拉科目 value 是编码，落库存名称（凭证/账龄沿用名称口径） */
+function validateAndBuild() {
   const missing: string[] = []
   if (!form.type) missing.push('类型')
   if (!form.contractNo) missing.push('关联合同')
@@ -399,14 +399,16 @@ async function submitCreate() {
   if (!form.dueDate) missing.push('到期日')
   if (!form.date) missing.push('发生日期')
   if (!form.dept?.trim()) missing.push('归属部门')
-  if (missing.length) { message.warning(`请填写：${missing.join('、')}`); return }
+  if (missing.length) { message.warning(`请填写：${missing.join('、')}`); return null }
   if (currentPayable.value != null && Number(form.amount) > currentPayable.value) {
     message.warning(`本次${paidWord.value}不能超过该${planWord.value}剩余可建金额 ${yuan(currentPayable.value)}`)
-    return
+    return null
   }
-  // 下拉 value 是编码，落库仍存科目名称（凭证/账龄沿用名称口径）
-  const subjectName = allSubjects.value.find((s) => s.code === form.subject)?.name || form.subject
-  const payload = { ...form, subject: subjectName, amount: Number(form.amount) }
+  return { ...form, subject: allSubjects.value.find((s) => s.code === form.subject)?.name || form.subject || '', amount: Number(form.amount) }
+}
+async function submitCreate() {
+  const payload = validateAndBuild()
+  if (!payload) return
   saving.value = true
   try {
     if (editingId.value) {
@@ -415,6 +417,31 @@ async function submitCreate() {
     } else {
       await createArAp(payload)
       message.success('应收应付单已创建，可在列表提交审批')
+    }
+    createOpen.value = false
+    page.value = 1; reload()
+  } catch (e: any) { message.error(e?.message || '保存失败') }
+  finally { saving.value = false }
+}
+/** 保存后立即提交审批；提交失败时草稿已落库，提示到列表重试 */
+async function saveAndSubmit() {
+  const payload = validateAndBuild()
+  if (!payload) return
+  saving.value = true
+  try {
+    let id: string
+    if (editingId.value) {
+      await updateArAp(editingId.value, payload)
+      id = editingId.value
+    } else {
+      const saved = await createArAp(payload)
+      id = saved.id
+    }
+    try {
+      await submitArAp(id)
+      message.success('应收应付单已保存并提交审批，可在「审批信息」查看进度')
+    } catch (e: any) {
+      message.warning(`单据已保存，但提交审批失败：${e?.message || '请在列表中重试'}`)
     }
     createOpen.value = false
     page.value = 1; reload()
@@ -632,7 +659,10 @@ async function submitCreate() {
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="createOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submitCreate">{{ editingId ? '保存修改' : '保存' }}</a-button>
+          <a-button :loading="saving" @click="submitCreate">{{ editingId ? '保存修改' : '保存草稿' }}</a-button>
+          <a-button v-if="store.can('finance:ar-ap:write')" type="primary" :loading="saving" @click="saveAndSubmit">
+            保存并提交审批
+          </a-button>
         </div>
       </template>
     </a-drawer>

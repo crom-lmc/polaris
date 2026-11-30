@@ -225,25 +225,49 @@ function onRemove(file: any) {
   return true
 }
 
-async function submit() {
+function validateForm(): boolean {
   if (!form.applicant?.trim() || !form.reason?.trim() || !form.amount || form.amount <= 0 || !form.date) {
     message.warning('请填写申请人、费用事由、金额与报销日期')
-    return
+    return false
   }
-  if (!form.expenseType) { message.warning('请选择报销类型'); return }
-  if (!attachments.value.length) { message.warning('请上传报销凭证附件'); return }
+  if (!form.expenseType) { message.warning('请选择报销类型'); return false }
+  if (!attachments.value.length) { message.warning('请上传报销凭证附件'); return false }
+  return true
+}
+function buildPayload() {
+  return {
+    ...form,
+    applicant: form.applicant || currentApplicant.value,
+    dept: form.dept || currentDept.value,
+    amount: Number(form.amount),
+    taxAmount: calcTaxAmount(),
+    fileIds: attachments.value.map((a) => a.fileId)
+  }
+}
+async function submit() {
+  if (!validateForm()) return
   saving.value = true
   try {
-    await createExpense({
-      ...form,
-      applicant: form.applicant || currentApplicant.value,
-      dept: form.dept || currentDept.value,
-      amount: Number(form.amount),
-      taxAmount: calcTaxAmount(),
-      fileIds: attachments.value.map((a) => a.fileId)
-    })
+    await createExpense(buildPayload())
     drawerOpen.value = false
     message.success('报销单已创建，可在列表提交审批')
+    page.value = 1; load()
+  } catch (e: any) { message.error(e?.message || '发起报销失败') }
+  finally { saving.value = false }
+}
+/** 保存后立即提交审批；提交失败时草稿已落库，提示到列表重试 */
+async function saveAndSubmit() {
+  if (!validateForm()) return
+  saving.value = true
+  try {
+    const created = await createExpense(buildPayload())
+    try {
+      await submitExpense(created.id)
+      message.success('报销单已保存并提交审批，可在「审批信息」查看进度')
+    } catch (e: any) {
+      message.warning(`报销单已保存，但提交审批失败：${e?.message || '请在列表中重试'}`)
+    }
+    drawerOpen.value = false
     page.value = 1; load()
   } catch (e: any) { message.error(e?.message || '发起报销失败') }
   finally { saving.value = false }
@@ -375,7 +399,10 @@ async function submit() {
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="drawerOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submit">提交报销单</a-button>
+          <a-button :loading="saving" @click="submit">保存草稿</a-button>
+          <a-button v-if="store.can('finance:expense:create')" type="primary" :loading="saving" @click="saveAndSubmit">
+            保存并提交审批
+          </a-button>
         </div>
       </template>
     </a-drawer>

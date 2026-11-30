@@ -208,26 +208,58 @@ function onMaterialConfirm(picks: MaterialPick[]) {
   item.materialName = m.name
   if (!item.price && m.price) item.price = m.price
 }
-async function submitCreate() {
-  if (!createForm.title.trim()) { message.warning('请填写计划名称'); return }
+function validateCreate(): boolean {
+  if (!createForm.title.trim()) { message.warning('请填写计划名称'); return false }
   if (!createForm.items.length || createForm.items.some((i) => !i.materialCode || !i.qty || i.price < 0)) {
     message.warning('请至少添加一条明细，并填写物料、数量与单价')
-    return
+    return false
   }
+  return true
+}
+function buildCreatePayload() {
+  return {
+    title: createForm.title.trim(), dept: createForm.dept || currentDept.value || undefined, applicant: createForm.applicant || currentApplicant.value || undefined,
+    date: createForm.date, needDate: createForm.needDate,
+    fileIds: createForm.fileIds,
+    items: createForm.items.map((i) => ({ materialCode: i.materialCode, qty: Number(i.qty), price: Number(i.price) }))
+  }
+}
+async function submitCreate() {
+  if (!validateCreate()) return
   createSaving.value = true
   try {
-    const payload = {
-      title: createForm.title.trim(), dept: createForm.dept || currentDept.value || undefined, applicant: createForm.applicant || currentApplicant.value || undefined,
-      date: createForm.date, needDate: createForm.needDate,
-      fileIds: createForm.fileIds,
-      items: createForm.items.map((i) => ({ materialCode: i.materialCode, qty: Number(i.qty), price: Number(i.price) }))
-    }
+    const payload = buildCreatePayload()
     if (editingId.value) {
       await updatePurchasePlan(editingId.value, payload)
       message.success('采购计划已修改')
     } else {
       await savePurchasePlan(payload)
       message.success('采购计划已创建，可提交审批')
+    }
+    createOpen.value = false
+    resetAndLoad()
+  } catch (e: any) { message.error(e?.message || '保存失败') }
+  finally { createSaving.value = false }
+}
+/** 保存后立即提交审批；提交失败时草稿已落库，提示到列表重试 */
+async function saveAndSubmitPlan() {
+  if (!validateCreate()) return
+  createSaving.value = true
+  try {
+    const payload = buildCreatePayload()
+    let id: string
+    if (editingId.value) {
+      await updatePurchasePlan(editingId.value, payload)
+      id = editingId.value
+    } else {
+      const saved = await savePurchasePlan(payload)
+      id = saved.id
+    }
+    try {
+      await submitPurchasePlan(id)
+      message.success('采购计划已保存并提交审批，可在「审批信息」查看进度')
+    } catch (e: any) {
+      message.warning(`计划已保存，但提交审批失败：${e?.message || '请在列表中重试'}`)
     }
     createOpen.value = false
     resetAndLoad()
@@ -429,7 +461,10 @@ onMounted(() => { load(); loadOrgDirectory() })
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="createOpen = false">取消</a-button>
-          <a-button type="primary" :loading="createSaving" @click="submitCreate">{{ editingId ? '保存修改' : '提交计划' }}</a-button>
+          <a-button :loading="createSaving" @click="submitCreate">{{ editingId ? '保存修改' : '保存计划' }}</a-button>
+          <a-button v-if="store.can('contract:plan:edit')" type="primary" :loading="createSaving" @click="saveAndSubmitPlan">
+            保存并提交审批
+          </a-button>
         </div>
       </template>
     </a-drawer>

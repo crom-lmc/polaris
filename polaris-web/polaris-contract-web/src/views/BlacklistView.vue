@@ -131,18 +131,47 @@ function validateForm(): boolean {
   }
   return true
 }
+/** 保存申请的统一载荷；新增返回带 id 的 VO，编辑返回 void */
+function buildPayload(): BlacklistSave {
+  return {
+    ...form, permanent: form.permanent,
+    startDate: form.permanent ? null : form.startDate,
+    endDate: form.permanent ? null : form.endDate
+  }
+}
 async function save() {
   if (!validateForm()) return
   saving.value = true
   try {
-    const payload: BlacklistSave = {
-      ...form, permanent: form.permanent,
-      startDate: form.permanent ? null : form.startDate,
-      endDate: form.permanent ? null : form.endDate
-    }
+    const payload = buildPayload()
     if (editing.value) await updateBlacklist(editing.value.id, payload)
     else await saveBlacklist(payload)
     message.success(editing.value ? '黑名单申请已更新' : '黑名单申请已保存为草稿，请提交审批')
+    drawerOpen.value = false
+    resetAndLoad()
+  } catch (e: any) { message.error(e?.message || '保存失败') }
+  finally { saving.value = false }
+}
+/** 保存后立即提交审批：保存失败则不提交；提交失败时草稿已落库，提示到列表重试 */
+async function saveAndSubmit() {
+  if (!validateForm()) return
+  saving.value = true
+  try {
+    const payload = buildPayload()
+    let id: string
+    if (editing.value) {
+      await updateBlacklist(editing.value.id, payload)
+      id = editing.value.id
+    } else {
+      const saved = await saveBlacklist(payload)
+      id = saved.id
+    }
+    try {
+      await submitBlacklist(id)
+      message.success('黑名单申请已保存并提交审批，可在「审批信息」查看进度')
+    } catch (e: any) {
+      message.warning(`申请已保存，但提交审批失败：${e?.message || '请在列表中重试'}`)
+    }
     drawerOpen.value = false
     resetAndLoad()
   } catch (e: any) { message.error(e?.message || '保存失败') }
@@ -237,7 +266,10 @@ onMounted(load)
             <a-tooltip :title="record.reason"><span class="cell-ellipsis">{{ record.reason }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'status'">
-            <a-tag :color="statusColor[record.status]">{{ statusLabel[record.status] || record.status }}</a-tag>
+            <a-tooltip v-if="record.releaseReason" :title="`移出说明：${record.releaseReason}`">
+              <a-tag :color="statusColor[record.status]">{{ statusLabel[record.status] || record.status }}</a-tag>
+            </a-tooltip>
+            <a-tag v-else :color="statusColor[record.status]">{{ statusLabel[record.status] || record.status }}</a-tag>
           </template>
           <template v-else-if="column.key === 'createdAt'">{{ fmtTime(record.createdAt) }}</template>
           <template v-else-if="column.key === 'action'">
@@ -287,7 +319,10 @@ onMounted(load)
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="closeDrawer">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="save">{{ editing ? '保存修改' : '保存申请' }}</a-button>
+          <a-button :loading="saving" @click="save">{{ editing ? '保存修改' : '保存申请' }}</a-button>
+          <a-button v-if="store.can('contract:blacklist:submit')" type="primary" :loading="saving" @click="saveAndSubmit">
+            保存并提交审批
+          </a-button>
         </div>
       </template>
     </a-drawer>

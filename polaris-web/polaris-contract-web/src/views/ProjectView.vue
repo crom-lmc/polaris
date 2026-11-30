@@ -177,7 +177,7 @@ function openEdit(row?: ProjectVO) {
   }
   editOpen.value = true
 }
-async function submit() {
+function validateForm(): boolean {
   const missing: string[] = []
   if (!form.name?.trim()) missing.push('项目名称')
   if (!form.costCenterCode) missing.push('成本中心（公司主体）')
@@ -185,15 +185,47 @@ async function submit() {
   if (!form.orgCode) missing.push('归属组织（项目组带出）')
   if (!form.startDate) missing.push('开始日期')
   if (!form.endDate) missing.push('结束日期')
-  if (missing.length) { message.warning(`请填写必填项：${missing.join('、')}`); return }
-  if (form.endDate! < form.startDate!) { message.warning('结束日期不能早于开始日期'); return }
+  if (missing.length) { message.warning(`请填写必填项：${missing.join('、')}`); return false }
+  if (form.endDate! < form.startDate!) { message.warning('结束日期不能早于开始日期'); return false }
+  return true
+}
+function buildPayload(): ProjectSave {
+  return { ...form, name: form.name.trim(), budgetAmount: Number(form.budgetAmount || 0) }
+}
+async function submit() {
+  if (!validateForm()) return
   saving.value = true
   try {
-    const payload: ProjectSave = { ...form, name: form.name.trim(), budgetAmount: Number(form.budgetAmount || 0) }
+    const payload = buildPayload()
     if (editing.value) await updateProject(editing.value, payload)
     else await saveProject(payload)
     editOpen.value = false
     message.success(editing.value ? '项目档案已保存' : '项目档案已保存为立项中，提交审批通过后转执行中')
+    resetAndLoad()
+  } catch (e: any) { message.error(e?.message || '保存失败') }
+  finally { saving.value = false }
+}
+/** 保存后立即提交审批；提交失败时草稿已落库，提示到列表重试 */
+async function saveAndSubmit() {
+  if (!validateForm()) return
+  saving.value = true
+  try {
+    const payload = buildPayload()
+    let id: string
+    if (editing.value) {
+      await updateProject(editing.value, payload)
+      id = editing.value
+    } else {
+      const saved = await saveProject(payload)
+      id = saved.id
+    }
+    try {
+      await submitProject(id)
+      message.success('项目已保存并提交审批，可在「审批信息」查看进度')
+    } catch (e: any) {
+      message.warning(`项目已保存，但提交审批失败：${e?.message || '请在列表中重试'}`)
+    }
+    editOpen.value = false
     resetAndLoad()
   } catch (e: any) { message.error(e?.message || '保存失败') }
   finally { saving.value = false }
@@ -423,7 +455,10 @@ onMounted(() => { load(); loadOrg() })
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="editOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submit">保存</a-button>
+          <a-button :loading="saving" @click="submit">保存</a-button>
+          <a-button v-if="store.can('contract:project:edit')" type="primary" :loading="saving" @click="saveAndSubmit">
+            保存并提交审批
+          </a-button>
         </div>
       </template>
     </a-drawer>

@@ -163,6 +163,7 @@
           v-model:value="trendRange"
           style="width: 100%"
           :allow-clear="false"
+          :disabled-date="disableFutureDate"
           @change="onTrendRangeChange"
         />
       </div>
@@ -241,7 +242,8 @@ interface PolicyStatRow {
 }
 
 const mb = computed(() => overview.totalBytes / 1024 / 1024)
-const trendRows = computed(() => overview.trend || [])
+const trendRows = computed(() => [...(overview.trend || [])]
+  .sort((a, b) => String(b.day).localeCompare(String(a.day))))
 const maxTrend = computed(() => Math.max(1, ...trendRows.value.map(r => Number(r.cnt) || 0)))
 const policyRows = computed<PolicyStatRow[]>(() => {
   const stats = new Map<string, { cnt: number; bytes: number }>()
@@ -306,6 +308,10 @@ function bizLabel(type: string) {
     || type
 }
 
+function disableFutureDate(date: Dayjs) {
+  return date.isAfter(dayjs(), 'day')
+}
+
 function openTrendDrawer() {
   trendError.value = ''
   trendRange.value = [dayjs().subtract(4, 'day').startOf('day'), dayjs()]
@@ -326,7 +332,8 @@ async function loadTrend() {
   }
   trendLoading.value = true
   try {
-    trendDrawerRows.value = await getUploadTrend(range[0].format('YYYY-MM-DD'), range[1].format('YYYY-MM-DD'))
+    const rows = await getUploadTrend(range[0].format('YYYY-MM-DD'), range[1].format('YYYY-MM-DD'))
+    trendDrawerRows.value = [...rows].sort((a, b) => String(b.day).localeCompare(String(a.day)))
   } catch (e) {
     trendError.value = e instanceof Error ? e.message : '统计加载失败'
     trendDrawerRows.value = []

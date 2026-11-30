@@ -511,6 +511,7 @@ const FINANCE_AGING_BUCKETS_KEY = 'finance.aging.buckets'
 const FINANCE_ALERT_RATIO_KEY = 'finance.budget.alert-ratio'
 const FINANCE_CONTROL_MODE_KEY = 'finance.budget.control-mode'
 const FINANCE_APPROVAL_AMOUNT_KEY = 'finance.expense.approval-amount'
+const FINANCE_AR_AP_APPROVAL_AMOUNT_KEY = 'finance.ar-ap.approval-amount'
 const FINANCE_CLOSE_DAY_KEY = 'finance.period.close-day'
 const FINANCE_WRITEOFF_MODE_KEY = 'finance.receivable.writeoff-mode'
 const FINANCE_PERIOD_CHECK_KEY = 'finance.voucher.period-check'
@@ -519,6 +520,8 @@ const CONTRACT_ALLOW_OVER_KEY = 'contract.budget.allow-over'
 const CONTRACT_PAYMENT_REMIND_KEY = 'contract.payment.remind-days'
 const CONTRACT_ACCEPT_REQUIRED_KEY = 'contract.acceptance.required-before-pay'
 const CONTRACT_PURCHASE_APPROVAL_KEY = 'contract.purchase.approval-amount'
+const CONTRACT_PAYMENT_APPROVAL_KEY = 'contract.payment.approval-amount'
+const CONTRACT_RECEIPT_APPROVAL_KEY = 'contract.receipt.approval-amount'
 const CONTRACT_SALES_CREDIT_KEY = 'contract.sales.credit-check'
 const CONTRACT_CHANGE_MAX_KEY = 'contract.change.max-times'
 const CONTRACT_MATERIAL_PATTERN_KEY = 'contract.material.code-pattern'
@@ -533,9 +536,12 @@ const PLAIN_KEYS: Record<string, PlainKind> = {
   [CONTRACT_SALES_CREDIT_KEY]: 'bool',
   [FINANCE_ALERT_RATIO_KEY]: 'number',
   [FINANCE_APPROVAL_AMOUNT_KEY]: 'number',
+  [FINANCE_AR_AP_APPROVAL_AMOUNT_KEY]: 'number',
   [FINANCE_CLOSE_DAY_KEY]: 'number',
   [CONTRACT_PAYMENT_REMIND_KEY]: 'number',
   [CONTRACT_PURCHASE_APPROVAL_KEY]: 'number',
+  [CONTRACT_PAYMENT_APPROVAL_KEY]: 'number',
+  [CONTRACT_RECEIPT_APPROVAL_KEY]: 'number',
   [CONTRACT_CHANGE_MAX_KEY]: 'number',
   [FINANCE_CONTROL_MODE_KEY]: 'enum',
   [FINANCE_WRITEOFF_MODE_KEY]: 'enum',
@@ -549,9 +555,12 @@ const PLAIN_ENUM_OPTIONS: Record<string, string[]> = {
 const PLAIN_NUMBER_RANGE: Record<string, { min: number; max: number }> = {
   [FINANCE_ALERT_RATIO_KEY]: { min: 1, max: 1000 },
   [FINANCE_APPROVAL_AMOUNT_KEY]: { min: 0, max: 10000000 },
+  [FINANCE_AR_AP_APPROVAL_AMOUNT_KEY]: { min: 0, max: 100000000 },
   [FINANCE_CLOSE_DAY_KEY]: { min: 1, max: 28 },
   [CONTRACT_PAYMENT_REMIND_KEY]: { min: 0, max: 365 },
   [CONTRACT_PURCHASE_APPROVAL_KEY]: { min: 0, max: 100000000 },
+  [CONTRACT_PAYMENT_APPROVAL_KEY]: { min: 0, max: 100000000 },
+  [CONTRACT_RECEIPT_APPROVAL_KEY]: { min: 0, max: 100000000 },
   [CONTRACT_CHANGE_MAX_KEY]: { min: 0, max: 100 }
 }
 const COMMON_APP = '__common__'
@@ -897,9 +906,12 @@ function applyStructured(code: string, raw: string) {
     if (kind === 'number' && !plainNumber.value) {
       plainNumber.value = code === FINANCE_ALERT_RATIO_KEY ? 80
         : code === FINANCE_APPROVAL_AMOUNT_KEY ? 5000
+        : code === FINANCE_AR_AP_APPROVAL_AMOUNT_KEY ? 50000
         : code === FINANCE_CLOSE_DAY_KEY ? 5
         : code === CONTRACT_PAYMENT_REMIND_KEY ? 7
-        : code === CONTRACT_PURCHASE_APPROVAL_KEY ? 100000 : 3
+        : code === CONTRACT_PURCHASE_APPROVAL_KEY ? 100000
+        : code === CONTRACT_PAYMENT_APPROVAL_KEY ? 50000
+        : code === CONTRACT_RECEIPT_APPROVAL_KEY ? 50000 : 3
     }
     if (kind === 'enum' && !plainEnum.value) plainEnum.value = PLAIN_ENUM_OPTIONS[code]?.[0] || ''
   } else if (code === RECEIVER_KEY) {

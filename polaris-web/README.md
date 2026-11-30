@@ -447,8 +447,12 @@ server {
 
 - **基础数据**：`DictView` 字典类型与字典项、`CodeRuleView` 单号规则、`BizDataView` 主数据、`BizPointView`/`EmbedPointView` 业务点位与嵌入点。
 - **审批**：`ApprovalSceneView` 审批场景/模板/流程配置、`ApprovalView` 统一待办已办我发起、`CallbackView` 回调落地页。
-- **消息与安全**：`NoticeConfigView` 通知配置、`SecurityView` 安全配置（初始密码、复杂度、失败锁定、会话）。
+- **消息与安全**：`NoticeConfigView` 消息配置、`SecurityView` 安全配置（初始密码、复杂度、失败锁定、会话）。
 - `DashboardView` 概览、`NoAccessView` 无权限提示。
+
+**消息配置怎么用**：`/notices`（`notice:view` 查看、`notice:manage` 增删改）按**事件编码**维护规则，左侧「业务模块 → 应用 → 模块」树定位，右侧每行可改标题/内容模板、切 Web 待办（1）/ Web 消息（2）互斥渠道、叠加邮件开关、启停。模板变量写 `{key}`（如 `{bizName}` `{title}` `{bizNo}` `{applicantName}` `{opinion}`），由调用方传入，未传渲染为空；内置规则禁删只能停用；保存立即生效无需重启，但**新增规则必须业务代码按该编码调用 `NoticeApi` 才会发消息**。用户到北极星钥右上角铃铛查看，待办办结由业务侧调 `biz-handled`。详见 [消息配置使用指南](../docs/MESSAGE-CONFIG-GUIDE.md)。
+
+**埋点配置怎么用**：`/embed-points`（`embed:view` 查看、`embed:manage` 编辑）按「业务模块 → 应用 → 模块」树定位，每行可按 key 打开专属结构化表单编辑 **合法 JSON** 值，并查看每次保存后的历史快照；页面不提供新增 / 删除，key、应用、模块只读。每个 key 的编辑器在 `EmbedPointView.vue` 的 `EDITOR_BY_CODE` 登记（`plain` 埋点另登记 `PLAIN_KEYS` 与范围 / 枚举），未登记则只能查看。金额埋点只做 default / senior 审批分流，不能当审批开关；EHR / 论坛 / 会议室读值有 60 秒缓存，财务 / 合同即时生效。完整 key 清单、编辑器对照、开发侧接入与避坑见 [埋点配置使用指南](../docs/EMBED-POINT-GUIDE.md)。
 
 ### 4.4 北极星源（内容中心）/ 北极星门（内容门户）
 
@@ -489,6 +493,10 @@ server {
 
 页面统一遵循：弹窗改抽屉、分页固定右下角、空状态铺满、操作列左对齐不换行、确认框居中；详情见 `src/styles/global.css` 的 `.drawer-body-flex`。
 
+**带审批功能的创建/编辑抽屉统一提供「保存草稿 + 保存并提交审批」两个入口**：采购计划、项目档案、供应商黑名单、报销、应收应付、收付款计划均适用（合同编辑抽屉因要先维护清单与付款节点，仅在编辑态提供「提交审批」）。保存并提交复用同一套校验与载荷构造，提交失败时草稿已落库不回滚，提示到列表用「提交审批」重试；按钮按对应 submit 权限码显隐（黑名单保存码 `contract:blacklist:edit` 与提交码 `contract:blacklist:submit` 不同，必须按提交码控制）。
+
+对接方按「建应用 → 授接口 → 换令牌 → 带 Bearer 调 `/api/open/v1/**` → 调用日志排障」操作；注意「出站」按数据流向指第三方调我们（`INBOUND`），签名模式的密钥/权限来自账号中心，与 token 模式是两套数据。详见 [接口平台使用指南](../docs/OPENAPI-GUIDE.md)。
+
 ### 4.8 北极星云（统一文件服务）
 
 端口 5185，生产域名 `polaris-file.laimengchao.site`，对接后端 file-service（:9011）。6 个功能页：
@@ -501,6 +509,8 @@ server {
 - **存储策略 `PoliciesView`**：按业务类型配置可见性（PUBLIC/PRIVATE）、大小上限、允许扩展名与启停。
 - **附件设置 `AttachmentSettingsView`**：按业务类型配置水印内容、字号/颜色/透明度、作用文件类型与生效环节（在线预览/分享访问/下载），改动保存后即时生效。
 
+使用顺序：先在「存储策略」按 `bizType` 配大小/扩展名/可见性/配额，再上传（>5MB 自动分片）；预览/下载由服务端现签 URL（默认 300 秒，PUBLIC 与 PRIVATE 都需签名）；业务页面用共享组件 `AttachmentUpload.vue` 注入自己的上传函数，详情用 `AttachmentLinks.vue` 展示后端返回的 `attachmentUrls`。详见 [文件与附件使用指南](../docs/FILE-GUIDE.md)。
+
 ### 4.9 北极星眼（审计中心）
 
 端口 5186，生产域名 `polaris-audit.laimengchao.site`，对接后端 audit-server（:9012）。6 个功能页：
@@ -511,6 +521,8 @@ server {
 - **系统日志 `SystemLogsView`**：common Logback Appender 采集的 WARN/ERROR 日志查询。
 - **日志文件 `LogFilesView`**：服务日志文件浏览与下载。
 - **全局设置 `SettingView`**：采集/忽略/留存/脱敏隐私/导出合规五个分区，按 `audit:setting:*` 分区权限显示，保存/放弃/恢复默认。
+
+注意：概览只展示审计事件口径统计，不含系统日志趋势；导出默认关闭，需 `audit:events:export` + `export.enabled` + 填用途，且每次导出强制留痕。详见 [审计中心使用指南](../docs/AUDIT-GUIDE.md)。
 
 ### 4.10 北极星会（会议室管理）
 
@@ -568,7 +580,7 @@ server {
 - **合同台账 `ContractLedgerView`**：采购/销售两个独立菜单，状态为流程结果（草稿 → 审批中 → 已生效 → 执行中 → 可付款 → 完成，可终止），按钮按状态收敛；审批详情复用审批中心同款抽屉，未开始审批可撤回；列表默认近一月，排序 `createdAt DESC, id DESC`。
 - **清单与验收**：在合同详情内维护清单，仅草稿可增删改；验收按采购「合格/不合格」、销售「通过/不通过」提交，到货/客户验收日期必填，销售按收款计划建应收。
 - **收付款计划 `PaymentPlanView`**：付款/收款计划两个独立菜单，节点阶段 PREPAY/GOODS/ACCEPT/WARRANTY，比例合计 100%；申请按节点阶段差异化门槛与可用余额控制，列表默认近一月。
-- **供应商黑名单 `BlacklistView`**：独立菜单与权限码，支持永久或按起止日期拉黑、草稿编辑、提交移入审批、申请移出审批、审批详情与发起人撤回；单号 HMD，展示执行中合同数。黑名单只拦新合同/计划引用，执行中合同及其下游收款、付款、应收、应付不受影响。
+- **供应商黑名单 `BlacklistView`**：独立菜单与权限码，支持永久或按起止日期拉黑、草稿编辑、提交移入审批、申请移出审批、审批详情与发起人撤回；单号 HMD，展示执行中合同数。黑名单只拦新合同/计划引用，执行中合同及其下游收款、付款、应收、应付不受影响；按日期拉黑的到期后由任务中心每天自动归档为已移出，状态列悬停可见「期限届满自动解除」说明；已到期的记录允许对同一供应商重新发起拉黑。
 - **主数据**：物料库只维护三级分类，物料维护页选中三级分类后维护物料（列表服务端分页、关键字 300ms 防抖）；往来单位、项目独立菜单，往来单位类型与黑名单排除由服务端筛选，组织/人员由 EHR 代理提供，下拉值存名称。
 
 ---

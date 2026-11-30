@@ -856,6 +856,7 @@ export interface BlacklistVO {
   applicantName?: string
   releaseReason?: string
   releasedAt?: string
+  createdAt?: string
   fileIds: string[]
   attachmentUrls: string[]
   activeContractCount?: number

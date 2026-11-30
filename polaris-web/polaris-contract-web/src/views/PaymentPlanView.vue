@@ -251,8 +251,9 @@ async function remove(row: PaymentPlanVO) {
     await load()
   } catch (e: any) { message.error(e?.message || '删除失败') }
 }
-async function submitApply() {
-  if (noAvailableHint.value) { message.warning(noAvailableHint.value); return }
+/** 校验并构造计划载荷；校验失败返回 null */
+function validateAndBuildApply() {
+  if (noAvailableHint.value) { message.warning(noAvailableHint.value); return null }
   const amount = form.amount
   const missing: string[] = []
   if (!form.contractNo) missing.push('所属合同')
@@ -261,19 +262,23 @@ async function submitApply() {
   if (!amount || amount <= 0) missing.push(`本期${planWord.value}金额`)
   if (!form.dueDate) missing.push(direction.value === 'SALES' ? '应收日期' : '应付日期')
   if (form.stage === 'GOODS' && !form.itemIds.length) missing.push('到货清单行')
-  if (missing.length) { message.warning(`请填写必填项：${missing.join('、')}`); return }
-  if (amount == null) return
+  if (missing.length) { message.warning(`请填写必填项：${missing.join('、')}`); return null }
+  if (amount == null) return null
   if (amount > appliableAmount.value) {
     message.warning(`本期${planWord.value}金额不能超过${selectedTerm.value ? '该节点可申请金额' : '合同剩余金额'} ${yuan(appliableAmount.value)}`)
-    return
+    return null
   }
+  return {
+    termId: form.termId, stage: form.stage,
+    itemIds: form.itemIds.length ? form.itemIds.join(',') : undefined,
+    amount: Number(amount), dueDate: form.dueDate
+  }
+}
+async function submitApply() {
+  const payload = validateAndBuildApply()
+  if (!payload) return
   saving.value = true
   try {
-    const payload = {
-      termId: form.termId, stage: form.stage,
-      itemIds: form.itemIds.length ? form.itemIds.join(',') : undefined,
-      amount: Number(amount), dueDate: form.dueDate
-    }
     if (editingId.value) {
       // 编辑待申请计划：只保存，不发起
       await updatePaymentPlan(editingId.value, payload)
@@ -287,6 +292,24 @@ async function submitApply() {
         // 计划已落库为待申请：验收未过账等条件下发起失败时保留计划，供列表行「发起申请」重试
         message.warning(`${planWord.value}计划已保存，但发起申请失败：${e?.message || '请在列表中重试'}`)
       }
+    }
+    applyOpen.value = false
+    await load()
+  } catch (e: any) { message.error(e?.message || '保存失败') }
+  finally { saving.value = false }
+}
+/** 编辑态保存后立即发起申请；发起失败时计划已落库，可在列表重试 */
+async function saveAndApplyEdit() {
+  const payload = validateAndBuildApply()
+  if (!payload) return
+  saving.value = true
+  try {
+    await updatePaymentPlan(editingId.value!, payload)
+    try {
+      await applyPaymentPlan(editingId.value!)
+      message.success(`${planWord.value}计划已保存并发起申请，等待审批`)
+    } catch (e: any) {
+      message.warning(`${planWord.value}计划已保存，但发起申请失败：${e?.message || '请在列表中重试'}`)
     }
     applyOpen.value = false
     await load()
@@ -427,7 +450,10 @@ onMounted(() => {
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="applyOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submitApply">{{ editingId ? '保存修改' : '保存并发起' }}</a-button>
+          <a-button :loading="saving" @click="submitApply">{{ editingId ? '保存修改' : '保存草稿' }}</a-button>
+          <a-button v-if="store.can('contract:payment:edit')" type="primary" :loading="saving" @click="editingId ? saveAndApplyEdit() : submitApply()">
+            保存并发起审批
+          </a-button>
         </div>
       </template>
     </a-drawer>
