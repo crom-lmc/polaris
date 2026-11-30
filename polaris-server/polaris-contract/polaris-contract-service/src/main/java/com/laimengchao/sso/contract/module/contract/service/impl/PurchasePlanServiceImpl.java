@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -134,14 +135,17 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     }
 
     public PageResult<ContractVOs.PurchasePlanVO> page(String no, String status, String keyword,
-                                                        int page, int size) {
+                                                        LocalDate from, LocalDate to, int page, int size) {
         String kw = keyword == null ? "" : keyword.trim();
         LambdaQueryWrapper<ContractPurchasePlan> qw = new LambdaQueryWrapper<ContractPurchasePlan>()
                 .eq(no != null && !no.isBlank(), ContractPurchasePlan::getNo, (no == null ? null : no.trim()))
                 .eq(status != null && !status.isBlank(), ContractPurchasePlan::getStatus, (status == null ? null : status.trim()))
+                .ge(from != null, ContractPurchasePlan::getCreatedAt, from == null ? null : from.atStartOfDay())
+                .lt(to != null, ContractPurchasePlan::getCreatedAt, to == null ? null : to.plusDays(1).atStartOfDay())
                 .and(!kw.isEmpty(), w -> w.like(ContractPurchasePlan::getTitle, kw)
                         .or().like(ContractPurchasePlan::getNo, kw)
                         .or().like(ContractPurchasePlan::getApplicant, kw))
+                .orderByDesc(ContractPurchasePlan::getCreatedAt)
                 .orderByDesc(ContractPurchasePlan::getId);
         dataScopeService.applyOrgScope(qw, ContractPurchasePlan::getOrgCode);
         Page<ContractPurchasePlan> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);

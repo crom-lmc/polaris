@@ -1,10 +1,12 @@
 package com.laimengchao.sso.contract.module.contract.service;
 
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
 import com.laimengchao.sso.contract.module.contract.entity.ContractPaymentPlan;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface PaymentPlanService {
@@ -14,6 +16,10 @@ public interface PaymentPlanService {
      * 不传时不过滤（合同详情内嵌只读编辑器沿用原行为）。
      */
     List<ContractVOs.PaymentPlanVO> list(String contractNo, String direction);
+
+    /** 收付款计划全局分页：方向由菜单固定，from/to 按创建日期过滤，清空表示不限 */
+    PageResult<ContractVOs.PaymentPlanVO> page(String direction, String contractNo, String status,
+                                               String keyword, LocalDate from, LocalDate to, int page, int size);
 
     /** 财务手工建应付单用：合同下已审批待付的付款申请候选，按显式账号解析数据范围 */
     List<ContractVOs.PaymentPlanOptionVO> payableOptions(String contractNo, Long accountId);

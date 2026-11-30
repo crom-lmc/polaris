@@ -5,9 +5,12 @@ import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
 import com.laimengchao.sso.contract.module.contract.entity.ContractPurchasePlan;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 
+import java.time.LocalDate;
+
 public interface PurchasePlanService {
 
-    PageResult<ContractVOs.PurchasePlanVO> page(String no, String status, String keyword, int page, int size);
+    PageResult<ContractVOs.PurchasePlanVO> page(String no, String status, String keyword,
+                                               LocalDate from, LocalDate to, int page, int size);
 
     ContractVOs.PurchasePlanVO detail(Long id);
 

@@ -12,6 +12,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.security.PermissionCodes;
+import com.laimengchao.sso.common.security.SecurityUser;
+import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.ehr.client.api.EhrOrgApi;
 import com.laimengchao.sso.file.client.api.FileApi;
 import com.laimengchao.sso.file.client.dto.SignUrlRequest;
@@ -163,10 +166,50 @@ public class ExpenseServiceImpl implements ExpenseService {
         return value == null ? "" : String.valueOf(value).trim();
     }
 
+    /**
+     * 是否有「查看全部报销单」权限：超管或具备财务审核权限（与审批/过账/付款同一口径）。
+     * 其余账号（如 EMPLOYEE_SELF）只能看本人发起的报销单。
+     */
+    private boolean canViewAllExpenses() {
+        SecurityUser user = SecurityUtils.currentUser().orElse(null);
+        return user != null && (user.isSuperAdmin()
+                || (user.getPermissions() != null && user.getPermissions().contains(PermissionCodes.FINANCE_EXPENSE_AUDIT)));
+    }
+
+    /** 当前登录人姓名（EHR 在职员工按账号 ID 反查），用于「只看自己」匹配 applicant 文本列 */
+    private String currentApplicantName() {
+        Long accountId = AccountContext.getAccountId();
+        if (accountId == null) {
+            return null;
+        }
+        String account = String.valueOf(accountId);
+        return activeEmployees().stream()
+                .filter(e -> account.equals(text(e.get("id"))))
+                .map(e -> text(e.get("name")))
+                .filter(StringUtils::hasText)
+                .findFirst().orElse(null);
+    }
+
+    /** 无全局查看权限时，非本人单据直接拒绝（列表已过滤，这里防按 ID 绕过） */
+    private void assertCanView(FinExpense e) {
+        if (canViewAllExpenses()) {
+            return;
+        }
+        String name = currentApplicantName();
+        if (!StringUtils.hasText(name) || !name.equals(e.getApplicant())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能查看本人发起的报销单");
+        }
+    }
+
     private LambdaQueryWrapper<FinExpense> query(String status, String keyword, String dept,
                                                   LocalDate from, LocalDate to) {
         LambdaQueryWrapper<FinExpense> w = new LambdaQueryWrapper<>();
         dataScopeService.applyOrgScope(w, FinExpense::getOrgCode);
+        // 普通员工强制只看自己：按 EHR 反查的姓名匹配 applicant 文本列；查不到姓名则空集 fail-closed
+        if (!canViewAllExpenses()) {
+            String name = currentApplicantName();
+            w.eq(FinExpense::getApplicant, StringUtils.hasText(name) ? name : "__NO_ACCESS__");
+        }
         w.eq(StringUtils.hasText(status), FinExpense::getStatus, (status == null ? null : status.trim()))
                 .eq(StringUtils.hasText(dept), FinExpense::getDept, (dept == null ? null : dept.trim()))
                 .ge(from != null, FinExpense::getDate, from)
@@ -184,6 +227,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     public FinanceVOs.ExpenseVO detail(Long id) {
         FinExpense e = require(id);
         dataScopeService.assertCanAccessOrg(e.getOrgCode());
+        assertCanView(e);
         return toVO(e);
     }
 
@@ -217,22 +261,15 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     /**
-     * 提交：草稿 / 已驳回 → 待审批。
-     * 金额达到埋点 finance.expense.approval-amount 时走统一审批引擎（双 bizType 模板分流），
-     * 未达阈值维持原有简单审批（PENDING 后由有权限者直接 approve）。
+     * 提交：草稿 / 已驳回 → 待审批，一律进入审批中心。
+     * 埋点 finance.expense.approval-amount 仅决定走默认模板还是 senior 模板（多一级审批），
+     * 不再作为「是否发起审批」的开关；通过/驳回只能由审批中心回调推进。
      */
     public void submit(Long id) {
         FinExpense e = require(id);
         dataScopeService.assertCanAccessOrg(e.getOrgCode());
         if (!DRAFT.equals(e.getStatus()) && !REJECTED.equals(e.getStatus())) {
             throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的报销单可提交");
-        }
-        boolean needApproval = e.getAmount() != null
-                && e.getAmount().compareTo(java.math.BigDecimal.valueOf(embedPointService.expenseApprovalAmount())) >= 0;
-        if (!needApproval) {
-            e.setStatus(PENDING);
-            expenseMapper.updateById(e);
-            return;
         }
         // 三段式：先把本地状态提交为 PENDING，再远程发起审批，避免同步回调读到未提交行。
         e.setStatus(PENDING);
@@ -274,22 +311,11 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     /**
-     * 审批通过：待审批 → 已通过；
-     * 若埋点 finance.voucher.auto-post=true，则直接生成凭证并过账（POSTED）。
+     * 手工审批入口已停用：报销审批统一在审批中心办理。
+     * 通过/驳回由 handleApprovalResult 回调推进，业务侧不再允许绕过审批中心改状态。
      */
-    @Transactional(rollbackFor = Exception.class)
     public void approve(Long id) {
-        FinExpense e = require(id);
-        dataScopeService.assertCanAccessOrg(e.getOrgCode());
-        if (!PENDING.equals(e.getStatus())) {
-            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅待审批的报销单可审批");
-        }
-        if (embedPointService.autoPost()) {
-            postInternal(e);
-        } else {
-            e.setStatus(APPROVED);
-            expenseMapper.updateById(e);
-        }
+        throw new BizException(FinanceErrorCode.STATUS_INVALID, "报销审批请在审批中心办理");
     }
 
     /**
@@ -335,6 +361,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     public FinanceVOs.ApprovalInfoVO approvalInfo(Long id) {
         FinExpense e = require(id);
         dataScopeService.assertCanAccessOrg(e.getOrgCode());
+        assertCanView(e);
         ApprovalInstanceDTO found = null;
         for (String bizType : new String[]{BIZ_EXPENSE, BIZ_EXPENSE_SENIOR}) {
             com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp = approvalApi.latest(bizType, String.valueOf(id));
@@ -358,11 +385,9 @@ public class ExpenseServiceImpl implements ExpenseService {
         return vo;
     }
 
-    /** 驳回：待审批 → 已驳回 */
-    @Transactional(rollbackFor = Exception.class)
+    /** 手工驳回入口已停用：驳回只能由审批中心回调推进 */
     public void reject(Long id) {
-        FinExpense e = changeStatus(id, PENDING, REJECTED, REJECTED);
-        expenseMapper.updateById(e);
+        throw new BizException(FinanceErrorCode.STATUS_INVALID, "报销驳回请在审批中心办理");
     }
 
     /** 过账：已通过 → 生成凭证并 POSTED */

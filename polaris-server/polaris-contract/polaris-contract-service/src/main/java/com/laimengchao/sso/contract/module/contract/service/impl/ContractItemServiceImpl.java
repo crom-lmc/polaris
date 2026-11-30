@@ -276,6 +276,7 @@ public class ContractItemServiceImpl implements ContractItemService {
         ContractHeader header = contractService.requireByNo(contractNo);
         LambdaQueryWrapper<ContractSign> qw = new LambdaQueryWrapper<ContractSign>()
                 .eq(ContractSign::getContractNo, header.getNo())
+                .orderByDesc(ContractSign::getCreatedAt)
                 .orderByDesc(ContractSign::getId);
         dataScopeService.applyOrgScope(qw, ContractSign::getOrgCode);
         return signMapper.selectList(qw).stream().map(this::toSignVO).toList();
@@ -412,6 +413,7 @@ public class ContractItemServiceImpl implements ContractItemService {
         ContractHeader header = contractService.requireByNo(contractNo);
         LambdaQueryWrapper<ContractAcceptance> qw = new LambdaQueryWrapper<ContractAcceptance>()
                 .eq(ContractAcceptance::getContractNo, header.getNo())
+                .orderByDesc(ContractAcceptance::getCreatedAt)
                 .orderByDesc(ContractAcceptance::getId);
         dataScopeService.applyOrgScope(qw, ContractAcceptance::getOrgCode);
         return acceptanceMapper.selectList(qw).stream().map(this::toAcceptanceVO).toList();

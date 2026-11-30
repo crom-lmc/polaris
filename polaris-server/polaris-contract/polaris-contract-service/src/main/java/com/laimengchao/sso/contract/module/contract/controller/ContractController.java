@@ -6,6 +6,7 @@ import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
 import com.laimengchao.sso.contract.module.contract.service.ContractService;
 import com.laimengchao.sso.contract.security.Permit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.Map;
 
 /** 合同台账：采购 / 销售共用；金额与执行进度从清单及付款计划派生。 */
@@ -33,15 +35,19 @@ public class ContractController {
                      @RequestParam(required = false) String keyword,
                      @RequestParam(required = false) String projectNo,
                      @RequestParam(required = false) String partnerCode,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                      @RequestParam(defaultValue = "1") int page,
                      @RequestParam(defaultValue = "20") int size) {
-        return R.ok(contractService.page(type, status, keyword, projectNo, partnerCode, page, size));
+        return R.ok(contractService.page(type, status, keyword, projectNo, partnerCode, from, to, page, size));
     }
 
     @GetMapping("/stats")
     @Permit(PermissionCodes.CONTRACT_LEDGER_LIST)
-    public R<?> stats(@RequestParam(required = false) String type) {
-        return R.ok(contractService.stats(type));
+    public R<?> stats(@RequestParam(required = false) String type,
+                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return R.ok(contractService.stats(type, from, to));
     }
 
     @GetMapping("/{id}")

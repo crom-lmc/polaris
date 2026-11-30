@@ -99,18 +99,18 @@ public class ContractServiceImpl implements ContractService {
 
     /** 列表与 internal 列表共用同一套 wrapper 构造 */
     public PageResult<ContractVOs.ContractVO> page(String type, String status, String keyword,
-                                                    String projectNo, String partnerCode, int page, int size) {
+                                                    String projectNo, String partnerCode,
+                                                    LocalDate from, LocalDate to, int page, int size) {
         Page<ContractHeader> p = mapper.selectPage(
                 new Page<>(Math.max(page, 1), Math.max(size, 1)),
-                query(type, status, keyword, projectNo, partnerCode));
+                query(type, status, keyword, projectNo, partnerCode, from, to));
         List<ContractVOs.ContractVO> vos = decorate(p.getRecords());
         return PageResult.of(vos, p.getTotal(), p.getCurrent(), p.getSize());
     }
 
     /** internal 只读：不分页，返回同一份 VO（字段与 contract-client 对齐） */
     public List<ContractVOs.ContractVO> list(String type, String status, String projectNo) {
-        LambdaQueryWrapper<ContractHeader> qw = query(type, status, null, projectNo, null);
-        qw.orderByDesc(ContractHeader::getId);
+        LambdaQueryWrapper<ContractHeader> qw = query(type, status, null, projectNo, null, null, null);
         return decorate(mapper.selectList(qw));
     }
 
@@ -119,6 +119,7 @@ public class ContractServiceImpl implements ContractService {
     public List<ContractVOs.ContractVO> optionsForAccount(Long accountId) {
         String scopeCode = accountId == null ? null : dataScopeService.scopeCodeOf(accountId);
         LambdaQueryWrapper<ContractHeader> qw = new LambdaQueryWrapper<ContractHeader>()
+                .orderByDesc(ContractHeader::getCreatedAt)
                 .orderByDesc(ContractHeader::getId);
         dataScopeService.applyOrgScope(qw, ContractHeader::getOrgCode, scopeCode);
         List<ContractHeader> headers = mapper.selectList(qw);
@@ -171,17 +172,21 @@ public class ContractServiceImpl implements ContractService {
     }
 
     private LambdaQueryWrapper<ContractHeader> query(String type, String status, String keyword,
-                                                      String projectNo, String partnerCode) {
+                                                      String projectNo, String partnerCode,
+                                                      LocalDate from, LocalDate to) {
         String kw = keyword == null ? "" : keyword.trim();
         LambdaQueryWrapper<ContractHeader> qw = new LambdaQueryWrapper<ContractHeader>()
                 .eq(type != null && !type.isBlank(), ContractHeader::getType, (type == null ? null : type.trim()))
                 .eq(status != null && !status.isBlank(), ContractHeader::getStatus, (status == null ? null : status.trim()))
                 .eq(projectNo != null && !projectNo.isBlank(), ContractHeader::getProjectNo, (projectNo == null ? null : projectNo.trim()))
                 .eq(partnerCode != null && !partnerCode.isBlank(), ContractHeader::getPartnerCode, (partnerCode == null ? null : partnerCode.trim()))
+                .ge(from != null, ContractHeader::getCreatedAt, from == null ? null : from.atStartOfDay())
+                .lt(to != null, ContractHeader::getCreatedAt, to == null ? null : to.plusDays(1).atStartOfDay())
                 .and(!kw.isEmpty(), w -> w.like(ContractHeader::getNo, kw)
                         .or().like(ContractHeader::getName, kw)
                         .or().like(ContractHeader::getOwner, kw)
                         .or().like(ContractHeader::getPartnerCode, kw))
+                .orderByDesc(ContractHeader::getCreatedAt)
                 .orderByDesc(ContractHeader::getId);
         dataScopeService.applyOrgScope(qw, ContractHeader::getOrgCode);
         return qw;
@@ -393,6 +398,7 @@ public class ContractServiceImpl implements ContractService {
         ContractHeader header = require(contractId);
         LambdaQueryWrapper<ContractChangeLog> qw = new LambdaQueryWrapper<ContractChangeLog>()
                 .eq(ContractChangeLog::getContractNo, header.getNo())
+                .orderByDesc(ContractChangeLog::getCreatedAt)
                 .orderByDesc(ContractChangeLog::getId);
         dataScopeService.applyOrgScope(qw, ContractChangeLog::getOrgCode);
         return changeLogMapper.selectList(qw).stream().map(l -> {
@@ -614,9 +620,11 @@ public class ContractServiceImpl implements ContractService {
         mapper.deleteById(id);
     }
 
-    public ContractVOs.ContractStatsVO stats(String type) {
+    public ContractVOs.ContractStatsVO stats(String type, LocalDate from, LocalDate to) {
         LambdaQueryWrapper<ContractHeader> qw = new LambdaQueryWrapper<ContractHeader>()
-                .eq(type != null && !type.isBlank(), ContractHeader::getType, type == null ? null : type.trim());
+                .eq(type != null && !type.isBlank(), ContractHeader::getType, type == null ? null : type.trim())
+                .ge(from != null, ContractHeader::getCreatedAt, from == null ? null : from.atStartOfDay())
+                .lt(to != null, ContractHeader::getCreatedAt, to == null ? null : to.plusDays(1).atStartOfDay());
         dataScopeService.applyOrgScope(qw, ContractHeader::getOrgCode);
         List<ContractHeader> headers = mapper.selectList(qw);
         ContractVOs.ContractStatsVO vo = new ContractVOs.ContractStatsVO();

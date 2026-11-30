@@ -6,6 +6,7 @@ import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
 import com.laimengchao.sso.contract.module.contract.service.PurchasePlanService;
 import com.laimengchao.sso.contract.security.Permit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
 
 /** 采购计划：CGJH-yyyy-XXXXXX，审批通过后转采购合同并带入清单。 */
 @RestController
@@ -29,9 +32,11 @@ public class PurchasePlanController {
     public R<?> page(@RequestParam(required = false) String no,
                      @RequestParam(required = false) String status,
                      @RequestParam(required = false) String keyword,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                      @RequestParam(defaultValue = "1") int page,
                      @RequestParam(defaultValue = "20") int size) {
-        return R.ok(planService.page(no, status, keyword, page, size));
+        return R.ok(planService.page(no, status, keyword, from, to, page, size));
     }
 
     /** 发起采购计划的默认申请人/需求部门：服务端从 EHR 反查，避免前端雪花 ID 精度丢失 */

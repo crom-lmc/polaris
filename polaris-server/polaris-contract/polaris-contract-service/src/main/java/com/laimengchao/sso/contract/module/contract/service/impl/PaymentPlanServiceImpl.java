@@ -4,8 +4,10 @@ import com.laimengchao.sso.contract.module.contract.service.PaymentPlanService;
 import com.laimengchao.sso.contract.module.contract.service.ContractService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.contract.common.BizNoService;
 import com.laimengchao.sso.contract.common.ContractErrorCode;
 import com.laimengchao.sso.contract.common.EmbedPointService;
@@ -32,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,6 +51,9 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     private static final Set<String> IN_FLIGHT_STATUS = Set.of("PENDING", "APPROVED");
     /** 计入付款节点「已申请」的状态：驳回释放额度，其余均占用 */
     private static final Set<String> TERM_APPLIED_STATUS = Set.of("WAITING", "PENDING", "APPROVED", "POSTED", "PAID");
+    /** 阶段中文标签：列表关键字搜索既匹配编码也匹配中文（与前端 paymentStageLabel 同口径） */
+    private static final Map<String, String> STAGE_LABELS = Map.of(
+            "PREPAY", "预付款", "GOODS", "到货款", "ACCEPT", "验收款", "WARRANTY", "质保金");
 
     /** 付款计划审批 bizType；超升级线用 senior 模板多一级审批 */
     public static final String BIZ_PAYMENT = "contract.payment";
@@ -82,6 +88,38 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
                 .orderByAsc(ContractPaymentPlan::getDueDate);
         dataScopeService.applyOrgScope(qw, ContractPaymentPlan::getOrgCode);
         return mapper.selectList(qw).stream().map(this::toVO).toList();
+    }
+
+    @Override
+    public PageResult<ContractVOs.PaymentPlanVO> page(String direction, String contractNo, String status,
+                                                      String keyword, LocalDate from, LocalDate to, int page, int size) {
+        String kw = keyword == null ? "" : keyword.trim();
+        Set<String> stageCodes = STAGE_LABELS.entrySet().stream()
+                .filter(e -> e.getValue().contains(kw) || e.getKey().equalsIgnoreCase(kw))
+                .map(Map.Entry::getKey)
+                .collect(java.util.stream.Collectors.toSet());
+        LambdaQueryWrapper<ContractPaymentPlan> qw = new LambdaQueryWrapper<ContractPaymentPlan>()
+                .eq(direction != null && !direction.isBlank(), ContractPaymentPlan::getDirection, direction)
+                .eq(contractNo != null && !contractNo.isBlank(), ContractPaymentPlan::getContractNo, contractNo)
+                .eq(status != null && !status.isBlank(), ContractPaymentPlan::getStatus, status)
+                .ge(from != null, ContractPaymentPlan::getCreatedAt, from == null ? null : from.atStartOfDay())
+                .lt(to != null, ContractPaymentPlan::getCreatedAt, to == null ? null : to.plusDays(1).atStartOfDay())
+                .and(!kw.isEmpty(), w -> {
+                    w.like(ContractPaymentPlan::getNo, kw)
+                            .or().like(ContractPaymentPlan::getContractNo, kw)
+                            .or().like(ContractPaymentPlan::getSourceDocNo, kw)
+                            .or().like(ContractPaymentPlan::getSummary, kw)
+                            .or().like(ContractPaymentPlan::getStage, kw);
+                    if (!stageCodes.isEmpty()) {
+                        w.or().in(ContractPaymentPlan::getStage, stageCodes);
+                    }
+                })
+                .orderByDesc(ContractPaymentPlan::getCreatedAt)
+                .orderByDesc(ContractPaymentPlan::getId);
+        dataScopeService.applyOrgScope(qw, ContractPaymentPlan::getOrgCode);
+        Page<ContractPaymentPlan> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);
+        return PageResult.of(p.getRecords().stream().map(this::toVO).toList(),
+                p.getTotal(), p.getCurrent(), p.getSize());
     }
 
     /** 跨服务只读：internal Feign 无 X-Account-Id，显式传账号解析范围；只出 APPROVED（已审批待付） */

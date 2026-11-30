@@ -10,7 +10,8 @@ import java.util.List;
 public interface ContractService {
 
     /** 列表与 internal 列表共用同一套 wrapper 构造 */
-    PageResult<ContractVOs.ContractVO> page(String type, String status, String keyword, String projectNo, String partnerCode, int page, int size);
+    PageResult<ContractVOs.ContractVO> page(String type, String status, String keyword, String projectNo, String partnerCode,
+                                            LocalDate from, LocalDate to, int page, int size);
 
     /** internal 只读：不分页，返回同一份 VO（字段与 contract-client 对齐） */
     List<ContractVOs.ContractVO> list(String type, String status, String projectNo);
@@ -74,7 +75,7 @@ public interface ContractService {
 
     void delete(Long id);
 
-    ContractVOs.ContractStatsVO stats(String type);
+    ContractVOs.ContractStatsVO stats(String type, LocalDate from, LocalDate to);
 
     /** 批量派生金额与统计；子表查询同样带数据范围 */
     List<ContractVOs.ContractVO> decorate(List<ContractHeader> headers);

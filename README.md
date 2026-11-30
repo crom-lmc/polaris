@@ -318,6 +318,8 @@ cd polaris
 
 各模块的完整功能清单见：[后端 README · 五、功能模块](polaris-server/README.md#五功能模块) 与 [前端 README · 四、功能模块](polaris-web/README.md#四功能模块)。
 
+审批模块的接入与配置（业务场景、业务点、审批人、审批页面、埋点分流、回调接入）见独立手册：[**审批模块使用指南**](docs/APPROVAL-GUIDE.md)。
+
 ## 约定
 
 - 后端各服务按业务分库；Gateway(9080) 是统一入口。

@@ -73,6 +73,7 @@ public class ProjectServiceImpl implements ProjectService {
                 .eq(type != null && !type.isBlank(), ContractProject::getType, (type == null ? null : type.trim()))
                 .eq(status != null && !status.isBlank(), ContractProject::getStatus, (status == null ? null : status.trim()))
                 .like(name != null && !name.isBlank(), ContractProject::getName, name == null ? "" : name.trim())
+                .orderByDesc(ContractProject::getCreatedAt)
                 .orderByDesc(ContractProject::getId);
         dataScopeService.applyOrgScope(qw, ContractProject::getOrgCode);
         Page<ContractProject> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);

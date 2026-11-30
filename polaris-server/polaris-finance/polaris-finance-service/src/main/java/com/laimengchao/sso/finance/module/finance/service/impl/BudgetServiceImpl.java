@@ -114,6 +114,7 @@ public class BudgetServiceImpl implements BudgetService {
     public FinanceVOs.BudgetVO update(Long id, FinanceRequests.BudgetSave req) {
         FinBudget b = require(id);
         dataScopeService.assertCanAccessOrg(b.getOrgCode());
+        assertEditableYear(b.getYear());
         validate(req);
         apply(b, req);
         budgetMapper.updateById(b);
@@ -124,6 +125,7 @@ public class BudgetServiceImpl implements BudgetService {
     public void delete(Long id) {
         FinBudget b = require(id);
         dataScopeService.assertCanAccessOrg(b.getOrgCode());
+        assertEditableYear(b.getYear());
         budgetMapper.deleteById(id);
     }
 
@@ -189,6 +191,7 @@ public class BudgetServiceImpl implements BudgetService {
             throw new BizException(ErrorCode.PARAM_ERROR, "部门不能为空");
         }
         int y = year == null ? LocalDate.now().getYear() : year;
+        assertEditableYear(y);
         FinBudget b = budgetMapper.selectOne(new LambdaQueryWrapper<FinBudget>()
                 .eq(FinBudget::getDept, dept.trim())
                 .eq(FinBudget::getYear, y)
@@ -203,6 +206,14 @@ public class BudgetServiceImpl implements BudgetService {
         if (req == null || !StringUtils.hasText(req.getDept()) || req.getYear() == null
                 || req.getAmount() == null || req.getAmount().compareTo(BigDecimal.ZERO) < 0) {
             throw new BizException(ErrorCode.PARAM_ERROR, "部门、年度与预算额度不合法");
+        }
+        assertEditableYear(req.getYear());
+    }
+
+    /** 本年以前的预算冻结：查询保留，任何写入（含合同域回写）一律拒绝 */
+    private void assertEditableYear(Integer year) {
+        if (year == null || year < LocalDate.now().getYear()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "本年以前的预算数据只读，不可修改");
         }
     }
 

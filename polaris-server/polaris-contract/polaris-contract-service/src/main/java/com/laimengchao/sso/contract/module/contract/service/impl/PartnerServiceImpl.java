@@ -47,6 +47,7 @@ public class PartnerServiceImpl implements PartnerService {
                         .like(ContractPartner::getName, trim(keyword))
                         .or().like(ContractPartner::getCode, trim(keyword))
                         .or().like(ContractPartner::getContact, trim(keyword)))
+                .orderByDesc(ContractPartner::getCreatedAt)
                 .orderByDesc(ContractPartner::getId);
         if (name != null && !name.isBlank()) {
             qw.like(ContractPartner::getName, trim(name));

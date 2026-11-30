@@ -6,6 +6,7 @@ import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
 import com.laimengchao.sso.contract.module.contract.service.PaymentPlanService;
 import com.laimengchao.sso.contract.security.Permit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+
 /** 合同付款计划：发起申请不生成 YS/FK 单号，由财务域建单后回写。 */
 @RestController
 @RequestMapping("/api/contract/payment-plans")
@@ -23,6 +26,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class PaymentPlanController {
 
     private final PaymentPlanService planService;
+
+    /** 收付款计划全局分页：菜单固定 direction，from/to 按创建日期过滤，清空表示不限 */
+    @GetMapping
+    @Permit(PermissionCodes.CONTRACT_PAYMENT_LIST)
+    public R<?> page(@RequestParam(required = false) String direction,
+                     @RequestParam(required = false) String contractNo,
+                     @RequestParam(required = false) String status,
+                     @RequestParam(required = false) String keyword,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                     @RequestParam(defaultValue = "1") int page,
+                     @RequestParam(defaultValue = "20") int size) {
+        return R.ok(planService.page(direction, contractNo, status, keyword, from, to, page, size));
+    }
 
     @GetMapping("/contract/{contractNo}")
     @Permit(PermissionCodes.CONTRACT_PAYMENT_LIST)
