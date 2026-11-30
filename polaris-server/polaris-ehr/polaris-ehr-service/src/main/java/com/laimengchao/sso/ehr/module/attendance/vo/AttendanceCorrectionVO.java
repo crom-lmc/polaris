@@ -27,4 +27,8 @@ public class AttendanceCorrectionVO {
     private LocalDateTime approvedAt;
     private String applicantName;
     private LocalDateTime createdAt;
+    /** 审批中心实例 ID（字符串下发，避免雪花 ID 精度丢失；有值即可打开统一审批详情抽屉） */
+    private String approvalInstanceId;
+    /** 审批业务类型：ehr.correction（补卡） */
+    private String approvalBizType;
 }

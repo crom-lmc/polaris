@@ -25,29 +25,42 @@ import com.laimengchao.sso.ehr.module.attendance.mapper.AttendanceCorrectionMapp
 import com.laimengchao.sso.ehr.module.attendance.mapper.AttendanceDailyMapper;
 import com.laimengchao.sso.ehr.module.attendance.mapper.AttendancePunchMapper;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendanceCorrectionVO;
+import com.laimengchao.sso.ehr.module.approval.support.ApprovalLauncher;
+import com.laimengchao.sso.ehr.module.employee.dto.ApprovalCallbackRequest;
 import com.laimengchao.sso.ehr.module.employee.entity.Employee;
 import com.laimengchao.sso.ehr.module.employee.mapper.EmployeeMapper;
+import com.laimengchao.sso.settings.client.api.ApprovalApi;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 补卡：员工申请 → HR 直审 → 通过后插入 CORRECTION 打卡并重算当日。
+ * 补卡：员工申请 → 审批中心流转 → 通过后插入 CORRECTION 打卡并重算当日。
  * 审批通过前日结果始终是 MISSING_PUNCH，不记旷工。
+ * 接入审批中心后，审批动作由 settings 回调驱动；approve/reject 方法保留仅供存量 HR 直审兜底。
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionService {
+
+    /** 补卡审批业务类型（与 settings cfg_biz_scene.biz_type 对齐） */
+    public static final String BIZ_CORRECTION = "ehr.correction";
+    private static final String CALLBACK_PATH = "/internal/ehr/approval-callback";
 
     private static final Map<Integer, String> STATUS_NAMES = Map.of(
             0, "待审批",
@@ -62,6 +75,11 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
     private final AttendanceDailyService dailyService;
     private final EmployeeMapper employeeMapper;
     private final BizNoService bizNoService;
+    private final ApprovalLauncher approvalLauncher;
+    private final ApprovalApi approvalApi;
+
+    @Value("${ehr.self-base-url:http://127.0.0.1:9006}")
+    private String selfBaseUrl;
 
     public AttendanceCorrectionVO apply(AttendanceCorrectionRequest req) {
         if (req == null || req.getWorkDate() == null || req.getPunchTime() == null) {
@@ -89,13 +107,106 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
         row.setApplicantAccountId(currentUser().getAccountId());
         row.setApplicantName(nvl(currentUser().getUsername()));
         row.setApproveNote("");
-        correctionMapper.insert(row);
-        // 有日结果时立即标记「补卡审批中」，列表可提示员工
-        dailyMapper.update(null, new LambdaUpdateWrapper<AttendanceDaily>()
-                .eq(AttendanceDaily::getEmployeeId, emp.getId())
-                .eq(AttendanceDaily::getWorkDate, req.getWorkDate())
-                .set(AttendanceDaily::getCorrectionStatus, 1));
-        return toVO(row, nvl(emp.getName()));
+        // 三段式：本地行先提交（审批中心可能同步回调），再远程发起，失败则本地撤销
+        approvalLauncher.inTx(() -> {
+            correctionMapper.insert(row);
+            // 有日结果时立即标记「补卡审批中」，列表可提示员工
+            dailyMapper.update(null, new LambdaUpdateWrapper<AttendanceDaily>()
+                    .eq(AttendanceDaily::getEmployeeId, emp.getId())
+                    .eq(AttendanceDaily::getWorkDate, req.getWorkDate())
+                    .set(AttendanceDaily::getCorrectionStatus, 1));
+        });
+        SecurityUser user = currentUser();
+        approvalLauncher.launch(
+                () -> buildCorrectionStart(row, emp, user),
+                instanceId -> { /* 实例号已退役：详情统一按 (bizType, bizId) 反查审批中心 */ },
+                () -> {
+                    correctionMapper.update(null, new LambdaUpdateWrapper<AttendanceCorrection>()
+                            .eq(AttendanceCorrection::getId, row.getId())
+                            .eq(AttendanceCorrection::getStatus, 0)
+                            .set(AttendanceCorrection::getStatus, 3)
+                            .set(AttendanceCorrection::getApproveNote, "发起审批失败，系统自动撤销"));
+                    dailyService.generate(row.getWorkDate());
+                });
+        return toVO(correctionMapper.selectById(row.getId()), nvl(emp.getName()));
+    }
+
+    /** 构造补卡审批发起请求（表单快照字段即审批详情页展示字段） */
+    private ApprovalStartDTO buildCorrectionStart(AttendanceCorrection row, Employee emp, SecurityUser user) {
+        ApprovalStartDTO dto = new ApprovalStartDTO();
+        dto.setBizType(BIZ_CORRECTION);
+        dto.setBizId(String.valueOf(row.getId()));
+        dto.setBizNo(nvl(row.getCorrectionNo()));
+        dto.setTitle("补卡审批 · " + nvl(emp.getName()) + " · " + row.getWorkDate());
+        dto.setApplicantId(user.getAccountId());
+        dto.setApplicantName(user.getDisplayName());
+        dto.setApplicantOrgId(emp.getOrgId());
+        dto.setCallbackUrl(selfBaseUrl + CALLBACK_PATH);
+
+        Map<String, Object> form = new LinkedHashMap<>();
+        form.put("employeeId", String.valueOf(emp.getId()));
+        form.put("empNo", nvl(emp.getEmpNo()));
+        form.put("name", nvl(emp.getName()));
+        form.put("workDate", row.getWorkDate() == null ? null : row.getWorkDate().toString());
+        form.put("correctionNo", nvl(row.getCorrectionNo()));
+        form.put("type", row.getType());
+        form.put("typeName", "MISSING_PUNCH".equals(row.getType()) ? "缺卡补卡" : "加班补卡");
+        form.put("punchType", row.getPunchType());
+        form.put("punchTypeName", "IN".equals(row.getPunchType()) ? "上班卡（IN）" : "下班卡（OUT）");
+        form.put("punchTime", row.getPunchTime() == null ? null : row.getPunchTime().toString());
+        form.put("reason", nvl(row.getReason()));
+        form.put("submitter", nvl(user.getDisplayName()));
+        dto.setFormData(form);
+        return dto;
+    }
+
+    /** 审批中心终审回调：通过 → 插打卡流水并重算；驳回/撤回 → 仅置状态 */
+    @Transactional(rollbackFor = Exception.class)
+    public void handleApprovalResult(ApprovalCallbackRequest req) {
+        Long id = parseLong(req.getBizId());
+        if (id == null) {
+            return;
+        }
+        AttendanceCorrection row = correctionMapper.selectById(id);
+        if (row == null || row.getStatus() == null || row.getStatus() != 0) {
+            log.info("补卡回调重复投递或单据不存在，忽略 id={}", id);
+            return;
+        }
+        Integer result = req.getResult();
+        boolean approved = Boolean.TRUE.equals(req.getApproved()) || Integer.valueOf(1).equals(result);
+        String note = nvl(req.getResultName());
+        if (approved) {
+            int updated = correctionMapper.update(null, new LambdaUpdateWrapper<AttendanceCorrection>()
+                    .eq(AttendanceCorrection::getId, id)
+                    .eq(AttendanceCorrection::getStatus, 0)
+                    .set(AttendanceCorrection::getStatus, 1)
+                    .set(AttendanceCorrection::getApproveNote, nvl(note.isEmpty() ? "审批通过" : note))
+                    .set(AttendanceCorrection::getApprovedAt, LocalDateTime.now()));
+            if (updated == 0) {
+                return;
+            }
+            AttendancePunch punch = new AttendancePunch();
+            punch.setId(IdWorker.getId());
+            punch.setEmployeeId(row.getEmployeeId());
+            punch.setPunchTime(row.getPunchTime());
+            punch.setPunchType(row.getPunchType());
+            punch.setSource("CORRECTION");
+            punch.setDeviceNo("");
+            punch.setLocation("");
+            punch.setRemark("补卡通过 #" + id);
+            punchMapper.insert(punch);
+            dailyService.generate(row.getWorkDate());
+            log.info("补卡审批通过并生效：id={} employeeId={} workDate={}", id, row.getEmployeeId(), row.getWorkDate());
+        } else {
+            int target = result != null && (result == 3 || result == 4) ? 3 : 2;
+            correctionMapper.update(null, new LambdaUpdateWrapper<AttendanceCorrection>()
+                    .eq(AttendanceCorrection::getId, id)
+                    .eq(AttendanceCorrection::getStatus, 0)
+                    .set(AttendanceCorrection::getStatus, target)
+                    .set(AttendanceCorrection::getApproveNote, nvl(note))
+                    .set(AttendanceCorrection::getApprovedAt, LocalDateTime.now()));
+            dailyService.generate(row.getWorkDate());
+        }
     }
 
     public R.Page<AttendanceCorrectionVO> page(Integer status, String month, int page, int size) {
@@ -121,7 +232,12 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
         Map<Long, String> names = employeeNames(ip.getRecords().stream()
                 .map(AttendanceCorrection::getEmployeeId).collect(Collectors.toSet()));
         List<AttendanceCorrectionVO> rows = ip.getRecords().stream()
-                .map(c -> toVO(c, names.getOrDefault(c.getEmployeeId(), "")))
+                .map(c -> {
+                    AttendanceCorrectionVO vo = toVO(c, names.getOrDefault(c.getEmployeeId(), ""));
+                    // 终态也反查审批实例号，供前端「审批详情」打开统一抽屉（造数单全是已通过）
+                    fillApprovalRef(vo, c);
+                    return vo;
+                })
                 .toList();
         return R.Page.of(rows, ip.getTotal());
     }
@@ -184,7 +300,6 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
         return toVO(correctionMapper.selectById(id), employeeName(row.getEmployeeId()));
     }
 
-    @Transactional(rollbackFor = Exception.class)
     public void cancel(Long id) {
         AttendanceCorrection row = require(id);
         SecurityUser user = currentUser();
@@ -195,14 +310,62 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
                 && !row.getApplicantAccountId().equals(user.getAccountId())) {
             throw new BizException(ErrorCode.FORBIDDEN, "只能撤销自己的补卡申请");
         }
-        correctionMapper.update(null, new LambdaUpdateWrapper<AttendanceCorrection>()
-                .eq(AttendanceCorrection::getId, id)
-                .eq(AttendanceCorrection::getStatus, 0)
-                .set(AttendanceCorrection::getStatus, 3));
-        dailyService.generate(row.getWorkDate());
+        // 有在途审批单则走审批中心撤回，由回调统一置状态；无单则本地直接撤销（存量兼容）
+        Long runningId = approvalLauncher.latestRunningId(BIZ_CORRECTION, String.valueOf(id));
+        if (runningId != null) {
+            ApprovalActionDTO act = new ApprovalActionDTO();
+            act.setOperatorId(user.getAccountId());
+            act.setOperatorName(user.getUsername());
+            act.setNote("申请人撤销补卡");
+            try {
+                com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp = approvalApi.withdraw(runningId, act);
+                if (resp == null || !resp.ok()) {
+                    throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID,
+                            resp == null || resp.getMessage() == null ? "撤回审批单失败" : resp.getMessage());
+                }
+                return;
+            } catch (BizException e) {
+                throw e;
+            } catch (Exception e) {
+                log.error("撤回补卡审批单失败 instanceId={}", runningId, e);
+                throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "撤回审批单失败，请稍后重试");
+            }
+        }
+        approvalLauncher.inTx(() -> {
+            correctionMapper.update(null, new LambdaUpdateWrapper<AttendanceCorrection>()
+                    .eq(AttendanceCorrection::getId, id)
+                    .eq(AttendanceCorrection::getStatus, 0)
+                    .set(AttendanceCorrection::getStatus, 3));
+            dailyService.generate(row.getWorkDate());
+        });
     }
 
     /* ---------- 工具 ---------- */
+
+    /** 反查审批中心实例号（不限状态）：终态单据也要能打开统一审批详情抽屉 */
+    private void fillApprovalRef(AttendanceCorrectionVO vo, AttendanceCorrection row) {
+        try {
+            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> r =
+                    approvalApi.latest(BIZ_CORRECTION, String.valueOf(row.getId()));
+            if (r != null && r.ok() && r.getData() != null && r.getData().getId() != null) {
+                vo.setApprovalInstanceId(String.valueOf(r.getData().getId()));
+                vo.setApprovalBizType(BIZ_CORRECTION);
+            }
+        } catch (Exception e) {
+            log.warn("反查补卡审批实例失败 bizId={}：{}", row.getId(), e.getMessage());
+        }
+    }
+
+    private Long parseLong(String s) {
+        if (s == null || s.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(s.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
 
     private AttendanceCorrection require(Long id) {
         AttendanceCorrection row = id == null ? null : correctionMapper.selectById(id);

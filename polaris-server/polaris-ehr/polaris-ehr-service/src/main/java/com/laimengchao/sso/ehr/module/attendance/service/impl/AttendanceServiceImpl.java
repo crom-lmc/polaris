@@ -488,14 +488,8 @@ public class AttendanceServiceImpl implements AttendanceService {
                 .map(o -> {
                     OvertimeVO vo = toVO(o, user, false);
                     vo.setEmployeeName(names.getOrDefault(o.getEmployeeId(), ""));
-                    // status=0 待审批时反查在途审批实例号，供前端点开详情
-                    if (o.getStatus() != null && o.getStatus() == 0) {
-                        Long rid = approvalLauncher.latestRunningId(BIZ_OVERTIME, String.valueOf(o.getId()));
-                        if (rid == null) {
-                            rid = approvalLauncher.latestRunningId(BIZ_OVERTIME_HR, String.valueOf(o.getId()));
-                        }
-                        vo.setApprovalInstanceId(rid != null ? String.valueOf(rid) : null);
-                    }
+                    // 反查审批实例号（不限状态）：终态单据也要能打开统一审批详情抽屉
+                    fillApprovalRef(vo, o);
                     return vo;
                 }).toList();
         return R.Page.of(vos, ip.getTotal());
@@ -794,6 +788,22 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     /* ---------- 工具 ---------- */
+
+    /** 反查加班审批实例号（不限状态，两种 bizType 都试）：供前端「审批详情」打开统一抽屉 */
+    private void fillApprovalRef(OvertimeVO vo, Overtime o) {
+        try {
+            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> r =
+                    approvalApi.latest(BIZ_OVERTIME, String.valueOf(o.getId()));
+            if (r == null || !r.ok() || r.getData() == null || r.getData().getId() == null) {
+                r = approvalApi.latest(BIZ_OVERTIME_HR, String.valueOf(o.getId()));
+            }
+            if (r != null && r.ok() && r.getData() != null && r.getData().getId() != null) {
+                vo.setApprovalInstanceId(String.valueOf(r.getData().getId()));
+            }
+        } catch (Exception e) {
+            log.warn("反查加班审批实例失败 bizId={}：{}", o.getId(), e.getMessage());
+        }
+    }
 
     private ApprovalStartDTO buildStart(Overtime o, Employee emp, SecurityUser user,
                                         String bizType, BigDecimal monthHours) {

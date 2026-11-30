@@ -54,6 +54,8 @@ public class InternalApprovalCallbackController {
     /** 加班审批 */
     private static final String BIZ_OVERTIME = "ehr.overtime";
     private static final String BIZ_OVERTIME_HR = "ehr.overtime.hr";
+    /** 补卡审批 */
+    private static final String BIZ_CORRECTION = "ehr.correction";
     /** 录用 Offer：普通薪资档位 / 超档位（多一级总经理终审） */
     private static final String BIZ_RECRUIT_OFFER = "ehr.recruit.offer";
     private static final String BIZ_RECRUIT_OFFER_SENIOR = "ehr.recruit.offer.senior";
@@ -68,6 +70,7 @@ public class InternalApprovalCallbackController {
     private final com.laimengchao.sso.ehr.module.approval.service.RegularizeApplyService regularizeApplyService;
     private final com.laimengchao.sso.ehr.module.contract.service.ContractService contractService;
     private final com.laimengchao.sso.ehr.module.attendance.service.AttendanceService attendanceService;
+    private final com.laimengchao.sso.ehr.module.attendance.service.AttendanceCorrectionService correctionService;
     private final com.laimengchao.sso.ehr.module.recruit.service.RecruitService recruitService;
 
     @PostMapping("/approval-callback")
@@ -98,6 +101,8 @@ public class InternalApprovalCallbackController {
                 contractService.handleApprovalResult(req);
             } else if (BIZ_OVERTIME.equals(req.getBizType()) || BIZ_OVERTIME_HR.equals(req.getBizType())) {
                 attendanceService.handleApprovalResult(req);
+            } else if (BIZ_CORRECTION.equals(req.getBizType())) {
+                correctionService.handleApprovalResult(req);
             } else if (BIZ_RECRUIT_OFFER.equals(req.getBizType())
                     || BIZ_RECRUIT_OFFER_SENIOR.equals(req.getBizType())) {
                 recruitService.handleOfferApprovalResult(req);
