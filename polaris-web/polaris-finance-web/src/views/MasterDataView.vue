@@ -218,9 +218,12 @@ async function submit() {
       <a-table class="ft-table" style="--ft-min-width: 1280px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="pagination()" @change="onTableChange"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1240 } : undefined">
+               :scroll="rows.length ? { x: 1280 } : undefined">
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'name'">
+          <template v-if="column.key === 'code'">
+            <a-tooltip :title="record.code"><span class="cell-ellipsis">{{ record.code }}</span></a-tooltip>
+          </template>
+          <template v-else-if="column.key === 'name'">
             <a-tooltip :title="record.name"><span class="cell-ellipsis">{{ record.name }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'direction'">{{ directionLabel(record.balanceDirection) }}</template>

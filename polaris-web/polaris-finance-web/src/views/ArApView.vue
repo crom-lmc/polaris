@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import dayjs, { type Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import {
   listArAp, listAging, getArAp, createArAp, updateArAp, submitArAp, fetchArApApprovalInfo,
   approveArAp, postArAp, writeOffArAp, deleteArAp, uploadArApAttachment,
@@ -11,11 +12,13 @@ import {
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
+import AttachmentLinks from '@shared/components/AttachmentLinks.vue'
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
 import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
+import { useCreatedRange } from '@/composables/useCreatedRange'
 import EntityPickerModal, { type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
-import { arApTypeColor, arApTypeLabel, dateOf, fmtDate, statusColor, statusLabel, yuan, yuanOrMasked } from '@/utils/format'
+import { arApTypeColor, arApTypeLabel, fmtDate, fmtDateTime, statusColor, statusLabel, subjectName, yuan, yuanOrMasked } from '@/utils/format'
 
 const store = useUserStore()
 const canWrite = () => store.can('finance:ar-ap:write')
@@ -33,7 +36,7 @@ const status = ref<string>()
 const keyword = ref('')
 const contractNo = ref<string | undefined>()
 const ageFilter = ref<AgingBucketVO | null>(null)
-const range = ref<[Dayjs, Dayjs] | null>(null)
+const { createdRange, createdParams, resetCreatedRange } = useCreatedRange()
 
 const typeOptions = [{ label: '应收', value: 'AR' }, { label: '应付', value: 'AP' }]
 const statusOptions = [
@@ -54,6 +57,37 @@ async function openApproval(row: ArApVO) {
 const reload = () => { load(); loadStats() }
 const { withdraw, withdrawing } = useApprovalWithdraw(fetchArApApprovalInfo, reload)
 
+/** 查看单据详情：只读抽屉，列表所有状态可点；详情走后端 getArAp（含 org 数据权限校验） */
+const detailOpen = ref(false)
+const detailLoading = ref(false)
+const detail = ref<ArApVO | null>(null)
+async function openDetail(row: ArApVO) {
+  detailOpen.value = true
+  detailLoading.value = true
+  detail.value = null
+  try {
+    detail.value = await getArAp(row.id)
+  } catch (e: any) {
+    message.error(e?.message || '加载单据详情失败')
+  } finally {
+    detailLoading.value = false
+  }
+}
+/** 详情抽屉的附件链接：fileIds 与签名 URL 按索引配对，缺签名时显示降级文案 */
+const detailAttachments = computed(() => {
+  const d = detail.value
+  if (!d) return []
+  const files = d.fileIds || []
+  const urls = d.attachmentUrls || []
+  return files.map((fileId, i) => ({ fileId, name: `附件 ${i + 1}`, url: urls[i] || null }))
+})
+/** 发票类型存字典 value，详情展示 label */
+const detailInvoiceType = computed(() => {
+  const v = detail.value?.invoiceType
+  if (!v) return '-'
+  return invoiceTypeOptions.value.find((o) => o.value === v)?.label || v
+})
+
 const columns = [
   { title: '单号', dataIndex: 'no', key: 'no', width: 170 },
   { title: '往来单位', key: 'party', width: 220 },
@@ -73,7 +107,7 @@ const columns = [
 const query = (p: number, s: number) => ({
   type: type.value || undefined, status: status.value || undefined,
   keyword: keyword.value || undefined, contractNo: contractNo.value || undefined,
-  from: dateOf(range.value?.[0]), to: dateOf(range.value?.[1]), page: p, size: s
+  ...createdParams.value, page: p, size: s
 })
 
 async function load() {
@@ -100,10 +134,10 @@ function onPagerChange(p: number, s: number) {
 }
 function reset() {
   type.value = undefined; status.value = undefined; keyword.value = ''
-  contractNo.value = undefined; range.value = null; ageFilter.value = null
+  contractNo.value = undefined; resetCreatedRange(); ageFilter.value = null
   page.value = 1; load(); loadStats()
 }
-watch([type, status, keyword, contractNo, range], () => { page.value = 1; load(); loadStats() })
+watch([type, status, keyword, contractNo, createdRange], () => { page.value = 1; load(); loadStats() })
 
 const invoiceTypeOptions = ref<{ label: string; value: string }[]>([])
 const creditPeriodOptions = ref<{ label: string; value: number }[]>([])
@@ -393,9 +427,11 @@ async function submitCreate() {
       <a-select v-model:value="status" :options="statusOptions" placeholder="状态" style="width: 110px" allow-clear />
       <a-input-search v-model:value="keyword" placeholder="单号 / 往来单位 / 摘要" style="width: 220px" allow-clear />
       <a-input-search v-model:value="contractNo" placeholder="合同号" style="width: 150px" allow-clear />
-      <a-range-picker v-model:value="range" format="YYYY-MM-DD" />
+      <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
+                      style="width: 240px" allow-clear />
       <a-button @click="reset">重置</a-button>
       <span class="grow" />
+      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
       <a-button v-if="canWrite()" type="primary" @click="openCreate">＋ 新增单据</a-button>
     </section>
     <section class="ft-scroll">
@@ -429,7 +465,14 @@ async function submitCreate() {
                  :class="{ 'tbl-empty-mode': !loading && !displayRows.length }"
                  :scroll="displayRows.length ? { x: 2130 } : undefined">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'party'">
+            <template v-if="column.key === 'no'">
+              <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
+            </template>
+            <template v-else-if="column.key === 'invoiceNo'">
+              <a-tooltip v-if="record.invoiceNo" :title="record.invoiceNo"><span class="cell-ellipsis">{{ record.invoiceNo }}</span></a-tooltip>
+              <span v-else class="muted">-</span>
+            </template>
+            <template v-else-if="column.key === 'party'">
               <a-tooltip :title="record.party"><span class="cell-ellipsis">{{ record.party }}</span></a-tooltip>
             </template>
             <template v-else-if="column.key === 'type'">
@@ -470,6 +513,7 @@ async function submitCreate() {
             <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="4">
+                <a @click="openDetail(record)">查看</a>
                 <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
                 <a v-if="canWrite() && ['DRAFT', 'REJECTED'].includes(record.status)" @click="openEdit(record)">编辑</a>
                 <a v-if="canWrite() && ['DRAFT', 'REJECTED'].includes(record.status)"
@@ -586,6 +630,45 @@ async function submitCreate() {
         <div class="drawer-footer">
           <a-button @click="createOpen = false">取消</a-button>
           <a-button type="primary" :loading="saving" @click="submitCreate">{{ editingId ? '保存修改' : '保存' }}</a-button>
+        </div>
+      </template>
+    </a-drawer>
+
+    <a-drawer v-model:open="detailOpen" :title="detail ? `单据详情 · ${detail.no}` : '单据详情'" :width="640" placement="right">
+      <a-spin :spinning="detailLoading">
+        <a-descriptions :column="2" bordered size="small" v-if="detail">
+          <a-descriptions-item label="单号" :span="2">{{ detail.no }}</a-descriptions-item>
+          <a-descriptions-item label="类型">
+            <a-tag :color="arApTypeColor(detail.type)">{{ arApTypeLabel(detail.type) }}</a-tag>
+          </a-descriptions-item>
+          <a-descriptions-item label="状态">
+            <a-tag :color="statusColor(detail.status)">{{ statusLabel(detail.status) }}</a-tag>
+          </a-descriptions-item>
+          <a-descriptions-item label="往来单位" :span="2">{{ detail.party }}</a-descriptions-item>
+          <a-descriptions-item label="本次金额">{{ yuanOrMasked(detail.amount) }}</a-descriptions-item>
+          <a-descriptions-item label="未核销余额">{{ yuanOrMasked(detail.balance) }}</a-descriptions-item>
+          <a-descriptions-item label="关联合同" :span="2">{{ detail.contractNo || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="关联计划">{{ detail.paymentPlanNo || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="付款阶段">{{ paymentStageText[detail.paymentStage || ''] || detail.paymentStage || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="关联凭证">{{ detail.voucherNo || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="发票号">{{ detail.invoiceNo || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="发票类型">{{ detailInvoiceType }}</a-descriptions-item>
+          <a-descriptions-item label="账期天数">{{ detail.creditDays ?? '-' }}</a-descriptions-item>
+          <a-descriptions-item label="到期日">{{ fmtDate(detail.dueDate) }}</a-descriptions-item>
+          <a-descriptions-item label="发生日期">{{ fmtDate(detail.date) }}</a-descriptions-item>
+          <a-descriptions-item label="账龄">{{ detail.ageDays }} 天</a-descriptions-item>
+          <a-descriptions-item label="会计科目" :span="2">{{ subjectName(detail.subject, allSubjects) }}</a-descriptions-item>
+          <a-descriptions-item label="归属部门">{{ detail.dept || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="创建时间">{{ fmtDateTime(detail.createdAt) }}</a-descriptions-item>
+          <a-descriptions-item label="摘要" :span="2">{{ detail.summary || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="附件" :span="2">
+            <AttachmentLinks :links="detailAttachments" fallback="无附件" />
+          </a-descriptions-item>
+        </a-descriptions>
+      </a-spin>
+      <template #footer>
+        <div class="drawer-footer">
+          <a-button @click="detailOpen = false">关闭</a-button>
         </div>
       </template>
     </a-drawer>

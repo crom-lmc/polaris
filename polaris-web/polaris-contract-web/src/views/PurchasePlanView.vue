@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
@@ -16,6 +17,7 @@ import ContractFormDrawer from '@/components/ContractFormDrawer.vue'
 import ContractDetailDrawer from '@/components/ContractDetailDrawer.vue'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
+import { useCreatedRange } from '@/composables/useCreatedRange'
 import { yuan } from '@/utils/format'
 
 const store = useUserStore()
@@ -27,6 +29,7 @@ const loading = ref(false)
 const rows = ref<PurchasePlanVO[]>([])
 const total = ref(0)
 const query = reactive({ no: '', status: undefined as string | undefined, dept: undefined as string | undefined, keyword: '', page: 1, size: 20 })
+const { createdRange, createdParams } = useCreatedRange()
 
 const statusLabel: Record<string, string> = {
   DRAFT: '草稿', PENDING: '待审批', APPROVED: '已批准', REJECTED: '已驳回', CONVERTED: '已转合同'
@@ -58,7 +61,7 @@ async function load() {
   try {
     const res = await listPurchasePlans({
       no: query.no || undefined, status: query.status, keyword: query.keyword || undefined,
-      page: query.page, size: query.size
+      ...createdParams.value, page: query.page, size: query.size
     })
     rows.value = res.records || []
     total.value = res.total || 0
@@ -271,7 +274,10 @@ onMounted(() => { load(); loadOrgDirectory() })
       <a-input-search v-model:value="query.keyword" placeholder="名称 / 申请人" style="width: 200px" allow-clear @search="resetAndLoad" />
       <a-select v-model:value="query.status" :options="statusOptions" placeholder="计划状态" style="width: 120px" allow-clear @change="resetAndLoad" />
       <a-select v-model:value="query.dept" :options="queryDeptOptions" placeholder="需求部门" style="width: 130px" allow-clear @change="resetAndLoad" />
+      <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
+                      style="width: 240px" allow-clear @change="resetAndLoad" />
       <span class="grow" />
+      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
       <a-button v-if="store.can('contract:plan:edit')" type="primary" @click="openCreate">＋ 新建计划</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
@@ -297,8 +303,13 @@ onMounted(() => { load(); loadOrgDirectory() })
             <span v-else-if="record.fileIds?.length" class="muted">{{ record.fileIds.length }} 个</span>
             <span v-else class="muted">-</span>
           </template>
+          <template v-else-if="column.key === 'no'">
+            <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
+          </template>
           <template v-else-if="column.key === 'contract'">
-            <a v-if="record.contractNo" @click="openContractDetail(record.contractNo)">{{ record.contractNo }}</a>
+            <a-tooltip v-if="record.contractNo" :title="record.contractNo">
+              <a class="cell-ellipsis" @click="openContractDetail(record.contractNo)">{{ record.contractNo }}</a>
+            </a-tooltip>
             <span v-else class="muted">未转合同</span>
           </template>
           <template v-else-if="column.key === 'action'">

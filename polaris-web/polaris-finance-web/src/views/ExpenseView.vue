@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
-  listExpenses, createExpense, submitExpense, approveExpense, rejectExpense,
+  listExpenses, createExpense, submitExpense,
   postExpense, payExpense, deleteExpense,
   fetchExpenseProfile, fetchExpenseTypeOptions, fetchPublicDict, fetchExpenseApprovalInfo, uploadExpenseAttachment,
   type ExpenseVO, type ExpenseSave, type ExpenseTypeOption, type DictOption
@@ -104,12 +104,6 @@ async function act(row: ExpenseVO, fn: (id: string) => Promise<unknown>, ok: str
   try { await fn(row.id); message.success(ok); load() }
   catch (e: any) { message.error(e?.message || '操作失败') }
 }
-function onReject(row: ExpenseVO) {
-  Modal.confirm({
-    title: '驳回报销单', content: `确定驳回 ${row.no} 吗？`, centered: true,
-    onOk: () => act(row, rejectExpense, `报销单 ${row.no} 已驳回`)
-  })
-}
 function onDelete(row: ExpenseVO) {
   Modal.confirm({
     title: '删除报销单', content: `确定删除草稿报销单 ${row.no} 吗？`, centered: true,
@@ -131,7 +125,7 @@ async function openApproval(row: ExpenseVO) {
     approvalOpen.value = true
   } catch (e: any) { message.error(e?.message || '审批信息加载失败') }
 }
-/* 撤回：审批中 + 发起人，详情抽屉里的撤回按钮是同一入口 */
+/* 撤回：审批中 + 发起人，详情抽屉里的撤回按钮是同一入口；列表只给本人单据显示 */
 const { withdraw, withdrawing } = useApprovalWithdraw(fetchExpenseApprovalInfo, load)
 
 const drawerOpen = ref(false)
@@ -161,6 +155,8 @@ const currentApplicant = computed(() => {
   const id = me?.accountId == null ? '' : String(me.accountId)
   return employees.value.find((e) => e.id === id)?.name || store.displayName || ''
 })
+/** 撤回只给本人单据显示；后端审批中心按 Long 精确校验发起人，这里只做入口收敛 */
+const isMine = (row: ExpenseVO) => !!currentApplicant.value && row.applicant === currentApplicant.value
 const currentDept = computed(() => {
   const me = store.me
   const id = me?.accountId == null ? '' : String(me.accountId)
@@ -265,7 +261,10 @@ async function submit() {
                :class="{ 'tbl-empty-mode': !loading && !rows.length }"
                :scroll="rows.length ? { x: 1865 } : undefined">
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'expenseType'">{{ typeName(record) }}</template>
+          <template v-if="column.key === 'no'">
+            <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
+          </template>
+          <template v-else-if="column.key === 'expenseType'">{{ typeName(record) }}</template>
           <template v-else-if="column.key === 'reason'">
             <a-tooltip :title="record.reason"><span class="cell-ellipsis">{{ record.reason }}</span></a-tooltip>
           </template>
@@ -286,18 +285,18 @@ async function submit() {
             <a-tag :color="statusColor(record.status)">{{ statusLabel(record.status) }}</a-tag>
           </template>
           <template v-else-if="column.key === 'voucher'">
-            <a v-if="record.voucherNo" @click="router.push({ path: '/voucher', query: { keyword: record.voucherNo } })">{{ record.voucherNo }}</a>
+            <a-tooltip v-if="record.voucherNo" :title="record.voucherNo">
+              <a class="cell-ellipsis" @click="router.push({ path: '/voucher', query: { keyword: record.voucherNo } })">{{ record.voucherNo }}</a>
+            </a-tooltip>
             <span v-else class="muted">未生成</span>
           </template>
           <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
               <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
+              <a v-if="record.status === 'PENDING' && isMine(record)" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
               <a v-if="canCreate() && record.status === 'DRAFT'" @click="act(record, submitExpense, `报销单 ${record.no} 已提交`)">提交</a>
               <template v-if="canAudit()">
-                <a v-if="record.status === 'PENDING'" @click="act(record, approveExpense, `报销单 ${record.no} 已审批通过`)">审批通过</a>
-                <a v-if="record.status === 'PENDING'" @click="onReject(record)">驳回</a>
                 <a v-if="record.status === 'APPROVED'" @click="act(record, postExpense, `已为 ${record.no} 生成凭证并过账`)">生成凭证并过账</a>
                 <a v-if="record.status === 'POSTED'" @click="act(record, payExpense, `报销单 ${record.no} 已付款`)">付款</a>
               </template>

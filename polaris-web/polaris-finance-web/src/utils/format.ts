@@ -86,3 +86,9 @@ export function categoryLabel(s?: string): string {
 export function directionLabel(s?: string): string {
   return s === 'DEBIT' ? '借' : s === 'CREDIT' ? '贷' : '-'
 }
+
+/** 会计科目：业务表统一存科目名称，历史存量可能仍是编码，展示时按科目主数据兜底映射 */
+export function subjectName(v?: string | null, subjects?: { code: string; name: string }[] | null): string {
+  if (!v) return '-'
+  return subjects?.find((s) => s.code === v)?.name || v
+}

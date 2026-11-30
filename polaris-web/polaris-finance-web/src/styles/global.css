@@ -98,6 +98,9 @@ body {
 /* 表头按列宽单行展示，不折叠；列宽总和由各表 scroll.x 保证 */
 .ant-table-thead > tr > th,
 .ant-table-thead > tr > th .ant-table-column-title { white-space: nowrap !important; }
+/* 数据单元格统一单行不折叠：编号/单号/发票号等含连字符字段不再从 '-' 处断成两行。
+   长文本列仍由 .cell-ellipsis + a-tooltip 省略 + 悬浮看全文，宽出部分由 scroll.x 横向滚动承接。 */
+.ft-table .ant-table-tbody > tr > td { white-space: nowrap; }
 
 /* 操作列 sticky 固定右侧（不用 antd fixed:right） */
 .ft-table .ant-table table { min-width: var(--ft-min-width, 0px); }

@@ -118,6 +118,11 @@ const editableTeamOptions = computed(() => teamOptionsAll.value.filter((t) =>
   !form.costCenterCode || !t.companyCode || t.companyCode === form.costCenterCode))
 const teamFilterOptions = computed(() => [...new Map(teamOptionsAll.value.map((t) => [t.value, t])).values()]
   .map((t) => ({ label: t.label, value: t.value })))
+/** 组织编码 → 展示名称（成本中心 / 项目组详情只读展示用；取不到时回退编码，不空白） */
+function orgName(code?: string): string {
+  if (!code) return '-'
+  return orgNodes.value.find((n) => n.code === code)?.name || code
+}
 
 function onCostCenterChange() {
   if (!editableTeamOptions.value.some((o) => o.value === form.teamCode)) {
@@ -267,7 +272,10 @@ onMounted(() => { load(); loadOrg() })
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
                :scroll="rows.length ? { x: 1905 } : undefined" style="--ft-min-width: 1905px">
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'name'">
+          <template v-if="column.key === 'code'">
+            <a-tooltip :title="record.code"><span class="cell-ellipsis">{{ record.code }}</span></a-tooltip>
+          </template>
+          <template v-else-if="column.key === 'name'">
             <a-tooltip :title="record.name"><span class="cell-ellipsis">{{ record.name }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'type'">
@@ -316,9 +324,13 @@ onMounted(() => { load(); loadOrg() })
         </a-card>
         <a-card class="panel-card" size="small" title="组织与核算口径">
           <a-descriptions :column="descColumn" bordered size="small">
-            <a-descriptions-item label="成本中心（公司主体）">{{ detail.costCenterCode || '-' }}</a-descriptions-item>
-            <a-descriptions-item label="关联组织项目组">{{ detail.teamCode || '-' }}</a-descriptions-item>
-            <a-descriptions-item label="归属组织 orgCode">{{ detail.orgCode || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="成本中心（公司主体）">
+            <a-tooltip :title="detail.costCenterCode || ''"><span>{{ orgName(detail.costCenterCode) }}</span></a-tooltip>
+          </a-descriptions-item>
+          <a-descriptions-item label="关联组织项目组">
+            <a-tooltip :title="detail.teamCode || ''"><span>{{ orgName(detail.teamCode) }}</span></a-tooltip>
+          </a-descriptions-item>
+          <a-descriptions-item label="归属组织 orgCode">{{ detail.orgCode || '-' }}</a-descriptions-item>
           </a-descriptions>
           <div class="hint org-note">成本中心引用公司主体，项目组引用组织节点；归属组织由项目组带出，决定单据数据范围。</div>
         </a-card>

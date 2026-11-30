@@ -434,10 +434,11 @@ export interface ContractStats {
 }
 
 export const listContracts = (params: {
-  type?: string; status?: string; keyword?: string; projectNo?: string; partnerCode?: string; page: number; size: number
+  type?: string; status?: string; keyword?: string; projectNo?: string; partnerCode?: string;
+  from?: string; to?: string; page: number; size: number
 }) => request.get<never, PageResult<ContractVO>>('/api/contract/contracts', { params })
-export const getContractStats = (type?: string) =>
-  request.get<never, ContractStats>('/api/contract/contracts/stats', { params: { type } })
+export const getContractStats = (params: { type?: string; from?: string; to?: string }) =>
+  request.get<never, ContractStats>('/api/contract/contracts/stats', { params })
 export const getContract = (id: string) => request.get<never, ContractVO>(`/api/contract/contracts/${id}`)
 export const getContractByNo = (no: string) => request.get<never, ContractVO>(`/api/contract/contracts/by-no/${encodeURIComponent(no)}`)
 export const saveContract = (data: ContractSave) => request.post<never, ContractVO>('/api/contract/contracts', data)
@@ -643,6 +644,11 @@ export interface PaymentPlanSave {
   fileIds?: string[]
 }
 
+/** 收付款计划全局分页列表：菜单固定 direction，from/to 按创建日期过滤 */
+export const listPaymentPlansPage = (params: {
+  direction: 'PURCHASE' | 'SALES'; contractNo?: string; status?: string; keyword?: string;
+  from?: string; to?: string; page: number; size: number
+}) => request.get<never, PageResult<PaymentPlanVO>>('/api/contract/payment-plans', { params })
 /** direction 不传时保持合同详情内嵌只读编辑器的原行为（不过滤） */
 export const listPaymentPlans = (contractNo: string, direction?: 'PURCHASE' | 'SALES') =>
   request.get<never, PaymentPlanVO[]>(`/api/contract/payment-plans/contract/${contractNo}`,
@@ -778,7 +784,7 @@ export const fetchPurchasePlanProfile = () =>
   request.get<never, PurchasePlanProfileVO>('/api/contract/purchase-plans/my-profile')
 
 export const listPurchasePlans = (params: {
-  no?: string; status?: string; keyword?: string; page: number; size: number
+  no?: string; status?: string; keyword?: string; from?: string; to?: string; page: number; size: number
 }) => request.get<never, PageResult<PurchasePlanVO>>('/api/contract/purchase-plans', { params })
 export const getPurchasePlan = (id: string) =>
   request.get<never, PurchasePlanVO>(`/api/contract/purchase-plans/${id}`)

@@ -441,8 +441,6 @@ export const getExpense = (id: string) => request.get<never, ExpenseVO>(`/api/fi
 export const createExpense = (data: ExpenseSave) => request.post<never, ExpenseVO>('/api/finance/expenses', data)
 export const updateExpense = (id: string, data: ExpenseSave) => request.put<never, ExpenseVO>(`/api/finance/expenses/${id}`, data)
 export const submitExpense = (id: string) => request.post<never, void>(`/api/finance/expenses/${id}/submit`)
-export const approveExpense = (id: string) => request.post<never, void>(`/api/finance/expenses/${id}/approve`)
-export const rejectExpense = (id: string) => request.post<never, void>(`/api/finance/expenses/${id}/reject`)
 export const postExpense = (id: string) => request.post<never, void>(`/api/finance/expenses/${id}/post`)
 export const payExpense = (id: string) => request.post<never, void>(`/api/finance/expenses/${id}/pay`)
 export const deleteExpense = (id: string) => request.delete<never, void>(`/api/finance/expenses/${id}`)

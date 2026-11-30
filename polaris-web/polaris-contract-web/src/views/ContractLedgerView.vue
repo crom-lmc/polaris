@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import {
   listContracts, getContractStats, deleteContract, changeContractStatus,
@@ -15,6 +16,7 @@ import ContractItemsEditor from '@/components/ContractItemsEditor.vue'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useIsMobile } from '@/composables/useIsMobile'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
+import { useCreatedRange } from '@/composables/useCreatedRange'
 
 const store = useUserStore()
 const route = useRoute()
@@ -32,6 +34,7 @@ const query = reactive({
   keyword: '', projectNo: undefined as string | undefined, partnerCode: undefined as string | undefined,
   page: 1, size: 20
 })
+const { createdRange, createdParams, resetCreatedRange } = useCreatedRange()
 
 const typeLabel: Record<string, string> = { PURCHASE: '采购合同', SALES: '销售合同' }
 const statusLabel: Record<string, string> = {
@@ -80,9 +83,10 @@ async function load() {
     const [res, st] = await Promise.all([
       listContracts({
         type: query.type, status: query.status, keyword: query.keyword || undefined,
-        projectNo: query.projectNo, partnerCode: query.partnerCode, page: query.page, size: query.size
+        projectNo: query.projectNo, partnerCode: query.partnerCode,
+        ...createdParams.value, page: query.page, size: query.size
       }),
-      getContractStats(query.type)
+      getContractStats({ type: query.type, ...createdParams.value })
     ])
     rows.value = res.records || []
     total.value = res.total || 0
@@ -203,6 +207,7 @@ watch(() => route.path, () => {
   query.type = fixedType.value
   query.page = 1
   query.partnerCode = undefined
+  resetCreatedRange()
   load()
   loadOptions()
 })
@@ -217,7 +222,10 @@ onMounted(() => { load(); loadOptions() })
       <a-select v-model:value="query.status" :options="statusOptions" placeholder="合同状态" style="width: 120px" allow-clear @change="resetAndLoad" />
       <a-select v-model:value="query.projectNo" :options="projectOptions" placeholder="所属项目" style="width: 180px" allow-clear show-search @change="resetAndLoad" />
       <a-select v-model:value="query.partnerCode" :options="partnerOptions" :placeholder="partnerLabel" style="width: 170px" allow-clear show-search @change="resetAndLoad" />
+      <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
+                      style="width: 240px" allow-clear @change="resetAndLoad" />
       <span class="grow" />
+      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
       <a-button v-if="store.can('contract:ledger:edit')" type="primary" @click="openCreate">＋ 新增{{ fixedType === 'SALES' ? '销售合同' : '采购合同' }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">

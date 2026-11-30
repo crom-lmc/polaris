@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import dayjs, { type Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import {
   listVouchers, getVoucher, createVoucher, postVoucher, submitVoucherReview, reviewVoucher,
   deleteVoucher, subjectOptions, fetchContractOptions, fetchPublicDict, uploadVoucherAttachment,
@@ -13,7 +14,8 @@ import EntityPickerModal, { type PickerLoadParams, type PickerResult, type Picke
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/useOrgDirectory'
 import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
-import { dateOf, fmtDate, sourceLabel, statusColor, statusLabel, yuan } from '@/utils/format'
+import { useCreatedRange } from '@/composables/useCreatedRange'
+import { fmtDate, sourceLabel, statusColor, statusLabel, subjectName, yuan } from '@/utils/format'
 
 const filterOption = orgFilterOption
 
@@ -37,9 +39,11 @@ const size = ref(20)
 const keyword = ref((route.query.keyword as string) || '')
 const status = ref<string>()
 const sourceType = ref<string>()
-const range = ref<[Dayjs, Dayjs] | null>(null)
+const { createdRange, createdParams, resetCreatedRange } = useCreatedRange()
 
 const subjects = ref<SubjectVO[]>([])
+const subjectLabel = (v?: string | null) => subjectName(v, subjects.value)
+const subjectTip = (v?: string | null) => (v && v !== subjectLabel(v) ? `${v} · ${subjectLabel(v)}` : subjectLabel(v))
 const contractOptions = ref<{ label: string; value: string }[]>([])
 const voucherTypeOptions = ref<{ label: string; value: string }[]>([])
 const statusOptions = [
@@ -76,8 +80,7 @@ async function load() {
       keyword: keyword.value || undefined,
       status: status.value,
       sourceType: sourceType.value,
-      from: dateOf(range.value?.[0]),
-      to: dateOf(range.value?.[1]),
+      ...createdParams.value,
       page: page.value,
       size: size.value
     })
@@ -99,11 +102,11 @@ function reset() {
   keyword.value = ''
   status.value = undefined
   sourceType.value = undefined
-  range.value = null
+  resetCreatedRange()
   page.value = 1
   load()
 }
-watch([keyword, status, sourceType, range], () => { page.value = 1; load() })
+watch([keyword, status, sourceType, createdRange], () => { page.value = 1; load() })
 
 onMounted(async () => {
   try { subjects.value = await subjectOptions() } catch { /* 下拉可空，不阻断列表 */ }
@@ -199,9 +202,11 @@ async function submit() {
       <a-input-search v-model:value="keyword" placeholder="凭证号 / 摘要 / 来源单据" style="width: 220px" allow-clear />
       <a-select v-model:value="status" :options="statusOptions" placeholder="状态" style="width: 110px" allow-clear />
       <a-select v-model:value="sourceType" :options="sourceOptions" placeholder="来源类型" style="width: 130px" allow-clear />
-      <a-range-picker v-model:value="range" format="YYYY-MM-DD" />
+      <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
+                      style="width: 240px" allow-clear />
       <a-button @click="reset">重置</a-button>
       <span class="grow" />
+      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
       <a-button v-if="canEdit()" type="primary" @click="openCreate">＋ 新增凭证</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
@@ -235,7 +240,10 @@ async function submit() {
             <span v-else class="muted">{{ sourceLabel(record.sourceType) }}</span>
           </template>
           <template v-else-if="column.key === 'subject'">
-            <a-tooltip :title="record.subject"><span class="cell-ellipsis">{{ record.subject || '-' }}</span></a-tooltip>
+            <a-tooltip :title="subjectTip(record.subject)"><span class="cell-ellipsis">{{ subjectLabel(record.subject) }}</span></a-tooltip>
+          </template>
+          <template v-else-if="column.key === 'no'">
+            <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
           <template v-else-if="column.key === 'action'">
@@ -305,7 +313,7 @@ async function submit() {
         <a-descriptions-item label="来源类型">{{ sourceLabel(trace.sourceType) }}</a-descriptions-item>
         <a-descriptions-item label="来源单据">{{ trace.sourceNo || '-' }}</a-descriptions-item>
         <a-descriptions-item label="摘要">{{ trace.summary }}</a-descriptions-item>
-        <a-descriptions-item label="会计科目">{{ trace.subject }}</a-descriptions-item>
+        <a-descriptions-item label="会计科目">{{ subjectLabel(trace.subject) }}</a-descriptions-item>
         <a-descriptions-item label="金额">{{ yuan(trace.amount) }}</a-descriptions-item>
         <a-descriptions-item label="状态">{{ statusLabel(trace.status) }}</a-descriptions-item>
         <a-descriptions-item label="关联合同">{{ trace.contractNo || '-' }}</a-descriptions-item>

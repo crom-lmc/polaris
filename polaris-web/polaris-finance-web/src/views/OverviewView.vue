@@ -4,10 +4,10 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
-  listVouchers, listExpenses, listArAp, listBudgets, getVoucher,
-  type VoucherVO, type ArApVO, type BudgetVO
+  listVouchers, listExpenses, listArAp, listBudgets, getVoucher, subjectOptions,
+  type VoucherVO, type ArApVO, type BudgetVO, type SubjectVO
 } from '@/api/finance'
-import { dateOf, fmtDate, sourceLabel, statusColor, statusLabel, yuan, yuanOrMasked } from '@/utils/format'
+import { dateOf, fmtDate, sourceLabel, statusColor, statusLabel, subjectName, yuan, yuanOrMasked } from '@/utils/format'
 
 const router = useRouter()
 const loading = ref(false)
@@ -16,6 +16,9 @@ const range = ref<[Dayjs, Dayjs] | null>([dayjs().subtract(6, 'day').startOf('da
 const allVouchers = ref<VoucherVO[]>([])
 const arAps = ref<ArApVO[]>([])
 const budgets = ref<BudgetVO[]>([])
+const subjects = ref<SubjectVO[]>([])
+const subjectLabel = (v?: string | null) => subjectName(v, subjects.value)
+const subjectTip = (v?: string | null) => (v && v !== subjectLabel(v) ? `${v} · ${subjectLabel(v)}` : subjectLabel(v))
 const voucherTotal = ref(0)
 const expensePending = ref(0)
 
@@ -40,7 +43,10 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  try { subjects.value = await subjectOptions() } catch { /* 科目兜底可空，不阻断概览 */ }
+  await load()
+})
 
 const inRange = (d?: string) => {
   if (!d) return false
@@ -166,7 +172,10 @@ function goTraceSource() {
                    :class="{ 'tbl-empty-mode': !loading && !recentVouchers.length }"
                    :scroll="recentVouchers.length ? { x: 1290 } : undefined">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'summary'">
+              <template v-if="column.key === 'no'">
+                <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
+              </template>
+              <template v-else-if="column.key === 'summary'">
                 <a-tooltip :title="record.summary"><span class="cell-ellipsis">{{ record.summary }}</span></a-tooltip>
               </template>
               <template v-else-if="column.key === 'amount'">{{ yuan(record.amount) }}</template>
@@ -180,7 +189,7 @@ function goTraceSource() {
                 <span v-else class="muted">{{ sourceLabel(record.sourceType) }}</span>
               </template>
               <template v-else-if="column.key === 'subject'">
-                <a-tooltip :title="record.subject"><span class="cell-ellipsis">{{ record.subject || '-' }}</span></a-tooltip>
+                <a-tooltip :title="subjectTip(record.subject)"><span class="cell-ellipsis">{{ subjectLabel(record.subject) }}</span></a-tooltip>
               </template>
               <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
               <template v-else-if="column.key === 'action'"><a @click="openTrace(record.id)">查看</a></template>
@@ -198,7 +207,7 @@ function goTraceSource() {
         <a-descriptions-item label="来源类型">{{ sourceLabel(trace.sourceType) }}</a-descriptions-item>
         <a-descriptions-item label="来源单据">{{ trace.sourceNo || '-' }}</a-descriptions-item>
         <a-descriptions-item label="摘要">{{ trace.summary }}</a-descriptions-item>
-        <a-descriptions-item label="会计科目">{{ trace.subject }}</a-descriptions-item>
+        <a-descriptions-item label="会计科目">{{ subjectLabel(trace.subject) }}</a-descriptions-item>
         <a-descriptions-item label="金额">{{ yuan(trace.amount) }}</a-descriptions-item>
         <a-descriptions-item label="状态">{{ statusLabel(trace.status) }}</a-descriptions-item>
         <a-descriptions-item label="关联合同">{{ trace.contractNo || '-' }}</a-descriptions-item>

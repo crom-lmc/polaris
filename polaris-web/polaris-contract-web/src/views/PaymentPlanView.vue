@@ -2,16 +2,18 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import {
-  listContracts, listPaymentPlans, savePaymentPlan, updatePaymentPlan, deletePaymentPlan, applyPaymentPlan,
+  listContracts, listPaymentPlansPage, savePaymentPlan, updatePaymentPlan, deletePaymentPlan, applyPaymentPlan,
   listPaymentTerms, listItems, listAppliedPaymentItems, paymentStageLabel,
   fetchPaymentApprovalInfo,
   type PaymentPlanVO, type ContractVO, type PaymentTermVO, type ItemVO
 } from '@/api/contract'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
+import { useCreatedRange } from '@/composables/useCreatedRange'
 import { yuan } from '@/utils/format'
 
 const store = useUserStore()
@@ -23,11 +25,14 @@ const isMobile = useIsMobile()
 const drawerWidth = computed(() => (isMobile.value ? '100%' : 560))
 
 const loading = ref(false)
-const allRows = ref<PaymentPlanVO[]>([])
+const rows = ref<PaymentPlanVO[]>([])
+const total = ref(0)
 const contracts = ref<ContractVO[]>([])
-const query = reactive({ contractNo: undefined as string | undefined, status: undefined as string | undefined, keyword: '' })
-const localPage = ref(1)
-const localSize = ref(20)
+const query = reactive({
+  contractNo: undefined as string | undefined, status: undefined as string | undefined,
+  keyword: '', page: 1, size: 20
+})
+const { createdRange, createdParams, resetCreatedRange } = useCreatedRange()
 
 const statusLabel = computed<Record<string, string>>(() => ({
   WAITING: '待申请', PENDING: '待审批',
@@ -49,48 +54,37 @@ const stageOptions = [
 ]
 function stageText(value?: string) { return paymentStageLabel(value) }
 
-const filtered = computed(() => {
-  const kw = query.keyword.trim().toLowerCase()
-  return allRows.value.filter((p) =>
-    (!query.contractNo || p.contractNo === query.contractNo) &&
-    (!query.status || p.status === query.status) &&
-    (!kw || p.contractNo.toLowerCase().includes(kw) || (p.contractName || '').toLowerCase().includes(kw)
-      || stageText(p.stage).toLowerCase().includes(kw) || (p.no || '').toLowerCase().includes(kw)
-      || (p.sourceDocNo || '').toLowerCase().includes(kw)))
-})
-const paged = computed(() => filtered.value.slice((localPage.value - 1) * localSize.value, localPage.value * localSize.value))
 const pagination = computed(() => ({
-  current: localPage.value, pageSize: localSize.value, total: filtered.value.length, showSizeChanger: true,
-  showTotal: (t: number) => `共 ${t} 条`, onChange: (p: number, size: number) => { localPage.value = p; localSize.value = size }
+  current: query.page, pageSize: query.size, total: total.value, showSizeChanger: true,
+  showTotal: (t: number) => `共 ${t} 条`, onChange: (p: number, size: number) => {
+    query.page = p; query.size = size; load()
+  }
 }))
 const stats = computed(() => ({
-  count: filtered.value.length,
-  amount: filtered.value.reduce((s, p) => s + Number(p.amount || 0), 0),
-  pending: filtered.value.filter((p) => p.status === 'PENDING').length,
-  applied: filtered.value.filter((p) => p.status !== 'WAITING').length
+  count: total.value,
+  amount: rows.value.reduce((s, p) => s + Number(p.amount || 0), 0),
+  pending: rows.value.filter((p) => p.status === 'PENDING').length,
+  applied: rows.value.filter((p) => p.status !== 'WAITING').length
 }))
 
-/**
- * 后端按合同查询收付款计划，没有全局列表端点：按当前菜单方向先拉对应类型合同，
- * 再并发拉各合同该方向的计划聚合。筛选条件在前端按同一批数据应用，统计与列表口径一致。
- */
+/** 列表按菜单方向 + 创建时间范围走服务端分页；合同候选单独加载供申请表单选择 */
 async function load() {
   loading.value = true
   try {
-    const res = await listContracts({ page: 1, size: 200, type: direction.value })
-    const list = res.records || []
-    contracts.value = list
-    const withPlans = list.filter((c) => Number(c.planCount || 0) > 0)
-    const groups = await Promise.all(withPlans.map((c) =>
-      listPaymentPlans(c.no, direction.value).catch(() => [] as PaymentPlanVO[])))
-    allRows.value = groups.flat()
-      .filter((p) => (p.direction || direction.value) === direction.value)
-      .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))
-    localPage.value = 1
+    const [res, cs] = await Promise.all([
+      listPaymentPlansPage({
+        direction: direction.value, contractNo: query.contractNo, status: query.status,
+        keyword: query.keyword || undefined, ...createdParams.value, page: query.page, size: query.size
+      }),
+      listContracts({ page: 1, size: 200, type: direction.value })
+    ])
+    rows.value = res.records || []
+    total.value = res.total || 0
+    contracts.value = cs.records || []
   } catch (e: any) { message.error(e?.message || `加载${planWord.value}计划失败`) }
   finally { loading.value = false }
 }
-function resetPage() { localPage.value = 1 }
+function resetPage() { query.page = 1; load() }
 
 const columns = [
   { title: '计划单号', dataIndex: 'no', key: 'no', width: 170 },
@@ -299,6 +293,19 @@ async function submitApply() {
   } catch (e: any) { message.error(e?.message || '保存失败') }
   finally { saving.value = false }
 }
+// 付款/收款两个菜单复用同一组件实例，切换路由时按新方向重新查询并重置筛选
+watch(() => route.path, () => {
+  query.contractNo = undefined
+  query.status = undefined
+  query.keyword = ''
+  query.page = 1
+  resetCreatedRange()
+  applyOpen.value = false
+  viewOpen.value = false
+  approvalOpen.value = false
+  load()
+})
+
 onMounted(() => {
   load()
 })
@@ -311,19 +318,22 @@ onMounted(() => {
                 allow-clear show-search @change="resetPage" />
       <a-select v-model:value="query.status" :options="statusOptions" placeholder="计划状态" style="width: 130px" allow-clear @change="resetPage" />
       <a-input-search v-model:value="query.keyword" placeholder="阶段 / 单据号" style="width: 200px" allow-clear @search="resetPage" />
+      <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
+                      style="width: 240px" allow-clear @change="resetPage" />
       <span class="grow" />
+      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
       <a-button v-if="store.can('contract:payment:edit')" type="primary" @click="openApply">＋ 发起{{ planWord }}计划</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
         <div class="stat-card"><span class="st-label">{{ planWord }}计划</span><strong class="st-value">{{ stats.count }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
-        <div class="stat-card"><span class="st-label">本期金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>按筛选条件合计</b></span></div>
-        <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 笔</strong><span class="st-foot"><b>需财务确认</b></span></div>
-        <div class="stat-card"><span class="st-label">已发起申请</span><strong class="st-value">{{ stats.applied }} 笔</strong><span class="st-foot"><b>含已入账 / 已付款</b></span></div>
+        <div class="stat-card"><span class="st-label">本期金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>本页合计</b></span></div>
+        <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 笔</strong><span class="st-foot"><b>本页</b></span></div>
+        <div class="stat-card"><span class="st-label">已发起申请</span><strong class="st-value">{{ stats.applied }} 笔</strong><span class="st-foot"><b>本页</b></span></div>
       </div>
-      <a-table class="ft-table" row-key="id" :columns="columns" :data-source="paged" :loading="loading"
-               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !paged.length }"
-               :scroll="paged.length ? { x: 1805 } : undefined">
+      <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
+               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
+               :scroll="rows.length ? { x: 1805 } : undefined">
           <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'no'">
             <a-tooltip v-if="record.no" :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>

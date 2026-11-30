@@ -32,8 +32,13 @@ const year = ref<number | undefined>(dayjs().year())
 const dept = ref<string>()
 
 const currentYear = dayjs().year()
-const yearOptions = [currentYear + 1, currentYear, currentYear - 1, currentYear - 2]
+/** 查询范围从 2022 年起；写入范围仅本年及以后，历史归档只读 */
+const FIRST_QUERY_YEAR = 2022
+const yearOptions = Array.from({ length: currentYear + 2 - FIRST_QUERY_YEAR }, (_, i) => currentYear + 1 - i)
   .map((y) => ({ label: `${y} 年`, value: y }))
+const editableYearOptions = [currentYear + 1, currentYear]
+  .map((y) => ({ label: `${y} 年`, value: y }))
+function canEditRow(row: BudgetVO) { return canEdit() && Number(row.year) >= currentYear }
 
 const columns = [
   { title: '部门', dataIndex: 'dept', key: 'dept', width: 120 },
@@ -94,8 +99,9 @@ const form = reactive<BudgetSave>({
 })
 function openCreate() {
   editing.value = undefined
+  const initialYear = year.value && year.value >= currentYear ? year.value : currentYear
   Object.assign(form, {
-    dept: '', year: year.value || currentYear, amount: 0, history: 0,
+    dept: '', year: initialYear, amount: 0, history: 0,
     contractCommitted: 0, contractPaid: 0, contractInFlight: 0
   })
   drawerOpen.value = true
@@ -112,6 +118,10 @@ function openEdit(row: BudgetVO) {
 async function submit() {
   if (!form.dept?.trim() || !form.year || form.amount == null || form.amount < 0) {
     message.warning('请填写部门、年度与预算额度')
+    return
+  }
+  if (form.year < currentYear) {
+    message.warning('本年以前的预算数据只读，请选择本年及以后年度')
     return
   }
   saving.value = true
@@ -164,9 +174,12 @@ function onDelete(row: BudgetVO) {
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="canEdit()" @click="openEdit(record)">编辑</a>
-              <a v-if="canEdit()" @click="onDelete(record)">删除</a>
-              <span v-if="!canEdit()" class="muted">-</span>
+              <a v-if="canEditRow(record)" @click="openEdit(record)">编辑</a>
+              <a v-if="canEditRow(record)" @click="onDelete(record)">删除</a>
+              <a-tooltip v-else-if="canEdit()" title="本年以前的预算数据仅支持查看">
+                <span class="muted">只读</span>
+              </a-tooltip>
+              <span v-else class="muted">-</span>
             </a-space>
           </template>
         </template>
@@ -181,7 +194,8 @@ function onDelete(row: BudgetVO) {
                    @click="deptPickerOpen = true" />
         </a-form-item>
         <a-form-item label="预算年度" required>
-          <a-select v-model:value="form.year" :options="yearOptions" />
+          <a-select v-model:value="form.year" :options="editableYearOptions" />
+          <span class="muted">本年以前的预算数据只读，请选择本年及以后年度。</span>
         </a-form-item>
         <a-form-item label="年度额度" required>
           <a-input-number v-model:value="form.amount" :min="0" :precision="2" style="width: 100%" />
