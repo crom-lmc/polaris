@@ -83,8 +83,10 @@ export const useThemeStore = defineStore('theme', () => {
       token: {
         colorPrimary: '#4e6ef2',
         borderRadius: 6,
-        colorBgContainer: isDark ? '#161a22' : '#ffffff',
-        colorBgElevated: isDark ? '#1b1e26' : '#ffffff',
+        // 深色模式所有容器/浮层与页面底色统一，避免表格、卡片、抽屉出现深浅不一的块面
+        colorBgLayout: isDark ? '#0f1115' : '#f5f6f8',
+        colorBgContainer: isDark ? '#0f1115' : '#ffffff',
+        colorBgElevated: isDark ? '#0f1115' : '#ffffff',
         colorBorderSecondary: isDark ? 'rgba(255, 255, 255, 0.12)' : '#eef0f3'
       }
     }

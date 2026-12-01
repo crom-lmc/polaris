@@ -61,7 +61,14 @@ export const useThemeStore = defineStore('theme', () => {
     const isDark = mode.value === 'dark'
     return {
       algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-      token: { colorPrimary: '#2f54eb', borderRadius: 6 },
+      token: {
+        colorPrimary: '#2f54eb',
+        borderRadius: 6,
+        // 深色模式所有容器/浮层与页面底色统一，避免表格、卡片、抽屉出现深浅不一的块面
+        colorBgLayout: isDark ? '#0f1115' : '#f5f6f8',
+        colorBgContainer: isDark ? '#0f1115' : '#ffffff',
+        colorBgElevated: isDark ? '#0f1115' : '#ffffff',
+      },
       components: {
         Menu: {
           itemSelectedBg: isDark ? 'rgba(47, 84, 235, 0.20)' : '#e6ebff',
@@ -69,7 +76,7 @@ export const useThemeStore = defineStore('theme', () => {
           itemHoverBg: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
           itemColor: isDark ? 'rgba(255, 255, 255, 0.75)' : 'rgba(0, 0, 0, 0.88)'
         },
-        Card: { colorBgContainer: isDark ? '#161a22' : '#ffffff' },
+        Card: { colorBgContainer: isDark ? '#0f1115' : '#ffffff' },
         Tree: {
           nodeSelectedBg: 'transparent',
           nodeHoverBg: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)'

@@ -70,7 +70,11 @@ export const useThemeStore = defineStore('theme', () => {
       algorithm: dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       token: {
         colorPrimary: '#2f54eb',
-        borderRadius: 6
+        borderRadius: 6,
+        // 深色模式所有容器/浮层与页面底色统一，避免表格、卡片、抽屉出现深浅不一的块面
+        colorBgLayout: dark ? '#0f1115' : '#f5f6f8',
+        colorBgContainer: dark ? '#0f1115' : '#ffffff',
+        colorBgElevated: dark ? '#0f1115' : '#ffffff',
       },
       components: {
         Menu: {
@@ -80,7 +84,7 @@ export const useThemeStore = defineStore('theme', () => {
           itemColor: dark ? 'rgba(255, 255, 255, 0.75)' : 'rgba(0, 0, 0, 0.88)'
         },
         Card: {
-          colorBgContainer: dark ? '#161a22' : '#ffffff'
+          colorBgContainer: dark ? '#0f1115' : '#ffffff'
         }
       }
     }

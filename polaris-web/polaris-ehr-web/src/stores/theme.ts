@@ -102,7 +102,11 @@ export const useThemeStore = defineStore('theme', () => {
       algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       token: {
         colorPrimary: '#2f54eb',
-        borderRadius: 6
+        borderRadius: 6,
+        // 深色模式所有容器/浮层与页面底色统一，避免表格、卡片、抽屉出现深浅不一的块面
+        colorBgLayout: isDark ? '#0f1115' : '#f5f6f8',
+        colorBgContainer: isDark ? '#0f1115' : '#ffffff',
+        colorBgElevated: isDark ? '#0f1115' : '#ffffff',
       },
       components: {
         // 注：antd-vue 4.2.6 的 Layout 深色 siderBg/headerBg/bodyBg token 实测不生效，
@@ -116,7 +120,7 @@ export const useThemeStore = defineStore('theme', () => {
         },
         // 卡片底色比页面略亮，形成统一的"唯一浮起面"，深浅一致
         Card: {
-          colorBgContainer: isDark ? '#161a22' : '#ffffff'
+          colorBgContainer: isDark ? '#0f1115' : '#ffffff'
         },
         // 组织树选中行与普通节点同色（不铺蓝底），悬浮统一中性灰
         Tree: {

@@ -702,12 +702,12 @@ async function markRead(m: MsgItem) {
 }
 
 .att-size {
-  color: #8c8c8c;
+  color: var(--muted);
   font-size: 12px;
 }
 
 .muted {
-  color: #8c8c8c;
+  color: var(--muted);
 }
 
 /* 消息详情弹窗 */
@@ -721,14 +721,14 @@ async function markRead(m: MsgItem) {
   gap: 16px;
   margin-bottom: 12px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--muted);
 }
 
 .msg-body {
   min-height: 140px;
   font-size: 14px;
   line-height: 1.8;
-  color: #262626;
+  color: var(--text-base);
   white-space: pre-wrap;
   word-break: break-word;
 }

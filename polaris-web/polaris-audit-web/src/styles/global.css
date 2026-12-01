@@ -41,6 +41,7 @@ body,
   --muted: #9aa6b2;
   --code-bg: rgba(255, 255, 255, 0.12);
   --border-subtle: rgba(255, 255, 255, 0.12);
+  --panel-bg: var(--bg-page);
 }
 
 body {
@@ -119,4 +120,35 @@ body {
   z-index: 3;
   background: var(--header-bg) !important;
   border-left: 1px solid var(--header-border);
+}
+
+/* 深色模式：统一所有页面的容器底色（AntDV 生成的表格/分页/卡片/抽屉默认底色偏浅，需覆盖） */
+:root[data-theme='dark'] .ant-table-wrapper,
+:root[data-theme='dark'] .ant-spin-container,
+:root[data-theme='dark'] .ant-table,
+:root[data-theme='dark'] .ant-table-container,
+:root[data-theme='dark'] .ant-table-content,
+:root[data-theme='dark'] .ant-table-thead > tr > th,
+:root[data-theme='dark'] .ant-table-tbody > tr > td,
+:root[data-theme='dark'] .ant-table-tbody > tr.ant-table-row:hover > td,
+:root[data-theme='dark'] .ant-table-tbody > tr > td.ant-table-cell-row-hover,
+:root[data-theme='dark'] .ant-table-placeholder > td,
+:root[data-theme='dark'] .ant-table-expanded-row > td,
+:root[data-theme='dark'] .ant-table-summary > tr > th,
+:root[data-theme='dark'] .ant-table-summary > tr > td,
+:root[data-theme='dark'] .ant-table-pagination.ant-pagination,
+:root[data-theme='dark'] .ant-card,
+:root[data-theme='dark'] .ant-card-body,
+:root[data-theme='dark'] .ant-tree,
+:root[data-theme='dark'] .ant-drawer-content,
+:root[data-theme='dark'] .ant-drawer-header,
+:root[data-theme='dark'] .ant-drawer-body,
+:root[data-theme='dark'] .ant-modal-content,
+:root[data-theme='dark'] .ant-modal-header,
+:root[data-theme='dark'] .ant-modal-body,
+:root[data-theme='dark'] .ant-modal-footer {
+  background: var(--bg-page) !important;
+}
+:root[data-theme='dark'] .ant-table-tbody > tr:hover > td {
+  background: rgba(255, 255, 255, 0.05) !important;
 }
