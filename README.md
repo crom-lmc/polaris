@@ -50,7 +50,7 @@ polaris/
 
 ## 界面预览
 
-以下截图共 **113 张**，覆盖 14 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单、北极星卷·知识库等页面以功能清单为准，截图后续补齐。
+以下截图共 **120 张**，覆盖 15 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单等页面以功能清单为准，截图后续补齐。
 
 **快速预览**
 
@@ -286,6 +286,19 @@ polaris/
 
 </details>
 
+<details>
+<summary>⑮ 北极星卷·知识库 wiki-web（7 张，按菜单）</summary>
+
+| 知识工作台 | 知识浏览 | 知识管理 | 知识模板 |
+|:---:|:---:|:---:|:---:|
+| ![知识工作台](docs/screenshots/114-wiki-overview.png) | ![知识浏览](docs/screenshots/115-wiki-browse.png) | ![知识管理](docs/screenshots/116-wiki-articles.png) | ![知识模板](docs/screenshots/117-wiki-templates.png) |
+
+| 专题专辑 | 我的收藏 | 统计报表 |
+|:---:|:---:|:---:|
+| ![专题专辑](docs/screenshots/118-wiki-topics.png) | ![我的收藏](docs/screenshots/119-wiki-favorites.png) | ![统计报表](docs/screenshots/120-wiki-stats.png) |
+
+</details>
+
 ## 快速开始
 
 ```bash
@@ -308,7 +321,8 @@ cd polaris
 | 北极星源·内容管理 | cms 9004 | `polaris-cms-web` (5177) | 文章草稿/审批/发布、Markdown 编辑、树形栏目、Banner/推荐位、媒体与友链 |
 | 北极星门·员工门户 | portal 9005 | `polaris-portal-web` (5178) | 聚合 CMS 公开内容、统一待办、招聘展示、门户首页与文章详情 |
 | 北极星轨·调度中心 | job 9008 | `polaris-job-web` (5181) | 任务定义与 Cron、执行器与 Handler、启停/触发、执行日志与失败报警 |
-| 北极星空·员工社区/ 北极星核·社区管理 | forum 9009 | `polaris-forum-web` (5182) / `polaris-forum-admin-web` (5183) | 板块/标签/帖子、积分等级徽章、抽奖（九宫格/转盘）与礼品兑换、内容审核与活动运营 |
+| 北极星空·员工社区 | forum 9009 | `polaris-forum-web` (5182) | 板块/标签/帖子浏览与发布、积分等级徽章、抽奖（九宫格/转盘）与礼品兑换 |
+| 北极星核·社区管理 | forum 9009 | `polaris-forum-admin-web` (5183) | 内容审核（帖子/评论/举报）、板块标签与站点设置、敏感词、礼品发放、活动运营 |
 | **北极星桥·接口中心** | openapi 9010（独立库 `polaris_openapi`） | `polaris-openapi-web` (5184) | 第三方 `appCode+appSecret` 换票、接口级授权、入/出站调用、限流防重放、调用日志与统计、出站渠道凭证托管；见 [接口平台指南](docs/OPENAPI-GUIDE.md) |
 | **北极星云·存储中心** | file 9011（独立库 `polaris_file`） | `polaris-file-web` (5185) | 附件/合同/档案统一存储，PUBLIC/PRIVATE 均走签名 URL，分享提取码、回收站、配额、在线预览，图片/PDF/SVG/OFFICE 水印与下载留痕；概览近 5 天上传统计、日期含年份，上传趋势可跨年度统计；见 [文件与附件指南](docs/FILE-GUIDE.md) |
 | **北极星眼·审计平台** | audit 9012（独立库 `polaris_audit`） | `polaris-audit-web` (5186) | 全量审计事件与系统日志、登录/敏感操作留痕、全局配置与保留期、CSV 导出，网关异步兜底上报；见 [审计中心指南](docs/AUDIT-GUIDE.md) |

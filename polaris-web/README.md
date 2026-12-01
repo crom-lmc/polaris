@@ -1,6 +1,6 @@
 # Polaris Web（前端）
 
-Polaris 一体化企业平台前端，包含北极星钥·认证中心、北极星宿·人事中心、北极星典·配置中心、北极星源·内容管理、北极星门·员工门户、北极星轨·调度中心、北极星空·员工社区/北极星核·社区管理、北极星桥·接口中心、北极星云·存储中心、北极星眼·审计平台、北极星会·会议管理、北极星账·财务中心、北极星契·合同平台和北极星卷·知识库共 15 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
+Polaris 一体化企业平台前端，包含北极星钥·认证中心、北极星宿·人事中心、北极星典·配置中心、北极星源·内容管理、北极星门·员工门户、北极星轨·调度中心、北极星空·员工社区、北极星核·社区管理、北极星桥·接口中心、北极星云·存储中心、北极星眼·审计平台、北极星会·会议管理、北极星账·财务中心、北极星契·合同平台和北极星卷·知识库共 15 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
 
 技术栈：Vue 3 + TypeScript + Vite 5 + Pinia 2 + Ant Design Vue 4 + axios + vue-router。
 
@@ -194,7 +194,7 @@ server {
 
 ## 四、功能模块
 
-各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **113 张**截图，覆盖 14 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单、北极星卷·知识库等页面以功能清单为准，截图后续补齐。
+各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **120 张**截图，覆盖 15 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单等页面以功能清单为准，截图后续补齐。
 
 | 统一登录 | 北极星钥-工作台 | 北极星宿-组织树 |
 |:---:|:---:|:---:|
@@ -424,6 +424,19 @@ server {
 
 </details>
 
+<details>
+<summary>⑮ 北极星卷·知识库 wiki-web（7 张，按菜单）</summary>
+
+| 知识工作台 | 知识浏览 | 知识管理 | 知识模板 |
+|:---:|:---:|:---:|:---:|
+| ![知识工作台](../docs/screenshots/114-wiki-overview.png) | ![知识浏览](../docs/screenshots/115-wiki-browse.png) | ![知识管理](../docs/screenshots/116-wiki-articles.png) | ![知识模板](../docs/screenshots/117-wiki-templates.png) |
+
+| 专题专辑 | 我的收藏 | 统计报表 |
+|:---:|:---:|:---:|
+| ![专题专辑](../docs/screenshots/118-wiki-topics.png) | ![我的收藏](../docs/screenshots/119-wiki-favorites.png) | ![统计报表](../docs/screenshots/120-wiki-stats.png) |
+
+</details>
+
 ### 4.1 北极星钥·认证中心
 
 面向全员与管理员。登录页 `LoginView`、授权页 `AuthorizeView`；登录后的管理后台 `/admin/`（由 `AdminLayout` 承载）包含：
@@ -466,11 +479,13 @@ server {
 
 按目录组织：`jobs` 任务定义与 Cron、启停/手工触发；`executors` 执行器注册与心跳；`logs` 执行日志与失败原因；`alarms` 失败报警规则；`dashboard` 概览；`callback` 回调落地页。
 
-### 4.6 北极星空·员工社区/ 北极星核·社区管理
+### 4.6 北极星空·员工社区
 
-**前台（`polaris-forum-web`，18 个页面）**：`HomeView` 首页、`BoardView` 板块、`ContentFeedView` 内容流、`ThreadView`/`NewThreadView` 帖子浏览与发布、`DraftsView` 草稿、`FavoritesView` 收藏、`NotificationsView` 通知；`PointsView` 积分、`LevelsView` 等级、`BadgesView` 徽章、`GiftsView` 礼品兑换；`LotteryView` 抽奖（方形九宫格/转盘双形态）；`MemberView`/`ProfileView`/`ProfileEditView` 会员主页与资料；`AboutView` 关于。
+`polaris-forum-web`（端口 5182，18 个页面）：`HomeView` 首页、`BoardView` 板块、`ContentFeedView` 内容流、`ThreadView`/`NewThreadView` 帖子浏览与发布、`DraftsView` 草稿、`FavoritesView` 收藏、`NotificationsView` 通知；`PointsView` 积分、`LevelsView` 等级、`BadgesView` 徽章、`GiftsView` 礼品兑换；`LotteryView` 抽奖（方形九宫格/转盘双形态）；`MemberView`/`ProfileView`/`ProfileEditView` 会员主页与资料；`AboutView` 关于。全员可访问。
 
-**管理端（`polaris-forum-admin-web`，base `/admin/`）**：`OverviewView` 概览、`TaxonomyView` 一级板块/二级栏目/标签、`ThreadsView`/`CommentsView` 内容审核、`GiftsView`/`ExchangesView` 礼品与发放记录（含来源列）、`LotteryView` 抽奖配置与奖项权重、`BadgesView`/`LevelsView` 徽章等级、`SensitiveWordsView` 敏感词、`ReportsView` 举报、`SiteView` 站点设置。使用独立权限码（如 `forum:lottery`），归「论坛活动运营」角色。
+### 4.6.1 北极星核·社区管理
+
+`polaris-forum-admin-web`（端口 5183，base `/admin/`）：`OverviewView` 概览、`TaxonomyView` 一级板块/二级栏目/标签、`ThreadsView`/`CommentsView` 内容审核、`GiftsView`/`ExchangesView` 礼品与发放记录（含来源列）、`LotteryView` 抽奖配置与奖项权重、`BadgesView`/`LevelsView` 徽章等级、`SensitiveWordsView` 敏感词、`ReportsView` 举报、`SiteView` 站点设置。使用独立权限码（如 `forum:lottery`），归「论坛活动运营」角色。
 
 ### 4.7 北极星桥·接口中心
 
