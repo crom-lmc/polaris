@@ -1,9 +1,12 @@
 package com.laimengchao.sso.audit.module.audit.controller;
 
 import com.laimengchao.sso.audit.client.dto.AuditEventRequest;
+import com.laimengchao.sso.audit.client.dto.AuditQuery;
 import com.laimengchao.sso.audit.client.dto.LoginStatsQuery;
 import com.laimengchao.sso.audit.client.dto.LoginStatsResult;
+import com.laimengchao.sso.audit.module.audit.entity.AuditEvent;
 import com.laimengchao.sso.audit.module.audit.service.AuditEventService;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,7 +14,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 服务间审计接口（/internal/audit/**，不经网关，X-Internal-Token 准入）。
@@ -42,5 +47,52 @@ public class InternalAuditController {
     @PostMapping("/login-stats")
     public R<LoginStatsResult> loginStats(@RequestBody LoginStatsQuery query) {
         return R.ok(auditEventService.loginStats(query));
+    }
+
+    /**
+     * 服务间审计查询：由业务服务（如 wiki）代理本域审计日志。
+     * 强制按 app 过滤，调用方只能看自己 app 的事件。
+     */
+    @PostMapping("/events/query")
+    public R<AuditQuery.Result> queryEvents(@RequestBody AuditQuery.Request query) {
+        AuditQuery.Request q = query == null ? new AuditQuery.Request() : query;
+        int page = q.getPage() == null || q.getPage() < 1 ? 1 : q.getPage();
+        int size = q.getSize() == null || q.getSize() < 1 ? 10 : Math.min(q.getSize(), 200);
+        LocalDate start = parseDate(q.getStartDate());
+        LocalDate end = parseDate(q.getEndDate());
+        PageResult<AuditEvent> p = auditEventService.page(page, size, q.getApp(), q.getEventCategory(),
+                q.getAction(), q.getOperator(), null, q.getResult(), start, end);
+        AuditQuery.Result out = new AuditQuery.Result();
+        out.setPage(p.getPage());
+        out.setSize(p.getSize());
+        out.setTotal(p.getTotal());
+        out.setRecords(p.getRecords() == null ? List.of() : p.getRecords().stream()
+                .map(this::toEvent).collect(Collectors.toList()));
+        return R.ok(out);
+    }
+
+    private static LocalDate parseDate(String s) {
+        if (s == null || s.isBlank()) return null;
+        try {
+            return LocalDate.parse(s.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private AuditQuery.Event toEvent(AuditEvent e) {
+        AuditQuery.Event vo = new AuditQuery.Event();
+        vo.setId(String.valueOf(e.getId()));
+        vo.setApp(e.getApp());
+        vo.setEventCategory(e.getEventCategory());
+        vo.setAction(e.getAction());
+        vo.setRequestPath(e.getRequestPath());
+        vo.setOperatorName(e.getOperatorName());
+        vo.setTargetType(e.getTargetType());
+        vo.setTargetId(e.getTargetId());
+        vo.setDetail(e.getDetail());
+        vo.setResult(e.getResult());
+        vo.setCreatedAt(e.getCreatedAt() == null ? null : e.getCreatedAt().toString());
+        return vo;
     }
 }

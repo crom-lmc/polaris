@@ -1,0 +1,13 @@
+# env    : local  (namespace sso-ms-local)
+# dataId : wiki.yaml
+# group  : SSO
+# IMPORTANT: keep this file pure ASCII. Spring reads the fetched content with the JVM
+#            default charset (GBK on zh-CN Windows); non-ASCII bytes make snakeyaml fail.
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/polaris_wiki?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: polaris
+    password: ${WIKI_DB_PASSWORD}
+  sql:
+    init:
+      mode: never

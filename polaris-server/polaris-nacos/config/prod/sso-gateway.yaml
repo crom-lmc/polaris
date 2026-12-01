@@ -63,6 +63,10 @@ spring:
           uri: lb://contract
           predicates:
             - Path=/api/contract/**
+        - id: wiki
+          uri: lb://wiki
+          predicates:
+            - Path=/api/wiki/**
 
 sso:
   gateway:

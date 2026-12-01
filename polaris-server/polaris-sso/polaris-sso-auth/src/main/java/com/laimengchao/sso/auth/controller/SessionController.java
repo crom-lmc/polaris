@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -64,18 +65,30 @@ public class SessionController {
     /**
      * 凭中心会话换一对令牌（静默登录）。
      * <p>
-     * 用途：用户从应用 A 单点跳到 SSO 管理台时，管理台本地没有 token，
-     * 但浏览器带着 SSO_SID cookie——这里直接换令牌，避免再让他输一次密码。
-     * 对外部应用不开放这条路径（它们该走 ticket，且换出的 token 需要有应用边界）。
+     * 不传 appCode 时沿用平台管理台口径（sso 域），供 SSO 管理台静默登录；
+     * 业务应用静默登录必须传自己的 appCode：先校验账号仍有该应用授权，
+     * 再按该应用拉取权限码签出令牌，否则拿 sso 域令牌访问业务接口会被应用域校验拒绝。
      */
     @PostMapping("/session/token")
-    public R<TokenResponse> sessionToken(HttpServletRequest request) {
+    public R<TokenResponse> sessionToken(HttpServletRequest request,
+                                         @RequestParam(required = false) String appCode) {
         String sid = sessionService.currentSid(request);
         Long accountId = sessionService.currentAccountId(request);
         if (accountId == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED, "未建立中心会话");
         }
-        AuthUser principal = accountClient.principal(accountId);
+        String app = appCode == null || appCode.isBlank() ? null : appCode.trim();
+        AuthUser principal;
+        if (app == null) {
+            principal = accountClient.principal(accountId);
+        } else {
+            List<AppBrief> apps = accountClient.apps(accountId);
+            boolean allowed = apps != null && apps.stream().anyMatch(a -> app.equals(a.getCode()));
+            if (!allowed) {
+                throw new BizException(ErrorCode.FORBIDDEN, "该账号无权访问此应用");
+            }
+            principal = accountClient.principal(accountId, app);
+        }
         return R.ok(tokenService.issuePair(principal, sid));
     }
 

@@ -618,4 +618,31 @@ public final class PermissionCodes {
     public static final String CONTRACT_BLACKLIST_EDIT = "contract:blacklist:edit";
     public static final String CONTRACT_BLACKLIST_SUBMIT = "contract:blacklist:submit";
     public static final String CONTRACT_BLACKLIST_RELEASE = "contract:blacklist:release";
+
+    /* ============================================================
+     * 知识库域（app_code = wiki，北极星知）
+     * ============================================================ */
+    public static final String APP_WIKI = "wiki";
+
+    /* 菜单 */
+    public static final String WIKI_OVERVIEW_VIEW = "wiki:overview:view";
+    public static final String WIKI_BROWSE_LIST = "wiki:browse:list";
+    public static final String WIKI_ARTICLE_LIST = "wiki:article:list";
+    public static final String WIKI_TEMPLATE_LIST = "wiki:template:list";
+    public static final String WIKI_TOPIC_LIST = "wiki:topic:list";
+    public static final String WIKI_FAVORITE_LIST = "wiki:favorite:list";
+    public static final String WIKI_STATS_LIST = "wiki:stats:list";
+
+    /* 按钮 */
+    public static final String WIKI_BROWSE_DOWNLOAD = "wiki:browse:download";
+    public static final String WIKI_ARTICLE_CREATE = "wiki:article:create";
+    public static final String WIKI_ARTICLE_EDIT = "wiki:article:edit";
+    public static final String WIKI_ARTICLE_SUBMIT = "wiki:article:submit";
+    public static final String WIKI_ARTICLE_DELETE = "wiki:article:delete";
+    public static final String WIKI_ARTICLE_ATTACHMENT_UPLOAD = "wiki:article:attachment:upload";
+    public static final String WIKI_DIR_EDIT = "wiki:dir:edit";
+    public static final String WIKI_TEMPLATE_EDIT = "wiki:template:edit";
+    public static final String WIKI_TOPIC_EDIT = "wiki:topic:edit";
+    public static final String WIKI_FAVORITE_EDIT = "wiki:favorite:edit";
+    public static final String WIKI_AUDIT_EXPORT = "wiki:audit:export";
 }

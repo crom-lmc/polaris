@@ -218,6 +218,8 @@ public class BootstrapInitializer implements ApplicationRunner {
         // 财务域（北极星账）与合同域（北极星契）：两个独立应用的菜单 + 按钮权限
         seedPermissions(PermissionConstants.FINANCE_APP, PermissionConstants.FINANCE_BUILTIN);
         seedPermissions(PermissionConstants.CONTRACT_APP, PermissionConstants.CONTRACT_BUILTIN);
+        // 知识库域（北极星知）：公开/授权知识、目录、模板与统计权限
+        seedPermissions(PermissionConstants.WIKI_APP, PermissionConstants.WIKI_BUILTIN);
     }
 
     /** 按应用补权限码；父级菜单的 id 只在同应用内找，避免业务应用同名码把 parentId 指错 */

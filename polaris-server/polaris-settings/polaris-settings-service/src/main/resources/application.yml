@@ -85,6 +85,7 @@ approval:
       settings: ${SETTINGS_SELF_URL:${SETTINGS_ROUTE:http://127.0.0.1:9007}}
       finance: ${FINANCE_URL:${FINANCE_ROUTE:http://127.0.0.1:9014}}
       contract: ${CONTRACT_URL:${CONTRACT_ROUTE:http://127.0.0.1:9015}}
+      wiki: ${WIKI_URL:${WIKI_ROUTE:http://127.0.0.1:9016}}
       audit: ${AUDIT_URL:${AUDIT_ROUTE:http://127.0.0.1:9012}}
       file: ${FILE_URL:${FILE_ROUTE:http://127.0.0.1:9011}}
       forum: ${FORUM_URL:${FORUM_ROUTE:http://127.0.0.1:9009}}

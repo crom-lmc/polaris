@@ -254,6 +254,27 @@ server {
     }
 }
 
+# 知识库（北极星知）：与 file/audit 一致直连，不走雷池片段
+server {
+    listen 443 ssl;
+    server_name polaris-wiki.${DOMAIN};
+    ssl_certificate     /etc/nginx/certs/polaris-wiki.${DOMAIN}/polaris-wiki.${DOMAIN}_nginx/polaris-wiki.${DOMAIN}_bundle.crt;
+    ssl_certificate_key /etc/nginx/certs/polaris-wiki.${DOMAIN}/polaris-wiki.${DOMAIN}_nginx/polaris-wiki.${DOMAIN}.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 50m;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    root /opt/polaris/www/wiki;
+    index index.html;
+
+    include /etc/nginx/snippets/polaris-api.inc;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
 # 会议室管理（北极星会）：与 file/audit 一致直连，不走雷池片段
 server {
     listen 443 ssl;

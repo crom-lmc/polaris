@@ -3,6 +3,8 @@ package com.laimengchao.sso.settings.controller;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.settings.module.bizdata.service.BizItemService;
 import com.laimengchao.sso.settings.module.dict.service.DictService;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.module.embed.service.EmbedPointService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,7 +55,10 @@ public class PublicReferenceController {
             "finance.voucher_type",
             "finance.settle_method",
             "contract.payment_stage",
-            "contract.enterprise_type"
+            "contract.enterprise_type",
+            "wiki.article.category",
+            "wiki.article.status",
+            "wiki.article.visibility"
     );
 
     /** 允许跨应用读取的业务主数据（银行/学历/职位/请假类型/离职原因/家庭成员关系） */
@@ -66,8 +71,12 @@ public class PublicReferenceController {
             "family_relation"
     );
 
+    /** 允许跨应用读取的开关类埋点：只放行被引用做功能开关的只读项，避免暴露任意配置 */
+    private static final Set<String> EMBED_ALLOWED = Set.of("wiki.approval.enabled");
+
     private final DictService dictService;
     private final BizItemService bizItemService;
+    private final EmbedPointService embedPointService;
 
     @GetMapping("/dicts/{typeCode}")
     public R<List<Option>> dictItems(@PathVariable String typeCode) {
@@ -77,6 +86,19 @@ public class PublicReferenceController {
         return R.ok(dictService.internalItems(typeCode).stream()
                 .map(i -> new Option(i.getValue(), i.getLabel(), null, null, null, null, null, null, i.getRemark()))
                 .toList());
+    }
+
+    /**
+     * 跨应用读取开关类埋点：白名单内返回 value（JSON 文本），未放行 / 不存在返回 null。
+     * 与 internal 埋点接口的区别：这里供其他应用前端经网关直连，仅放行 {@link #EMBED_ALLOWED}。
+     */
+    @GetMapping("/embed/{code}")
+    public R<String> embedValue(@PathVariable String code) {
+        if (!EMBED_ALLOWED.contains(code)) {
+            return R.ok(null);
+        }
+        EmbedPointDTO point = embedPointService.getByCode(code);
+        return R.ok(point == null ? null : point.getValue());
     }
 
     @GetMapping("/biz/{type}")

@@ -2,6 +2,7 @@ package com.laimengchao.sso.audit.client.api;
 
 import com.laimengchao.sso.audit.client.config.AuditFeignConfig;
 import com.laimengchao.sso.audit.client.dto.AuditEventRequest;
+import com.laimengchao.sso.audit.client.dto.AuditQuery;
 import com.laimengchao.sso.audit.client.dto.LoginStatsQuery;
 import com.laimengchao.sso.audit.client.dto.LoginStatsResult;
 import com.laimengchao.sso.audit.client.dto.R;
@@ -38,4 +39,8 @@ public interface AuditApi {
     /** 登录统计（账号中心概览用） */
     @PostMapping("/internal/audit/login-stats")
     R<LoginStatsResult> loginStats(@RequestBody LoginStatsQuery query);
+
+    /** 审计事件查询（业务服务代理用，调用方传 app 过滤；X-Internal-Token 准入） */
+    @PostMapping("/internal/audit/events/query")
+    R<AuditQuery.Result> queryEvents(@RequestBody AuditQuery.Request query);
 }

@@ -110,6 +110,11 @@ spring:
           uri: ${CONTRACT_ROUTE:http://127.0.0.1:9015}
           predicates:
             - Path=/api/contract/**
+        # 知识库域（北极星卷）：wiki-service :9016，管理端接口需登录，仅 sso 换票匿名
+        - id: wiki
+          uri: ${WIKI_ROUTE:http://127.0.0.1:9016}
+          predicates:
+            - Path=/api/wiki/**
 
 sso:
   gateway:

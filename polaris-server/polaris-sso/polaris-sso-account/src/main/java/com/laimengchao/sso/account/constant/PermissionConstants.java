@@ -483,6 +483,53 @@ public final class PermissionConstants {
             new PermDef("移出黑名单", CONTRACT_BLACKLIST_RELEASE, PermissionType.BUTTON, CONTRACT_BLACKLIST_LIST, 3)
     );
 
+    /* ---------- 业务应用 wiki（北极星知）的内置权限 ---------- */
+
+    public static final String WIKI_APP = "wiki";
+    public static final String WIKI_OVERVIEW_VIEW = "wiki:overview:view";
+    public static final String WIKI_BROWSE_LIST = "wiki:browse:list";
+    public static final String WIKI_ARTICLE_LIST = "wiki:article:list";
+    public static final String WIKI_TEMPLATE_LIST = "wiki:template:list";
+    public static final String WIKI_TOPIC_LIST = "wiki:topic:list";
+    public static final String WIKI_FAVORITE_LIST = "wiki:favorite:list";
+    public static final String WIKI_STATS_LIST = "wiki:stats:list";
+    public static final String WIKI_BROWSE_DOWNLOAD = "wiki:browse:download";
+    public static final String WIKI_ARTICLE_CREATE = "wiki:article:create";
+    public static final String WIKI_ARTICLE_EDIT = "wiki:article:edit";
+    public static final String WIKI_ARTICLE_SUBMIT = "wiki:article:submit";
+    public static final String WIKI_ARTICLE_DELETE = "wiki:article:delete";
+    public static final String WIKI_ARTICLE_ATTACHMENT_UPLOAD = "wiki:article:attachment:upload";
+    public static final String WIKI_DIR_EDIT = "wiki:dir:edit";
+    public static final String WIKI_TEMPLATE_EDIT = "wiki:template:edit";
+    public static final String WIKI_TOPIC_EDIT = "wiki:topic:edit";
+    public static final String WIKI_FAVORITE_EDIT = "wiki:favorite:edit";
+    public static final String WIKI_AUDIT_EXPORT = "wiki:audit:export";
+
+    /**
+     * 知识库内置权限：7 个菜单 + 11 个按钮。菜单与前端路由一一对应，
+     * 按钮挂所属菜单；接口 @Permit 使用同一字符串。
+     */
+    public static final java.util.List<PermDef> WIKI_BUILTIN = java.util.List.of(
+            new PermDef("知识工作台", WIKI_OVERVIEW_VIEW, PermissionType.MENU, null, 0),
+            new PermDef("知识浏览", WIKI_BROWSE_LIST, PermissionType.MENU, null, 1),
+            new PermDef("知识管理", WIKI_ARTICLE_LIST, PermissionType.MENU, null, 2),
+            new PermDef("知识模板", WIKI_TEMPLATE_LIST, PermissionType.MENU, null, 3),
+            new PermDef("专题专辑", WIKI_TOPIC_LIST, PermissionType.MENU, null, 4),
+            new PermDef("我的收藏", WIKI_FAVORITE_LIST, PermissionType.MENU, null, 5),
+            new PermDef("统计报表", WIKI_STATS_LIST, PermissionType.MENU, null, 6),
+            new PermDef("下载附件", WIKI_BROWSE_DOWNLOAD, PermissionType.BUTTON, WIKI_BROWSE_LIST, 1),
+            new PermDef("新建知识", WIKI_ARTICLE_CREATE, PermissionType.BUTTON, WIKI_ARTICLE_LIST, 1),
+            new PermDef("编辑知识", WIKI_ARTICLE_EDIT, PermissionType.BUTTON, WIKI_ARTICLE_LIST, 2),
+            new PermDef("提交审批", WIKI_ARTICLE_SUBMIT, PermissionType.BUTTON, WIKI_ARTICLE_LIST, 3),
+            new PermDef("删除知识", WIKI_ARTICLE_DELETE, PermissionType.BUTTON, WIKI_ARTICLE_LIST, 4),
+            new PermDef("上传知识附件", WIKI_ARTICLE_ATTACHMENT_UPLOAD, PermissionType.BUTTON, WIKI_ARTICLE_LIST, 5),
+            new PermDef("维护公开目录", WIKI_DIR_EDIT, PermissionType.BUTTON, WIKI_ARTICLE_LIST, 6),
+            new PermDef("维护知识模板", WIKI_TEMPLATE_EDIT, PermissionType.BUTTON, WIKI_TEMPLATE_LIST, 1),
+            new PermDef("维护专题", WIKI_TOPIC_EDIT, PermissionType.BUTTON, WIKI_TOPIC_LIST, 1),
+            new PermDef("收藏/点赞", WIKI_FAVORITE_EDIT, PermissionType.BUTTON, WIKI_FAVORITE_LIST, 1),
+            new PermDef("导出审计日志", WIKI_AUDIT_EXPORT, PermissionType.BUTTON, WIKI_STATS_LIST, 1)
+    );
+
     /* ---------- 业务应用 forum（社区论坛）的内置权限 ---------- */
 
     public static final String FORUM_APP = "forum";

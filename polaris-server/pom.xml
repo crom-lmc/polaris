@@ -59,6 +59,9 @@
 
         <!-- 合同域（北极星契）：contract-service(9015，独立库 polaris_contract) + contract-client -->
         <module>polaris-contract</module>
+
+        <!-- 知识库域（北极星知）：wiki-service(9016，独立库 polaris_wiki) -->
+        <module>polaris-wiki</module>
     </modules>
 
     <dependencyManagement>
