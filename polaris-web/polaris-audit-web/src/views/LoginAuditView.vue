@@ -12,12 +12,6 @@
       <a-button @click="load">刷新</a-button>
     </div>
 
-    <a-alert
-      type="info"
-      show-icon
-      style="margin-bottom: 12px"
-      message="登录审计的操作人填尝试登录的用户名——失败时用户可能不存在也照记，便于排查撞库；不记为 SYSTEM。"
-    />
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
 
     <section class="ft-scroll ft-bottom login-audit-table">

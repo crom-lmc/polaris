@@ -1,13 +1,5 @@
 <template>
   <div class="ft-page">
-    <a-alert
-      class="overview-alert"
-      type="info"
-      show-icon
-      style="margin-bottom: 14px"
-      message="平台统一审计：网关对所有登录后动作（含 GET）全量兜底，业务层补语义，登录事件合并，内部调用记为 SYSTEM。"
-    />
-
     <div class="stats">
       <div class="stat"><div class="label"><span class="dot" style="background:#7c5cff"></span>今日事件</div><div class="num">{{ fmt(data.today) }}</div><div class="sub">含 GET 查询 · 全部登录动作</div></div>
       <div class="stat"><div class="label"><span class="dot" style="background:#22c55e"></span>近 7 天</div><div class="num">{{ fmt(data.week) }}</div><div class="sub">覆盖 7 天 · 网关全量</div></div>
@@ -89,7 +81,6 @@ function categoryLabel(c: string) { return { ACCESS: '访问', LOGIN: '登录', 
 <style scoped>
 /* alert/stats 固定高度；图表区按内容自然撑高，整块可滚动，卡片内容多时卡片自身再滚动，
    避免 11 个应用被压进三等分高度导致标签拥挤、底部被裁切。 */
-.overview-alert { flex: 0 0 auto; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 14px; margin-bottom: 16px; flex: 0 0 auto; }
 .stat { background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 16px 18px; }
 .stat .label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; }

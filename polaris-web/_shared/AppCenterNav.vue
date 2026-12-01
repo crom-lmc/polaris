@@ -123,6 +123,7 @@ const ALL_APPS: AppItem[] = [
   { code: 'meeting', name: '北极星会·会议管理', desc: '会议室预定 / 独立应用', icon: 'meeting', mark: '会', bg: '#e9f7f3', fg: '#149e7a', url: 'https://poraris-meeting.laimengchao.site/', callback: 'https://poraris-meeting.laimengchao.site/callback' },
   { code: 'finance', name: '北极星账·财务中心', desc: '报销 / 预算 / 应收应付', icon: 'finance', mark: '账', bg: '#eaf0ff', fg: '#3b6fd4', url: 'https://polaris-finance.laimengchao.site/', callback: 'https://polaris-finance.laimengchao.site/callback' },
   { code: 'contract', name: '北极星契·合同平台', desc: '立项 / 审批 / 电子归档', icon: 'contract', mark: '契', bg: '#fbf0e6', fg: '#c2773e', url: 'https://polaris-contract.laimengchao.site/', callback: 'https://polaris-contract.laimengchao.site/callback' },
+  { code: 'wiki', name: '北极星卷·知识库', desc: '公开知识 / 授权知识 / 知识沉淀', icon: 'wiki', mark: '卷', bg: '#eaf0ff', fg: '#2f54eb', url: 'https://polaris-wiki.laimengchao.site/', callback: 'https://polaris-wiki.laimengchao.site/callback' },
   { code: 'ehr', name: '北极星宿·人事中心', desc: 'EHR / 组织与员工管理', icon: 'ehr', mark: '宿', bg: '#e9f2ff', fg: '#2f6fd0', url: 'https://polaris-ehr.laimengchao.site/', callback: 'https://polaris-ehr.laimengchao.site/callback' },
   { code: 'cms', name: '北极星源·内容管理', desc: 'CMS / 素材与文章发布', icon: 'cms', mark: '源', bg: '#fff3e8', fg: '#e08434', url: 'https://polaris-cms.laimengchao.site/', callback: 'https://polaris-cms.laimengchao.site/callback' },
   { code: 'forum-admin', name: '北极星核·社区管理', desc: '论坛后台 / 帖子审核管理', icon: 'forum-admin', mark: '核', bg: '#fceef4', fg: '#d04a86', url: 'https://polaris-forum.laimengchao.site/admin/', callback: 'https://polaris-forum.laimengchao.site/admin/callback' },
@@ -133,7 +134,7 @@ const ALL_APPS: AppItem[] = [
 /** 与「我的应用」app_type 字典同口径：SYSTEM / MANAGEMENT / PORTAL；标题在线跟随字典，离线时用生产口径兜底 */
 const GROUP_DEFS = [
   { type: 'SYSTEM', label: '太空基地', codes: ['sso-center', 'settings', 'job', 'openapi', 'file', 'audit'] },
-  { type: 'MANAGEMENT', label: '指挥调度', codes: ['ehr', 'cms', 'forum-admin', 'meeting', 'finance', 'contract'] },
+  { type: 'MANAGEMENT', label: '指挥调度', codes: ['ehr', 'cms', 'forum-admin', 'meeting', 'finance', 'contract', 'wiki'] },
   { type: 'PORTAL', label: '星辰生活区', codes: ['portal', 'forum'] }
 ]
 

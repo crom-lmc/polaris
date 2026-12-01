@@ -1,19 +1,13 @@
 <template>
   <div class="ft-page">
     <div class="toolbar">
-      <a-select v-model:value="app" style="width: 170px" :options="appOptions" @change="loadGroups" />
+      <a-select v-model:value="app" style="width: 260px" :options="appOptions" @change="loadGroups" />
       <a-range-picker v-model:value="dateRange" style="width: 260px" :allow-clear="true" @change="loadGroups" />
       <span class="hint">按「应用 + 日期」归档，点「查看」以终端风格浏览当天日志</span>
       <a-button style="margin-left: auto" @click="router.push({ name: 'system-logs' })">按条目查看</a-button>
       <a-button @click="loadAll">刷新</a-button>
     </div>
 
-    <a-alert
-      type="info"
-      show-icon
-      style="margin-bottom: 12px"
-      :message="`各服务运行日志由 Logback 异步批量上报（INFO/WARN/ERROR 全量，口令令牌已脱敏）。列表每行代表某应用某天的日志文件，共 ${groups.length} 个。`"
-    />
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
 
     <section class="ft-scroll ft-bottom">
@@ -23,7 +17,7 @@
         :loading="loading"
         row-key="rowKey"
         :pagination="{ pageSize: 20, showTotal: (t: number) => `共 ${t} 个日志文件` }"
-        :scroll="{ x: 900 }"
+        :scroll="{ x: 980 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'app'">
@@ -120,7 +114,7 @@ const router = useRouter()
 interface GroupRow extends LogFileGroup { rowKey: string }
 
 const cols = [
-  { title: '应用', key: 'app', width: 190 },
+  { title: '应用', key: 'app', width: 260 },
   { title: '日期', dataIndex: 'day', key: 'day', width: 130 },
   { title: '日志条数', dataIndex: 'cnt', key: 'cnt', width: 110 },
   { title: 'ERROR', dataIndex: 'err', key: 'err', width: 100 },

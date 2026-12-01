@@ -114,6 +114,7 @@
             picker="month"
             value-format="YYYY-MM"
             placeholder="选择月份"
+            :allow-clear="false"
             style="width: 140px"
           />
           <a-button @click="loadMonthly">
@@ -181,6 +182,7 @@
             picker="month"
             value-format="YYYY-MM"
             placeholder="选择月份"
+            :allow-clear="false"
             style="width: 140px"
             @change="loadMy"
           />
@@ -237,6 +239,7 @@
             picker="month"
             value-format="YYYY-MM"
             placeholder="月份"
+            :allow-clear="false"
             style="width: 130px"
             @change="reloadDaily"
           />
@@ -511,6 +514,7 @@
             v-model:value="calMonth"
             picker="month"
             value-format="YYYY-MM"
+            :allow-clear="false"
             style="width: 130px"
             @change="loadCalendar"
           />
@@ -1593,7 +1597,7 @@ async function loadMonthly() {
   if (tab.value !== 'monthly' || !canMonthly.value) return
   monthLoading.value = true
   try {
-    monthRows.value = await listAttendanceMonthly(summaryMonth.value)
+    monthRows.value = await listAttendanceMonthly(summaryMonth.value || dayjs().format('YYYY-MM'))
   } catch (e: any) {
     message.error(e?.message || '加载月度汇总失败')
   } finally {
@@ -1783,7 +1787,7 @@ async function loadDaily() {
   dailyLoading.value = true
   try {
     const res = await pageAttendanceDaily({
-      month: dailyFilters.month,
+      month: dailyFilters.month || dayjs().format('YYYY-MM'),
       employeeId: dailyFilters.employeeId || undefined,
       status: dailyFilters.status || undefined,
       page: dailyPage.value,

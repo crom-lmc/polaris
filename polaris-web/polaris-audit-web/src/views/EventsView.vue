@@ -34,12 +34,6 @@
       </a-form>
     </a-modal>
 
-    <a-alert
-      type="info"
-      show-icon
-      style="margin-bottom: 12px"
-      message="所有登录后动作全部记录（GET 也算）；网关兜底全量并记录入参（脱敏）、HTTP 状态与耗时，业务层补业务码与语义；点行首箭头查看完整入参/出参。内部调用记为 SYSTEM，登录事件记为尝试登录的用户名。"
-    />
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
 
     <section class="ft-scroll ft-bottom">

@@ -15,12 +15,6 @@
       <a-button @click="router.push({ name: 'log-files' })">按文件查看</a-button>
     </div>
 
-    <a-alert
-      type="info"
-      show-icon
-      style="margin-bottom: 12px"
-      :message="alertMessage"
-    />
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
 
     <section class="ft-scroll ft-bottom">
@@ -84,9 +78,7 @@ import { useRouter } from 'vue-router'
 import {
   fetchSystemLogs,
   fetchSystemLogApps,
-  fetchSystemLogOverview,
-  type SystemLog,
-  type SystemLogOverview
+  type SystemLog
 } from '@/api/audit'
 import { appLabel, ensureAppNames } from '@/utils/appLabels'
 
@@ -117,7 +109,6 @@ const app = ref('')
 const level = ref('ERROR')
 const dateRange = ref<[Dayjs, Dayjs] | null>([dayjs().subtract(6, 'day').startOf('day'), dayjs()])
 const appOptions = ref<Array<{ label: string; value: string }>>([{ label: '全部应用', value: '' }])
-const overview = ref<SystemLogOverview | null>(null)
 const total = ref(0)
 const current = ref(1)
 const pageSize = ref(20)
@@ -131,16 +122,9 @@ const pagination = computed(() => ({
   showTotal: (t: number) => `共 ${t} 条`
 }))
 
-const alertMessage = computed(() => {
-  const o = overview.value
-  const stat = o ? `今日 ${o.today} 条，ERROR ${o.error} 条。` : ''
-  return `各服务运行日志自动汇总上报，默认只采集 WARN/ERROR（可按应用调整）。口令/令牌已脱敏。${stat}`
-})
-
 onMounted(() => {
   void ensureAppNames()
   void loadApps()
-  void loadOverview()
   void load()
 })
 
@@ -182,15 +166,6 @@ async function loadApps() {
     ]
   } catch {
     // 筛选项加载失败不阻断列表
-  }
-}
-
-async function loadOverview() {
-  try {
-    const res = await fetchSystemLogOverview()
-    overview.value = res.data || null
-  } catch {
-    // 汇总条数只作提示，失败不影响主列表
   }
 }
 

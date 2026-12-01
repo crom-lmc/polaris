@@ -2,8 +2,12 @@
   <div class="audit-settings">
     <div class="page-head">
       <div>
-        <h2 class="title">审计全局设置</h2>
-        <p class="desc">统一配置采集、忽略、留存与脱敏策略 · 保存后由审计服务即时生效</p>
+        <h2 class="title">
+          审计全局设置
+          <a-tooltip title="统一配置采集、忽略、留存与脱敏策略 · 保存后由审计服务即时生效">
+            <QuestionCircleOutlined class="page-hint-icon" />
+          </a-tooltip>
+        </h2>
       </div>
       <a-space>
         <a-button :disabled="!dirty" @click="doReset">放弃修改</a-button>
@@ -25,7 +29,11 @@
         <!-- 采集策略 -->
         <a-tab-pane v-if="canCollect" key="collect" tab="采集策略">
           <a-card size="small" class="panel" title="采集总开关">
-            <template #extra><span class="panel-sub">四类数据源独立控制</span></template>
+            <template #extra>
+              <a-tooltip title="四类数据源独立控制">
+                <QuestionCircleOutlined class="panel-hint-icon" />
+              </a-tooltip>
+            </template>
             <SettingRow label="网关访问审计" desc="所有经网关请求均记录（含 GET）；关闭后仅保留业务层写操作审计">
               <template #control><a-switch v-model:checked="form.collectGatewayAccess" :disabled="!canEdit" /><span class="sw-tip">{{ form.collectGatewayAccess ? '开启' : '关闭' }}</span></template>
             </SettingRow>
@@ -41,7 +49,11 @@
           </a-card>
 
           <a-card size="small" class="panel" title="采集参数">
-            <template #extra><span class="panel-sub">控制上报粒度与体积</span></template>
+            <template #extra>
+              <a-tooltip title="控制上报粒度与体积。采集源头开关（网关/各服务侧）的完全关闭需通过 Nacos 下发；此处开关在审计服务接收端即时生效，可先按设置收敛落库。">
+                <QuestionCircleOutlined class="panel-hint-icon" />
+              </a-tooltip>
+            </template>
             <SettingRow label="系统日志最低级别" desc="低于该级别的日志不上报；INFO 会产生大量记录，仅排障期临时调低">
               <template #control><a-select v-model:value="form.collectLogLevel" :disabled="!canEdit" :options="logLevelOptions" style="width:150px" /></template>
             </SettingRow>
@@ -52,13 +64,16 @@
               <template #control><a-input-number v-model:value="form.collectTruncateLength" :disabled="!canEdit" :min="100" :max="1800" /><span class="unit">字符</span></template>
             </SettingRow>
           </a-card>
-          <a-alert class="tip-alert" type="info" show-icon message="采集源头开关（网关/各服务侧）的完全关闭需通过 Nacos 下发；此处开关在审计服务接收端即时生效，可先按设置收敛落库。" />
         </a-tab-pane>
 
         <!-- 忽略规则 -->
         <a-tab-pane v-if="canIgnore" key="ignore" tab="忽略规则">
           <a-card size="small" class="panel" title="忽略路径前缀">
-            <template #extra><span class="panel-sub">命中前缀的请求不再入库，按最长前缀匹配</span></template>
+            <template #extra>
+              <a-tooltip title="命中前缀的请求不再入库，按最长前缀匹配。匿名 /public/** 本就不在审计范围，此处仅用于降噪，不能替代权限控制。">
+                <QuestionCircleOutlined class="panel-hint-icon" />
+              </a-tooltip>
+            </template>
             <a-table :data-source="pathPrefixRows" :columns="pathColumns" :pagination="false" size="small" row-key="path">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'path'"><code>{{ record.path }}</code></template>
@@ -73,11 +88,14 @@
               <a-input v-model:value="newPathPrefix" placeholder="如 /actuator/**" @pressEnter="addPathPrefix" />
               <a-button @click="addPathPrefix">＋ 新增前缀</a-button>
             </div>
-            <a-alert class="tip-alert" type="info" show-icon message="匿名 /public/** 本就不在审计范围；此处仅用于降噪，不能替代权限控制。" />
           </a-card>
 
           <a-card size="small" class="panel" title="按应用与类别忽略">
-            <template #extra><span class="panel-sub">被忽略的应用或类别将不写入事件表</span></template>
+            <template #extra>
+              <a-tooltip title="被忽略的应用或类别将不写入事件表。登录与敏感操作属于合规必留项，界面禁用忽略，后端同样强制保留，二者双重保障。">
+                <QuestionCircleOutlined class="panel-hint-icon" />
+              </a-tooltip>
+            </template>
             <SettingRow label="忽略应用" desc="留空表示采集全部应用">
               <template #control>
                 <a-select v-model:value="form.ignoreApps" mode="multiple" :disabled="!canEdit" :options="appOptions" placeholder="全选（不忽略）" style="width:280px" allowClear />
@@ -91,14 +109,17 @@
                 </a-checkbox-group>
               </template>
             </SettingRow>
-            <a-alert class="tip-alert" type="warning" show-icon message="登录与敏感操作属于合规必留项，界面禁用忽略；后端同样强制保留，二者双重保障。" />
           </a-card>
         </a-tab-pane>
 
         <!-- 留存与清理 -->
         <a-tab-pane v-if="canRetention" key="retention" tab="留存与清理">
           <a-card size="small" class="panel" title="留存周期">
-            <template #extra><span class="panel-sub">超过保留期按天批量清理，清理任务由审计服务定时执行</span></template>
+            <template #extra>
+              <a-tooltip title="超过保留期按天批量清理，清理任务由审计服务定时执行。清理不可逆，首次启用建议先核对保留天数，并在小批量上验证；清理动作本身写本地日志留痕。">
+                <QuestionCircleOutlined class="panel-hint-icon" />
+              </a-tooltip>
+            </template>
             <SettingRow label="审计事件保留天数" desc="超过天数的审计事件将被清理">
               <template #control><a-input-number v-model:value="form.retentionEventDays" :disabled="!canEdit" :min="1" :max="3650" /><span class="unit">天</span></template>
             </SettingRow>
@@ -111,14 +132,17 @@
             <SettingRow label="清理前归档" desc="预留开关：真实归档需对接文件存储位置，当前仅记录告警后直接清理">
               <template #control><a-switch v-model:checked="form.retentionArchiveBefore" :disabled="!canEdit" /><span class="sw-tip">{{ form.retentionArchiveBefore ? '开启' : '关闭' }}</span></template>
             </SettingRow>
-            <a-alert class="tip-alert" type="warning" show-icon message="清理不可逆。首次启用建议先核对保留天数，并在小批量上验证；清理动作本身写本地日志留痕。" />
           </a-card>
         </a-tab-pane>
 
         <!-- 脱敏与隐私 -->
         <a-tab-pane v-if="canPrivacy" key="privacy" tab="脱敏与隐私">
           <a-card size="small" class="panel" title="脱敏规则">
-            <template #extra><span class="panel-sub">匹配到的敏感键值统一替换为 ***</span></template>
+            <template #extra>
+              <a-tooltip title="匹配到的敏感键值统一替换为 ***">
+                <QuestionCircleOutlined class="panel-hint-icon" />
+              </a-tooltip>
+            </template>
             <SettingRow label="敏感字段关键词" desc="不区分大小写，支持子串匹配；接收端二次打码，服务端不存原文">
               <template #control>
                 <div class="kw-wrap">
@@ -145,7 +169,11 @@
         <!-- 导出与合规 -->
         <a-tab-pane v-if="canExport" key="export" tab="导出与合规">
           <a-card size="small" class="panel" title="审计数据导出">
-            <template #extra><span class="panel-sub">在「审计事件」页工具栏导出，配置即时生效</span></template>
+            <template #extra>
+              <a-tooltip title="在「审计事件」页工具栏导出，配置即时生效">
+                <QuestionCircleOutlined class="panel-hint-icon" />
+              </a-tooltip>
+            </template>
             <SettingRow label="开放审计事件导出" desc="关闭后导出接口直接拒绝，页面导出按钮同步隐藏">
               <template #control><a-switch v-model:checked="form.exportEnabled" :disabled="!canEdit" /><span class="sw-tip">{{ form.exportEnabled ? '开启' : '关闭' }}</span></template>
             </SettingRow>
@@ -399,17 +427,15 @@ onMounted(() => { void loadAll() })
 <style scoped>
 .audit-settings { padding: 0 2px; }
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
-.title { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
-.desc { margin: 0; color: var(--muted); font-size: 12px; }
+.title { margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.page-hint-icon { color: var(--muted); font-size: 14px; cursor: help; }
 .dirty-tip { color: var(--warning, #e7b45a); font-size: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
 .dirty-tip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .settings-tabs :deep(.ant-tabs-nav) { margin-bottom: 14px; }
 .panel { margin-bottom: 14px; border-radius: 8px; }
-.panel-sub { color: var(--muted); font-size: 12px; }
+.panel-hint-icon { color: var(--muted); font-size: 13px; cursor: help; }
 .sw-tip { margin-left: 8px; color: var(--muted); font-size: 12px; }
 .unit { margin-left: 8px; color: var(--muted); font-size: 12px; }
-.tip-alert { margin-bottom: 14px; }
-.title-info { color: var(--muted); margin-left: 4px; cursor: help; }
 .link-danger { color: #e46a76; }
 .muted { color: var(--muted); }
 code { background: var(--code-bg, rgba(127,127,127,.12)); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
