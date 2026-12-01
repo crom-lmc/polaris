@@ -160,7 +160,8 @@ onMounted(() => { void dicts.load(); void load() })
 .rank-table { overflow: visible; }
 .rank-table :deep(.ant-table-pagination) { margin: 12px 0 0; }
 .rank-empty { padding: 24px 0; display: flex; align-items: center; justify-content: center; }
-.category-list { height: 180px; overflow: auto; }
+/* 分类列表保留滚动条，但右侧留白避免滚动条压住计数数字 */
+.category-list { height: 180px; overflow: auto; padding-right: 14px; box-sizing: border-box; scrollbar-gutter: stable; }
 .category-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
 .category-name { flex: 0 0 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .category-track { flex: 1 1 auto; height: 10px; border-radius: 5px; background: var(--bg-page); overflow: hidden; }

@@ -64,7 +64,7 @@ const columns: any[] = [
   { title: '状态', dataIndex: 'status', key: 'status', width: 100, align: 'center' },
   { title: '版本', dataIndex: 'version', key: 'version', width: 80, align: 'center' },
   { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 150 },
-  { title: '操作', key: 'action', width: 380, align: 'left' }
+  { title: '操作', key: 'action', width: 300, align: 'left', fixed: 'right' }
 ]
 
 /** 附件走签名直链，富文本/Markdown 走后端生成的 PDF 字节。 */
@@ -336,7 +336,7 @@ watch([rows, loading, tab], async () => {
       </aside>
 
       <section ref="tableHostRef" class="panel-tree-main ft-scroll ft-bottom">
-        <div class="ft-table tree-table-card" :style="{ '--ft-min-width': '1600px' }">
+        <div class="ft-table tree-table-card" :style="{ '--ft-min-width': '1560px' }">
           <a-table
             :columns="columns"
             :data-source="rows"
@@ -346,7 +346,7 @@ watch([rows, loading, tab], async () => {
               showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`,
               pageSizeOptions: ['10', '20', '50', '100']
             }"
-            :scroll="rows.length ? { x: 1640, y: tableScrollY > 0 ? tableScrollY : 320 } : undefined"
+            :scroll="rows.length ? { x: 1560, y: tableScrollY > 0 ? tableScrollY : 320 } : undefined"
             :class="{ 'tbl-empty-mode': !loading && !rows.length }"
             row-key="id" size="middle"
             @change="onPageChange"
@@ -475,6 +475,8 @@ watch([rows, loading, tab], async () => {
 .wiki-search { width: 360px; }
 .wiki-select { width: 150px; }
 .tree-table-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* 本页操作链接最多六个，收紧间距后可容纳在 300px 操作列内，避免无谓留白 */
+.tree-table-card .action-links { gap: 8px; }
 .tree-table-card :deep(.ant-table-wrapper),
 .tree-table-card :deep(.ant-spin-nested-loading),
 .tree-table-card :deep(.ant-spin-container),

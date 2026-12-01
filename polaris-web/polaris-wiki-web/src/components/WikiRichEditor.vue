@@ -65,7 +65,22 @@ function insertText(text: string) {
   else editor.insertHTML(text)
   emit('update:modelValue', editor.getHtml())
 }
-defineExpose({ insertText, clear })
+/**
+ * 模板正文是自定义 HTML（h1/h2/p + {{字段}}），setHtml 只保证回显编辑器自身输出，
+ * 直接赋值会被拍平成一段文字。清空后用 dangerouslyInsertHtml 保留章节结构。
+ */
+function setTemplateHtml(html: string) {
+  const editor = editorRef.value as any
+  if (!editor) return
+  if (typeof editor.setHtml === 'function') editor.setHtml('')
+  if (typeof editor.dangerouslyInsertHtml === 'function') editor.dangerouslyInsertHtml(html)
+  else if (typeof editor.insertHTML === 'function') editor.insertHTML(html)
+  else editor.setHtml(html)
+  const normalized = typeof editor.getHtml === 'function' ? editor.getHtml() : html
+  editorHtml.value = normalized
+  emit('update:modelValue', normalized)
+}
+defineExpose({ insertText, clear, setTemplateHtml })
 
 onBeforeUnmount(() => {
   editorRef.value?.destroy()

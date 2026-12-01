@@ -14,7 +14,10 @@ const FALLBACK: Record<string, DictOption[]> = {
     { value: 'TRAINING', label: '培训资料' },
     { value: 'MEETING', label: '会议纪要' },
     { value: 'FAQ', label: '常见问题' },
-    { value: 'CASE', label: '案例复盘' }
+    { value: 'CASE', label: '案例复盘' },
+    { value: 'REPORT', label: '月度报告' },
+    { value: 'ANNUAL_REPORT', label: '年度报告' },
+    { value: 'GOAL', label: '绩效目标' }
   ],
   'wiki.article.status': [
     { value: 'DRAFT', label: '草稿' },

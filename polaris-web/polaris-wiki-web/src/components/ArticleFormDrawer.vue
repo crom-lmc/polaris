@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
   createArticle, fetchMyProfile, fetchOrgTree, listDirTree, listTemplateOptions, buildDirTree,
@@ -44,6 +44,7 @@ const loading = ref(false)
 const dirs = ref<DirVO[]>([])
 const orgs = ref<OrgTreeNode[]>([])
 const templates = ref<TemplateVO[]>([])
+const richEditorRef = ref<any>(null)
 const profile = ref<ProfileVO | null>(null)
 const fileUrls = ref<string[]>([])
 const orgPickerOpen = ref(false)
@@ -57,13 +58,17 @@ function blankForm(): ArticleSave {
 }
 const form = reactive<ArticleSave>(blankForm())
 /** 选模板即载入正文模板到编辑器，之后按普通正文修改，无逐章录入概念。 */
-function onTemplateChange(name: string | undefined) {
+async function onTemplateChange(name: string | undefined) {
   const tpl = templates.value.find((t) => t.name === name)
   if (!tpl) return
   if (tpl.category) form.category = tpl.category
   const markdown = tpl.bodyFormat === 'MARKDOWN'
   form.contentType = markdown ? 'MARKDOWN' : 'RICH_TEXT'
   form.content = tpl.bodyTemplate || ''
+  if (!markdown) {
+    await nextTick()
+    richEditorRef.value?.setTemplateHtml?.(tpl.bodyTemplate || '')
+  }
 }
 
 const topChecked = computed({
@@ -312,6 +317,7 @@ async function saveAndSubmit() {
       <a-form-item v-if="!isFile" label="知识正文" required>
         <WikiRichEditor
           v-if="form.contentType === 'RICH_TEXT'"
+          ref="richEditorRef"
           v-model="form.content"
           :theme="theme.mode"
           placeholder="请输入富文本正文"

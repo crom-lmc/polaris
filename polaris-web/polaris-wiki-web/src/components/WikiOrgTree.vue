@@ -7,6 +7,18 @@ import { buildOrgTree, flattenOrgKeys } from '@/utils/orgTree'
 const props = defineProps<{ selected?: string }>()
 const emit = defineEmits<{ (e: 'select', orgCode: string): void }>()
 
+/** 组织层级标签配色与 EHR 员工页保持一致：集团/子公司/部门/项目一眼可辨。 */
+const ORG_TYPE_COLOR: Record<string, string> = {
+  GROUP: 'magenta',
+  COMPANY: 'blue',
+  DEPARTMENT: 'green',
+  PROJECT: 'orange',
+  SUB_PROJECT: 'purple'
+}
+function orgTypeColor(raw?: OrgNode) {
+  return (raw?.type && ORG_TYPE_COLOR[raw.type]) || 'default'
+}
+
 const orgs = ref<OrgNode[]>([])
 const orgCounts = ref<Record<string, number>>({})
 const loading = ref(false)
@@ -86,7 +98,7 @@ onMounted(loadOrgTree)
             @expand="(k: Key[]) => (expandedOrgKeys = k)" @select="onSelect">
       <template #title="node">
         <span class="org-node-title">
-          <a-tag v-if="(node.dataRef?.raw || node.raw)?.typeName" class="org-node-type" color="blue">{{ (node.dataRef?.raw || node.raw).typeName }}</a-tag>
+          <a-tag v-if="(node.dataRef?.raw || node.raw)?.typeName" class="org-node-type" :color="orgTypeColor(node.dataRef?.raw || node.raw)">{{ (node.dataRef?.raw || node.raw).typeName }}</a-tag>
           <span class="org-node-name">{{ node.title }}</span>
           <span v-if="typeof (node.dataRef?.raw || node.raw)?.articleCount === 'number'" class="org-node-count">{{ (node.dataRef?.raw || node.raw).articleCount }} 篇</span>
         </span>

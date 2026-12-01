@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
   buildDirTree, downloadArticle, getBrowseArticle, getInteractionState, listBrowseArticles, listDirTree,
@@ -15,17 +16,33 @@ import KnowledgePreview from '@/components/KnowledgePreview.vue'
 
 const store = useUserStore()
 const dicts = useWikiDicts()
+const route = useRoute()
 
-const tab = ref<'public' | 'scoped'>('public')
+/** 从概览页跳转过来时：tab/文章名由 URL 参数带出，openId 用于默认打开查看抽屉。 */
+const incomingOpenId = String(route.query.openId || '')
+const tab = ref<'public' | 'scoped'>(route.query.tab === 'scoped' ? 'scoped' : 'public')
 const loading = ref(false)
 const rows = ref<ArticleVO[]>([])
 const total = ref(0)
-const keyword = ref('')
+const keyword = ref(String(route.query.keyword || ''))
 const category = ref<string | undefined>(undefined)
 const selectedDir = ref('')
 const selectedOrg = ref('')
 const dirs = ref<DirVO[]>([])
 const query = reactive({ current: 1, size: 20 })
+
+/** 表格纵向滚动高度：内容区扣除表头与分页后剩余高度，窗口变化时重算。 */
+const tableHostRef = ref<HTMLElement | null>(null)
+const tableScrollY = ref(0)
+let tableResizeObserver: ResizeObserver | undefined
+function measureTableHeight() {
+  const host = tableHostRef.value
+  if (!host) return
+  const head = host.querySelector('.ant-table-thead') as HTMLElement | null
+  const pager = host.querySelector('.ant-table-pagination') as HTMLElement | null
+  const available = host.clientHeight - (head?.offsetHeight || 40) - (pager?.offsetHeight || 52) - 8
+  tableScrollY.value = Math.max(120, Math.floor(available))
+}
 
 const viewOpen = ref(false)
 const viewRow = ref<ArticleVO | null>(null)
@@ -134,6 +151,17 @@ onMounted(async () => {
   await dicts.load()
   dirs.value = (await listDirTree().catch(() => [])) || []
   await load()
+  await nextTick()
+  measureTableHeight()
+  tableResizeObserver = new ResizeObserver(() => measureTableHeight())
+  if (tableHostRef.value) tableResizeObserver.observe(tableHostRef.value)
+  // 概览跳转过来时按 openId 默认打开查看抽屉
+  if (incomingOpenId) await openView({ id: incomingOpenId } as ArticleVO)
+})
+onBeforeUnmount(() => tableResizeObserver?.disconnect())
+watch([rows, loading], async () => {
+  await nextTick()
+  measureTableHeight()
 })
 </script>
 
@@ -163,7 +191,7 @@ onMounted(async () => {
                      @select="(code: string) => { selectedOrg = code; resetAndLoad() }" />
       </aside>
 
-      <section class="panel-tree-main ft-scroll ft-bottom">
+      <section ref="tableHostRef" class="panel-tree-main ft-scroll ft-bottom">
         <div class="ft-table tree-table-card" :style="{ '--ft-min-width': '1360px' }">
           <a-table
             :columns="columns"
@@ -174,7 +202,7 @@ onMounted(async () => {
               showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`,
               pageSizeOptions: ['10', '20', '50', '100']
             }"
-            :scroll="rows.length ? { x: 1360 } : undefined"
+            :scroll="rows.length ? { x: 1360, y: tableScrollY > 0 ? tableScrollY : 320 } : undefined"
             :class="{ 'tbl-empty-mode': !loading && !rows.length }"
             row-key="id"
             size="middle"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import WikiRichEditor from '@/components/WikiRichEditor.vue'
 import WikiMarkdownEditor from '@/components/WikiMarkdownEditor.vue'
@@ -36,6 +36,7 @@ const columns: any[] = [
 const formOpen = ref(false)
 const saving = ref(false)
 const editingId = ref('')
+const richEditorRef = ref<any>(null)
 const form = reactive<TemplateSave>({ name: '', category: '', bodyTemplate: '', bodyFormat: 'RICH_TEXT', enabled: true, description: '' })
 const bodyFormatOptions = [
   { value: 'RICH_TEXT', label: '富文本' },
@@ -66,7 +67,7 @@ function openCreate() {
   Object.assign(form, { name: '', category: '', bodyTemplate: '', bodyFormat: 'RICH_TEXT', enabled: true, description: '' })
   formOpen.value = true
 }
-function openEdit(row: TemplateVO) {
+async function openEdit(row: TemplateVO) {
   editingId.value = row.id
   Object.assign(form, {
     name: row.name, category: row.category,
@@ -74,6 +75,10 @@ function openEdit(row: TemplateVO) {
     enabled: !!row.enabled, description: row.description || ''
   })
   formOpen.value = true
+  if ((row.bodyFormat || 'RICH_TEXT') === 'RICH_TEXT' && row.bodyTemplate) {
+    await nextTick()
+    richEditorRef.value?.setTemplateHtml?.(row.bodyTemplate)
+  }
 }
 async function save() {
   if (!form.name.trim()) { message.warning('请输入模板名称'); return }
@@ -176,6 +181,7 @@ onMounted(async () => { await dicts.load(); await load() })
           <div class="body-tpl-editor">
             <WikiRichEditor
               v-if="(form.bodyFormat || 'RICH_TEXT') === 'RICH_TEXT'"
+              ref="richEditorRef"
               v-model="form.bodyTemplate"
               :theme="theme.mode"
               placeholder="排版成品文档正文，选择该模板的知识将自动载入正文"

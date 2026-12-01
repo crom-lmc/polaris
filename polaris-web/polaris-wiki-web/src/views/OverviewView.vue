@@ -19,6 +19,8 @@ const hot = ref<ArticleVO[]>([])
 const recent = ref<ArticleVO[]>([])
 
 const storeCanArticle = computed(() => store.can('wiki:article:list'))
+/** 概览列表条数：常规屏一屏可展示 8 条，小屏靠卡片内滚动查看。 */
+const OVERVIEW_LIMIT = 8
 
 /** 聚合接口一次返回三类数据；后端未发布新接口时自动回退旧三接口，避免统计卡片消失。 */
 async function load() {
@@ -27,18 +29,18 @@ async function load() {
   try {
     let result: { stats: StatCardVO[]; hot: ArticleVO[]; recent: ArticleVO[] } | null = null
     try {
-      const data = await fetchOverview(6)
+      const data = await fetchOverview(OVERVIEW_LIMIT)
       if (data) result = { stats: data.stats || [], hot: data.hot || [], recent: data.recent || [] }
     } catch { /* 聚合接口未部署或异常时使用旧接口回退 */ }
     if (!result) {
       const [s, h, r] = await Promise.all([
-        fetchOverviewStats(), fetchHotArticles(6), fetchRecentArticles(6)
+        fetchOverviewStats(), fetchHotArticles(OVERVIEW_LIMIT), fetchRecentArticles(OVERVIEW_LIMIT)
       ])
       result = { stats: s || [], hot: h || [], recent: r || [] }
     }
     if (!result.stats.length && !result.hot.length && !result.recent.length) {
       const [s, h, r] = await Promise.all([
-        fetchOverviewStats(), fetchHotArticles(6), fetchRecentArticles(6)
+        fetchOverviewStats(), fetchHotArticles(OVERVIEW_LIMIT), fetchRecentArticles(OVERVIEW_LIMIT)
       ])
       result = { stats: s || [], hot: h || [], recent: r || [] }
     }
@@ -53,6 +55,18 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+/** 概览点击文章：把文章名带到浏览页搜索框，并按可见范围默认打开该文章的查看抽屉。 */
+function openFromOverview(item: ArticleVO) {
+  void router.push({
+    path: '/browse',
+    query: {
+      keyword: item.title,
+      openId: item.id,
+      tab: item.visibility === 'PUBLIC' ? 'public' : 'scoped'
+    }
+  })
 }
 
 onMounted(() => { void dicts.load(); void load() })
@@ -80,7 +94,7 @@ onMounted(() => { void dicts.load(); void load() })
               <a-list-item>
                 <a-list-item-meta :description="`${dicts.categoryText(item.category)} · ${item.viewCount} 次浏览`">
                   <template #title>
-                    <a @click="router.push('/browse')">{{ item.title }}</a>
+                    <a @click="openFromOverview(item)">{{ item.title }}</a>
                   </template>
                 </a-list-item-meta>
                 <div class="list-extra">{{ fmtTime(item.updatedAt) }}</div>
@@ -95,7 +109,7 @@ onMounted(() => { void dicts.load(); void load() })
               <a-list-item>
                 <a-list-item-meta :description="`${item.authorName || '-'} · ${dicts.visibilityText(item.visibility)}`">
                   <template #title>
-                    <a @click="router.push('/browse')">{{ item.title }}</a>
+                    <a @click="openFromOverview(item)">{{ item.title }}</a>
                   </template>
                 </a-list-item-meta>
                 <div class="list-extra">{{ fmtTime(item.updatedAt) }}</div>
@@ -126,11 +140,17 @@ onMounted(() => { void dicts.load(); void load() })
 .stat-grid { flex: 0 0 auto; }
 .overview-grid { flex: 1 1 auto; min-height: 280px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
 .overview-card { display: flex; flex-direction: column; min-height: 0; margin-bottom: 12px; }
-.overview-card :deep(.ant-card-body) { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.overview-card :deep(.ant-card-body) { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.overview-card :deep(.ant-card-body::-webkit-scrollbar) { width: 6px; height: 6px; }
+.overview-card :deep(.ant-card-body::-webkit-scrollbar-thumb) { background: rgba(140, 140, 140, .45); border-radius: 3px; }
 /* 无数据时列表空态在卡片内垂直居中，卡片高度仍撑满剩余空间 */
 .overview-card :deep(.ant-list) { height: 100%; }
 .overview-card :deep(.ant-list-empty-text) { height: 100%; min-height: 180px; display: flex; align-items: center; justify-content: center; }
 .list-extra { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .quick-links { display: flex; flex-wrap: wrap; gap: 12px; }
-@media (max-width: 1024px) { .overview-grid { grid-template-columns: 1fr; } }
+/* 小屏：两卡片改为上下排布并限高，8 条在卡片内部滚动，不把整页撑长 */
+@media (max-width: 1024px) {
+  .overview-grid { flex: 0 0 auto; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(0, 300px); }
+  .overview-card { margin-bottom: 0; }
+}
 </style>
