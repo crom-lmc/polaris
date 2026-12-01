@@ -1,6 +1,6 @@
 # Polaris Server（后端）
 
-Polaris 一体化企业平台后端，提供统一认证、账号与权限、人力管理、配置与审批、内容管理、门户聚合、**北极星桥（接口开放平台）**、**北极星轨（调度中心）**、**北极星云（统一文件服务）**、**北极星眼（审计中心）**、**北极星会（会议室管理）**、**北极星账（财务中心）**和**北极星契（合同中心）**能力。
+Polaris 一体化企业平台后端，提供统一认证、账号与权限、人力管理、配置与审批、内容管理、门户聚合、**北极星桥·接口中心**、**北极星轨·调度中心**、**北极星云·存储中心**、**北极星眼·审计平台**、**北极星会·会议管理**、**北极星账·财务中心**、**北极星契·合同平台**和**北极星卷·知识库**能力。
 
 技术栈：Java 17 + Spring Boot 3.2.5 + Spring Cloud 2023.0.1 + MyBatis-Plus 3.5.7 + MySQL 5.7+ + Redis。Gateway 是统一入口，MySQL 按业务分库，Redis 用于令牌吊销和缓存。Nacos 配置中心/注册中心均为可选项，本地开发可不安装。
 
@@ -49,9 +49,10 @@ CREATE DATABASE IF NOT EXISTS polaris_audit   DEFAULT CHARACTER SET utf8mb4 COLL
 CREATE DATABASE IF NOT EXISTS polaris_meetingroom DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 CREATE DATABASE IF NOT EXISTS polaris_finance    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 CREATE DATABASE IF NOT EXISTS polaris_contract   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS polaris_wiki       DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
 
-只跑 SSO + EHR 时，先建 `sso_ms`、`ehr`、`settings` 即可；北极星桥（接口开放平台）、北极星云（统一文件服务）、北极星眼（审计中心）、北极星会（会议室管理）、北极星账（财务中心）、北极星契（合同中心）分别额外需要 `polaris_openapi`、`polaris_file`、`polaris_audit`、`polaris_meetingroom`、`polaris_finance`、`polaris_contract`。
+只跑 SSO + EHR 时，先建 `sso_ms`、`ehr`、`settings` 即可；北极星桥·接口中心、北极星云·存储中心、北极星眼·审计平台、北极星会·会议管理、北极星账·财务中心、北极星契·合同平台、北极星卷·知识库分别额外需要 `polaris_openapi`、`polaris_file`、`polaris_audit`、`polaris_meetingroom`、`polaris_finance`、`polaris_contract`、`polaris_wiki`。
 
 ### 1.4 初始化业务库
 
@@ -82,17 +83,21 @@ mysql -uroot -p --default-character-set=utf8mb4 polaris_file < polaris-file/pola
 mysql -uroot -p --default-character-set=utf8mb4 polaris_audit < polaris-audit/polaris-audit-server/src/main/resources/schema.sql
 mysql -uroot -p --default-character-set=utf8mb4 polaris_audit < polaris-audit/polaris-audit-server/src/main/resources/data.sql
 
-# 北极星会（会议室管理）
+# 北极星会·会议管理
 mysql -uroot -p --default-character-set=utf8mb4 polaris_meetingroom < polaris-meeting/polaris-meeting-service/src/main/resources/schema.sql
 mysql -uroot -p --default-character-set=utf8mb4 polaris_meetingroom < polaris-meeting/polaris-meeting-service/src/main/resources/data.sql
 
-# 北极星账（财务中心）
+# 北极星账·财务中心
 mysql -uroot -p --default-character-set=utf8mb4 polaris_finance < polaris-finance/polaris-finance-service/src/main/resources/schema.sql
 mysql -uroot -p --default-character-set=utf8mb4 polaris_finance < polaris-finance/polaris-finance-service/src/main/resources/data.sql
 
-# 北极星契（合同中心）
+# 北极星契·合同平台
 mysql -uroot -p --default-character-set=utf8mb4 polaris_contract < polaris-contract/polaris-contract-service/src/main/resources/schema.sql
 mysql -uroot -p --default-character-set=utf8mb4 polaris_contract < polaris-contract/polaris-contract-service/src/main/resources/data.sql
+
+# 北极星卷·知识库
+mysql -uroot -p --default-character-set=utf8mb4 polaris_wiki < polaris-wiki/polaris-wiki-service/src/main/resources/schema.sql
+mysql -uroot -p --default-character-set=utf8mb4 polaris_wiki < polaris-wiki/polaris-wiki-service/src/main/resources/data.sql
 ```
 
 Account 默认 `sql.init.mode=never`，其余服务本地默认 `always`；生产环境必须统一设为 `never`。Account 首次启动可通过 `SSO_ADMIN_USERNAME/PASSWORD/EMAIL` 创建内置管理员（已存在则不重置密码）。
@@ -144,12 +149,12 @@ $env:FILE_SIGN_SECRET = "replace-with-a-long-random-file-sign-secret"   # PRIVAT
 $env:AUDIT_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_audit?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false"
 $env:AUDIT_DB_USER = "your_db_user"; $env:AUDIT_DB_PASSWORD = "your_db_password"
 
-# 北极星会（会议室管理）
+# 北极星会·会议管理
 $env:MEETING_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_meetingroom?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false"
 $env:MEETING_DB_USER = "your_db_user"; $env:MEETING_DB_PASSWORD = "your_db_password"
 $env:SSO_MEETING_APP_SECRET = "replace-with-meeting-app-secret"
 
-# 北极星账（财务中心）/ 北极星契（合同中心）
+# 北极星账·财务中心/ 北极星契·合同平台
 $env:FINANCE_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_finance?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false"
 $env:FINANCE_DB_USER = "your_db_user"; $env:FINANCE_DB_PASSWORD = "your_db_password"
 $env:FINANCE_SQL_INIT_MODE = "never"
@@ -158,6 +163,12 @@ $env:CONTRACT_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_contract?useUnicode=
 $env:CONTRACT_DB_USER = "your_db_user"; $env:CONTRACT_DB_PASSWORD = "your_db_password"
 $env:CONTRACT_SQL_INIT_MODE = "never"
 $env:SSO_CONTRACT_APP_SECRET = "replace-with-contract-app-secret"
+
+# 北极星卷·知识库
+$env:WIKI_DB_URL = "jdbc:mysql://127.0.0.1:3306/polaris_wiki?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false"
+$env:WIKI_DB_USER = "your_db_user"; $env:WIKI_DB_PASSWORD = "your_db_password"
+$env:WIKI_SQL_INIT_MODE = "never"
+$env:SSO_WIKI_APP_SECRET = "replace-with-wiki-app-secret"
 
 # 服务间内部令牌：所有涉及内部调用的服务必须一致
 $env:SSO_INTERNAL_TOKEN = "replace-with-a-long-random-token"
@@ -193,13 +204,14 @@ mvn -DskipTests compile                                                   # 只�
 | 3 | Auth | 9001 | 必需 |
 | 4 | EHR | 9006 | 使用 EHR 时必需 |
 | 5 | Gateway | 9080 | 必需，前端统一入口 |
-| 6 | 北极星桥（接口开放平台） | 9010 | 使用开放平台时必需 |
+| 6 | 北极星桥·接口中心 | 9010 | 使用开放平台时必需 |
 | 7 | CMS、Portal、Job、Forum | 9004/9005/9008/9009 | 按业务需要 |
-| 8 | 北极星云（统一文件服务） | 9011 | 使用附件/水印时必需 |
-| 9 | 北极星眼（审计中心） | 9012 | 生产环境必备（异步接收审计与系统日志） |
-| 10 | 北极星会（会议室管理） | 9013 | 使用会议室时必需 |
-| 11 | 北极星契（合同中心） | 9015 | 使用采购/销售合同时必需（财务依赖其主数据与清单） |
-| 12 | 北极星账（财务中心） | 9014 | 使用凭证/应收应付/预算时必需 |
+| 8 | 北极星云·存储中心 | 9011 | 使用附件/水印时必需 |
+| 9 | 北极星眼·审计平台 | 9012 | 生产环境必备（异步接收审计与系统日志） |
+| 10 | 北极星会·会议管理 | 9013 | 使用会议室时必需 |
+| 11 | 北极星契·合同平台 | 9015 | 使用采购/销售合同时必需（财务依赖其主数据与清单） |
+| 12 | 北极星账·财务中心 | 9014 | 使用凭证/应收应付/预算时必需 |
+| 13 | 北极星卷·知识库 | 9016 | 使用知识库时必需（独立库 `polaris_wiki`） |
 
 IDEA 启动：运行对应 `*Application` 启动类，每个 Run Configuration 配置相同环境变量。命令行启动：每个服务独立终端，`java -jar <target 下的 jar>`。开放平台启动类为 `OpenapiApplication`，产物 `polaris-openapi/polaris-openapi-service/target/openapi-service.jar`。
 
@@ -213,9 +225,10 @@ http://127.0.0.1:9007/actuator/health
 http://127.0.0.1:9010/actuator/health   # 接口开放平台
 http://127.0.0.1:9011/actuator/health   # 统一文件服务
 http://127.0.0.1:9012/actuator/health   # 统一审计中心
-http://127.0.0.1:9013/actuator/health   # 北极星会（会议室管理）
-http://127.0.0.1:9014/actuator/health   # 北极星账（财务中心）
-http://127.0.0.1:9015/actuator/health   # 北极星契（合同中心）
+http://127.0.0.1:9013/actuator/health   # 北极星会·会议管理
+http://127.0.0.1:9014/actuator/health   # 北极星账·财务中心
+http://127.0.0.1:9015/actuator/health   # 北极星契·合同平台
+http://127.0.0.1:9016/actuator/health   # 北极星卷·知识库
 http://127.0.0.1:9080/actuator/health
 ```
 
@@ -319,6 +332,8 @@ polaris-sso-gateway :9080
         ├──────────────► file :9011（统一文件服务，独立库 polaris_file）
         ├──────────────► audit :9012（统一审计中心，独立库 polaris_audit）
         ├──────────────► meeting :9013（北极星会，独立库 polaris_meetingroom）
+        ├──────────────► finance :9014 / contract :9015（独立库 polaris_finance / polaris_contract）
+        ├──────────────► wiki :9016（北极星卷·知识库，独立库 polaris_wiki）
         └──────────────► (内部服务) X-Internal-Token
 
 第三方系统 ──appCode+appSecret 换票──► polaris-openapi :9010 ──Bearer Token──► 开放接口
@@ -347,9 +362,10 @@ polaris/
 │   ├── polaris-openapi/             # 接口开放平台 :9010（独立库 polaris_openapi）
 │   ├── polaris-file/                # 统一文件服务 :9011（独立库 polaris_file）+ client
 │   ├── polaris-audit/               # 统一审计中心 :9012（独立库 polaris_audit）+ client
-│   ├── polaris-meeting/             # 北极星会（会议室管理）:9013（独立库 polaris_meetingroom）
+│   ├── polaris-meeting/             # 北极星会·会议管理:9013（独立库 polaris_meetingroom）
 │   ├── polaris-finance/             # 财务中心 :9014（独立库 polaris_finance）+ client
 │   ├── polaris-contract/            # 合同中心 :9015（独立库 polaris_contract）+ client
+│   ├── polaris-wiki/                # 北极星卷·知识库 :9016（独立库 polaris_wiki）+ client
 │   ├── polaris-nacos/               # 可选 Nacos 配置与密钥模板
 │   ├── deploy/                      # Docker Compose、Nginx、初始化 SQL
 │   └── scripts/                     # 构建、发布、备份、配置导入脚本
@@ -390,7 +406,7 @@ polaris/
 - 概览 `Overview`、当前用户 `CurrentAccount`、登录日志、初始管理员与密码策略。
 - 对开放平台提供 `InternalOpenapi`：按应用 ID 签发 client 用途令牌（见 5.7）。
 
-### 5.3 北极星宿（人力中心）
+### 5.3 北极星宿·人事中心
 
 共 33 个 Controller，是覆盖面最广的业务模块。按能力分组：
 
@@ -430,7 +446,7 @@ polaris/
 
 **Forum（16 个 Controller）**：`Forum`/`AdminForum` 板块与帖子、`PublicForum` 公开内容、`Draft` 草稿、`Attachment` 附件、`Notification` 通知；`Level`/`ExperienceRule`/`AdminExperienceRule`/`AdminLevel`/`Badge`/`AdminBadge` 等级、经验与徽章；`Reward` 积分兑换与抽奖奖励、`Poll` 投票；`Overview`/`Reports` 运营看板；`InternalMember` 会员信息内部接口。详情见前端论坛应用。
 
-### 5.7 北极星桥（接口开放平台）
+### 5.7 北极星桥·接口中心
 
 独立服务 `polaris-openapi :9010`（11 个 Controller），独立库 `polaris_openapi`，管理端为前端 `polaris-openapi-web`（:5184）。定位：**第三方系统通过标准协议调用平台能力（入站接口），以及平台内部服务调用外部渠道（出站渠道）**。注意这里的入/出站按**数据流向**定义：第三方调我们、平台返回数据给对方 = 出站；我们调第三方、对方返回数据给平台 = 入站。
 
@@ -470,7 +486,7 @@ polaris/
 
 数据表：`api_open_endpoint`、`api_call_log`、`api_open_setting`、`api_outbound_channel`、`api_client_app`、`api_client_app_permission`。第三方接入的完整步骤、调用示例与错误码见仓库内 [**接口平台使用指南**](../docs/OPENAPI-GUIDE.md)。
 
-### 5.8 北极星云（统一文件服务）
+### 5.8 北极星云·存储中心
 
 独立服务 `polaris-file :9011`，独立库 `polaris_file`，管理端为前端 `polaris-file-web`（:5185）。定位：**全平台附件、合同、档案的统一存储与访问入口**，业务服务通过 `polaris-file-client` 的 `FileApi`（`/internal/files/**`）调用，业务表只存 `file_id`，不自建附件表、不另存 URL。
 
@@ -493,7 +509,7 @@ polaris/
 - **PDF 内嵌预览**：业务详情在 iframe 中预览 PDF 时，由生产 Nginx 的 `deploy/nginx/polaris-file-view-frame.inc` 统一反代并下发 `X-Frame-Options: SAMEORIGIN` 与 `frame-ancestors 'self'`；片段必须在 file 站点的 server 块中 include，且 `proxy_pass` 指向双机拓扑中的网关地址，否则预览空白。
 - **接入纪律**：附件上传前校验配额与扩展名/魔数；PRIVATE 下载必须走签名接口；新业务表只存 `file_id`。
 
-### 5.9 北极星眼（审计中心）
+### 5.9 北极星眼·审计平台
 
 独立服务 `polaris-audit :9012`，独立库 `polaris_audit`，管理端为前端 `polaris-audit-web`（:5186）。定位：**全平台审计事件与系统日志的统一归集、检索与合规出口**。审计上报异步且失败只 warn，绝不回滚业务。
 
@@ -515,7 +531,7 @@ polaris/
 - **全局设置**：采集开关、忽略规则、留存清理、脱敏与隐私、导出合规五个分区，每项均有真实代码引用；无实际功能的配置项不保留。生产 `AUDIT_SQL_INIT_MODE=never`，新表须手工执行 schema。
 - **导出**：`GET /api/audit/admin/events/export` 导出 CSV，每次导出强制记一条 SENSITIVE 留痕，不提供关闭开关；权限码 `audit:events:export` 四联动。
 
-### 5.10 北极星会（会议室管理）
+### 5.10 北极星会·会议管理
 
 独立服务 `polaris-meeting :9013`，独立库 `polaris_meetingroom`，管理端为前端 `polaris-meeting-web`（:5187，生产域名 `https://poraris-meeting.laimengchao.site/`）。定位：**全员会议室预定 + 行政房间台账**，并作为新增独立业务应用的接入模板，跑通网关、SSO、权限码、字典、埋点、文件、审计与调度全链路。
 
@@ -539,7 +555,7 @@ polaris/
 
 数据表：`meeting_building`、`meeting_floor`、`meeting_room`、`meeting_room_device`、`meeting_booking`、`meeting_booking_attendee`。新权限码按 `meeting:*` 统一登记，菜单与按钮由前端权限控制、服务端 `@Permit` 兜底。
 
-### 5.11 北极星账（财务中心）
+### 5.11 北极星账·财务中心
 
 独立服务 `polaris-finance :9014`，独立库 `polaris_finance`，管理端为前端 `polaris-finance-web`（:5188，生产域名 `https://polaris-finance.laimengchao.site/`）。定位：**凭证、预算、往来与账表的账务真相源**，合同域只发起业务动作、不直接写账。
 
@@ -555,7 +571,7 @@ polaris/
 - **查询性能**：合同/财务列表均为真实服务端分页；关键字 300ms 防抖，日期与筛选条件尽量下推 SQL。`deploy/sql/107-query-performance-indexes.sql` 为 `created_at/date/status/org_code/payment_plan_no` 等高频列补索引，可重复执行。
 - **数据范围与权限**：`finance:*` 权限码独立登记；薪资类金额按 `finance:salary:view` 服务端脱敏，前端只展示 `****`。
 
-### 5.12 北极星契（合同中心）
+### 5.12 北极星契·合同平台
 
 独立服务 `polaris-contract :9015`，独立库 `polaris_contract`，管理端为前端 `polaris-contract-web`（:5189，生产域名 `https://polaris-contract.laimengchao.site/`）。定位：**采购计划、合同与验收的契约真相源**，收付款节点经内部接口驱动财务应收应付。
 
@@ -574,7 +590,18 @@ polaris/
 - **附件与审批**：合同/验收附件只存 `file_id` 并走文件服务签名预览；审批详情统一复用审批中心同款抽屉，未开始审批可撤回（含黑名单移入/移出单）。
 - **查询性能**：合同列表按 `createdAt DESC, id DESC` 真实分页；采购计划与黑名单按当前页批量查明细/合同数，消除逐行 N+1。`deploy/sql/107-query-performance-indexes.sql` 补创建时间、组织、单号与黑名单日期索引，可重复执行。
 
-### 5.13 Common 与各 Client
+### 5.13 北极星卷·知识库
+
+独立服务 `polaris-wiki :9016`，独立库 `polaris_wiki`，管理端为前端 `polaris-wiki-web`（:5191，生产域名 `https://polaris-wiki.laimengchao.site/`）。定位：**公开知识与授权知识的统一沉淀与浏览真相源**，授权知识按账号组织数据范围（`org_code`）过滤，空范围返回空集（fail-closed）。
+
+- **文章与目录**：`WikiArticleController` / `WikiBrowseController` 提供知识条目管理、分类浏览与详情；`WikiDirController` 维护树形目录；文章含 `no` 单号、`category`、`visibility`（PUBLIC/SCOPED）、`contentType`（RICH_TEXT/MARKDOWN）、`file_ids` 附件与模板名。正文富文本走 wangEditor 5、Markdown 走 md-editor-v3，模板正文按 `h1/h2/p` 分节套用。
+- **互动与专题**：`WikiInteractionController` 维护点赞、收藏、评论与浏览量；专题专辑按专题聚合知识；版本历史记录正文变更。互动明细账号唯一（article_id, account_id, deleted）。
+- **统计与概览**：分类分布、互动与浏览统计由服务端 SQL 聚合接口一次返回，概览最多 8 条并支持旧接口回退；列表字段投影排除 `content` 大字段，分页与排序走 `ORDER BY ... LIMIT`，并配复合索引（`deploy/sql/137-wiki-query-indexes.sql`）。
+- **审批与附件**：知识提交审批复用审批中心同款流程与详情，业务侧提供 `GET /api/wiki/articles/{id}/approval` 反查 instanceId；审批回调幂等（`InternalWikiApprovalCallbackController`）。附件只存 `file_ids`，预览经文件服务签名 URL；审计事件异步上报审计中心。
+- **权限与数据范围**：功能权限码 `wiki:*`（含 `wiki:audit:export`），菜单与按钮同口径；业务表存名称与 `org_code`，组织/人员真相源为 EHR（经 `polaris-ehr-client` 代理），不直连带 `@Permit(org:view)` 的 EHR 端点；分类等字典在配置中心维护。
+- **文件**：启动类 `WikiApplication`，产物 `wiki-service.jar`；库初始化 `WIKI_SQL_INIT_MODE`（本地 always / 生产 never），换票凭证 `SSO_WIKI_APP_CODE` / `SSO_WIKI_APP_SECRET`。
+
+### 5.14 Common 与各 Client
 
 `R<T>` 统一响应、`BizException`/`ErrorCode` 统一异常码、`LoginUser` 安全上下文、JWT 与可信头工具、`ENC(...)` 启动期配置解密；各 `*-client`（sso/client、settings/client、job/client、file/client、audit/client、finance/client、contract/client、ehr/client）封装 Feign 契约与 `X-Internal-Token` 注入，不单独启动。
 
@@ -596,9 +623,10 @@ polaris/
 | OpenAPI | 9010 | `polaris_openapi` | always | `OpenapiApplication` | `openapi-service.jar` |
 | File | 9011 | `polaris_file` | always（生产 never） | `FileApplication` | `file-service.jar` |
 | Audit | 9012 | `polaris_audit` | always（生产 never） | `AuditApplication` | `audit-server.jar` |
-| 北极星会（会议室管理） | 9013 | `polaris_meetingroom` | always（生产 never） | `MeetingApplication` | `meeting-service.jar` |
-| 北极星账（财务中心） | 9014 | `polaris_finance` | always（生产 never） | `FinanceApplication` | `finance-service.jar` |
-| 北极星契（合同中心） | 9015 | `polaris_contract` | always（生产 never） | `ContractApplication` | `contract-service.jar` |
+| 北极星会·会议管理 | 9013 | `polaris_meetingroom` | always（生产 never） | `MeetingApplication` | `meeting-service.jar` |
+| 北极星账·财务中心 | 9014 | `polaris_finance` | always（生产 never） | `FinanceApplication` | `finance-service.jar` |
+| 北极星契·合同平台 | 9015 | `polaris_contract` | always（生产 never） | `ContractApplication` | `contract-service.jar` |
+| 北极星卷·知识库 | 9016 | `polaris_wiki` | always（生产 never） | `WikiApplication` | `wiki-service.jar` |
 
 ---
 
@@ -632,6 +660,9 @@ polaris/
 | `CONTRACT_DB_*`、`CONTRACT_SQL_INIT_MODE` | 合同中心库（生产 `never`） |
 | `SSO_FINANCE_APP_CODE` / `SSO_FINANCE_APP_SECRET`、`SSO_CONTRACT_APP_CODE` / `SSO_CONTRACT_APP_SECRET` | 财务/合同向 sso-auth 换票用的应用凭证 |
 | `FINANCE_WEB_URL`、`CONTRACT_WEB_URL`、`FINANCE_INTERNAL_URL`、`CONTRACT_INTERNAL_URL` | 财务/合同详情链接基址与审批回调内部地址 |
+| `WIKI_DB_*`、`WIKI_SQL_INIT_MODE` | 知识库库（生产 `never`） |
+| `WIKI_PORT` | 知识库端口，默认 9016 |
+| `SSO_WIKI_APP_CODE` / `SSO_WIKI_APP_SECRET` | 知识库向 sso-auth 换票用的应用凭证 |
 | `FILE_SERVICE_URL`、`AUDIT_SERVICE_URL`、`CONTRACT_URL`、`FINANCE_URL`、`SETTINGS_URL`、`EHR_URL`、`SSO_ACCOUNT_URL` | 服务间 Feign 直连基址；跨机部署必须指向对端内网 IP，不能用 `127.0.0.1` |
 
 完整列表以各服务 `application.yml` 为准。

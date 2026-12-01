@@ -1,6 +1,6 @@
 # Polaris Web（前端）
 
-Polaris 一体化企业平台前端，包含北极星钥（统一账号中心）、北极星宿（人力中心）、北极星典（配置中心）、北极星源（内容中心）、北极星门（内容门户）、北极星轨（调度中心）、北极星空（论坛前台）/北极星核（论坛管理后台）、北极星桥（接口开放平台）、北极星云（统一文件服务）、北极星眼（审计中心）、北极星会（会议室管理）、北极星账（财务中心）和北极星契（合同中心）共 14 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
+Polaris 一体化企业平台前端，包含北极星钥·认证中心、北极星宿·人事中心、北极星典·配置中心、北极星源·内容管理、北极星门·员工门户、北极星轨·调度中心、北极星空·员工社区/北极星核·社区管理、北极星桥·接口中心、北极星云·存储中心、北极星眼·审计平台、北极星会·会议管理、北极星账·财务中心、北极星契·合同平台和北极星卷·知识库共 15 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
 
 技术栈：Vue 3 + TypeScript + Vite 5 + Pinia 2 + Ant Design Vue 4 + axios + vue-router。
 
@@ -12,20 +12,21 @@ Polaris 一体化企业平台前端，包含北极星钥（统一账号中心）
 
 | 应用 | 访问地址 |
 |:---|:---|
-| 北极星钥（统一账号中心） | https://polaris-sso.laimengchao.site/ |
-| 北极星宿（人力中心） | https://polaris-ehr.laimengchao.site/ |
-| 北极星源（内容中心） | https://polaris-cms.laimengchao.site/ |
-| 北极星典（配置中心） | https://polaris-settings.laimengchao.site/ |
-| 北极星轨（调度中心） | https://polaris-job.laimengchao.site/ |
-| 北极星桥（接口开放平台） | https://polaris-openapi.laimengchao.site/ |
-| 北极星空（论坛前台） | https://polaris-forum.laimengchao.site/ |
-| 北极星核（论坛管理后台） | https://polaris-forum.laimengchao.site/admin/ |
-| 北极星门（内容门户） | https://polaris-cms.laimengchao.site/portal/ |
-| 北极星云（统一文件服务） | https://polaris-file.laimengchao.site/ |
-| 北极星眼（审计中心） | https://polaris-audit.laimengchao.site/ |
-| 北极星会（会议室管理） | https://poraris-meeting.laimengchao.site/ |
-| 北极星账（财务中心） | https://polaris-finance.laimengchao.site/ |
-| 北极星契（合同中心） | https://polaris-contract.laimengchao.site/ |
+| 北极星钥·认证中心 | https://polaris-sso.laimengchao.site/ |
+| 北极星宿·人事中心 | https://polaris-ehr.laimengchao.site/ |
+| 北极星源·内容管理 | https://polaris-cms.laimengchao.site/ |
+| 北极星典·配置中心 | https://polaris-settings.laimengchao.site/ |
+| 北极星轨·调度中心 | https://polaris-job.laimengchao.site/ |
+| 北极星桥·接口中心 | https://polaris-openapi.laimengchao.site/ |
+| 北极星空·员工社区 | https://polaris-forum.laimengchao.site/ |
+| 北极星核·社区管理 | https://polaris-forum.laimengchao.site/admin/ |
+| 北极星门·员工门户 | https://polaris-cms.laimengchao.site/portal/ |
+| 北极星云·存储中心 | https://polaris-file.laimengchao.site/ |
+| 北极星眼·审计平台 | https://polaris-audit.laimengchao.site/ |
+| 北极星会·会议管理 | https://poraris-meeting.laimengchao.site/ |
+| 北极星账·财务中心 | https://polaris-finance.laimengchao.site/ |
+| 北极星契·合同平台 | https://polaris-contract.laimengchao.site/ |
+| 北极星卷·知识库 | https://polaris-wiki.laimengchao.site/ |
 
 **演示账号**：`yanshi` / `yanshi`（全部菜单可查看；写操作由网关拦截，提示「演示账户不能进行操作」）。
 
@@ -102,7 +103,7 @@ cd /opt/polaris/src/polaris/polaris-web
 
 ### 2.2 构建与发布单个应用
 
-以北极星桥（接口开放平台）为例：
+以北极星桥·接口中心为例：
 
 ```bash
 cd /opt/polaris/src/polaris/polaris-web/polaris-openapi-web
@@ -175,30 +176,31 @@ server {
 
 | 应用目录 | 入口 | 开发端口 | 主要使用者 |
 |---|---|---:|---|
-| `polaris-sso-web` | 北极星钥（统一账号中心） | 5173 | 全员、管理员 |
-| `polaris-cms-web` | 北极星源（内容中心） | 5177 | 内容运营 |
-| `polaris-portal-web` | 北极星门（内容门户） | 5178 | 员工、访客 |
-| `polaris-ehr-web` | 北极星宿（人力中心） | 5179 | 全员、HR、负责人 |
-| `polaris-settings-web` | 北极星典（配置中心） | 5180 | 管理员、审批人 |
-| `polaris-job-web` | 北极星轨（调度中心） | 5181 | 运维 |
-| `polaris-forum-web` | 北极星空（论坛前台） | 5182 | 全员 |
-| `polaris-forum-admin-web` | 北极星核（论坛管理后台） | 5183 | 论坛运营（base `/admin/`） |
-| `polaris-openapi-web` | 北极星桥（接口开放平台） | 5184 | 开放平台管理员 |
-| `polaris-meeting-web` | 北极星会（会议室管理） | 5187 | 全员、行政/管理员 |
-| `polaris-finance-web` | 北极星账（财务中心） | 5188 | 财务、管理员、审批人 |
-| `polaris-contract-web` | 北极星契（合同中心） | 5189 | 采购、销售、合同管理员 |
+| `polaris-sso-web` | 北极星钥·认证中心 | 5173 | 全员、管理员 |
+| `polaris-cms-web` | 北极星源·内容管理 | 5177 | 内容运营 |
+| `polaris-portal-web` | 北极星门·员工门户 | 5178 | 员工、访客 |
+| `polaris-ehr-web` | 北极星宿·人事中心 | 5179 | 全员、HR、负责人 |
+| `polaris-settings-web` | 北极星典·配置中心 | 5180 | 管理员、审批人 |
+| `polaris-job-web` | 北极星轨·调度中心 | 5181 | 运维 |
+| `polaris-forum-web` | 北极星空·员工社区 | 5182 | 全员 |
+| `polaris-forum-admin-web` | 北极星核·社区管理 | 5183 | 论坛运营（base `/admin/`） |
+| `polaris-openapi-web` | 北极星桥·接口中心 | 5184 | 开放平台管理员 |
+| `polaris-meeting-web` | 北极星会·会议管理 | 5187 | 全员、行政/管理员 |
+| `polaris-finance-web` | 北极星账·财务中心 | 5188 | 财务、管理员、审批人 |
+| `polaris-contract-web` | 北极星契·合同平台 | 5189 | 采购、销售、合同管理员 |
+| `polaris-wiki-web` | 北极星卷·知识库 | 5191 | 全员（公开知识）、授权范围内的员工 |
 
 ---
 
 ## 四、功能模块
 
-各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **113 张**截图，覆盖 14 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单等页面以功能清单为准，截图后续补齐。
+各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **113 张**截图，覆盖 14 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单、北极星卷·知识库等页面以功能清单为准，截图后续补齐。
 
 | 统一登录 | 北极星钥-工作台 | 北极星宿-组织树 |
 |:---:|:---:|:---:|
 | ![统一登录](../docs/screenshots/01-login.png) | ![账号中心](../docs/screenshots/02-sso-dashboard.png) | ![组织树](../docs/screenshots/17-ehr-orgs.png) |
 
-| 北极星源-文章 | 北极星空（论坛前台） | 北极星门（内容门户） |
+| 北极星源-文章 | 北极星空·员工社区 | 北极星门·员工门户 |
 |:---:|:---:|:---:|
 | ![文章列表](../docs/screenshots/18-cms-articles.png) | ![论坛首页](../docs/screenshots/20-forum-home.png) | ![门户首页](../docs/screenshots/22-portal-home.png) |
 
@@ -225,7 +227,7 @@ server {
 **完整截图索引（点击展开各应用）**
 
 <details>
-<summary>① 北极星钥（统一账号中心） sso-web（13 张）</summary>
+<summary>① 北极星钥·认证中心 sso-web（13 张）</summary>
 
 | 登录 | 工作台 | 我的应用 | 审批中心 |
 |:---:|:---:|:---:|:---:|
@@ -246,7 +248,7 @@ server {
 </details>
 
 <details>
-<summary>② 北极星宿（人力中心） ehr-web（12 张）</summary>
+<summary>② 北极星宿·人事中心 ehr-web（12 张）</summary>
 
 | 概览 | 组织架构 | 人员管理 | 请假管理 |
 |:---:|:---:|:---:|:---:|
@@ -263,7 +265,7 @@ server {
 </details>
 
 <details>
-<summary>③ 北极星源（内容中心） cms-web（8 张）</summary>
+<summary>③ 北极星源·内容管理 cms-web（8 张）</summary>
 
 | 概览 | 内容管理 | 分类管理 | 标签管理 |
 |:---:|:---:|:---:|:---:|
@@ -276,7 +278,7 @@ server {
 </details>
 
 <details>
-<summary>④ 北极星典（配置中心） settings-web（10 张）</summary>
+<summary>④ 北极星典·配置中心 settings-web（10 张）</summary>
 
 | 概览 | 字典配置 | 主数据 | 审批模板 |
 |:---:|:---:|:---:|:---:|
@@ -293,7 +295,7 @@ server {
 </details>
 
 <details>
-<summary>⑤ 北极星轨（调度中心） job-web（4 张）</summary>
+<summary>⑤ 北极星轨·调度中心 job-web（4 张）</summary>
 
 | 任务管理 | 调度日志 | 执行器 | 报警配置 |
 |:---:|:---:|:---:|:---:|
@@ -302,7 +304,7 @@ server {
 </details>
 
 <details>
-<summary>⑥ 北极星桥（接口开放平台） openapi-web（8 张）</summary>
+<summary>⑥ 北极星桥·接口中心 openapi-web（8 张）</summary>
 
 | 概览 | API 管理 | 对接应用 | 应用授权 |
 |:---:|:---:|:---:|:---:|
@@ -315,7 +317,7 @@ server {
 </details>
 
 <details>
-<summary>⑦ 北极星核（论坛管理后台） forum-admin-web（12 张）</summary>
+<summary>⑦ 北极星核·社区管理 forum-admin-web（12 张）</summary>
 
 | 概览 | 内容管理 | 评论管理 | 举报管理 |
 |:---:|:---:|:---:|:---:|
@@ -332,7 +334,7 @@ server {
 </details>
 
 <details>
-<summary>⑧ 北极星空（论坛前台） forum-web（10 张）</summary>
+<summary>⑧ 北极星空·员工社区 forum-web（10 张）</summary>
 
 | 首页 | 抽奖 | 积分中心 | 等级 |
 |:---:|:---:|:---:|:---:|
@@ -349,7 +351,7 @@ server {
 </details>
 
 <details>
-<summary>⑨ 北极星门（内容门户） portal-web（3 张）</summary>
+<summary>⑨ 北极星门·员工门户 portal-web（3 张）</summary>
 
 | 首页 | 内容列表 | 加入我们 |
 |:---:|:---:|:---:|
@@ -358,7 +360,7 @@ server {
 </details>
 
 <details>
-<summary>⑩ 北极星云（统一文件服务） file-web（6 张，按菜单）</summary>
+<summary>⑩ 北极星云·存储中心 file-web（6 张，按菜单）</summary>
 
 | 概览 | 文件管理 | 回收站 |
 |:---:|:---:|:---:|
@@ -371,7 +373,7 @@ server {
 </details>
 
 <details>
-<summary>⑪ 北极星眼（审计中心） audit-web（6 张，按菜单）</summary>
+<summary>⑪ 北极星眼·审计平台 audit-web（6 张，按菜单）</summary>
 
 | 概览 | 审计事件 | 登录审计 |
 |:---:|:---:|:---:|
@@ -397,7 +399,7 @@ server {
 </details>
 
 <details>
-<summary>⑬ 北极星账（财务中心） finance-web（8 张，按菜单）</summary>
+<summary>⑬ 北极星账·财务中心 finance-web（8 张，按菜单）</summary>
 
 | 财务概览 | 凭证管理 | 费用报销 | 预算管理 |
 |:---:|:---:|:---:|:---:|
@@ -410,7 +412,7 @@ server {
 </details>
 
 <details>
-<summary>⑭ 北极星契（合同中心） contract-web（8 张基线截图，按菜单；新增概览与黑名单暂无截图）</summary>
+<summary>⑭ 北极星契·合同平台 contract-web（8 张基线截图，按菜单；新增概览与黑名单暂无截图）</summary>
 
 | 采购计划 | 采购合同 | 销售合同 | 付款计划 |
 |:---:|:---:|:---:|:---:|
@@ -422,7 +424,7 @@ server {
 
 </details>
 
-### 4.1 北极星钥（统一账号中心）
+### 4.1 北极星钥·认证中心
 
 面向全员与管理员。登录页 `LoginView`、授权页 `AuthorizeView`；登录后的管理后台 `/admin/`（由 `AdminLayout` 承载）包含：
 
@@ -433,7 +435,7 @@ server {
 
 前端只按权限码控制入口与按钮，数据范围由服务端执行。
 
-### 4.2 北极星宿（人力中心）
+### 4.2 北极星宿·人事中心
 
 15 个页面，覆盖员工全生命周期：
 
@@ -443,7 +445,7 @@ server {
 - **HR 管理**：`RecruitView` 招聘、`ApprovalView` 审批、`EmpChangeApprovalView` 异动审批、`HrLedgerView` 人力台账、`AuditLogView` 审计日志。
 - `NoAccessView` 无权限提示。台账支持服务端筛选/分页/图表；数据权限在服务端执行，前端隐藏按钮不替代鉴权。
 
-### 4.3 北极星典（配置中心）
+### 4.3 北极星典·配置中心
 
 - **基础数据**：`DictView` 字典类型与字典项、`CodeRuleView` 单号规则、`BizDataView` 主数据、`BizPointView`/`EmbedPointView` 业务点位与嵌入点。
 - **审批**：`ApprovalSceneView` 审批场景/模板/流程配置、`ApprovalView` 统一待办已办我发起、`CallbackView` 回调落地页。
@@ -454,23 +456,23 @@ server {
 
 **埋点配置怎么用**：`/embed-points`（`embed:view` 查看、`embed:manage` 编辑）按「业务模块 → 应用 → 模块」树定位，每行可按 key 打开专属结构化表单编辑 **合法 JSON** 值，并查看每次保存后的历史快照；页面不提供新增 / 删除，key、应用、模块只读。每个 key 的编辑器在 `EmbedPointView.vue` 的 `EDITOR_BY_CODE` 登记（`plain` 埋点另登记 `PLAIN_KEYS` 与范围 / 枚举），未登记则只能查看。金额埋点只做 default / senior 审批分流，不能当审批开关；EHR / 论坛 / 会议室读值有 60 秒缓存，财务 / 合同即时生效。完整 key 清单、编辑器对照、开发侧接入与避坑见 [埋点配置使用指南](../docs/EMBED-POINT-GUIDE.md)。
 
-### 4.4 北极星源（内容中心）/ 北极星门（内容门户）
+### 4.4 北极星源·内容管理/ 北极星门·员工门户
 
 **CMS（`polaris-cms-web`）**：`ArticleListView` + `ArticleEditView`（Markdown 编辑、草稿/提交审批/发布/下架）、`CategoryView` 树形栏目、`TagView` 标签、`BannerView` Banner 与推荐位、`PortalLayoutView` 门户布局、`MediaView` 媒体库、`FriendLinkView` 友链、`DashboardView` 概览。
 
 **Portal（`polaris-portal-web`）**：`HomeView` 门户首页、`ArticleListView`/`ArticleView` 文章列表与详情、`CareersView` 招聘展示、`JobDetailView`/`JobProgressView` 职位详情与进度、`CallbackView` 回调落地页。聚合 CMS 公开内容、settings 待办与 EHR 招聘，支持深浅色主题。
 
-### 4.5 北极星轨（调度中心）
+### 4.5 北极星轨·调度中心
 
 按目录组织：`jobs` 任务定义与 Cron、启停/手工触发；`executors` 执行器注册与心跳；`logs` 执行日志与失败原因；`alarms` 失败报警规则；`dashboard` 概览；`callback` 回调落地页。
 
-### 4.6 北极星空（论坛前台）/ 北极星核（论坛管理后台）
+### 4.6 北极星空·员工社区/ 北极星核·社区管理
 
 **前台（`polaris-forum-web`，18 个页面）**：`HomeView` 首页、`BoardView` 板块、`ContentFeedView` 内容流、`ThreadView`/`NewThreadView` 帖子浏览与发布、`DraftsView` 草稿、`FavoritesView` 收藏、`NotificationsView` 通知；`PointsView` 积分、`LevelsView` 等级、`BadgesView` 徽章、`GiftsView` 礼品兑换；`LotteryView` 抽奖（方形九宫格/转盘双形态）；`MemberView`/`ProfileView`/`ProfileEditView` 会员主页与资料；`AboutView` 关于。
 
 **管理端（`polaris-forum-admin-web`，base `/admin/`）**：`OverviewView` 概览、`TaxonomyView` 一级板块/二级栏目/标签、`ThreadsView`/`CommentsView` 内容审核、`GiftsView`/`ExchangesView` 礼品与发放记录（含来源列）、`LotteryView` 抽奖配置与奖项权重、`BadgesView`/`LevelsView` 徽章等级、`SensitiveWordsView` 敏感词、`ReportsView` 举报、`SiteView` 站点设置。使用独立权限码（如 `forum:lottery`），归「论坛活动运营」角色。
 
-### 4.7 北极星桥（接口开放平台）
+### 4.7 北极星桥·接口中心
 
 `polaris-openapi-web`（端口 5184，生产域名 `polaris-openapi.laimengchao.site`）是开放平台的管理控制台，8 个功能页 + 回调落地页，全部通过 SSO 用户登录 + 权限码访问 `/api/open/admin/**`：
 
@@ -497,7 +499,7 @@ server {
 
 对接方按「建应用 → 授接口 → 换令牌 → 带 Bearer 调 `/api/open/v1/**` → 调用日志排障」操作；注意「出站」按数据流向指第三方调我们（`INBOUND`），签名模式的密钥/权限来自账号中心，与 token 模式是两套数据。详见 [接口平台使用指南](../docs/OPENAPI-GUIDE.md)。
 
-### 4.8 北极星云（统一文件服务）
+### 4.8 北极星云·存储中心
 
 端口 5185，生产域名 `polaris-file.laimengchao.site`，对接后端 file-service（:9011）。6 个功能页：
 
@@ -511,7 +513,7 @@ server {
 
 使用顺序：先在「存储策略」按 `bizType` 配大小/扩展名/可见性/配额，再上传（>5MB 自动分片）；预览/下载由服务端现签 URL（默认 300 秒，PUBLIC 与 PRIVATE 都需签名）；业务页面用共享组件 `AttachmentUpload.vue` 注入自己的上传函数，详情用 `AttachmentLinks.vue` 展示后端返回的 `attachmentUrls`。详见 [文件与附件使用指南](../docs/FILE-GUIDE.md)。
 
-### 4.9 北极星眼（审计中心）
+### 4.9 北极星眼·审计平台
 
 端口 5186，生产域名 `polaris-audit.laimengchao.site`，对接后端 audit-server（:9012）。6 个功能页：
 
@@ -524,7 +526,7 @@ server {
 
 注意：概览只展示审计事件口径统计，不含系统日志趋势；导出默认关闭，需 `audit:events:export` + `export.enabled` + 填用途，且每次导出强制留痕。详见 [审计中心使用指南](../docs/AUDIT-GUIDE.md)。
 
-### 4.10 北极星会（会议室管理）
+### 4.10 北极星会·会议管理
 
 端口 5187，生产域名 `https://poraris-meeting.laimengchao.site/`，对接后端 meeting-service（:9013）。面向全员提供会议室预定，面向行政/管理员提供位置与房间台账维护，共 5 个功能页：
 
@@ -543,7 +545,7 @@ server {
 - **我的预定 `MyBookingsView`**：已预约 / 已开始 / 已结束 / 已取消四页签，页签角标与筛选条件同步；支持详情、修改、签到、延时、取消与释放。
 - **规则配置**：可预约天数、单次最长时长、未签到释放宽限期、爽约限制均由 settings 埋点配置，前端从会议服务读取并展示，服务端做最终校验。
 
-### 4.11 北极星账（财务中心）
+### 4.11 北极星账·财务中心
 
 端口 5188，生产域名 `https://polaris-finance.laimengchao.site/`，对接后端 finance-service（:9014）。定位：**凭证、预算与往来账表的账务视图**，业务单据由财务审批回调生成凭证，前端不自行计算金额与状态。
 
@@ -563,7 +565,7 @@ server {
 - **财务报表 `ReportView`**：列出可由现有接口取数的报表及数据来源；无专用接口的三大报表明确标注「暂不可生成」，不提供伪造导出。
 - **主数据**：`MasterDataView` 承载会计科目与预算科目两个独立菜单，维护按钮分别挂 `finance:account-subject:edit` / `finance:budget-subject:edit`，不复用权限码；列表字段展示科目名称而非编码，筛选项服务端过滤。
 
-### 4.12 北极星契（合同中心）
+### 4.12 北极星契·合同平台
 
 端口 5189，生产域名 `https://polaris-contract.laimengchao.site/`，对接后端 contract-service（:9015）。定位：**采购计划、合同、验收与收付款节点的业务起点**，通过内部接口联动财务应收应付与预算。
 
@@ -582,6 +584,20 @@ server {
 - **收付款计划 `PaymentPlanView`**：付款/收款计划两个独立菜单，节点阶段 PREPAY/GOODS/ACCEPT/WARRANTY，比例合计 100%；申请按节点阶段差异化门槛与可用余额控制，列表默认近一月。
 - **供应商黑名单 `BlacklistView`**：独立菜单与权限码，支持永久或按起止日期拉黑、草稿编辑、提交移入审批、申请移出审批、审批详情与发起人撤回；单号 HMD，展示执行中合同数。黑名单只拦新合同/计划引用，执行中合同及其下游收款、付款、应收、应付不受影响；按日期拉黑的到期后由任务中心每天自动归档为已移出，状态列悬停可见「期限届满自动解除」说明；已到期的记录允许对同一供应商重新发起拉黑。
 - **主数据**：物料库只维护三级分类，物料维护页选中三级分类后维护物料（列表服务端分页、关键字 300ms 防抖）；往来单位、项目独立菜单，往来单位类型与黑名单排除由服务端筛选，组织/人员由 EHR 代理提供，下拉值存名称。
+
+### 4.13 北极星卷·知识库
+
+端口 5191，生产域名 `https://polaris-wiki.laimengchao.site/`，对接后端 wiki-service（:9016，独立库 `polaris_wiki`）。定位：**公开知识与授权知识的统一沉淀与浏览入口**，授权知识按账号组织数据范围过滤，正文支持富文本与 Markdown，7 个功能页：
+
+- **知识工作台 `OverviewView`**：概览指标、最近公开/授权知识与我的收藏点赞，卡片数据由服务端聚合接口一次返回（失败回退旧接口），最多 8 条；小屏卡片内可滚动，点卡片带标题跳知识浏览并自动打开查看抽屉。
+- **知识浏览 `BrowseView`**：公开知识 / 授权知识双页签，分类与树形目录筛选、关键字搜索、分页与详情抽屉；表头固定、表体按视口高度纵向滚动，长文本列省略 + 悬浮展示。
+- **知识管理 `ArticleManageView`**：知识条目增删改、按模板套用正文、保存草稿与提交审批；操作列固定右侧并给足宽度，列表真实分页；「查看审批」复用审批中心同款详情页。
+- **知识模板 `TemplateView`**：维护模板正文（不再保留旧「字段骨架」），富文本模板按 `h1/h2/p` 分节，光标处插入 `{{字段}}` 占位符。
+- **专题专辑 `TopicView`**：按专题聚合知识条目编排展示。
+- **我的收藏 `FavoriteView`**：个人收藏与点赞明细。
+- **统计报表 `StatsView`**：分类分布、互动与浏览统计，分类分布卡片内可滚动且滚动条避让计数数字。
+
+分类月报 / 年报 / 绩效目标 / 会议纪要 / 培训资料 / 常见问题 / 案例复盘等由配置中心字典维护；附件走统一文件服务、审批详情走审批中心同款抽屉、组织与人员来自 EHR 代理。
 
 ---
 
@@ -640,6 +656,7 @@ npm run dev
 账号中心 5173 / CMS 5177 / Portal 5178 / EHR 5179 / Settings 5180
 Job 5181 / 论坛前台 5182 / 论坛管理 5183 / 开放平台 5184
 北极星云 5185 / 北极星眼 5186 / 北极星会 5187 / Gateway 9080
+北极星卷·知识库 5191
 ```
 
 应用登记检查项：应用已启用且当前账号有权限；`base_url` 与浏览器 origin 完全一致；后端 `*_APP_SECRET` 与登记值一致；账号具备角色、功能权限与数据范围。
