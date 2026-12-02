@@ -698,7 +698,7 @@ const personPickerValue = computed<string | null>(() => ({
 
     <!-- ============ 我的工单 ============ -->
     <template v-else-if="props.section === 'my-tickets'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">全部工单</span><strong class="sd-stat-value">{{ real.all }}<span>单</span></strong><span class="sd-stat-foot">全部工单</span></div>
           <div class="sd-stat"><span class="sd-stat-label">处理中</span><strong class="sd-stat-value">{{ real.progress }}<span>单</span></strong><span class="sd-stat-foot">处理中工单</span></div>
@@ -810,7 +810,7 @@ const personPickerValue = computed<string | null>(() => ({
 
     <!-- ============ 工单池 ============ -->
     <template v-else-if="props.section === 'ticket-pool'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">待认领</span><strong class="sd-stat-value">{{ real.open }}<span>单</span></strong><span class="sd-stat-foot">按 SLA 剩余时间排序</span></div>
           <div class="sd-stat"><span class="sd-stat-label">我处理中</span><strong class="sd-stat-value">{{ real.progress }}<span>单</span></strong><span class="sd-stat-foot">当前处理中</span></div>
@@ -1109,7 +1109,7 @@ const personPickerValue = computed<string | null>(() => ({
 
     <!-- ============ 二期 · 满意度评价 ============ -->
     <template v-else-if="props.section === 'satisfaction'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">综合满意度</span><strong class="sd-stat-value">{{ real.score }}<span>/ 5</span></strong><span class="sd-stat-foot">已收到 {{ real.ratings }} 条评价</span></div>
           <div class="sd-stat"><span class="sd-stat-label">评价覆盖率</span><strong class="sd-stat-value">{{ real.none }}<span>%</span></strong><span class="sd-stat-foot">暂无覆盖率统计</span></div>
@@ -1508,6 +1508,25 @@ const personPickerValue = computed<string | null>(() => ({
 .sd-fill > .sd-grid-2-1 > :deep(.sd-stack) > :deep(.ant-card) { flex: 1 1 0; min-height: 0; }
 .sd-fill > .sd-grid-2-1 > :deep(.sd-stack) :deep(.ant-card-body) { height: calc(100% - 38px); min-height: 0; overflow: auto; }
 .sd-fill > :deep(.ant-card:last-child) { flex: 0 0 auto; }
+/* 统计卡 + 卡片表格页（我的工单/工单池/满意度评价）整页不滚动：
+   统计卡与概览卡固定高度，表格卡片吃掉剩余高度，空态填满、分页贴底。
+   单次 :deep 穿透（连续 > :deep() > :deep() 会被编译器整条丢弃）。 */
+.sd-fill-list.ft-scroll { display: flex; flex-direction: column; overflow: hidden; }
+.sd-fill-list > .sd-stats,
+.sd-fill-list > .sd-grid-2 { flex: 0 0 auto; }
+.sd-fill-list > :deep(.ant-card) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.sd-fill-list > :deep(.ant-card > .ant-card-body) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.sd-fill-list :deep(.sd-table-wrap) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.sd-fill-list :deep(.ant-table-wrapper) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-x: auto; }
+.sd-fill-list :deep(.ant-spin-nested-loading),
+.sd-fill-list :deep(.ant-spin-container) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.sd-fill-list :deep(.ant-table) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.sd-fill-list :deep(.ant-table-container) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.sd-fill-list :deep(.ant-table-content) { flex: 1 1 0; min-height: 0; }
+.sd-fill-list :deep(.ant-table-content > table) { height: 100%; }
+.sd-fill-list :deep(.ant-table-placeholder) { min-height: 0; }
+.sd-fill-list :deep(.ant-table-placeholder > td) { height: 100%; min-height: 200px; padding: 0; vertical-align: middle; }
+.sd-fill-list :deep(.ant-table-pagination.ant-pagination) { flex: 0 0 auto; position: sticky; bottom: 0; z-index: 5; margin: 8px 0 0; padding: 10px 0 0; background: var(--panel-bg); }
 .sd-grid-side { display: grid; grid-template-columns: 280px 1fr; gap: 12px; align-items: start; }
 .sd-cat-nav { display: flex; flex-direction: column; gap: 4px; }
 .sd-cat-nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }

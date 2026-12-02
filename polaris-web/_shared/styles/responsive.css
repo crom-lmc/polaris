@@ -94,6 +94,21 @@
 .ant-modal-content {
   max-width: calc(100vw - 24px);
 }
+/* 通用主数据选择弹窗：从其它表单弹窗/抽屉内打开时必须置顶、绝对居中。
+   AntDV 4.x 同 z-index(1000) 的多弹窗叠放会偏移且被父弹窗压住，这里抬高层级并强制复位定位。 */
+.entity-picker-modal.ant-modal-wrap {
+  z-index: 2000 !important;
+  inset: 0 !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.entity-picker-modal .ant-modal {
+  top: 0 !important;
+  margin: 0 !important;
+  padding-bottom: 0 !important;
+}
 .ant-drawer-content-wrapper {
   max-width: 100vw;
 }

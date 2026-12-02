@@ -139,7 +139,10 @@ watch(() => props.open, async (open) => {
 </script>
 
 <template>
+  <!-- 选择弹窗总是从其它表单弹窗/抽屉内打开：必须显式抬高层级并居中，
+       否则与父弹窗同为 AntDV 默认 z-index 1000 时会被父弹窗压住、只露出左侧一部分 -->
   <a-modal :open="open" :title="title || '选择'" :width="800" style="max-width: 94vw"
+           :z-index="2000" wrap-class-name="entity-picker-modal"
            :footer="null" :mask-closable="false" @cancel="close">
     <div class="ep-wrap">
       <div class="ep-search">
