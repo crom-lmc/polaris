@@ -37,6 +37,7 @@ agent_created: true
 - **改配置必须重建**：改 Nacos 配置、`.env`、安全组后 MUST 对受影响应用 `force-recreate` 并等 healthy；只改文件不重建不会生效（2026-11-29 audit 因端口放行前启动、未加载 Nacos 配置，回退 jar 默认 `root/root` 连库，拖垮登录）。
 - **有状态目录随服务迁移**：blog 迁到 106 时除 `blob` 库还要迁 209 的 `/opt/polaris/uploads/blog/`（服务从 `/app/uploads/blog/…` 读，对外 URL 是 `/uploads/…`；只导库会 logo/图片全 404）；file 附件在 209 的 `/opt/polaris/uploads/file/`，forum 附件是 file_id 不占本地目录；vaultwarden 数据在 106 `/data/vaultwarden`。迁移后必须逐项 curl 图片 URL 验证 200。
 - **新增应用归属**：106 禁止新增；新业务应用默认放 209，基础/平台应用需用户明确同意才放 106。
+- **新应用必须配附件存储策略（2026-12-02 用户反馈，MUST）**：任何有附件/上传能力的新应用（如服务台 `service_attachment`、资产中心 `asset_attachment`）上线前 MUST 在 `polaris_file.file_storage_policy` 有启用策略，否则上传报 8102、文件中心「存储策略」页也看不到该业务。策略按 `<域>_attachment` 命名，固定 ID 用 92000000000000000NN 段，业务附件默认 `PRIVATE` + `force_private=1` + 20MB + 图片/doc/xlsx/zip（资产类可含 ofd）。生产 `sql.init.mode=never`，改 file 服务 `data.sql` 种子**不会生效线上**，MUST 另写 `deploy/sql/NNN-xxx-attachment-policy.sql` 幂等迁移（`INSERT IGNORE` + 固定 ID + biz_type 唯一键），在 106 MySQL 的 `polaris_file` 库执行（file 服务在 209，但库在 106 `10.2.0.7`），执行后查策略数验证。
 - **回滚**：209 旧三件套只 stop 未删，`docker start blob-mysql redis nacos` 可回滚；回滚后需同步还原 Nginx 反代与 `.env`。
 
 ## 按需加载参考
@@ -178,6 +179,12 @@ agent_created: true
 - **按分类查物料 MUST 用编码前缀 `likeRight(code)`**（`ContractMaterial.code like '<分类码>%'`），MUST NOT 递归 `parent_id` 拼子孙 ID 再 `in` 查询——前缀 like 更直接、与编码设计一致，且天然支持任意层级。查前先 `selectById` 校验分类存在并 `assertCanAccessOrg(category.orgCode)`，查时照常 `applyOrgScope` 过滤物料 `org_code`。
 - 前端 MUST 对任意层级分类（一/二/三级）都发查询请求，MUST NOT 写死"只有选中三级分类才查物料"——否则选中一/二级时列表永远空（2026-11-27 物料维护页曾因此显示"该分类及其下级分类下暂无物料"被要求整改）。
 - 选料弹窗（`MaterialService.search`）因有"停用分类下物料不可选"约束，仍走 `withDescendantCategoryIds` + `enabledCategoryIds().retainAll` 口径，不改为纯前缀 like；该场景的父子子孙查询与"按分类查物料"是两套口径，勿混用。
+
+## 服务台派单口径（2026-12-02 用户定稿）
+
+- 分派规则保持简单：**指定某个人 + 负责哪些服务事项 + 负责哪些申请人部门**，按事项编码/分类前缀与部门名称命中，优先级倒序取第一条；值班表、坐席负载、服务组不参与主派单链。
+- `svc_assignment_rule` 用 `item_codes`/`dept_names` 逗号分隔存储（DTO/VO 用 `List<String>`），兼容存量 `item_code`；`resolveHandler(itemCode, category, deptName)` MUST 用工单申请人部门匹配，不用受理组织。
+- 新增列写幂等迁移（`information_schema` 判断后 ALTER + 存量回填），生产 `sql.init.mode=never` 不靠启动建表。
 
 ## 资源索引
 

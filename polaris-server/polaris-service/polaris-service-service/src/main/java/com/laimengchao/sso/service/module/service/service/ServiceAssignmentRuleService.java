@@ -15,6 +15,6 @@ public interface ServiceAssignmentRuleService {
 
     void delete(String id);
 
-    /** 按事项编码匹配启用规则，返回默认处理人；无规则返回空串。 */
-    String resolveHandler(String itemCode);
+    /** 按事项类型与申请人部门匹配启用规则，返回指定处理人；无规则返回空串。 */
+    String resolveHandler(String itemCode, String category, String deptName);
 }

@@ -12,6 +12,7 @@ import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
@@ -62,6 +63,8 @@ public final class ServiceResponses {
         private String id;
         private String name;
         private String itemCode;
+        private List<String> itemCodes;
+        private List<String> deptNames;
         private Integer priority;
         private String handlerName;
         private String handlerOrg;
@@ -70,8 +73,10 @@ public final class ServiceResponses {
 
         public static AssignmentRuleResponse from(ServiceAssignmentRule e) {
             AssignmentRuleResponse r = new AssignmentRuleResponse();
-            BeanUtils.copyProperties(e, r, "id");
+            BeanUtils.copyProperties(e, r, "id", "itemCodes", "deptNames");
             r.setId(id(e.getId()));
+            r.setItemCodes(split(e.getItemCodes()));
+            r.setDeptNames(split(e.getDeptNames()));
             return r;
         }
     }
@@ -232,5 +237,16 @@ public final class ServiceResponses {
 
     private static String id(Long id) {
         return id == null ? "" : String.valueOf(id);
+    }
+
+    private static List<String> split(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(csv.split(","))
+                .map(String::trim)
+                .filter(v -> !v.isEmpty())
+                .distinct()
+                .toList();
     }
 }

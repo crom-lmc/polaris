@@ -207,7 +207,7 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         }
         row.setStatus("PROCESSING");
         String handler = actionHandler(req);
-        if (handler.isBlank()) handler = assignmentRuleService.resolveHandler(row.getItemCode());
+        if (handler.isBlank()) handler = assignmentRuleService.resolveHandler(row.getItemCode(), row.getCategory(), row.getDeptName());
         row.setHandlerName(handler);
         ticketMapper.updateById(row);
         log(row.getId(), "CLAIM", req == null || req.getNote() == null ? "认领工单" : req.getNote());

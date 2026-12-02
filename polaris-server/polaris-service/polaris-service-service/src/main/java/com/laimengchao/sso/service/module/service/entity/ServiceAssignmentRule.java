@@ -13,7 +13,11 @@ public class ServiceAssignmentRule extends BaseEntity {
 
     private String name;
 
-    private String itemCode;  // 空表示全部分类
+    private String itemCode;  // 存量单事项编码，兼容旧规则
+
+    private String itemCodes; // 负责事项编码，逗号分隔；空表示全部事项
+
+    private String deptNames; // 负责部门名称，逗号分隔；空表示全部部门
 
     private Integer priority;
 

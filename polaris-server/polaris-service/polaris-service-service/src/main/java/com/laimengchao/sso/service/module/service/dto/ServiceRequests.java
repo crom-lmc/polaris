@@ -48,7 +48,10 @@ public final class ServiceRequests {
     @Data
     public static class AssignmentRuleSaveRequest {
         private String name;
+        /** 存量单事项编码，兼容旧规则；新规则使用 itemCodes。 */
         private String itemCode;
+        private List<String> itemCodes;
+        private List<String> deptNames;
         private Integer priority;
         private String handlerName;
         private String handlerOrg;
