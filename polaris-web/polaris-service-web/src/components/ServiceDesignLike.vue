@@ -503,10 +503,20 @@ async function helpFaq(row: any) {
 
 const ruleOpen = ref(false)
 const ruleForm = reactive({
-  id: '', name: '', itemCodes: [] as string[], deptNames: '', priority: 1,
-  handlerName: '', handlerOrg: '', enabled: 1
+  id: '', name: '', cat: '' as ServiceCategory | '', itemCodes: [] as string[],
+  deptNames: '', priority: 1, handlerName: '', handlerOrg: '', enabled: 1
 })
-const serviceTypeOptions = computed(() => services.map((s) => ({ value: String(s.id), label: String(s.name || s.id) })))
+// 负责事项先按大类过滤，再选具体事项；大类仅前端筛选，不写入 payload。
+const ruleCatOptions = [
+  { value: '', label: '全部大类' },
+  ...(['IT 服务', '行政服务', 'HR 服务'] as ServiceCategory[]).map((v) => ({ value: v, label: v }))
+]
+const serviceTypeOptions = computed(() => services
+  .filter((s) => !ruleForm.cat || s.cat === ruleForm.cat)
+  .map((s) => ({ value: String(s.id), label: String(s.name || s.id) })))
+function onRuleCatChange() {
+  ruleForm.itemCodes = []
+}
 function csvOf(value: any): string[] {
   if (Array.isArray(value)) return value.map((v) => String(v || '').trim()).filter(Boolean)
   return String(value || '').split(',').map((v) => v.trim()).filter(Boolean)
@@ -515,6 +525,8 @@ function openRule(row?: any) {
   ruleForm.id = ticketIdOf(row)
   ruleForm.name = row?.name || ''
   ruleForm.itemCodes = row?.itemCodes?.length ? [...row.itemCodes] : (row?.rawItemCode ? [row.rawItemCode] : [])
+  const first = services.find((s) => ruleForm.itemCodes.includes(String(s.id)))
+  ruleForm.cat = first?.cat || ''
   ruleForm.deptNames = row?.deptNames?.length ? row.deptNames.join(',') : ''
   ruleForm.priority = Number(row?.priority || 1)
   ruleForm.handlerName = row?.then && row.then !== '—' ? row.then : ''
@@ -647,7 +659,7 @@ function onOrgsPicked(rows: PickerRow[]) {
       <section class="ft-scroll">
         <a-card size="small">
           <a-tabs class="seg-tabs" v-model:activeKey="catalogCat">
-            <a-tab-pane v-for="c in ['全部服务', 'IT 服务', '行政服务']" :key="c" :tab="c" />
+            <a-tab-pane v-for="c in ['全部服务', 'IT 服务', '行政服务', 'HR 服务']" :key="c" :tab="c" />
           </a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="catalogKeyword" placeholder="搜索服务事项，如 VPN、软件、门禁" style="width:280px" allow-clear />
@@ -1431,6 +1443,9 @@ function onOrgsPicked(rows: PickerRow[]) {
     <a-modal centered v-model:open="ruleOpen" title="分派规则" ok-text="保存规则" @ok="saveRule">
       <a-form layout="vertical">
         <a-form-item label="规则名称" required><a-input v-model:value="ruleForm.name" /></a-form-item>
+        <a-form-item label="事项大类">
+          <a-select v-model:value="ruleForm.cat" :options="ruleCatOptions" placeholder="全部大类" @change="onRuleCatChange" />
+        </a-form-item>
         <a-form-item label="负责事项" required>
           <a-select v-model:value="ruleForm.itemCodes" mode="multiple" :options="serviceTypeOptions" :max-tag-count="2" placeholder="选择该规则负责的服务事项" />
         </a-form-item>

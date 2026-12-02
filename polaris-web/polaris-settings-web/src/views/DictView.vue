@@ -110,6 +110,12 @@
                     {{ record.status === 1 ? '启用' : '停用' }}
                   </a-tag>
                 </template>
+                <template v-if="column.key === 'remark'">
+                  <a-tooltip v-if="record.remark" :title="record.remark">
+                    <span class="remark-cell">{{ formatRemark(record.remark) }}</span>
+                  </a-tooltip>
+                  <span v-else>-</span>
+                </template>
                 <template v-if="column.key === 'action'">
                   <a-space :size="12">
                     <a v-if="store.can('dict:item:manage')" @click="openItemModal(record)">编辑</a>
@@ -164,8 +170,9 @@
                 @click="openAllItemModal()"
               >新建字典项</a-button>
             </div>
-            <div class="all-items-body">
+            <div class="all-items-body ft-scroll ft-bottom">
               <a-table
+                class="ft-table"
                 :columns="allItemColumns"
                 :data-source="allItems"
                 :loading="allLoading"
@@ -194,7 +201,7 @@
                   </template>
                   <template v-if="column.key === 'remark'">
                     <a-tooltip v-if="record.remark" :title="record.remark">
-                      <span class="remark-cell">{{ record.remark }}</span>
+                      <span class="remark-cell">{{ formatRemark(record.remark) }}</span>
                     </a-tooltip>
                     <span v-else>-</span>
                   </template>
@@ -293,7 +300,25 @@
         <a-form-item label="排序" extra="数字小的排前面">
           <a-input-number v-model:value="itemModal.form.sort" :min="0" style="width: 120px" />
         </a-form-item>
-        <a-form-item label="备注">
+        <template v-if="isSvcItem(itemModal.form.typeCode)">
+          <a-form-item label="所属分类">
+            <a-select
+              v-model:value="itemModal.form.svcCategory"
+              :options="SVC_CATEGORY_OPTIONS"
+              placeholder="选择所属分类"
+              style="width: 100%"
+            />
+          </a-form-item>
+          <a-form-item label="事项类型">
+            <a-select
+              v-model:value="itemModal.form.svcKind"
+              :options="SVC_KIND_OPTIONS"
+              placeholder="选择事项类型"
+              style="width: 100%"
+            />
+          </a-form-item>
+        </template>
+        <a-form-item v-else label="备注">
           <a-input v-model:value="itemModal.form.remark" />
         </a-form-item>
         <a-form-item label="状态">
@@ -356,7 +381,25 @@
             <a-radio-button :value="0">停用</a-radio-button>
           </a-radio-group>
         </a-form-item>
-        <a-form-item label="备注">
+        <template v-if="isSvcItem(allItemModal.form.typeCode)">
+          <a-form-item label="所属分类">
+            <a-select
+              v-model:value="allItemModal.form.svcCategory"
+              :options="SVC_CATEGORY_OPTIONS"
+              placeholder="选择所属分类"
+              style="width: 100%"
+            />
+          </a-form-item>
+          <a-form-item label="事项类型">
+            <a-select
+              v-model:value="allItemModal.form.svcKind"
+              :options="SVC_KIND_OPTIONS"
+              placeholder="选择事项类型"
+              style="width: 100%"
+            />
+          </a-form-item>
+        </template>
+        <a-form-item v-else label="备注">
           <a-input v-model:value="allItemModal.form.remark" />
         </a-form-item>
       </a-form>
@@ -393,6 +436,57 @@ const statusOptions = [
   { label: '启用', value: 1 },
   { label: '停用', value: 0 }
 ]
+
+/* ---------------- 服务事项 remark 结构化 ---------------- */
+// service.item 的 remark 存 {"category":"IT 服务","kind":"service"}，由服务台 parseRemark 消费。
+// 这里只做展示可读化与结构化录入，存储格式保持不变，服务台无需改动。
+const SERVICE_ITEM_TYPE = 'service.item'
+const SVC_CATEGORY_OPTIONS = ['IT 服务', '行政服务', 'HR 服务'].map((v) => ({ label: v, value: v }))
+const SVC_KIND_OPTIONS = [
+  { label: '通用服务', value: 'service' },
+  { label: '资产报修', value: 'asset-repair' },
+  { label: '办公耗材', value: 'consumable' },
+  { label: '资产领用', value: 'asset-use' },
+  { label: '采购申请', value: 'purchase' }
+]
+const SVC_KIND_LABEL: Record<string, string> = Object.fromEntries(
+  SVC_KIND_OPTIONS.map((o) => [o.value, o.label])
+)
+
+function isSvcItem(typeCode?: string): boolean {
+  return typeCode === SERVICE_ITEM_TYPE
+}
+
+function parseSvcMeta(remark?: string): Record<string, any> | null {
+  if (!remark) return null
+  try {
+    const v = JSON.parse(remark)
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : null
+  } catch {
+    return null
+  }
+}
+
+/** JSON 备注解析成人类可读文案；普通备注原样显示 */
+function formatRemark(remark?: string): string {
+  if (!remark) return ''
+  const meta = parseSvcMeta(remark)
+  if (!meta) return remark
+  const cat = String(meta.category || meta.cat || '')
+  const kindRaw = String(meta.kind || '')
+  const kind = SVC_KIND_LABEL[kindRaw] || kindRaw
+  const parts = [cat, kind].filter(Boolean)
+  return parts.length ? parts.join(' · ') : remark
+}
+
+/** 从结构化字段拼回 remark JSON，保留其它历史键 */
+function buildRemark(f: { remark: string; svcCategory?: string; svcKind?: string }, typeCode?: string): string {
+  if (!isSvcItem(typeCode)) return f.remark
+  const meta = parseSvcMeta(f.remark) || {}
+  if (f.svcCategory) meta.category = f.svcCategory
+  if (f.svcKind) meta.kind = f.svcKind
+  return JSON.stringify(meta)
+}
 
 /* ---------------- 字典类型（左栏） ---------------- */
 
@@ -563,12 +657,13 @@ const itemModal = reactive({
   id: '' as string | '',
   form: {
     typeCode: '', value: '', label: '', sort: 0, remark: '', status: 1,
-    autoCode: false, prefix: '', nextValue: ''
+    autoCode: false, prefix: '', nextValue: '', svcCategory: '', svcKind: ''
   }
 })
 
 function openItemModal(i?: DictItem) {
   if (!selected.value) return
+  const meta = parseSvcMeta(i?.remark)
   itemModal.id = i?.id || ''
   itemModal.form = {
     typeCode: selected.value.code,
@@ -579,7 +674,9 @@ function openItemModal(i?: DictItem) {
     status: i?.status ?? 1,
     autoCode: false,
     prefix: '',
-    nextValue: ''
+    nextValue: '',
+    svcCategory: String(meta?.category || ''),
+    svcKind: String(meta?.kind || '')
   }
   itemModal.open = true
 }
@@ -614,10 +711,16 @@ async function submitItem() {
     message.warning('取值不能为空')
     return
   }
+  if (isSvcItem(f.typeCode) && (!f.svcCategory || !f.svcKind)) {
+    message.warning('服务事项请选择所属分类和事项类型')
+    return
+  }
   itemModal.saving = true
   try {
     if (itemModal.id) {
-      await updateItem(itemModal.id, { label: f.label.trim(), sort: f.sort, remark: f.remark, status: f.status })
+      await updateItem(itemModal.id, {
+        label: f.label.trim(), sort: f.sort, remark: buildRemark(f, f.typeCode), status: f.status
+      })
       message.success('字典项已更新')
     } else {
       await createItem({
@@ -626,7 +729,7 @@ async function submitItem() {
         label: f.label.trim(),
         sort: f.sort,
         status: f.status,
-        remark: f.remark,
+        remark: buildRemark(f, f.typeCode),
         autoCode: f.autoCode,
         prefix: f.autoCode ? f.prefix.trim() : undefined
       })
@@ -707,11 +810,12 @@ const allItemModal = reactive({
   form: {
     typeCode: '' as string | undefined,
     value: '', label: '', sort: 0, remark: '', status: 1,
-    autoCode: true, prefix: '', nextValue: ''
+    autoCode: true, prefix: '', nextValue: '', svcCategory: '', svcKind: ''
   }
 })
 
 function openAllItemModal(row?: DictItem) {
+  const meta = parseSvcMeta(row?.remark)
   allItemModal.id = row?.id || ''
   allItemModal.form = {
     typeCode: row?.typeCode || allQuery.typeCode || undefined,
@@ -722,7 +826,9 @@ function openAllItemModal(row?: DictItem) {
     status: row?.status ?? 1,
     autoCode: !row,
     prefix: '',
-    nextValue: ''
+    nextValue: '',
+    svcCategory: String(meta?.category || ''),
+    svcKind: String(meta?.kind || '')
   }
   allItemModal.open = true
 }
@@ -760,10 +866,16 @@ async function submitAllItem() {
     message.warning('取值不能为空')
     return
   }
+  if (isSvcItem(f.typeCode) && (!f.svcCategory || !f.svcKind)) {
+    message.warning('服务事项请选择所属分类和事项类型')
+    return
+  }
   allItemModal.saving = true
   try {
     if (allItemModal.id) {
-      await updateItem(allItemModal.id, { label: f.label.trim(), sort: f.sort, remark: f.remark, status: f.status })
+      await updateItem(allItemModal.id, {
+        label: f.label.trim(), sort: f.sort, remark: buildRemark(f, f.typeCode), status: f.status
+      })
       message.success('字典项已更新')
     } else {
       await createItem({
@@ -772,7 +884,7 @@ async function submitAllItem() {
         label: f.label.trim(),
         sort: f.sort,
         status: f.status,
-        remark: f.remark,
+        remark: buildRemark(f, f.typeCode),
         autoCode: f.autoCode,
         prefix: f.autoCode ? f.prefix.trim() : undefined
       })
@@ -824,23 +936,39 @@ onMounted(loadTypes)
 <style scoped>
 .dict-page {
   height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
 .dict-tabs {
   height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.dict-tabs :deep(.ant-tabs-content) {
-  flex: 1;
+/* AntDV Tabs 中间还有一层 content-holder；只约束 .ant-tabs-content 不够，
+   表格会把 holder 撑高，最终变成整页滚动条。 */
+.dict-tabs :deep(.ant-tabs-content-holder) {
+  flex: 1 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dict-tabs :deep(.ant-tabs-content) {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
 }
 
 .dict-tabs :deep(.ant-tabs-tabpane) {
   height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .all-items-panel {
@@ -862,8 +990,10 @@ onMounted(loadTypes)
 }
 
 .all-items-body {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+  overflow: auto;
+  --ft-min-width: 1000px;
 }
 
 .code-preview {
@@ -890,8 +1020,15 @@ onMounted(loadTypes)
 }
 
 .dict-split .panel {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  height: 100%;
+}
+
+.dict-split .panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .head-sub {
