@@ -32,7 +32,6 @@ export const timeline = reactive<any[]>([])
 export const agents = reactive<any[]>([])
 export const slaRules = reactive<any[]>([])
 export const dispatchRules = reactive<any[]>([])
-export const duties = reactive<any[]>([])
 export const ratings = reactive<any[]>([])
 export const faqs = reactive<any[]>([])
 export const crossOrg = reactive<any[]>([])
@@ -77,11 +76,10 @@ async function safeGet<T>(path: string, params?: Record<string, unknown>): Promi
  * 没有后端的区块（SLA 规则、跨组织协同等）保持空态，不填充演示数据。
  */
 export async function bootstrapServiceData(): Promise<void> {
-  const [catalog, ticketPage, rules, dutyPage, ratingPage, faqPage, todoPage] = await Promise.all([
+  const [catalog, ticketPage, rules, ratingPage, faqPage, todoPage] = await Promise.all([
     safeGet<any>('/api/service/catalog'),
     safeGet<any>('/api/service/tickets', { current: 1, size: 200 }),
     safeGet<any[]>('/api/service/assignment-rules'),
-    safeGet<any>('/api/service/duties', { current: 1, size: 200 }),
     safeGet<any>('/api/service/satisfactions', { current: 1, size: 200 }),
     safeGet<any>('/api/service/faqs', { current: 1, size: 200 }),
     safeGet<any>('/api/service/todos', { current: 1, size: 200 })
@@ -157,19 +155,6 @@ export async function bootstrapServiceData(): Promise<void> {
         enabled: Number(row.enabled) === 1
       }
     }))
-  }
-
-  if (dutyPage?.records) {
-    const groups = new Map<string, any>()
-    for (const row of dutyPage.records as any[]) {
-      const group = row.teamName || '默认值班组'
-      if (!groups.has(group)) groups.set(group, { group, rawId: row.id, dutyDate: row.dutyDate, handlerName: row.handlerName, backupName: row.backupName, mon: '—', tue: '—', wed: '—', thu: '—', fri: '—', sat: '—', sun: '—' })
-      const day = String(row.dutyDate || '').slice(-2)
-      const idx = Number(day) - 1
-      const key = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][idx]
-      if (key) groups.get(group)[key] = row.handlerName || '—'
-    }
-    replace(duties, Array.from(groups.values()))
   }
 
   if (ratingPage?.records) {

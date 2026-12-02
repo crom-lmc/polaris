@@ -21,7 +21,6 @@ const router = createRouter({
         { path: 'handle', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '接单处理', perm: 'service:handle:list', page: 'handle', hidden: true } },
         { path: 'stats', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '基础统计', perm: 'service:stats:list' } },
         { path: 'rules', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '分派规则', perm: 'service:rule:list', page: 'rules' } },
-        { path: 'duties', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '值班配置', perm: 'service:schedule:list', page: 'duties' } },
         { path: 'satisfaction', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '满意度评价', perm: 'service:satisfaction:list', page: 'satisfaction' } },
         { path: 'faqs', component: () => import('@/views/DesignServiceView.vue'), meta: { title: 'FAQ 知识', perm: 'service:faq:list', page: 'faqs' } },
         { path: 'todos', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '统一待办', perm: 'service:todo:list', page: 'todos' } },

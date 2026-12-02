@@ -50,7 +50,6 @@ import { useRouter, useRoute } from 'vue-router'
 import {
   AppstoreOutlined,
   BarChartOutlined,
-  CalendarOutlined,
   CheckSquareOutlined,
   DashboardOutlined,
   DeploymentUnitOutlined,
@@ -91,7 +90,6 @@ const menuRoutes: Record<string, { path: string; icon: any }> = {
   'service:pool:list': { path: '/pool', icon: SolutionOutlined },
   'service:stats:list': { path: '/stats', icon: BarChartOutlined },
   'service:rule:list': { path: '/rules', icon: DeploymentUnitOutlined },
-  'service:schedule:list': { path: '/duties', icon: CalendarOutlined },
   'service:satisfaction:list': { path: '/satisfaction', icon: StarOutlined },
   'service:faq:list': { path: '/faqs', icon: QuestionCircleOutlined },
   'service:todo:list': { path: '/todos', icon: CheckSquareOutlined }

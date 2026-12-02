@@ -99,22 +99,6 @@ export const servicePages: Record<string, PageConfig> = {
     ],
     createPerm: 'service:rule:edit', editPerm: 'service:rule:edit', minWidth: 660
   },
-  duties: {
-    key: 'duties', path: 'duties', title: '值班配置', appCode: 'service', searchPlaceholder: '值班人/团队',
-    columns: [
-      { title: '值班日期', dataIndex: 'dutyDate', width: 130 },
-      { title: '值班人', dataIndex: 'handlerName', width: 130 },
-      { title: '备份人', dataIndex: 'backupName', width: 130 },
-      { title: '值班组', dataIndex: 'teamName', width: 160 }
-    ],
-    fields: [
-      { key: 'dutyDate', label: '值班日期', type: 'date' as const, required: true, placeholder: 'yyyy-MM-dd' },
-      { key: 'handlerName', label: '值班人', type: 'person' as const, required: true },
-      { key: 'backupName', label: '备份人', type: 'person' as const },
-      { key: 'teamName', label: '值班组' }
-    ],
-    createPerm: 'service:schedule:edit', editPerm: 'service:schedule:edit', minWidth: 550
-  },
   satisfaction: {
     key: 'satisfaction', path: 'satisfactions', title: '满意度评价', appCode: 'service', searchPlaceholder: '工单号/评价人',
     columns: [

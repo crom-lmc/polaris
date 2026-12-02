@@ -23,7 +23,6 @@ const SECTION_BY_PATH: Record<string, string> = {
   '/handle': 'handle',
   '/stats': 'basic-stats',
   '/rules': 'dispatch',
-  '/duties': 'duties',
   '/satisfaction': 'satisfaction',
   '/faqs': 'faq',
   '/todos': 'unified-todo'
@@ -46,8 +45,6 @@ const PATH_BY_SECTION: Record<string, string> = {
   sla: '/rules',
   dispatch: '/rules',
   rules: '/rules',
-  duties: '/duties',
-  duty: '/duties',
   satisfaction: '/satisfaction',
   'to-knowledge': '/tickets',
   reports: '/stats',

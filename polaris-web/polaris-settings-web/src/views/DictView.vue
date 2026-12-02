@@ -1,7 +1,9 @@
 <template>
   <div class="page-container dict-page">
     <div class="page-root">
-      <div class="dict-split">
+      <a-tabs v-model:active-key="activeTab" class="dict-tabs" size="small">
+        <a-tab-pane key="split" tab="字典类型 / 字典项">
+          <div class="dict-split">
         <!-- 左：字典类型 -->
         <section class="panel">
           <div class="panel-head">
@@ -125,7 +127,96 @@
             </a-table>
           </div>
         </section>
-      </div>
+          </div>
+        </a-tab-pane>
+
+        <a-tab-pane key="all" tab="全部字典项">
+          <section class="all-items-panel">
+            <div class="toolbar">
+              <a-select
+                v-model:value="allQuery.typeCode"
+                :options="typeOptions"
+                allow-clear
+                show-search
+                option-filter-prop="label"
+                placeholder="全部字典类型"
+                style="width: 220px"
+              />
+              <a-input
+                v-model:value="allQuery.keyword"
+                placeholder="搜编码 / 名称 / 备注"
+                allow-clear
+                style="width: 220px"
+                @press-enter="loadAllItems"
+              />
+              <a-select
+                v-model:value="allQuery.status"
+                :options="statusOptions"
+                allow-clear
+                placeholder="全部状态"
+                style="width: 110px"
+              />
+              <a-button @click="loadAllItems">查询</a-button>
+              <span class="grow" />
+              <a-button
+                v-if="store.can('dict:item:manage')"
+                type="primary"
+                @click="openAllItemModal()"
+              >新建字典项</a-button>
+            </div>
+            <div class="all-items-body">
+              <a-table
+                :columns="allItemColumns"
+                :data-source="allItems"
+                :loading="allLoading"
+                row-key="id"
+                size="small"
+                :pagination="{ pageSize: 20, showSizeChanger: true, showTotal: (total: number) => `共 ${total} 条` }"
+                :scroll="{ x: 1000 }"
+              >
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.key === 'typeName'">
+                    <span>{{ record.typeName || record.typeCode }}</span>
+                  </template>
+                  <template v-if="column.key === 'value'">
+                    <a-tooltip :title="record.value" placement="topLeft">
+                      <span class="mono">{{ record.value }}</span>
+                    </a-tooltip>
+                  </template>
+                  <template v-if="column.key === 'status'">
+                    <a-switch
+                      :checked="record.status === 1"
+                      :disabled="!store.can('dict:item:manage') || record.builtIn === 1"
+                      checked-children="启用"
+                      un-checked-children="停用"
+                      @change="(checked: boolean) => toggleAllItemStatus(record, checked ? 1 : 0)"
+                    />
+                  </template>
+                  <template v-if="column.key === 'remark'">
+                    <a-tooltip v-if="record.remark" :title="record.remark">
+                      <span class="remark-cell">{{ record.remark }}</span>
+                    </a-tooltip>
+                    <span v-else>-</span>
+                  </template>
+                  <template v-if="column.key === 'action'">
+                    <a-space :size="12">
+                      <a v-if="store.can('dict:item:manage')" @click="openAllItemModal(record)">编辑</a>
+                      <a
+                        v-if="store.can('dict:item:manage') && record.builtIn !== 1"
+                        class="danger"
+                        @click="removeAllItem(record)"
+                      >删除</a>
+                      <a-tooltip v-else-if="record.builtIn === 1" title="内置字典项不允许删除">
+                        <span class="muted">内置</span>
+                      </a-tooltip>
+                    </a-space>
+                  </template>
+                </template>
+              </a-table>
+            </div>
+          </section>
+        </a-tab-pane>
+      </a-tabs>
     </div>
 
     <!-- 新建/编辑类型 -->
@@ -178,8 +269,23 @@
       @ok="submitItem"
     >
       <a-form layout="vertical" style="margin-top: 12px">
-        <a-form-item label="取值" required extra="业务表里存的就是它；保存后不可改">
-          <a-input v-model:value="itemModal.form.value" :disabled="!!itemModal.id" placeholder="ANNUAL" />
+        <a-form-item v-if="!itemModal.id" label="自动生成编码">
+          <a-switch
+            v-model:checked="itemModal.form.autoCode"
+            checked-children="自动"
+            un-checked-children="手工"
+          />
+        </a-form-item>
+        <a-form-item v-if="!itemModal.id && itemModal.form.autoCode" label="编码前缀">
+          <a-input v-model:value="itemModal.form.prefix" placeholder="HR" />
+          <span v-if="itemModal.form.nextValue" class="code-preview">下一个编码：{{ itemModal.form.nextValue }}</span>
+        </a-form-item>
+        <a-form-item label="取值" required :extra="itemModal.id ? '保存后不可改' : (itemModal.form.autoCode ? '由服务端按前缀自动生成 4 位序号' : '业务表里存的就是它；保存后不可改')">
+          <a-input
+            v-model:value="itemModal.form.value"
+            :disabled="!!itemModal.id || itemModal.form.autoCode"
+            :placeholder="itemModal.form.autoCode ? '自动生成' : 'ANNUAL'"
+          />
         </a-form-item>
         <a-form-item label="显示名" required>
           <a-input v-model:value="itemModal.form.label" placeholder="年假" />
@@ -190,7 +296,7 @@
         <a-form-item label="备注">
           <a-input v-model:value="itemModal.form.remark" />
         </a-form-item>
-        <a-form-item v-if="itemModal.id" label="状态">
+        <a-form-item label="状态">
           <a-radio-group v-model:value="itemModal.form.status">
             <a-radio-button :value="1">启用</a-radio-button>
             <a-radio-button :value="0">停用</a-radio-button>
@@ -198,29 +304,95 @@
         </a-form-item>
       </a-form>
     </a-modal>
+
+    <!-- 全部字典项：新建/编辑 -->
+    <a-modal
+      v-model:open="allItemModal.open"
+      :title="allItemModal.id ? '编辑字典项' : '新建字典项'"
+      :width="560"
+      :confirm-loading="allItemModal.saving"
+      centered
+      destroy-on-close
+      @ok="submitAllItem"
+    >
+      <a-form layout="vertical" style="margin-top: 12px">
+        <a-form-item label="字典类型" required>
+          <a-select
+            v-model:value="allItemModal.form.typeCode"
+            :options="typeOptions"
+            :disabled="!!allItemModal.id"
+            show-search
+            option-filter-prop="label"
+            placeholder="选择字典类型"
+          />
+        </a-form-item>
+        <a-form-item v-if="!allItemModal.id" label="自动生成编码">
+          <a-switch
+            v-model:checked="allItemModal.form.autoCode"
+            checked-children="自动"
+            un-checked-children="手工"
+          />
+        </a-form-item>
+        <a-form-item v-if="!allItemModal.id && allItemModal.form.autoCode" label="编码前缀">
+          <a-input v-model:value="allItemModal.form.prefix" placeholder="HR" />
+          <span v-if="allItemModal.form.nextValue" class="code-preview">下一个编码：{{ allItemModal.form.nextValue }}</span>
+        </a-form-item>
+        <a-form-item label="取值" required>
+          <a-input
+            v-model:value="allItemModal.form.value"
+            :disabled="!!allItemModal.id || allItemModal.form.autoCode"
+            :placeholder="allItemModal.form.autoCode ? '自动生成' : 'HR-0001'"
+          />
+        </a-form-item>
+        <a-form-item label="显示名" required>
+          <a-input v-model:value="allItemModal.form.label" placeholder="年假" />
+        </a-form-item>
+        <a-form-item label="排序">
+          <a-input-number v-model:value="allItemModal.form.sort" :min="0" style="width: 120px" />
+        </a-form-item>
+        <a-form-item label="状态">
+          <a-radio-group v-model:value="allItemModal.form.status">
+            <a-radio-button :value="1">启用</a-radio-button>
+            <a-radio-button :value="0">停用</a-radio-button>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item label="备注">
+          <a-input v-model:value="allItemModal.form.remark" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Modal, message } from 'ant-design-vue'
 import {
   createItem,
   createType,
   deleteItem,
   deleteType,
+  listAllItems,
   listApps,
   listItems,
   listTypes,
+  nextDictItemValue,
   updateItem,
+  updateItemStatus,
   updateType,
   type DictItem,
+  type DictItemQuery,
   type DictType,
   type AppOption
 } from '@/api/settings'
 import { useUserStore } from '@/stores/user'
 
 const store = useUserStore()
+const activeTab = ref('split')
+const statusOptions = [
+  { label: '启用', value: 1 },
+  { label: '停用', value: 0 }
+]
 
 /* ---------------- 字典类型（左栏） ---------------- */
 
@@ -228,6 +400,9 @@ const types = ref<DictType[]>([])
 const typeLoading = ref(false)
 const typeKeyword = ref('')
 const selected = ref<DictType | null>(null)
+const typeOptions = computed(() =>
+  types.value.map((t) => ({ label: `${t.name}（${t.code}）`, value: t.code }))
+)
 
 const typeColumns = [
   { title: '编码', key: 'code', width: 190 },
@@ -386,27 +561,57 @@ const itemModal = reactive({
   open: false,
   saving: false,
   id: '' as string | '',
-  form: { value: '', label: '', sort: 0, remark: '', status: 1 }
+  form: {
+    typeCode: '', value: '', label: '', sort: 0, remark: '', status: 1,
+    autoCode: false, prefix: '', nextValue: ''
+  }
 })
 
 function openItemModal(i?: DictItem) {
   if (!selected.value) return
   itemModal.id = i?.id || ''
   itemModal.form = {
+    typeCode: selected.value.code,
     value: i?.value || '',
     label: i?.label || '',
     sort: i?.sort ?? items.value.length + 1,
     remark: i?.remark || '',
-    status: i?.status ?? 1
+    status: i?.status ?? 1,
+    autoCode: false,
+    prefix: '',
+    nextValue: ''
   }
   itemModal.open = true
 }
 
+watch(
+  () => [itemModal.form.autoCode, itemModal.form.typeCode, itemModal.form.prefix] as const,
+  async ([autoCode, typeCode, prefix]) => {
+    if (!autoCode || !typeCode || !prefix.trim()) {
+      itemModal.form.nextValue = ''
+      return
+    }
+    try {
+      itemModal.form.nextValue = await nextDictItemValue(typeCode, prefix.trim())
+    } catch {
+      itemModal.form.nextValue = ''
+    }
+  }
+)
+
 async function submitItem() {
   if (!selected.value) return
   const f = itemModal.form
-  if (!f.value.trim() || !f.label.trim()) {
-    message.warning('取值与显示名不能为空')
+  if (!f.label.trim()) {
+    message.warning('显示名不能为空')
+    return
+  }
+  if (!itemModal.id && f.autoCode && !f.prefix.trim()) {
+    message.warning('请填写编码前缀')
+    return
+  }
+  if (!itemModal.id && !f.autoCode && !f.value.trim()) {
+    message.warning('取值不能为空')
     return
   }
   itemModal.saving = true
@@ -417,15 +622,18 @@ async function submitItem() {
     } else {
       await createItem({
         typeCode: selected.value.code,
-        value: f.value.trim(),
+        value: f.autoCode ? undefined : f.value.trim(),
         label: f.label.trim(),
         sort: f.sort,
-        remark: f.remark
+        status: f.status,
+        remark: f.remark,
+        autoCode: f.autoCode,
+        prefix: f.autoCode ? f.prefix.trim() : undefined
       })
       message.success('字典项已创建')
     }
     itemModal.open = false
-    await Promise.all([loadItems(), loadTypes()])
+    await Promise.all([loadItems(), loadTypes(), loadAllItemsIfActive()])
   } catch (e: any) {
     message.error(e?.message || '保存失败')
   } finally {
@@ -445,7 +653,164 @@ function removeItem(i: DictItem) {
       try {
         await deleteItem(i.id)
         message.success('已删除')
-        await Promise.all([loadItems(), loadTypes()])
+        await Promise.all([loadItems(), loadTypes(), loadAllItemsIfActive()])
+      } catch (e: any) {
+        message.error(e?.message || '删除失败')
+      }
+    }
+  })
+}
+
+/* ---------------- 全部字典项（独立维护列表） ---------------- */
+
+const allItems = ref<DictItem[]>([])
+const allLoading = ref(false)
+const allQuery = reactive<DictItemQuery>({ typeCode: undefined, keyword: '', status: undefined })
+
+const allItemColumns = [
+  { title: '字典类型', key: 'typeName', width: 170 },
+  { title: '编码', key: 'value', width: 150 },
+  { title: '显示名', dataIndex: 'label', key: 'label', width: 150, ellipsis: true },
+  { title: '排序', dataIndex: 'sort', key: 'sort', width: 70 },
+  { title: '状态', key: 'status', width: 110 },
+  { title: '备注', key: 'remark' },
+  { title: '操作', key: 'action', width: 120, fixed: 'right' }
+]
+
+async function loadAllItems() {
+  allLoading.value = true
+  try {
+    allItems.value = await listAllItems({
+      typeCode: allQuery.typeCode || undefined,
+      keyword: allQuery.keyword || undefined,
+      status: allQuery.status
+    })
+  } catch (e: any) {
+    message.error(e?.message || '加载字典项失败')
+  } finally {
+    allLoading.value = false
+  }
+}
+
+async function loadAllItemsIfActive() {
+  if (activeTab.value === 'all') await loadAllItems()
+}
+
+watch(activeTab, (tab) => {
+  if (tab === 'all' && !allItems.value.length) loadAllItems()
+})
+
+const allItemModal = reactive({
+  open: false,
+  saving: false,
+  id: '' as string | '',
+  form: {
+    typeCode: '' as string | undefined,
+    value: '', label: '', sort: 0, remark: '', status: 1,
+    autoCode: true, prefix: '', nextValue: ''
+  }
+})
+
+function openAllItemModal(row?: DictItem) {
+  allItemModal.id = row?.id || ''
+  allItemModal.form = {
+    typeCode: row?.typeCode || allQuery.typeCode || undefined,
+    value: row?.value || '',
+    label: row?.label || '',
+    sort: row?.sort ?? allItems.value.length + 1,
+    remark: row?.remark || '',
+    status: row?.status ?? 1,
+    autoCode: !row,
+    prefix: '',
+    nextValue: ''
+  }
+  allItemModal.open = true
+}
+
+watch(
+  () => [allItemModal.form.autoCode, allItemModal.form.typeCode, allItemModal.form.prefix] as const,
+  async ([autoCode, typeCode, prefix]) => {
+    if (!autoCode || !typeCode || !prefix.trim()) {
+      allItemModal.form.nextValue = ''
+      return
+    }
+    try {
+      allItemModal.form.nextValue = await nextDictItemValue(typeCode, prefix.trim())
+    } catch {
+      allItemModal.form.nextValue = ''
+    }
+  }
+)
+
+async function submitAllItem() {
+  const f = allItemModal.form
+  if (!f.typeCode) {
+    message.warning('请选择字典类型')
+    return
+  }
+  if (!f.label.trim()) {
+    message.warning('显示名不能为空')
+    return
+  }
+  if (!allItemModal.id && f.autoCode && !f.prefix.trim()) {
+    message.warning('请填写编码前缀')
+    return
+  }
+  if (!allItemModal.id && !f.autoCode && !f.value.trim()) {
+    message.warning('取值不能为空')
+    return
+  }
+  allItemModal.saving = true
+  try {
+    if (allItemModal.id) {
+      await updateItem(allItemModal.id, { label: f.label.trim(), sort: f.sort, remark: f.remark, status: f.status })
+      message.success('字典项已更新')
+    } else {
+      await createItem({
+        typeCode: f.typeCode,
+        value: f.autoCode ? undefined : f.value.trim(),
+        label: f.label.trim(),
+        sort: f.sort,
+        status: f.status,
+        remark: f.remark,
+        autoCode: f.autoCode,
+        prefix: f.autoCode ? f.prefix.trim() : undefined
+      })
+      message.success('字典项已创建')
+    }
+    allItemModal.open = false
+    await Promise.all([loadAllItems(), loadTypes()])
+  } catch (e: any) {
+    message.error(e?.message || '保存失败')
+  } finally {
+    allItemModal.saving = false
+  }
+}
+
+async function toggleAllItemStatus(row: DictItem, status: number) {
+  try {
+    await updateItemStatus(row.id, status)
+    message.success(status === 1 ? '已启用' : '已停用')
+    await Promise.all([loadAllItems(), loadTypes(), loadItems()])
+  } catch (e: any) {
+    message.error(e?.message || '状态更新失败')
+    await loadAllItems()
+  }
+}
+
+function removeAllItem(row: DictItem) {
+  Modal.confirm({
+    title: `删除字典项「${row.label}」`,
+    content: '删除后调用方将查不到这个取值，正在使用它的业务数据会退回兜底文案。确定删除？',
+    okText: '删除',
+    okButtonProps: { danger: true },
+    cancelText: '取消',
+    centered: true,
+    onOk: async () => {
+      try {
+        await deleteItem(row.id)
+        message.success('已删除')
+        await Promise.all([loadAllItems(), loadTypes(), loadItems()])
       } catch (e: any) {
         message.error(e?.message || '删除失败')
       }
@@ -461,6 +826,60 @@ onMounted(loadTypes)
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+.dict-tabs {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dict-tabs :deep(.ant-tabs-content) {
+  flex: 1;
+  min-height: 0;
+}
+
+.dict-tabs :deep(.ant-tabs-tabpane) {
+  height: 100%;
+}
+
+.all-items-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.all-items-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.code-preview {
+  display: block;
+  margin-top: 6px;
+  color: var(--primary, #2f54eb);
+  font-size: 12px;
+}
+
+.remark-cell {
+  display: inline-block;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .dict-split {

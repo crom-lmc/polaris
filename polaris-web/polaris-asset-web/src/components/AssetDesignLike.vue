@@ -1260,7 +1260,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
                        row-key="cardNo" :initial-value="depForm.cardNo" initial-match-key="cardNo"
                        placeholder="资产编号 / 资产名称 / 规格型号" :load="loadDepAssetPicker"
                        @confirm="onDepAssetPicked" />
-    <a-modal v-model:open="docFormOpen" :title="docForm.kind === 'repair' ? '新建维修单' : docForm.kind === 'check' ? '新建盘点单' : '报废申请'"
+    <a-modal centered v-model:open="docFormOpen" :title="docForm.kind === 'repair' ? '新建维修单' : docForm.kind === 'check' ? '新建盘点单' : '报废申请'"
              ok-text="保存" @ok="submitDoc">
       <a-form layout="vertical">
         <template v-if="docForm.kind === 'check'">

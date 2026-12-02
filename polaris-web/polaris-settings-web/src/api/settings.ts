@@ -90,6 +90,7 @@ export interface DictType {
 export interface DictItem {
   id: string
   typeCode: string
+  typeName?: string
   value: string
   label: string
   sort: number
@@ -115,6 +116,15 @@ export interface DictItemSaveBody {
   sort?: number
   status?: number
   remark?: string
+  /** true 时服务端按 prefix 自动生成「前缀-0001」4 位序号编码 */
+  autoCode?: boolean
+  prefix?: string
+}
+
+export interface DictItemQuery {
+  typeCode?: string
+  keyword?: string
+  status?: number | undefined
 }
 
 export function listTypes(keyword?: string) {
@@ -139,12 +149,29 @@ export function listItems(typeCode: string, includeDisabled?: boolean) {
   })
 }
 
+/** 管理端「全部字典项」：跨类型、含停用项，支持关键字与状态过滤。 */
+export function listAllItems(query: DictItemQuery) {
+  return request.get<never, DictItem[]>('/api/settings/dicts/items/all', { params: query })
+}
+
+/** 预览「前缀-0001」自动编码。 */
+export function nextDictItemValue(typeCode: string, prefix: string) {
+  return request.get<never, string>('/api/settings/dicts/items/next-value', {
+    params: { typeCode, prefix }
+  })
+}
+
 export function createItem(body: DictItemSaveBody) {
   return request.post<never, DictItem>('/api/settings/dicts/items', body)
 }
 
 export function updateItem(id: string, body: DictItemSaveBody) {
   return request.patch<never, DictItem>(`/api/settings/dicts/items/${id}`, body)
+}
+
+/** 列表内快捷启用/停用，不改动其它字段。 */
+export function updateItemStatus(id: string, status: number) {
+  return request.patch<never, DictItem>(`/api/settings/dicts/items/${id}/status`, { status })
 }
 
 export function deleteItem(id: string) {
