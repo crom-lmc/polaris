@@ -167,6 +167,12 @@ public class AssetServiceImpl implements AssetService {
         if (req == null || req.getAcceptNo() == null || !req.getAcceptNo().startsWith("JD-")) {
             throw new BizException(AssetErrorCode.ACCEPTANCE_REQUIRED);
         }
+        // 服务端防线：只有采购合同且物料属于硬件设备类的验收单能生成资产卡片。
+        boolean eligible = acceptanceOptions().stream()
+                .anyMatch(o -> req.getAcceptNo().trim().equals(o.getNo()) && o.isInboundEligible());
+        if (!eligible) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "仅采购合同的资产类验收单可入库，耗材与服务验收单请走领用/费用流程");
+        }
         if (req.getItemName() == null || req.getItemName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "入库物品不能为空");
         }
@@ -224,6 +230,10 @@ public class AssetServiceImpl implements AssetService {
             option.setUnit(a.getUnit());
             option.setQty(a.getQty());
             option.setDate(a.getDate());
+            option.setCategoryCode(a.getCategoryCode());
+            option.setCategoryName(a.getCategoryName());
+            option.setInboundEligible(a.isInboundEligible());
+            option.setInboundLabel(a.getInboundLabel());
             return option;
         }).toList();
     }

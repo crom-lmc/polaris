@@ -352,6 +352,14 @@ public final class ContractVOs {
         private String unit;
         private BigDecimal qty;
         private String date;
+        /** 物料一级分类编码：06 硬件设备类可入库 */
+        private String categoryCode;
+        /** 物料一级分类名称，供下游弹窗标记 */
+        private String categoryName;
+        /** 是否可作为固定资产入库 */
+        private boolean inboundEligible;
+        /** 入库属性标签：资产类·可入库 / 耗材服务·不入库 */
+        private String inboundLabel;
     }
 
     @Data

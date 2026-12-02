@@ -363,24 +363,24 @@ INSERT IGNORE INTO `sso_ms`.`sso_permission`
 VALUES
   (2026120200000003001,'service:dashboard:view','工作台',1,0,0,'',NOW(),NOW(),0,'service'),
   (2026120200000003002,'service:catalog:list','服务目录',1,0,1,'',NOW(),NOW(),0,'service'),
-  (2026120200000003003,'service:submit:create','提交工单',1,0,2,'',NOW(),NOW(),0,'service'),
-  (2026120200000003004,'service:ticket:list','我的工单',1,0,3,'',NOW(),NOW(),0,'service'),
-  (2026120200000003005,'service:detail:list','工单详情',1,0,4,'',NOW(),NOW(),0,'service'),
-  (2026120200000003006,'service:pool:list','工单池',1,0,5,'',NOW(),NOW(),0,'service'),
-  (2026120200000003007,'service:handle:list','接单处理',1,0,6,'',NOW(),NOW(),0,'service'),
-  (2026120200000003008,'service:stats:list','基础统计',1,0,7,'',NOW(),NOW(),0,'service'),
-  (2026120200000003009,'service:rule:list','分派规则',1,0,8,'',NOW(),NOW(),0,'service'),
-  (2026120200000003010,'service:schedule:list','值班配置',1,0,9,'',NOW(),NOW(),0,'service'),
-  (2026120200000003011,'service:satisfaction:list','满意度评价',1,0,10,'',NOW(),NOW(),0,'service'),
-  (2026120200000003012,'service:faq:list','FAQ 知识',1,0,11,'',NOW(),NOW(),0,'service'),
-  (2026120200000003013,'service:todo:list','统一待办',1,0,12,'',NOW(),NOW(),0,'service'),
-  (2026120200000003021,'service:ticket:create','新建工单',2,0,1,'',NOW(),NOW(),0,'service'),
-  (2026120200000003022,'service:ticket:edit','编辑工单',2,0,1,'',NOW(),NOW(),0,'service'),
-  (2026120200000003023,'service:ticket:submit','提交审批',2,0,2,'',NOW(),NOW(),0,'service'),
-  (2026120200000003024,'service:ticket:delete','删除工单',2,0,3,'',NOW(),NOW(),0,'service'),
-  (2026120200000003025,'service:ticket:claim','认领工单',2,0,1,'',NOW(),NOW(),0,'service'),
-  (2026120200000003026,'service:ticket:resolve','处理完成',2,0,2,'',NOW(),NOW(),0,'service'),
-  (2026120200000003027,'service:ticket:close','关闭工单',2,0,3,'',NOW(),NOW(),0,'service'),
+  (2026120200000003004,'service:ticket:list','我的工单',1,0,2,'',NOW(),NOW(),0,'service'),
+  (2026120200000003006,'service:pool:list','工单池',1,0,3,'',NOW(),NOW(),0,'service'),
+  (2026120200000003008,'service:stats:list','基础统计',1,0,4,'',NOW(),NOW(),0,'service'),
+  (2026120200000003009,'service:rule:list','分派规则',1,0,5,'',NOW(),NOW(),0,'service'),
+  (2026120200000003010,'service:schedule:list','值班配置',1,0,6,'',NOW(),NOW(),0,'service'),
+  (2026120200000003011,'service:satisfaction:list','满意度评价',1,0,7,'',NOW(),NOW(),0,'service'),
+  (2026120200000003012,'service:faq:list','FAQ 知识',1,0,8,'',NOW(),NOW(),0,'service'),
+  (2026120200000003013,'service:todo:list','统一待办',1,0,9,'',NOW(),NOW(),0,'service'),
+  (2026120200000003003,'service:submit:create','提交工单入口',2,2026120200000003004,1,'',NOW(),NOW(),0,'service'),
+  (2026120200000003005,'service:detail:list','查看工单详情',2,2026120200000003004,2,'',NOW(),NOW(),0,'service'),
+  (2026120200000003021,'service:ticket:create','新建工单',2,2026120200000003004,3,'',NOW(),NOW(),0,'service'),
+  (2026120200000003022,'service:ticket:edit','编辑工单',2,2026120200000003004,4,'',NOW(),NOW(),0,'service'),
+  (2026120200000003023,'service:ticket:submit','提交审批',2,2026120200000003004,5,'',NOW(),NOW(),0,'service'),
+  (2026120200000003024,'service:ticket:delete','删除工单',2,2026120200000003004,6,'',NOW(),NOW(),0,'service'),
+  (2026120200000003007,'service:handle:list','接单处理视图',2,2026120200000003006,1,'工单池列表中的处理详情视图，不作为独立菜单',NOW(),NOW(),0,'service'),
+  (2026120200000003025,'service:ticket:claim','认领工单',2,2026120200000003006,2,'',NOW(),NOW(),0,'service'),
+  (2026120200000003026,'service:ticket:resolve','处理完成',2,2026120200000003006,3,'',NOW(),NOW(),0,'service'),
+  (2026120200000003027,'service:ticket:close','关闭工单',2,2026120200000003006,4,'',NOW(),NOW(),0,'service'),
   (2026120200000003028,'service:catalog:edit','维护服务目录',2,0,1,'',NOW(),NOW(),0,'service'),
   (2026120200000003029,'service:rule:edit','维护分派规则',2,0,1,'',NOW(),NOW(),0,'service'),
   (2026120200000003030,'service:schedule:edit','维护值班',2,0,1,'',NOW(),NOW(),0,'service'),
@@ -410,10 +410,10 @@ VALUES
   (2026120200000003130,'asset:reconcile:export','导到账实核对',2,0,1,'',NOW(),NOW(),0,'asset');
 
 -- 按钮挂到各自菜单下；已挂过的存量行不动
-UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:submit:create' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code`='service:ticket:create' AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
-UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:ticket:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code` IN ('service:ticket:edit','service:ticket:submit','service:ticket:delete') AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
-UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:pool:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code`='service:ticket:claim' AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
-UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:handle:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code` IN ('service:ticket:resolve','service:ticket:close') AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
+-- 工单列表 / 新建入口 / 详情入口 / 增删改按钮统一挂「我的工单」，不再单列三个一级菜单。
+-- 工单池 / 接单处理是同一工单的列表与处理详情视图，处理入口与处理按钮统一挂「工单池」。
+UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:ticket:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code` IN ('service:submit:create','service:detail:list','service:ticket:create','service:ticket:edit','service:ticket:submit','service:ticket:delete') AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
+UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:pool:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code` IN ('service:handle:list','service:ticket:claim','service:ticket:resolve','service:ticket:close') AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
 UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:catalog:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code`='service:catalog:edit' AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
 UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:rule:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code`='service:rule:edit' AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
 UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='service:schedule:list' AND m.`app_code`='service' SET p.`parent_id`=m.`id` WHERE p.`app_code`='service' AND p.`code`='service:schedule:edit' AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
@@ -432,8 +432,8 @@ UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`=
 UPDATE `sso_ms`.`sso_permission` p JOIN `sso_ms`.`sso_permission` m ON m.`code`='asset:reconcile:list' AND m.`app_code`='asset' SET p.`parent_id`=m.`id` WHERE p.`app_code`='asset' AND p.`code`='asset:reconcile:export' AND (p.`parent_id`=0 OR p.`parent_id` IS NULL);
 
 INSERT IGNORE INTO `sso_ms`.`sso_role` (`id`,`code`,`app_code`,`name`,`remark`,`created_at`,`updated_at`,`deleted`) VALUES
-  (2026120200000000613,'SERVICE_ADMIN','service','服务台管理员','服务台全量菜单与按钮',NOW(),NOW(),0),
-  (2026120200000000614,'SERVICE_USER','service','服务台用户','提交工单、我的工单与基础统计',NOW(),NOW(),0),
+  (2026120200000000613,'SERVICE_ADMIN','service','服务台管理员','服务台全量菜单与按钮（工单列表/处理视图聚合）',NOW(),NOW(),0),
+  (2026120200000000614,'SERVICE_USER','service','服务台用户','我的工单（列表/新增/详情聚合）与基础统计',NOW(),NOW(),0),
   (2026120200000000615,'ASSET_ADMIN','asset','资产中心管理员','资产中心全量菜单与按钮',NOW(),NOW(),0),
   (2026120200000000616,'ASSET_USER','asset','资产中心用户','卡片、领用与低值易耗品只读/领用',NOW(),NOW(),0);
 

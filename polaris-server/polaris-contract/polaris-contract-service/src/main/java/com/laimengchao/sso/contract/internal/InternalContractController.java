@@ -42,6 +42,16 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class InternalContractController {
 
+    /** 物料一级分类：仅 06 硬件设备类作为固定资产入库；01/02 视为耗材礼品，03~05 为服务，均不入库。 */
+    private static final Map<String, String> MATERIAL_CATEGORY_LABEL = Map.of(
+            "01", "办公耗材",
+            "02", "礼品耗材",
+            "03", "软件服务",
+            "04", "外包服务",
+            "05", "二开服务",
+            "06", "硬件设备（资产）"
+    );
+
     private final ContractService contractService;
     private final ContractItemService contractItemService;
     private final PartnerService partnerService;
@@ -143,26 +153,37 @@ public class InternalContractController {
         LambdaQueryWrapper<ContractAcceptance> qw = new LambdaQueryWrapper<ContractAcceptance>();
         dataScopeService.applyOrgScope(qw, ContractAcceptance::getOrgCode, scopeCode);
         qw.orderByDesc(ContractAcceptance::getDate).last(" LIMIT 200");
-        List<ContractAcceptance> rows = acceptanceMapper.selectList(qw);
-        if (rows == null || rows.isEmpty()) {
+        List<ContractAcceptance> all = acceptanceMapper.selectList(qw);
+        if (all == null || all.isEmpty()) {
             return R.ok(List.of());
         }
         Set<String> contractNos = new HashSet<>();
-        Set<String> materialCodes = new HashSet<>();
-        for (ContractAcceptance row : rows) {
+        for (ContractAcceptance row : all) {
             if (row.getContractNo() != null && !row.getContractNo().isBlank()) contractNos.add(row.getContractNo());
-            if (row.getMaterialCode() != null && !row.getMaterialCode().isBlank()) materialCodes.add(row.getMaterialCode());
         }
         Map<String, String> partnerCodeByContractNo = new HashMap<>();
+        Set<String> purchaseContractNos = new HashSet<>();
         if (!contractNos.isEmpty()) {
             LambdaQueryWrapper<ContractHeader> hq = new LambdaQueryWrapper<ContractHeader>()
                     .in(ContractHeader::getNo, contractNos);
             dataScopeService.applyOrgScope(hq, ContractHeader::getOrgCode, scopeCode);
             for (ContractHeader h : headerMapper.selectList(hq)) {
+                // 资产入库只允许采购合同验收单；销售合同验收单不进入候选。
+                if (!"PURCHASE".equals(h.getType())) continue;
+                purchaseContractNos.add(h.getNo());
                 if (h.getPartnerCode() != null && !h.getPartnerCode().isBlank()) {
                     partnerCodeByContractNo.put(h.getNo(), h.getPartnerCode());
                 }
             }
+        }
+        List<ContractAcceptance> rows = all.stream()
+                .filter(r -> purchaseContractNos.contains(r.getContractNo())).toList();
+        if (rows.isEmpty()) {
+            return R.ok(List.of());
+        }
+        Set<String> materialCodes = new HashSet<>();
+        for (ContractAcceptance row : rows) {
+            if (row.getMaterialCode() != null && !row.getMaterialCode().isBlank()) materialCodes.add(row.getMaterialCode());
         }
         Map<String, String> supplierByPartnerCode = new HashMap<>();
         if (!partnerCodeByContractNo.isEmpty()) {
@@ -191,6 +212,13 @@ public class InternalContractController {
             String partnerCode = partnerCodeByContractNo.get(row.getContractNo());
             if (partnerCode != null) vo.setSupplierName(supplierByPartnerCode.get(partnerCode));
             ContractMaterial material = materialByCode.get(row.getMaterialCode());
+            String rootCode = materialRootCode(material == null ? null : material.getCode());
+            String categoryLabel = MATERIAL_CATEGORY_LABEL.getOrDefault(rootCode, "其他");
+            boolean eligible = "06".equals(rootCode);
+            vo.setCategoryCode(rootCode);
+            vo.setCategoryName(categoryLabel);
+            vo.setInboundEligible(eligible);
+            vo.setInboundLabel(eligible ? "资产类 · 可入库" : categoryLabel + " · 不入库");
             if (material != null) {
                 vo.setItemName(material.getName());
                 vo.setSpec(material.getSpec());
@@ -198,6 +226,10 @@ public class InternalContractController {
             }
             return vo;
         }).toList());
+    }
+
+    private static String materialRootCode(String materialCode) {
+        return materialCode != null && materialCode.length() >= 2 ? materialCode.substring(0, 2) : "";
     }
 
     @GetMapping("/acceptances/{no}")

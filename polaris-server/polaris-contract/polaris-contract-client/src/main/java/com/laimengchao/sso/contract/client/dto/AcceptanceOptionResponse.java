@@ -21,4 +21,8 @@ public class AcceptanceOptionResponse {
     private String unit;
     private BigDecimal qty;
     private String date;
+    private String categoryCode;
+    private String categoryName;
+    private boolean inboundEligible;
+    private String inboundLabel;
 }
