@@ -1,7 +1,7 @@
 <template>
   <div class="ft-page attachment-settings-page">
     <div class="toolbar ft-head">
-      <span class="hint">按业务类型配置附件水印，以及预览/缩略图/秒传等附件行为。改动保存后即时生效。</span>
+      <span />
       <a-space>
         <a-button v-if="canEdit" @click="loadAll">刷新</a-button>
         <a-button v-if="canEdit" type="primary" :loading="saving" @click="doSave">
@@ -125,8 +125,11 @@
 
         <!-- 已配置列表 -->
         <div class="wm-list">
-          <a-divider orientation="left" style="margin:18px 0 12px">已配置水印（{{ watermarks.length }}）</a-divider>
-          <a-table :columns="wmColumns" :data-source="watermarks" row-key="id" :pagination="false" size="small">
+          <div class="wm-list-head">
+            <a-divider orientation="left" style="margin:18px 0 12px">已配置水印（{{ watermarks.length }}）</a-divider>
+            <a-input-search v-model:value="wmKeyword" placeholder="业务类型 / 水印内容" style="width: 240px" allow-clear size="small" />
+          </div>
+          <a-table :columns="wmColumns" :data-source="filteredWatermarks" row-key="id" :pagination="wmPagination" size="small">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'bizType'">
                 <a-tooltip :title="record.bizType">
@@ -269,6 +272,15 @@ function bizLabel(type: string) {
     || type
 }
 const watermarks = ref<WatermarkConfig[]>([])
+const wmKeyword = ref('')
+// 客户端搜索过滤：业务类型（含中文名）/ 水印内容
+const filteredWatermarks = computed(() => {
+  const kw = wmKeyword.value.trim().toLowerCase()
+  if (!kw) return watermarks.value
+  return watermarks.value.filter(w =>
+    [w.bizType, bizLabel(w.bizType), w.content].join(' ').toLowerCase().includes(kw))
+})
+const wmPagination = { pageSize: 10, showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`, position: ['bottomRight'] as ['bottomRight'] }
 const errorMsg = ref('')
 const saving = ref(false)
 const editing = ref(false)
@@ -457,6 +469,8 @@ onMounted(loadAll)
 
 .wm-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 20px; }
 @media (max-width: 1180px) { .wm-layout { grid-template-columns: 1fr; } }
+.wm-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wm-list-head :deep(.ant-divider-horizontal) { flex: 1 1 240px; margin: 18px 0 12px !important; }
 .var-chips { margin-top: 6px; }
 .var-chip { cursor: pointer; margin: 0 4px 4px 0; user-select: none; }
 .wm-form-actions { display: flex; gap: 8px; justify-content: flex-end; padding-top: 4px; border-top: 1px solid var(--panel-border); }

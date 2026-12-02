@@ -1,12 +1,15 @@
 <template>
   <div class="ft-page">
     <div class="toolbar ft-head">
-      <a-alert
-        type="info"
-        show-icon
-        class="head-alert"
-        message="这里集中展示你创建的分享链接。提取码只在创建时显示一次，此处仅标记是否设置；撤销后链接立即失效。"
-      />
+      <a-space>
+        <a-input-search v-model:value="keyword" placeholder="文件名 / 分享码" style="width: 260px" allow-clear />
+        <a-tooltip trigger="hover" placement="top">
+          <template #title>
+            <div class="hint-tip">这里集中展示你创建的分享链接。提取码只在创建时显示一次，此处仅标记是否设置；撤销后链接立即失效。</div>
+          </template>
+          <info-circle-outlined class="title-info" />
+        </a-tooltip>
+      </a-space>
       <a-button @click="load">刷新</a-button>
     </div>
 
@@ -15,10 +18,10 @@
     <section class="ft-scroll ft-bottom">
       <a-table
         :columns="columns"
-        :data-source="records"
+        :data-source="filteredRecords"
         :loading="loading"
         row-key="id"
-        :pagination="false"
+        :pagination="pagination"
         size="small"
       >
         <template #bodyCell="{ column, record }">
@@ -63,8 +66,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
+import { InfoCircleOutlined } from '@ant-design/icons-vue'
 import { listShares, revokeShare } from '@/api/file'
 import type { FileShare } from '@/api/file'
 import { useUserStore } from '@/stores/user'
@@ -84,6 +88,14 @@ const columns = [
 const records = ref<FileShare[]>([])
 const loading = ref(false)
 const errorMsg = ref('')
+const keyword = ref('')
+// 客户端搜索过滤：文件名 / 分享码
+const filteredRecords = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return records.value
+  return records.value.filter(r => [r.fileName, r.shareCode].join(' ').toLowerCase().includes(kw))
+})
+const pagination = { pageSize: 10, showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`, position: ['bottomRight'] as ['bottomRight'] }
 
 onMounted(load)
 
@@ -144,8 +156,9 @@ function confirmRevoke(record: FileShare) {
 </script>
 
 <style scoped>
-.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
-.head-alert { flex: 1 1 520px; }
+.toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; }
+.title-info { margin-left: 6px; color: var(--muted); font-size: 13px; cursor: help; }
+.hint-tip { max-width: 320px; line-height: 1.7; font-size: 12px; }
 .file-name { display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .link { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .danger { color: #ff4d4f; }

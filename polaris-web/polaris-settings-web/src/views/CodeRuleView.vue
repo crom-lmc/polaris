@@ -10,7 +10,7 @@
           <a-space :size="8">
             <a-input
               v-model:value="keyword"
-              placeholder="搜表名 / 应用 / 前缀"
+              placeholder="搜表名 / 应用 / 备注"
               allow-clear
               style="width: 220px"
               @press-enter="load"
@@ -39,7 +39,9 @@
                 <span class="app-name-cell">{{ appNameOf(record.appCode) }}</span>
               </template>
               <template v-else-if="column.key === 'remark'">
-                {{ remarkOf(record) }}
+                <a-tooltip :title="remarkOf(record)">
+                  <span class="cell-ellipsis">{{ remarkOf(record) }}</span>
+                </a-tooltip>
               </template>
               <template v-else-if="column.key === 'separatorChar'">
                 {{ record.separatorChar || '（空）' }}
@@ -69,7 +71,7 @@
       v-model:open="modalOpen"
       :title="editing ? '编辑单号规则' : '新增单号规则'"
       :confirm-loading="saving"
-      width="640px"
+      :width="640"
       centered
       @ok="submit"
     >
@@ -112,6 +114,10 @@
             </a-form-item>
           </a-col>
         </a-row>
+
+        <a-form-item label="备注" name="remark" :rules="[{ required: true, message: '请填写业务单据说明' }]">
+          <a-input v-model:value="form.remark" placeholder="说明该规则对应的业务单据，如：服务台工单" maxlength="255" />
+        </a-form-item>
 
         <a-row :gutter="16">
           <a-col :span="12">
@@ -171,7 +177,7 @@
       v-model:open="adjustOpen"
       title="调整流水号"
       :confirm-loading="adjusting"
-      width="460px"
+      :width="460"
       centered
       ok-text="确定调整"
       @ok="submitAdjust"
@@ -253,7 +259,7 @@ function appNameOf(code: string) {
   return appNameMap.value.get(code) || code
 }
 
-/* ---------------- 备注：读库表注释，说明这条规则对应哪个业务 ---------------- */
+/* ---------------- 备注兜底：存量规则未迁移时读库表注释 ---------------- */
 
 /** 表名 → 业务说明（取数据库表注释，简洁一句话） */
 const remarkMap = ref<Record<string, string>>({})
@@ -303,7 +309,8 @@ async function loadRemarks() {
 }
 
 function remarkOf(record: CodeRule) {
-  return remarkMap.value[record.tableName] || REMARK_FALLBACK[record.tableName] || '—'
+  // 备注已落 cfg_code_rule.remark；元数据注释/兜底只服务尚未执行迁移的存量环境。
+  return record.remark || remarkMap.value[record.tableName] || REMARK_FALLBACK[record.tableName] || '—'
 }
 
 /** 单号规则取号用 appCode + 表名，不依赖实体元数据，所以下拉必须展示全部启用应用 */
@@ -330,6 +337,7 @@ const dateFormatOptions = [
 type FormState = {
   appCode: string
   tableName: string
+  remark: string
   prefix: string
   separatorChar: string
   seqLength: number
@@ -342,6 +350,7 @@ type FormState = {
 const DEFAULT_FORM: FormState = {
   appCode: 'settings',
   tableName: '',
+  remark: '',
   prefix: '',
   separatorChar: '',
   seqLength: 4,
@@ -468,6 +477,7 @@ async function openEdit(record: CodeRule) {
   Object.assign(form, {
     appCode: record.appCode || 'settings',
     tableName: record.tableName,
+    remark: record.remark || '',
     prefix: record.prefix || '',
     separatorChar: record.separatorChar || '',
     seqLength: record.seqLength || 4,

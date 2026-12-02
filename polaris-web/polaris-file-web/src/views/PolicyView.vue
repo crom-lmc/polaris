@@ -1,7 +1,15 @@
 <template>
   <div class="ft-page">
     <div class="toolbar ft-head">
-      <span class="hint">按业务类型配置文件大小、扩展名与可见性；EHR 附件强制私有。</span>
+      <a-space>
+        <a-input-search v-model:value="keyword" placeholder="业务类型 / 业务名称 / 备注" style="width: 260px" allow-clear />
+        <a-tooltip trigger="hover" placement="top">
+          <template #title>
+            <div class="hint-tip">按业务类型配置文件大小、扩展名与可见性；EHR 附件强制私有。</div>
+          </template>
+          <info-circle-outlined class="title-info" />
+        </a-tooltip>
+      </a-space>
       <a-space>
         <a-button v-if="store.can('file:policy:edit')" type="primary" @click="openCreate">
           <template #icon><plus-outlined /></template>新增业务类型
@@ -12,10 +20,21 @@
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
 
     <section class="ft-scroll ft-bottom">
-      <a-table :columns="columns" :data-source="records" :loading="loading" row-key="id" :pagination="false">
+      <a-table class="ft-table" :columns="columns" :data-source="filteredRecords" :loading="loading" row-key="id"
+               :pagination="pagination" :scroll="scrollX">
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'maxSizeMb'">
-            {{ record.maxSizeMb }} MB
+          <template v-if="column.key === 'bizType'">
+            <a-tooltip :title="record.bizType"><span class="cell-ellipsis">{{ record.bizType }}</span></a-tooltip>
+          </template>
+          <template v-else-if="column.key === 'bizName'">
+            <a-tooltip :title="record.bizName"><span class="cell-ellipsis">{{ record.bizName }}</span></a-tooltip>
+          </template>
+          <template v-else-if="column.key === 'maxSizeMb'">
+            <span class="cell-nowrap">{{ record.maxSizeMb }} MB</span>
+          </template>
+          <template v-else-if="column.key === 'allowedExt'">
+            <a-tooltip v-if="record.allowedExt" :title="record.allowedExt"><span class="cell-ellipsis">{{ record.allowedExt }}</span></a-tooltip>
+            <span v-else class="muted">不限</span>
           </template>
           <template v-else-if="column.key === 'defaultVisibility'">
             <a-tag :color="record.defaultVisibility === 'PUBLIC' ? 'green' : 'blue'">
@@ -27,10 +46,10 @@
             <span v-else class="muted">否</span>
           </template>
           <template v-else-if="column.key === 'quotaGb'">
-            {{ record.quotaGb && record.quotaGb > 0 ? record.quotaGb + ' GB' : '不限' }}
+            <span class="cell-nowrap">{{ record.quotaGb && record.quotaGb > 0 ? record.quotaGb + ' GB' : '不限' }}</span>
           </template>
           <template v-else-if="column.key === 'ttlDays'">
-            {{ record.ttlDays && record.ttlDays > 0 ? record.ttlDays + ' 天' : '永久' }}
+            <span class="cell-nowrap">{{ record.ttlDays && record.ttlDays > 0 ? record.ttlDays + ' 天' : '永久' }}</span>
           </template>
           <template v-else-if="column.key === 'enabled'">
             <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
@@ -48,15 +67,9 @@
     </section>
 
     <a-modal v-model:open="editOpen" :title="isCreate ? '新增业务类型' : '编辑存储策略'" :confirm-loading="saving" @ok="doSave" :width="520">
-      <a-alert
-        v-if="isCreate"
-        type="info"
-        show-icon
-        style="margin-bottom: 14px"
-        message="新增后即可在「文件管理」上传时选择该类型，无需改代码或重启服务。"
-      />
       <a-form :label-col="{ span: 6 }" :wrapper-col="{ span: 17 }">
-        <a-form-item label="业务类型" required>
+        <a-form-item required>
+          <template #label>业务类型&nbsp;<a-tooltip trigger="hover" placement="top"><template #title><div class="hint-tip">新增后即可在「文件管理」上传时选择该类型，无需改代码或重启服务。业务类型须以小写字母开头，仅含小写字母/数字/下划线。</div></template><info-circle-outlined class="title-info" /></a-tooltip></template>
           <a-input v-model:value="form.bizType" :disabled="!isCreate" placeholder="如 archive_file" />
         </a-form-item>
         <a-form-item label="业务名称">
@@ -92,27 +105,30 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { PlusOutlined } from '@ant-design/icons-vue'
+import { InfoCircleOutlined, PlusOutlined } from '@ant-design/icons-vue'
 import { listPolicies, savePolicy } from '@/api/file'
 import type { StoragePolicy } from '@/api/file'
 import { useUserStore } from '@/stores/user'
 
 const store = useUserStore()
+// 列宽给足：短列（大小上限/总配额/生命周期/操作）不折叠不换行；长列（允许扩展名/备注）在列宽内省略，完整内容走 tooltip。
 const columns = [
-  { title: '业务类型', dataIndex: 'bizType', key: 'bizType', width: 160 },
-  { title: '业务名称', dataIndex: 'bizName', key: 'bizName', width: 160 },
-  { title: '大小上限', key: 'maxSizeMb', width: 110 },
+  { title: '业务类型', dataIndex: 'bizType', key: 'bizType', width: 150 },
+  { title: '业务名称', dataIndex: 'bizName', key: 'bizName', width: 140 },
+  { title: '大小上限', key: 'maxSizeMb', width: 110, className: 'col-nowrap' },
   { title: '允许扩展名', dataIndex: 'allowedExt', key: 'allowedExt', width: 220 },
   { title: '默认可见性', key: 'defaultVisibility', width: 110 },
   { title: '强制私有', key: 'forcePrivate', width: 100 },
-  { title: '总配额', key: 'quotaGb', width: 90 },
-  { title: '生命周期', key: 'ttlDays', width: 100 },
+  { title: '总配额', key: 'quotaGb', width: 100, className: 'col-nowrap' },
+  { title: '生命周期', key: 'ttlDays', width: 100, className: 'col-nowrap' },
   { title: '状态', key: 'enabled', width: 90 },
   { title: '备注', key: 'remark', width: 180 },
-  { title: '操作', key: 'action', width: 80 }
+  { title: '操作', key: 'action', width: 80, className: 'col-nowrap' }
 ]
+// 固定横向宽度，避免列被压缩导致表头竖排折叠；操作列靠 .ft-table sticky 吸右。
+const scrollX = { x: columns.reduce((sum, c) => sum + (c.width || 0), 0) }
 const visibilityOptions = [
   { label: '公开', value: 'PUBLIC' },
   { label: '私有', value: 'PRIVATE' }
@@ -121,6 +137,15 @@ const visibilityOptions = [
 const records = ref<StoragePolicy[]>([])
 const loading = ref(false)
 const errorMsg = ref('')
+const keyword = ref('')
+// 客户端搜索过滤：业务类型 / 业务名称 / 备注
+const filteredRecords = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return records.value
+  return records.value.filter(r => [r.bizType, r.bizName, r.remark].join(' ').toLowerCase().includes(kw))
+})
+// 客户端分页
+const pagination = { pageSize: 10, showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`, position: ['bottomRight'] as ['bottomRight'] }
 const editOpen = ref(false)
 const isCreate = ref(false)
 const saving = ref(false)
@@ -185,4 +210,10 @@ async function doSave() {
 .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .hint { color: var(--muted); }
 .muted { color: var(--muted); }
+.title-info { margin-left: 6px; color: var(--muted); font-size: 13px; cursor: help; }
+.hint-tip { max-width: 320px; line-height: 1.7; font-size: 12px; }
+/* 短列表头与内容不折叠换行 */
+:deep(.ant-table-thead th.col-nowrap),
+:deep(.ant-table-tbody td.col-nowrap) { white-space: nowrap; }
+.cell-nowrap { white-space: nowrap; }
 </style>

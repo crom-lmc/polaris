@@ -8,6 +8,8 @@ export interface CodeRule {
   appCode: string
   /** 业务库表名，如 appr_instance */
   tableName: string
+  /** 业务单据说明，新增/编辑必填 */
+  remark: string
   prefix: string
   /** 各段之间的分隔符，如 - */
   separatorChar: string
