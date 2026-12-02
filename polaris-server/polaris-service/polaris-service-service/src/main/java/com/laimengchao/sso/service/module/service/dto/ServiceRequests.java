@@ -60,15 +60,6 @@ public final class ServiceRequests {
     }
 
     @Data
-    public static class DutySaveRequest {
-        private LocalDate dutyDate;
-        private String handlerName;
-        private String backupName;
-        private String teamName;
-        private String orgCode;
-    }
-
-    @Data
     public static class SatisfactionSaveRequest {
         private Long ticketId;
         private Integer score;

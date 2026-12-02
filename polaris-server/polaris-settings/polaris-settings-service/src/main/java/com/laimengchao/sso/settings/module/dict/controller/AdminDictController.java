@@ -70,16 +70,39 @@ public class AdminDictController {
         return R.ok(dictService.listItems(typeCode, includeDisabled));
     }
 
+    /** 管理端「全部字典项」：跨类型列表，默认包含停用项。 */
+    @GetMapping("/items/all")
+    @Permit(PermissionCodes.DICT_VIEW)
+    public R<List<DictItemVO>> allItems(@RequestParam(required = false) String typeCode,
+                                        @RequestParam(required = false) String keyword,
+                                        @RequestParam(required = false) Integer status) {
+        return R.ok(dictService.listAllItems(typeCode, keyword, status));
+    }
+
+    /** 预览「前缀-0001」自动编码，序号按同类型同前缀最大值递增。 */
+    @GetMapping("/items/next-value")
+    @Permit(PermissionCodes.DICT_VIEW)
+    public R<String> nextItemValue(@RequestParam String typeCode, @RequestParam String prefix) {
+        return R.ok(dictService.nextItemValue(typeCode, prefix));
+    }
+
     @PostMapping("/items")
     @Permit(PermissionCodes.DICT_ITEM_MANAGE)
     public R<DictItemVO> createItem(@RequestBody ItemRequest body) {
-        return R.ok(dictService.createItem(body.typeCode, body.value, body.label, body.sort, body.remark));
+        return R.ok(dictService.createItem(body.typeCode, body.value, body.label, body.sort,
+                body.status, body.remark, body.autoCode, body.prefix));
     }
 
     @PatchMapping("/items/{id}")
     @Permit(PermissionCodes.DICT_ITEM_MANAGE)
     public R<DictItemVO> updateItem(@PathVariable Long id, @RequestBody ItemRequest body) {
         return R.ok(dictService.updateItem(id, body.label, body.sort, body.status, body.remark));
+    }
+
+    @PatchMapping("/items/{id}/status")
+    @Permit(PermissionCodes.DICT_ITEM_MANAGE)
+    public R<DictItemVO> updateItemStatus(@PathVariable Long id, @RequestBody ItemRequest body) {
+        return R.ok(dictService.updateItemStatus(id, body.status));
     }
 
     @DeleteMapping("/items/{id}")
@@ -106,5 +129,8 @@ public class AdminDictController {
         private Integer sort;
         private Integer status;
         private String remark;
+        /** true 时由服务端按 prefix 自动生成 4 位序号编码 */
+        private Boolean autoCode;
+        private String prefix;
     }
 }

@@ -3,7 +3,6 @@ package com.laimengchao.sso.service.module.service.dto;
 import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
 import com.laimengchao.sso.service.module.service.entity.ServiceAssignmentRule;
-import com.laimengchao.sso.service.module.service.entity.ServiceDuty;
 import com.laimengchao.sso.service.module.service.entity.ServiceFaq;
 import com.laimengchao.sso.service.module.service.entity.ServiceSatisfaction;
 import com.laimengchao.sso.service.module.service.entity.ServiceTicket;
@@ -77,23 +76,6 @@ public final class ServiceResponses {
             r.setId(id(e.getId()));
             r.setItemCodes(split(e.getItemCodes()));
             r.setDeptNames(split(e.getDeptNames()));
-            return r;
-        }
-    }
-
-    @Data
-    public static class DutyResponse {
-        private String id;
-        private LocalDate dutyDate;
-        private String handlerName;
-        private String backupName;
-        private String teamName;
-        private String orgCode;
-
-        public static DutyResponse from(ServiceDuty e) {
-            DutyResponse r = new DutyResponse();
-            BeanUtils.copyProperties(e, r, "id");
-            r.setId(id(e.getId()));
             return r;
         }
     }

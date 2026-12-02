@@ -14,6 +14,8 @@ public class DictItemVO {
     private Long id;
 
     private String typeCode;
+    /** 字典类型名称，仅管理端「全部字典项」列表填充 */
+    private String typeName;
     private String value;
     private String label;
     private Integer sort;

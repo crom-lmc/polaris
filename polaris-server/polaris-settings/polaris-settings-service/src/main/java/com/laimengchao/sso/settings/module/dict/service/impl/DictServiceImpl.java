@@ -13,6 +13,7 @@ import com.laimengchao.sso.settings.module.dict.mapper.DictTypeMapper;
 import com.laimengchao.sso.settings.module.dict.vo.DictItemVO;
 import com.laimengchao.sso.settings.module.dict.vo.DictTypeVO;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -20,8 +21,10 @@ import org.springframework.util.StringUtils;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -37,6 +40,7 @@ import java.util.stream.Collectors;
 public class DictServiceImpl implements DictService {
 
     private static final Pattern CODE_PATTERN = Pattern.compile("^[a-z][a-z0-9._-]{1,63}$");
+    private static final Pattern AUTO_PREFIX_PATTERN = Pattern.compile("^[A-Za-z][A-Za-z0-9]{0,9}$");
     private static final long CACHE_TTL_MS = 60_000;
 
     private final DictTypeMapper typeMapper;
@@ -131,26 +135,106 @@ public class DictServiceImpl implements DictService {
         return itemMapper.selectList(qw).stream().map(this::toItemVO).toList();
     }
 
-    @Transactional
-    public DictItemVO createItem(String typeCode, String value, String label, Integer sort, String remark) {
-        DictType t = requireTypeByCode(typeCode);
-        if (!StringUtils.hasText(value) || !StringUtils.hasText(label)) {
-            throw new BizException(ErrorCode.PARAM_ERROR, "取值与显示名不能为空");
+    public List<DictItemVO> listAllItems(String typeCode, String keyword, Integer status) {
+        LambdaQueryWrapper<DictItem> qw = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(typeCode)) {
+            qw.eq(DictItem::getTypeCode, typeCode.trim());
         }
-        if (valueExists(t.getCode(), value, null)) {
+        if (status != null && (status == 0 || status == 1)) {
+            qw.eq(DictItem::getStatus, status);
+        }
+        if (StringUtils.hasText(keyword)) {
+            String kw = keyword.trim();
+            qw.and(w -> w.like(DictItem::getValue, kw)
+                    .or().like(DictItem::getLabel, kw)
+                    .or().like(DictItem::getRemark, kw));
+        }
+        qw.orderByAsc(DictItem::getTypeCode).orderByAsc(DictItem::getSort).orderByAsc(DictItem::getId);
+        Map<String, String> typeNames = typeMapper.selectList(new LambdaQueryWrapper<>()).stream()
+                .collect(Collectors.toMap(DictType::getCode, DictType::getName, (a, b) -> a, java.util.LinkedHashMap::new));
+        return itemMapper.selectList(qw).stream()
+                .map(i -> toItemVO(i, typeNames.get(i.getTypeCode())))
+                .toList();
+    }
+
+    public String nextItemValue(String typeCode, String prefix) {
+        DictType t = requireTypeByCode(typeCode);
+        String p = normalizePrefix(prefix);
+        return nextValue(p, itemMapper.selectAllValuesByType(t.getCode()));
+    }
+
+    public DictItemVO createItem(String typeCode, String value, String label, Integer sort, Integer status, String remark,
+                                 Boolean autoCode, String prefix) {
+        DictType t = requireTypeByCode(typeCode);
+        if (!StringUtils.hasText(label)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "显示名不能为空");
+        }
+        int itemStatus = status != null && (status == 0 || status == 1) ? status : 1;
+        if (Boolean.TRUE.equals(autoCode)) {
+            String p = normalizePrefix(prefix);
+            // 编码由服务端按同类型同前缀的最大序号生成；并发撞号时重试，始终不复用旧序号。
+            for (int attempt = 0; attempt < 5; attempt++) {
+                String generated = nextValue(p, itemMapper.selectAllValuesByType(t.getCode()));
+                try {
+                    return insertItem(t.getCode(), generated, label, sort, itemStatus, remark);
+                } catch (DuplicateKeyException ignored) {
+                    log.warn("字典项自动编码撞号，重试：typeCode={}, prefix={}, value={}", t.getCode(), p, generated);
+                }
+            }
             throw new BizException(SettingsErrorCode.DICT_ITEM_DUPLICATED);
         }
+        if (!StringUtils.hasText(value)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "取值不能为空");
+        }
+        String target = value.trim();
+        if (valueExists(t.getCode(), target, null)) {
+            throw new BizException(SettingsErrorCode.DICT_ITEM_DUPLICATED);
+        }
+        return insertItem(t.getCode(), target, label, sort, itemStatus, remark);
+    }
+
+    private DictItemVO insertItem(String typeCode, String value, String label, Integer sort, Integer status, String remark) {
         DictItem i = new DictItem();
-        i.setTypeCode(t.getCode());
-        i.setValue(value.trim());
+        i.setTypeCode(typeCode);
+        i.setValue(value);
         i.setLabel(label.trim());
         i.setSort(sort == null ? 0 : sort);
         i.setRemark(remark);
-        i.setStatus(1);
+        i.setStatus(status);
         i.setBuiltIn(0);
         itemMapper.insert(i);
-        invalidate(t.getCode());
+        invalidate(typeCode);
         return toItemVO(i);
+    }
+
+    private String normalizePrefix(String prefix) {
+        if (!StringUtils.hasText(prefix)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "编码前缀不能为空");
+        }
+        String p = prefix.trim().replaceAll("-+$", "").toUpperCase(Locale.ROOT);
+        if (!AUTO_PREFIX_PATTERN.matcher(p).matches()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "编码前缀只能使用字母或数字，且以字母开头");
+        }
+        return p;
+    }
+
+    private String nextValue(String prefix, List<String> values) {
+        int max = 0;
+        Pattern valuePattern = Pattern.compile("^" + Pattern.quote(prefix) + "-(\\d+)$", Pattern.CASE_INSENSITIVE);
+        for (String value : values == null ? List.<String>of() : values) {
+            if (!StringUtils.hasText(value)) {
+                continue;
+            }
+            Matcher matcher = valuePattern.matcher(value.trim());
+            if (matcher.matches()) {
+                try {
+                    max = Math.max(max, Integer.parseInt(matcher.group(1)));
+                } catch (NumberFormatException ignored) {
+                    // 超长序号不参与递增，避免整数溢出
+                }
+            }
+        }
+        return prefix + "-" + String.format("%04d", max + 1);
     }
 
     @Transactional
@@ -170,6 +254,21 @@ public class DictServiceImpl implements DictService {
             i.setStatus(status);
         }
         i.setRemark(remark);
+        itemMapper.updateById(i);
+        invalidate(i.getTypeCode());
+        return toItemVO(i);
+    }
+
+    @Transactional
+    public DictItemVO updateItemStatus(Long id, Integer status) {
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "状态只能是启用或停用");
+        }
+        DictItem i = itemMapper.selectById(id);
+        if (i == null) {
+            throw new BizException(SettingsErrorCode.DICT_ITEM_NOT_FOUND);
+        }
+        i.setStatus(status);
         itemMapper.updateById(i);
         invalidate(i.getTypeCode());
         return toItemVO(i);
@@ -291,9 +390,14 @@ public class DictServiceImpl implements DictService {
     }
 
     private DictItemVO toItemVO(DictItem i) {
+        return toItemVO(i, null);
+    }
+
+    private DictItemVO toItemVO(DictItem i, String typeName) {
         DictItemVO vo = new DictItemVO();
         vo.setId(i.getId());
         vo.setTypeCode(i.getTypeCode());
+        vo.setTypeName(typeName);
         vo.setValue(i.getValue());
         vo.setLabel(i.getLabel());
         vo.setSort(i.getSort());
