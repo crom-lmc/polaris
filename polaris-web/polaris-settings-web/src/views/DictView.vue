@@ -317,6 +317,18 @@
               style="width: 100%"
             />
           </a-form-item>
+          <a-form-item label="事项说明" extra="展示在服务目录卡片上，例如「在职证明、收入证明等证明材料开具与领取」">
+            <a-textarea v-model:value="itemModal.form.svcDesc" :rows="2" placeholder="这个事项具体包含什么" />
+          </a-form-item>
+          <a-form-item label="服务时效">
+            <a-input v-model:value="itemModal.form.svcSla" placeholder="例如：4 小时响应 / 1 工作日解决" />
+          </a-form-item>
+          <a-form-item label="负责组">
+            <a-input v-model:value="itemModal.form.svcOwner" placeholder="例如：IT 服务组" />
+          </a-form-item>
+          <a-form-item label="月均单量">
+            <a-input-number v-model:value="itemModal.form.svcHot" :min="0" style="width: 160px" />
+          </a-form-item>
         </template>
         <a-form-item v-else label="备注">
           <a-input v-model:value="itemModal.form.remark" />
@@ -397,6 +409,18 @@
               placeholder="选择事项类型"
               style="width: 100%"
             />
+          </a-form-item>
+          <a-form-item label="事项说明" extra="展示在服务目录卡片上，例如「在职证明、收入证明等证明材料开具与领取」">
+            <a-textarea v-model:value="allItemModal.form.svcDesc" :rows="2" placeholder="这个事项具体包含什么" />
+          </a-form-item>
+          <a-form-item label="服务时效">
+            <a-input v-model:value="allItemModal.form.svcSla" placeholder="例如：4 小时响应 / 1 工作日解决" />
+          </a-form-item>
+          <a-form-item label="负责组">
+            <a-input v-model:value="allItemModal.form.svcOwner" placeholder="例如：IT 服务组" />
+          </a-form-item>
+          <a-form-item label="月均单量">
+            <a-input-number v-model:value="allItemModal.form.svcHot" :min="0" style="width: 160px" />
           </a-form-item>
         </template>
         <a-form-item v-else label="备注">
@@ -480,11 +504,21 @@ function formatRemark(remark?: string): string {
 }
 
 /** 从结构化字段拼回 remark JSON，保留其它历史键 */
-function buildRemark(f: { remark: string; svcCategory?: string; svcKind?: string }, typeCode?: string): string {
+function buildRemark(
+  f: {
+    remark: string; svcCategory?: string; svcKind?: string
+    svcDesc?: string; svcSla?: string; svcOwner?: string; svcHot?: number
+  },
+  typeCode?: string
+): string {
   if (!isSvcItem(typeCode)) return f.remark
   const meta = parseSvcMeta(f.remark) || {}
   if (f.svcCategory) meta.category = f.svcCategory
   if (f.svcKind) meta.kind = f.svcKind
+  meta.desc = f.svcDesc || ''
+  meta.sla = f.svcSla || ''
+  meta.owner = f.svcOwner || ''
+  meta.hot = Number(f.svcHot || 0)
   return JSON.stringify(meta)
 }
 
@@ -657,7 +691,8 @@ const itemModal = reactive({
   id: '' as string | '',
   form: {
     typeCode: '', value: '', label: '', sort: 0, remark: '', status: 1,
-    autoCode: false, prefix: '', nextValue: '', svcCategory: '', svcKind: ''
+    autoCode: false, prefix: '', nextValue: '', svcCategory: '', svcKind: '',
+    svcDesc: '', svcSla: '', svcOwner: '', svcHot: 0
   }
 })
 
@@ -676,7 +711,11 @@ function openItemModal(i?: DictItem) {
     prefix: '',
     nextValue: '',
     svcCategory: String(meta?.category || ''),
-    svcKind: String(meta?.kind || '')
+    svcKind: String(meta?.kind || ''),
+    svcDesc: String(meta?.desc || ''),
+    svcSla: String(meta?.sla || ''),
+    svcOwner: String(meta?.owner || ''),
+    svcHot: Number(meta?.hot || 0)
   }
   itemModal.open = true
 }
@@ -810,7 +849,8 @@ const allItemModal = reactive({
   form: {
     typeCode: '' as string | undefined,
     value: '', label: '', sort: 0, remark: '', status: 1,
-    autoCode: true, prefix: '', nextValue: '', svcCategory: '', svcKind: ''
+    autoCode: true, prefix: '', nextValue: '', svcCategory: '', svcKind: '',
+    svcDesc: '', svcSla: '', svcOwner: '', svcHot: 0
   }
 })
 
@@ -828,7 +868,11 @@ function openAllItemModal(row?: DictItem) {
     prefix: '',
     nextValue: '',
     svcCategory: String(meta?.category || ''),
-    svcKind: String(meta?.kind || '')
+    svcKind: String(meta?.kind || ''),
+    svcDesc: String(meta?.desc || ''),
+    svcSla: String(meta?.sla || ''),
+    svcOwner: String(meta?.owner || ''),
+    svcHot: Number(meta?.hot || 0)
   }
   allItemModal.open = true
 }
@@ -969,6 +1013,8 @@ onMounted(loadTypes)
   height: 100%;
   min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .all-items-panel {
@@ -1015,7 +1061,8 @@ onMounted(loadTypes)
 .dict-split {
   display: flex;
   gap: 12px;
-  flex: 1;
+  flex: 1 1 auto;
+  height: 100%;
   min-height: 0;
 }
 

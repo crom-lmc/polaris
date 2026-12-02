@@ -506,13 +506,11 @@ const ruleForm = reactive({
   id: '', name: '', cat: '' as ServiceCategory | '', itemCodes: [] as string[],
   deptNames: '', priority: 1, handlerName: '', handlerOrg: '', enabled: 1
 })
-// 负责事项先按大类过滤，再选具体事项；大类仅前端筛选，不写入 payload。
-const ruleCatOptions = [
-  { value: '', label: '全部大类' },
-  ...(['IT 服务', '行政服务', 'HR 服务'] as ServiceCategory[]).map((v) => ({ value: v, label: v }))
-]
+// 负责事项先按大类过滤，再选具体事项；大类必选，仅前端筛选，不写入 payload。
+const ruleCatOptions = (['IT 服务', '行政服务', 'HR 服务'] as ServiceCategory[])
+  .map((v) => ({ value: v, label: v }))
 const serviceTypeOptions = computed(() => services
-  .filter((s) => !ruleForm.cat || s.cat === ruleForm.cat)
+  .filter((s) => s.cat === ruleForm.cat)
   .map((s) => ({ value: String(s.id), label: String(s.name || s.id) })))
 function onRuleCatChange() {
   ruleForm.itemCodes = []
@@ -547,6 +545,7 @@ function rulePayload() {
   }
 }
 async function saveRule() {
+  if (!ruleForm.cat) { message.warning('请选择事项大类'); return }
   if (!ruleForm.itemCodes.length) { message.warning('请选择负责事项'); return }
   if (!ruleForm.deptNames.trim()) { message.warning('请选择负责部门'); return }
   if (!ruleForm.handlerName) { message.warning('请选择处理人'); return }
@@ -1443,8 +1442,8 @@ function onOrgsPicked(rows: PickerRow[]) {
     <a-modal centered v-model:open="ruleOpen" title="分派规则" ok-text="保存规则" @ok="saveRule">
       <a-form layout="vertical">
         <a-form-item label="规则名称" required><a-input v-model:value="ruleForm.name" /></a-form-item>
-        <a-form-item label="事项大类">
-          <a-select v-model:value="ruleForm.cat" :options="ruleCatOptions" placeholder="全部大类" @change="onRuleCatChange" />
+        <a-form-item label="事项大类" required>
+          <a-select v-model:value="ruleForm.cat" :options="ruleCatOptions" placeholder="选择事项大类" @change="onRuleCatChange" />
         </a-form-item>
         <a-form-item label="负责事项" required>
           <a-select v-model:value="ruleForm.itemCodes" mode="multiple" :options="serviceTypeOptions" :max-tag-count="2" placeholder="选择该规则负责的服务事项" />
@@ -1519,8 +1518,10 @@ function onOrgsPicked(rows: PickerRow[]) {
 .sd-fill > .sd-grid-2-1 > :deep(.sd-stack) { height: 100%; min-height: 0; }
 .sd-fill > .sd-grid-2-1 :deep(.ant-card-body) { height: calc(100% - 38px); min-height: 0; overflow: auto; }
 .sd-fill > .sd-grid-2-1 > :deep(.sd-stack) { display: flex; flex-direction: column; gap: 12px; }
-.sd-fill > .sd-grid-2-1 > :deep(.sd-stack) > :deep(.ant-card) { flex: 1 1 0; min-height: 0; }
-.sd-fill > .sd-grid-2-1 > :deep(.sd-stack) :deep(.ant-card-body) { height: calc(100% - 38px); min-height: 0; overflow: auto; }
+/* 右侧服务公告/热门知识各占一半高度：连续的 > :deep() > :deep() 会被编译器整条丢弃，
+   必须把 :deep() 提前一次，把嵌套选择器整体作为它的参数。 */
+.sd-fill > .sd-grid-2-1 :deep(.sd-stack > .ant-card) { flex: 1 1 0; min-height: 0; }
+.sd-fill > .sd-grid-2-1 :deep(.sd-stack > .ant-card > .ant-card-body) { height: calc(100% - 38px); min-height: 0; overflow: auto; }
 .sd-fill > :deep(.ant-card:last-child) { flex: 0 0 auto; }
 /* 工作台「我的待办」卡片：表格无分页、最多 3 行，空态用自然高度即可，
    不能被列表页的 calc(100vh - 320px) 撑高，否则卡片 body 出现内部滚动条。 */
