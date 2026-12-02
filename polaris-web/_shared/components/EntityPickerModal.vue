@@ -44,6 +44,8 @@ const props = defineProps<{
   initialMatchKey?: string
   /** 搜索框占位文案 */
   placeholder?: string
+  /** 禁止选择的字段名：该字段值为 true 时单选框禁用（如非资产类验收单） */
+  disabledKey?: string
   /** 单选；返回完整行对象 */
   load: (params: PickerLoadParams) => Promise<PickerResult>
 }>()
@@ -78,6 +80,9 @@ const pagination = computed(() => ({
 const rowSelection = computed(() => ({
   type: 'radio' as const,
   selectedRowKeys: selectedKey.value ? [selectedKey.value] : [],
+  getCheckboxProps: (record: PickerRow) => ({
+    disabled: !!props.disabledKey && record[props.disabledKey] === true
+  }),
   onChange: (_keys: (string | number)[], chosen: PickerRow[]) => {
     selected.value = chosen.length ? chosen[0] : null
   }
@@ -128,7 +133,7 @@ watch(() => props.open, async (open) => {
   if (props.initialValue) {
     const matchKey = props.initialMatchKey || props.rowKey
     const hit = rows.value.find((r) => String(r[matchKey] ?? '') === String(props.initialValue))
-    if (hit) selected.value = hit
+    if (hit && !(props.disabledKey && hit[props.disabledKey] === true)) selected.value = hit
   }
 })
 </script>

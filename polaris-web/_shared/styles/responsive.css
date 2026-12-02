@@ -105,6 +105,22 @@
   max-width: calc(100vw - 24px);
 }
 
+/* ---------------- 侧栏折叠态：文字必须彻底收起 ---------------- */
+/* 菜单项图标必须走 a-menu-item 的 #icon 插槽；这里再强制收起 title-content，
+   避免个别应用把图标与文字同为默认子节点时，折叠后文字仍截断露出。 */
+.shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-title-content,
+.shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-item-group-title {
+  max-width: 0 !important;
+  width: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+}
+.shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-item,
+.shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-submenu-title {
+  padding-inline: 0 !important;
+  justify-content: center;
+}
+
 /* ---------------- 1024px：侧栏抽屉化 ---------------- */
 @media (max-width: 1024px) {
   .shell > .header {

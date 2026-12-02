@@ -281,20 +281,20 @@ body {
 .action-links { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 10px; white-space: nowrap; }
 .cell-ellipsis { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* 设计稿同款分段标签块：选中蓝底白字，未选中面板底浅字，紧挨矩形无下划线 */
+/* 平台同款下划线 tab：选中蓝字 + 蓝色下划线，未选中灰字，无底色无边框块 */
 .seg-tabs.ant-tabs { flex: 0 0 auto; margin-right: 4px; }
 .seg-tabs.ant-tabs > .ant-tabs-nav { margin-bottom: 0; flex: 0 0 auto; }
-.seg-tabs.ant-tabs > .ant-tabs-nav::before { border-bottom: 0; }
+.seg-tabs.ant-tabs > .ant-tabs-nav::before { border-bottom: 1px solid var(--border-subtle, #eef0f4); }
 .seg-tabs .ant-tabs-nav-wrap { flex: 0 0 auto; }
-.seg-tabs .ant-tabs-nav-list { gap: 0; flex: 0 0 auto; width: max-content; }
+.seg-tabs .ant-tabs-nav-list { gap: 24px; flex: 0 0 auto; width: max-content; }
 .seg-tabs .ant-tabs-tab {
-  margin: 0 !important; padding: 5px 14px !important; border-radius: 0; flex: 0 0 auto; white-space: nowrap;
-  background: var(--panel-bg, #fff); border: 1px solid var(--border-subtle, #eef0f4);
-  font-size: 12px; line-height: 20px; color: var(--muted, #8a9099);
+  margin: 0 !important; padding: 8px 0 10px !important; border: 0 !important; border-radius: 0 !important;
+  flex: 0 0 auto; white-space: nowrap; background: transparent !important;
+  font-size: 13px; line-height: 20px; color: var(--muted, #8a9099);
 }
-.seg-tabs .ant-tabs-tab + .ant-tabs-tab { margin-left: -1px !important; }
-.seg-tabs .ant-tabs-tab:hover { color: var(--text-base, #1f2329); }
-.seg-tabs .ant-tabs-tab.ant-tabs-tab-active { background: #2f54eb; border-color: #2f54eb; z-index: 1; }
-.seg-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { color: #fff; font-weight: 600; }
-.seg-tabs .ant-tabs-ink-bar { display: none; }
+.seg-tabs .ant-tabs-tab + .ant-tabs-tab { margin-left: 0 !important; }
+.seg-tabs .ant-tabs-tab:hover { color: var(--brand, #2f54eb); }
+.seg-tabs .ant-tabs-tab.ant-tabs-tab-active { background: transparent !important; border: 0 !important; }
+.seg-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--brand, #2f54eb); font-weight: 600; }
+.seg-tabs .ant-tabs-ink-bar { display: block; height: 2px; bottom: 0; background: var(--brand, #2f54eb); }
 .seg-tabs .ant-tabs-content-holder { display: none; }

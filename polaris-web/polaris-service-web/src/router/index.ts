@@ -17,7 +17,8 @@ const router = createRouter({
         { path: 'tickets', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '我的工单', perm: 'service:ticket:list', page: 'tickets' } },
         { path: 'detail', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '工单详情', perm: 'service:detail:list' } },
         { path: 'pool', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '工单池', perm: 'service:pool:list', page: 'pool' } },
-        { path: 'handle', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '接单处理', perm: 'service:handle:list', page: 'handle' } },
+        // 接单处理是工单池列表的处理详情视图：保留隐藏路由供列表按钮进入，不作为侧栏菜单。
+        { path: 'handle', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '接单处理', perm: 'service:handle:list', page: 'handle', hidden: true } },
         { path: 'stats', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '基础统计', perm: 'service:stats:list' } },
         { path: 'rules', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '分派规则', perm: 'service:rule:list', page: 'rules' } },
         { path: 'duties', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '值班配置', perm: 'service:schedule:list', page: 'duties' } },

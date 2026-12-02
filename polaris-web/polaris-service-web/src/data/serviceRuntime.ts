@@ -23,7 +23,7 @@ export const statusColor: Record<string, string> = {
   urgent: 'error', done: 'success', closed: 'default'
 }
 export const priorityColor: Record<string, string> = {
-  紧急: 'red', 高: 'orange', 普通: 'default'
+  紧急: 'red', 高: 'orange', 中: 'blue', 低: 'default', 普通: 'default'
 }
 
 export const services = reactive<any[]>([])
@@ -137,6 +137,7 @@ export async function bootstrapServiceData(): Promise<void> {
       name: row.name || '未命名规则',
       when: row.itemCode ? `服务事项 = ${row.itemCode}` : '全部服务事项',
       then: row.handlerName || '—',
+      handlerOrg: row.handlerOrg || '',
       priority: Number(row.priority || 0),
       enabled: row.status === 'ENABLED'
     })))

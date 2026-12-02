@@ -35,7 +35,8 @@
       >
         <a-menu mode="inline" :inline-collapsed="collapsed" :selected-keys="[route.path]">
           <a-menu-item v-for="m in menus" v-show="store.can(m.perm)" :key="m.path" @click="router.push(m.path)">
-            <component :is="m.icon" /> {{ m.title }}
+            <template #icon><component :is="m.icon" /></template>
+            {{ m.title }}
           </a-menu-item>
         </a-menu>
       </a-layout-sider>
@@ -54,14 +55,11 @@ import {
   DashboardOutlined,
   DeploymentUnitOutlined,
   DownOutlined,
-  EditOutlined,
-  FileTextOutlined,
   LogoutOutlined,
   MenuOutlined,
   QuestionCircleOutlined,
   SolutionOutlined,
   StarOutlined,
-  ToolOutlined,
   UnorderedListOutlined
 } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
@@ -87,11 +85,10 @@ function toggleCollapse() {
 const menuRoutes: Record<string, { path: string; icon: any }> = {
   'service:dashboard:view': { path: '/dashboard', icon: DashboardOutlined },
   'service:catalog:list': { path: '/catalog', icon: AppstoreOutlined },
-  'service:submit:create': { path: '/submit', icon: EditOutlined },
+  // 工单列表 / 新增 / 详情是同一功能：只显示「我的工单」菜单，新增和详情通过列表按钮进入。
   'service:ticket:list': { path: '/tickets', icon: UnorderedListOutlined },
-  'service:detail:list': { path: '/detail', icon: FileTextOutlined },
+  // 工单池 / 接单处理是同一工单的列表与处理详情视图：只显示「工单池」菜单，处理视图由列表按钮进入。
   'service:pool:list': { path: '/pool', icon: SolutionOutlined },
-  'service:handle:list': { path: '/handle', icon: ToolOutlined },
   'service:stats:list': { path: '/stats', icon: BarChartOutlined },
   'service:rule:list': { path: '/rules', icon: DeploymentUnitOutlined },
   'service:schedule:list': { path: '/duties', icon: CalendarOutlined },
@@ -192,5 +189,5 @@ function onUserMenuClick({ key }: { key: string }) {
 .body { min-height: 0; }
 .sider { background: var(--sider-bg) !important; }
 .sider :deep(.ant-menu) { background: transparent !important; }
-.content { padding: 16px; overflow: auto; display: flex; flex-direction: column; min-height: 0; }
+.content { padding: 16px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 </style>

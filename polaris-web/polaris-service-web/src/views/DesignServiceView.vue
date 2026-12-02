@@ -19,10 +19,11 @@ const SECTION_BY_PATH: Record<string, string> = {
   '/tickets': 'my-tickets',
   '/detail': 'ticket-detail',
   '/pool': 'ticket-pool',
+  // 接单处理是工单池的内部处理详情 section，不是独立菜单。
   '/handle': 'handle',
   '/stats': 'basic-stats',
   '/rules': 'dispatch',
-  '/duties': 'dispatch',
+  '/duties': 'duties',
   '/satisfaction': 'satisfaction',
   '/faqs': 'faq',
   '/todos': 'unified-todo'
@@ -46,6 +47,7 @@ const PATH_BY_SECTION: Record<string, string> = {
   dispatch: '/rules',
   rules: '/rules',
   duties: '/duties',
+  duty: '/duties',
   satisfaction: '/satisfaction',
   'to-knowledge': '/tickets',
   reports: '/stats',
@@ -70,5 +72,5 @@ function onNavigate(target: string) {
 }
 </script>
 <style scoped>
-.design-view { height: 100%; min-height: 0; overflow: auto; }
+.design-view { height: 100%; min-height: 0; overflow: hidden; }
 </style>

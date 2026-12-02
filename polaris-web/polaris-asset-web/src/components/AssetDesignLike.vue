@@ -31,14 +31,18 @@ const acceptanceColumns: PickerColumn[] = [
   { title: '物料', dataIndex: 'itemName', ellipsis: true },
   { title: '规格', dataIndex: 'spec', width: 160 },
   { title: '单位', dataIndex: 'unit', width: 80 },
-  { title: '数量', dataIndex: 'qty', width: 90 }
+  { title: '数量', dataIndex: 'qty', width: 90 },
+  { title: '入库属性', dataIndex: 'inboundLabel', width: 150 }
 ]
 async function loadAcceptancePicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
-    const all = (await get<any[]>('/api/asset/inbound-acceptances') as unknown as any[]) || []
+    const all = ((await get<any[]>('/api/asset/inbound-acceptances') as unknown as any[]) || []).map((row) => ({
+      ...row,
+      inboundDisabled: row.inboundEligible !== true
+    }))
     const kw = params.keyword.trim().toLowerCase()
     const filtered = all.filter((row) => !kw ||
-      [row.no, row.contractNo, row.supplierName, row.itemName].join(' ').toLowerCase().includes(kw))
+      [row.no, row.contractNo, row.supplierName, row.itemName, row.inboundLabel].join(' ').toLowerCase().includes(kw))
     const start = (params.page - 1) * params.size
     return { records: filtered.slice(start, start + params.size), total: filtered.length }
   } catch { return { records: [], total: 0 } }
@@ -51,6 +55,10 @@ function openInboundCreate() {
   inboundFormOpen.value = true
 }
 function onAcceptancePicked(row: PickerRow) {
+  if (row.inboundEligible !== true) {
+    message.warning('仅采购合同的资产类验收单可入库，耗材与服务验收单请走领用/费用流程')
+    return
+  }
   inboundForm.acceptNo = String(row.no || '')
   inboundForm.contractNo = String(row.contractNo || '')
   inboundForm.supplierName = String(row.supplierName || '')
@@ -668,7 +676,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button>
         <a-button type="primary" @click="go('asset-inbound')">＋ 资产入库</a-button>
       </section>
-      <section class="ft-scroll">
+      <section class="ft-scroll ad-fill">
         <div class="ad-stats">
           <div class="ad-stat clickable" @click="go('asset-cards')">
             <span class="ad-stat-label">资产卡片</span><strong class="ad-stat-value">{{ assetStats.total }}<span>台</span></strong>
@@ -1047,7 +1055,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       <a-form layout="vertical">
         <a-form-item label="验收单号" required>
           <a-input v-model:value="inboundForm.acceptNo" readonly class="pick-input"
-                   placeholder="点击选择验收单" @click="inboundPickerOpen = true" />
+                   placeholder="点击选择采购合同资产类验收单" @click="inboundPickerOpen = true" />
         </a-form-item>
         <a-form-item label="合同号" required>
           <a-input v-model:value="inboundForm.contractNo" readonly placeholder="选择验收单后自动带出，不可修改" />
@@ -1080,8 +1088,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     </a-drawer>
     <EntityPickerModal v-model:open="inboundPickerOpen" title="选择验收单" :columns="acceptanceColumns"
                        row-key="no" :initial-value="inboundForm.acceptNo" initial-match-key="no"
-                       placeholder="验收单号 / 合同号 / 供应商 / 物料" :load="loadAcceptancePicker"
-                       @confirm="onAcceptancePicked" />
+                       disabled-key="inboundDisabled" placeholder="验收单号 / 合同号 / 供应商 / 物料"
+                       :load="loadAcceptancePicker" @confirm="onAcceptancePicked" />
 
     <!-- 新建领用单：资产编号弹窗选择 + 领用日期选择器 -->
     <a-drawer v-model:open="useFormOpen" title="新建" :width="560" :mask-closable="false"
@@ -1327,6 +1335,16 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
 .ad-loop-body small { font-size: 11px; color: var(--brand); }
 .ad-loop-body em { font-size: 11px; color: var(--muted); font-style: normal; }
 .ad-loop-arrow { align-self: center; color: var(--muted); }
+/* 资产概览铺满剩余高度：统计卡自然高度，分类/快捷入口区拉伸，闭环卡片收尾 */
+.ad-fill.ft-scroll { display: flex; flex-direction: column; }
+.ad-fill > .ad-stats { flex: 0 0 auto; }
+.ad-fill > .ad-grid-2 { flex: 1 1 0; min-height: 220px; }
+.ad-fill > .ad-grid-2 > :deep(.ant-card) { height: 100%; }
+.ad-fill > .ad-grid-2 :deep(.ant-card-body) { display: flex; flex-direction: column; height: calc(100% - 38px); min-height: 0; overflow: auto; }
+.ad-fill .ad-bar-list { flex: 1 1 auto; justify-content: space-evenly; }
+.ad-fill .ad-quick { flex: 1 1 auto; align-content: stretch; grid-auto-rows: 1fr; }
+.ad-fill .ad-quick :deep(.ant-btn) { min-height: 44px; height: 100%; }
+.ad-fill > :deep(.ant-card:last-child) { flex: 0 0 auto; }
 .ad-loop-vertical { display: flex; flex-direction: column; gap: 8px; }
 .ad-loop-step { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 8px; cursor: pointer; }
 .ad-loop-step:hover, .ad-loop-step.active { border-color: var(--brand); background: rgba(47,84,235,.04); }

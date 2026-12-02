@@ -35,7 +35,8 @@
       >
         <a-menu mode="inline" :inline-collapsed="collapsed" :selected-keys="[route.path]">
           <a-menu-item v-for="m in menus" v-show="store.can(m.perm)" :key="m.path" @click="router.push(m.path)">
-            <component :is="m.icon" /> {{ m.title }}
+            <template #icon><component :is="m.icon" /></template>
+            {{ m.title }}
           </a-menu-item>
         </a-menu>
       </a-layout-sider>
