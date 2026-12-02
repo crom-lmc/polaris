@@ -736,8 +736,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-select v-model:value="cardOrg" :options="orgOptions" placeholder="归属组织" style="width: 170px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button @click="exportCsv('资产台账.csv', assetCards, [{title:'资产编号',dataIndex:'cardNo'},{title:'资产名称',dataIndex:'name'},{title:'规格型号',dataIndex:'spec'},{title:'使用部门',dataIndex:'dept'},{title:'状态',dataIndex:'status'}])">导出</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="cardColumns" :data-source="filteredCards"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="cardColumns" :data-source="filteredCards"
                  :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (t: number) => `共 ${t} 张卡片` }"
                  :scroll="scrollXOf(cardColumns)">
           <template #bodyCell="{ column, record }">
@@ -775,8 +775,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="inboundList.keyword" placeholder="入库单号 / 合同 / 验收单 / 物品 / 凭证号" style="width: 320px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openInboundCreate">＋ 新建入库单</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="inboundColumns" :data-source="inboundList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="inboundColumns" :data-source="inboundList.filtered"
                  :pagination="inboundList.pagination" :scroll="scrollXOf(inboundColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'amount'">{{ yuan(record.amount) }}</template>
@@ -801,8 +801,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="useList.keyword" placeholder="领用单号 / 资产 / 申请人 / 工单" style="width: 280px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openUseCreate">＋ 新建领用单</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="useColumns" :data-source="useList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="useColumns" :data-source="useList.filtered"
                  :pagination="useList.pagination" :scroll="scrollXOf(useColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'ticketNo'"><a v-if="record.ticketNo" @click="message.info('服务台工单 ' + record.ticketNo)">{{ record.ticketNo }}</a><span v-else class="ad-muted">—</span></template>
@@ -826,8 +826,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="transferList.keyword" placeholder="调拨单号 / 资产卡片 / 资产 / 组织 / 保管人" style="width: 340px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openTransferCreate">＋ 新建调拨</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="transferColumns" :data-source="transferList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="transferColumns" :data-source="transferList.filtered"
                  :pagination="transferList.pagination" :scroll="scrollXOf(transferColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'cc'"><span class="ad-mono">{{ record.fromCostCenter }}</span> → <span class="ad-mono">{{ record.toCostCenter }}</span></template>
@@ -843,8 +843,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="repairList.keyword" placeholder="维修单号 / 资产卡片 / 故障 / 维修商 / 工单" style="width: 340px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openDocCreate('repair')">＋ 新建维修单</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="repairColumns" :data-source="repairList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="repairColumns" :data-source="repairList.filtered"
                  :pagination="repairList.pagination" :scroll="scrollXOf(repairColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'ticketNo'"><a v-if="record.ticketNo" @click="message.info('服务台工单 ' + record.ticketNo)">{{ record.ticketNo }}</a><span v-else class="ad-muted">—</span></template>
@@ -861,8 +861,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="checkList.keyword" placeholder="盘点单号 / 盘点范围 / 组织 / 盘点人" style="width: 340px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openDocCreate('check')">＋ 新建盘点</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="checkColumns" :data-source="checkList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="checkColumns" :data-source="checkList.filtered"
                  :pagination="checkList.pagination" :scroll="scrollXOf(checkColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'status'"><a-tag :color="record.status === '已完成' ? 'green' : record.status === '待复盘' ? 'orange' : 'processing'">{{ record.status }}</a-tag></template>
@@ -883,8 +883,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="depList.keyword" placeholder="资产卡片 / 资产 / 期间 / 科目 / 凭证号" style="width: 340px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-tag class="ad-range">期间：2026-11</a-tag><a-button @click="openDepCreate">＋ 新建折旧</a-button><a-button @click="message.info('财务凭证由推送任务生成，请稍后在财务中心查看')">推送财务</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="depColumns" :data-source="depList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="depColumns" :data-source="depList.filtered"
                  :pagination="depList.pagination" :scroll="scrollXOf(depColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'originalValue' || column.key === 'monthDep' || column.key === 'accumDep' || column.key === 'netValue'">{{ yuan(record[column.key as keyof typeof record] as number) }}</template>
@@ -907,8 +907,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="disposeList.keyword" placeholder="处置单号 / 资产卡片 / 资产 / 原因 / 凭证号" style="width: 340px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openDocCreate('dispose')">＋ 报废申请</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="disposeColumns" :data-source="disposeList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="disposeColumns" :data-source="disposeList.filtered"
                  :pagination="disposeList.pagination" :scroll="scrollXOf(disposeColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'originalValue' || column.key === 'netValue'">{{ yuan(record[column.key as keyof typeof record] as number) }}</template>
@@ -930,8 +930,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="consumableList.keyword" placeholder="物品名称 / 单位" style="width: 280px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openConsumableCreate">＋ 新建物品</a-button>
       </section>
-      <section class="ft-scroll">
-        <a-table class="ft-table" row-key="id" :columns="consumableColumns" :data-source="consumableList.filtered"
+      <section class="ft-scroll ft-bottom">
+        <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="consumableColumns" :data-source="consumableList.filtered"
                  :pagination="consumableList.pagination" :scroll="scrollXOf(consumableColumns)">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'stock'"><span :class="record.stock < record.threshold ? 'ad-up' : ''">{{ record.stock }}</span></template>
@@ -949,7 +949,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
 
     <!-- ============ 业务闭环 ============ -->
     <template v-else-if="props.section === 'asset-loop'">
-      <section class="ft-scroll">
+      <section class="ft-scroll ft-bottom">
         <a-card class="ad-card" size="small" title="端到端闭环链路（点击节点定位）">
           <div class="ad-loop-vertical">
             <div v-for="(s, i) in closedLoopSteps" :key="s.key" class="ad-loop-step" :class="{ active: loopActive === s.key }" @click="loopActive = s.key; jumpLoop(s.to)">
@@ -983,7 +983,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
 
     <!-- ============ 账实核对 ============ -->
     <template v-else-if="props.section === 'asset-reconcile'">
-      <section class="ft-scroll">
+      <section class="ft-scroll ft-bottom">
         <div class="ad-stats">
           <div class="ad-stat"><span class="ad-stat-label">台账原值</span><strong class="ad-stat-value">{{ (assetStats.originalValue / 10000).toFixed(1) }}<span>万元</span></strong><span class="ad-stat-foot">资产中心 · {{ assetStats.total }} 张卡片</span></div>
           <div class="ad-stat"><span class="ad-stat-label">财务固定资产科目</span><strong class="ad-stat-value">{{ (financeFixedAssetGross / 10000).toFixed(1) }}<span>万元</span></strong><span class="ad-stat-foot">财务中心 · 排除预付款</span></div>
@@ -991,7 +991,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
           <div class="ad-stat"><span class="ad-stat-label">已释放预算</span><strong class="ad-stat-value">{{ (releasedBudget / 10000).toFixed(2) }}<span>万元</span></strong><span class="ad-stat-foot">清理凭证合计 {{ (financeClearingAmount / 10000).toFixed(2) }} 万元</span></div>
         </div>
         <a-card class="ad-card ad-mt" size="small" title="按成本中心对账">
-          <a-table class="ft-table" row-key="code" size="small"
+          <a-table class="ft-table tbl-empty-mode" row-key="code" size="small"
                    :columns="[{ title: '成本中心', dataIndex: 'name', width: 240 }, { title: '编码', dataIndex: 'code', width: 150 }, { title: '台账卡片数', key: 'cards', width: 130, align: 'right' as const }, { title: '台账原值', key: 'value', width: 140, align: 'right' as const }, { title: '状态', key: 'status', width: 110 }]"
                    :data-source="costCenters.map(c => ({ ...c, cards: assetCards.filter(a => a.costCenter === c.code).length, value: assetCards.filter(a => a.costCenter === c.code).reduce((s, a) => s + a.originalValue, 0), status: '相符' }))"
                    :pagination="false">
@@ -1007,7 +1007,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
 
     <!-- ============ 平台能力复用 ============ -->
     <template v-else-if="props.section === 'asset-reuse'">
-      <section class="ft-scroll">
+      <section class="ft-scroll ft-bottom">
         <div class="ad-reuse-grid">
           <a-card v-for="r in reuseCards" :key="r.title" class="ad-card" size="small" :title="r.title">
             <div class="ad-reuse-body"><b>{{ r.entry }}</b><span>{{ r.detail }}</span><code>{{ r.api }}</code></div>
@@ -1359,9 +1359,11 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
 .ad-reuse-body b { font-size: 13px; color: var(--brand); }
 .ad-reuse-body span { font-size: 12px; color: var(--text-base); line-height: 1.6; }
 .ad-reuse-body code { font-size: 11px; color: var(--muted); background: var(--code-bg); padding: 3px 6px; border-radius: 4px; }
-/* 空态铺满内容区 + 分页固定右下角（设计视图所有列表统一口径） */
-.asset-design :deep(.ant-table-placeholder) { min-height: calc(100vh - 250px); }
-.asset-design :deep(.ant-table-placeholder > td) { height: calc(100vh - 250px); padding: 0; vertical-align: middle; }
+/* 空态铺满内容区 + 分页固定右下角（设计视图所有列表统一口径）。
+   列表 section 走 .ft-bottom 弹性铺满；空态用 height:100% 填满表格容器，不再用固定
+   calc(100vh - 250px)——后者叠加 tabs/toolbar 后会超出 .ft-page 可用高度产生整页滚动条。 */
+.asset-design .ft-scroll.ft-bottom :deep(.ant-table-placeholder) { min-height: 0; }
+.asset-design .ft-scroll.ft-bottom :deep(.ant-table-placeholder > td) { height: 100%; min-height: 200px; padding: 0; vertical-align: middle; }
 .asset-design :deep(.ant-table-placeholder .ant-empty) { margin: 0; }
 .asset-design :deep(.ant-table-pagination.ant-pagination) { position: sticky; bottom: 0; z-index: 5; margin: 8px 0 0; padding: 10px 0 0; background: var(--panel-bg); }
 

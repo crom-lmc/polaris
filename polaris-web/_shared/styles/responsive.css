@@ -130,10 +130,20 @@
   opacity: 0 !important;
   overflow: hidden !important;
 }
+/* AntDV 折叠态 menu-item 默认是 display:block，靠 padding-inline:calc(50% - Npx) 把图标推到中间。
+   过去这里把 padding 清零又只写 justify-content:center，对 block 元素无效，导致图标贴左、错位。
+   改为 flex 居中（保留 AntDV 的 margin/width 不动，选中块仍是包住图标的圆角块），图标才能真正水平居中。 */
 .shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-item,
 .shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-submenu-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   padding-inline: 0 !important;
-  justify-content: center;
+}
+.shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
+.shell .sider.ant-layout-sider.ant-layout-sider-collapsed .ant-menu-submenu-title .ant-menu-item-icon {
+  margin-inline-end: 0 !important;
+  flex: 0 0 auto;
 }
 
 /* ---------------- 1024px：侧栏抽屉化 ---------------- */

@@ -44,15 +44,20 @@ const props = defineProps<{
   initialMatchKey?: string
   /** 搜索框占位文案 */
   placeholder?: string
-  /** 禁止选择的字段名：该字段值为 true 时单选框禁用（如非资产类验收单） */
+  /** 禁止选择的字段名：该字段值为 true 时选择框禁用（如非资产类验收单） */
   disabledKey?: string
-  /** 单选；返回完整行对象 */
+  /** 多选；开启后通过 confirmMulti 回传完整行数组 */
+  multiple?: boolean
+  /** 多选回填值，按 initialMatchKey 匹配 */
+  initialValues?: string[]
+  /** 返回完整行对象（单选）或完整行数组（多选） */
   load: (params: PickerLoadParams) => Promise<PickerResult>
 }>()
 
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
   (e: 'confirm', row: PickerRow): void
+  (e: 'confirmMulti', rows: PickerRow[]): void
 }>()
 
 const keyword = ref('')
@@ -63,10 +68,13 @@ const loading = ref(false)
 const rows = ref<PickerRow[]>([])
 const total = ref(0)
 const selected = ref<PickerRow | null>(null)
+const selectedRows = ref<PickerRow[]>([])
 
 function rowKeyOf(record: PickerRow): string { return String(record[props.rowKey] ?? '') }
 
-const selectedKey = computed(() => selected.value ? rowKeyOf(selected.value) : '')
+const chosenKeys = computed<string[]>(() => props.multiple
+  ? selectedRows.value.map(rowKeyOf)
+  : (selected.value ? [rowKeyOf(selected.value)] : []))
 
 const pagination = computed(() => ({
   current: page.value,
@@ -78,13 +86,14 @@ const pagination = computed(() => ({
 }))
 
 const rowSelection = computed(() => ({
-  type: 'radio' as const,
-  selectedRowKeys: selectedKey.value ? [selectedKey.value] : [],
+  type: props.multiple ? 'checkbox' : 'radio',
+  selectedRowKeys: chosenKeys.value,
   getCheckboxProps: (record: PickerRow) => ({
     disabled: !!props.disabledKey && record[props.disabledKey] === true
   }),
   onChange: (_keys: (string | number)[], chosen: PickerRow[]) => {
-    selected.value = chosen.length ? chosen[0] : null
+    if (props.multiple) selectedRows.value = chosen
+    else selected.value = chosen.length ? chosen[0] : null
   }
 }))
 
@@ -117,7 +126,11 @@ function resetSearch() {
 
 function close() { emit('update:open', false) }
 function confirm() {
-  if (selected.value) emit('confirm', selected.value)
+  if (props.multiple) {
+    if (selectedRows.value.length) emit('confirmMulti', selectedRows.value)
+  } else if (selected.value) {
+    emit('confirm', selected.value)
+  }
   close()
 }
 
@@ -129,9 +142,14 @@ watch(() => props.open, async (open) => {
   // 回显当前值：注入一个按 rowKey 精确匹配的加载器结果不一定在当前页，
   // 这里先置空，由调用方保证加载器在关键词为空时能覆盖已选记录（首屏）。
   selected.value = null
+  selectedRows.value = []
   await loadRows()
-  if (props.initialValue) {
-    const matchKey = props.initialMatchKey || props.rowKey
+  const matchKey = props.initialMatchKey || props.rowKey
+  if (props.multiple && props.initialValues?.length) {
+    selectedRows.value = rows.value.filter((r) =>
+      props.initialValues!.some((v) => String(r[matchKey] ?? '') === String(v)) &&
+      !(props.disabledKey && r[props.disabledKey] === true))
+  } else if (props.initialValue) {
     const hit = rows.value.find((r) => String(r[matchKey] ?? '') === String(props.initialValue))
     if (hit && !(props.disabledKey && hit[props.disabledKey] === true)) selected.value = hit
   }
@@ -165,12 +183,13 @@ watch(() => props.open, async (open) => {
     </div>
     <div class="ep-footer">
       <div class="ep-picked">
-        <span v-if="selected">已选：<b>{{ selected[columns[0]?.dataIndex || rowKey] }}</b></span>
+        <span v-if="multiple && selectedRows.length">已选 {{ selectedRows.length }} 项：<b>{{ selectedRows.map((r) => r[columns[0]?.dataIndex || rowKey]).join('、') }}</b></span>
+        <span v-else-if="!multiple && selected">已选：<b>{{ selected[columns[0]?.dataIndex || rowKey] }}</b></span>
         <span v-else>未选择</span>
       </div>
       <a-space :size="8">
         <a-button @click="close">取消</a-button>
-        <a-button type="primary" :disabled="!selected" @click="confirm">确定</a-button>
+        <a-button type="primary" :disabled="multiple ? !selectedRows.length : !selected" @click="confirm">确定</a-button>
       </a-space>
     </div>
   </a-modal>

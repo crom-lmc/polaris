@@ -58,32 +58,6 @@ watch(() => submitForm.cat, () => {
     submitForm.service = options[0]?.value || ''
   }
 })
-// 所选事项的归属：资产领用 / 资产维修 / 采购需求需要在提交页提示跨域流转去向。
-const selectedKind = computed(() => services.find((s) => s.id === submitForm.service)?.kind || 'service')
-type AlertType = 'info' | 'warning' | 'success'
-const kindFlow: Record<string, { type: AlertType; title: string; desc: string }> = {
-  'consumable': {
-    type: 'info',
-    title: '该申请将走低值易耗品领用（费用）',
-    desc: '审批通过后由北极星仓·资产中心扣减库存并推费用单/费用凭证，不生成固定资产卡片；服务台不建资产台账。'
-  },
-  'asset-use': {
-    type: 'warning',
-    title: '该申请将流转至北极星仓·资产中心',
-    desc: '审批通过后写入北极星仓·资产中心生成领用单，低值易耗品直接走费用；服务台不建资产台账，仅做申请入口。'
-  },
-  'asset-repair': {
-    type: 'info',
-    title: '该申请将关联资产卡片',
-    desc: '关联资产卡片，维修记录回写资产中心；资产台账以北极星仓·资产中心为唯一真相源。'
-  },
-  'purchase': {
-    type: 'warning',
-    title: '该申请将转为采购计划',
-    desc: '转为北极星契·合同平台的采购计划，审批后走采购合同；后续验收 / 折旧 / 报废凭证由北极星账·财务中心承接。'
-  }
-}
-const submitFlow = computed(() => kindFlow[selectedKind.value] || null)
 const myTab = ref('all')
 const poolTab = ref('open')
 const myTabs = computed(() => [
@@ -103,7 +77,7 @@ const myTicketList = clientList(() => tickets, r => [r.id, r.title, r.cat, r.app
 const poolList = clientList(() => tickets, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.priority])
 const slaList = clientList(() => slaRules, r => [r.id, r.service, r.level, r.escalate, r.enabled ? '已启用' : '已停用'])
 const catalogCfgList = clientList(() => services, r => [r.id, r.name, r.cat, r.sla, r.owner])
-const dispatchList = clientList(() => dispatchRules, r => [r.id, r.name, r.when, r.then, r.enabled ? '生效中' : '停用'])
+const dispatchList = clientList(() => dispatchRules, r => [r.name, r.itemText, r.deptText, r.then, r.enabled ? '生效中' : '停用'])
 const dutyList = clientList(() => duties, r => [r.group, r.mon, r.tue, r.wed, r.thu, r.fri, r.sat, r.sun])
 const ratingList = clientList(() => ratings, r => [r.ticket, r.title, r.by, r.comment, r.agent])
 const knowledgeList = clientList(() => tickets.filter((t) => ['rate', 'done', 'closed'].includes(t.status)).slice(0, 6), r => [r.id, r.title, r.service, r.agent])
@@ -475,31 +449,51 @@ async function helpFaq(row: any) {
 }
 
 const ruleOpen = ref(false)
-const ruleForm = reactive({ id: '', name: '', itemCode: '', priority: 1, handlerName: '', handlerOrg: '', enabled: 1 })
+const ruleForm = reactive({
+  id: '', name: '', itemCodes: [] as string[], deptNames: '', priority: 1,
+  handlerName: '', handlerOrg: '', enabled: 1
+})
+const serviceTypeOptions = computed(() => services.map((s) => ({ value: String(s.id), label: String(s.name || s.id) })))
+function csvOf(value: any): string[] {
+  if (Array.isArray(value)) return value.map((v) => String(v || '').trim()).filter(Boolean)
+  return String(value || '').split(',').map((v) => v.trim()).filter(Boolean)
+}
 function openRule(row?: any) {
   ruleForm.id = ticketIdOf(row)
   ruleForm.name = row?.name || ''
-  ruleForm.itemCode = row?.rawItemCode || row?.itemCode || submitForm.service || ''
+  ruleForm.itemCodes = row?.itemCodes?.length ? [...row.itemCodes] : (row?.rawItemCode ? [row.rawItemCode] : [])
+  ruleForm.deptNames = row?.deptNames?.length ? row.deptNames.join(',') : ''
   ruleForm.priority = Number(row?.priority || 1)
   ruleForm.handlerName = row?.then && row.then !== '—' ? row.then : ''
   ruleForm.handlerOrg = row?.handlerOrg || ''
-  ruleForm.enabled = row?.enabled ? 1 : 1
+  ruleForm.enabled = row?.enabled ? 1 : 0
   ruleOpen.value = true
 }
-async function saveRule() {
-  const payload = {
-    name: ruleForm.name, itemCode: ruleForm.itemCode, priority: ruleForm.priority,
-    handlerName: ruleForm.handlerName, handlerOrg: ruleForm.handlerOrg,
-    enabled: ruleForm.enabled, orgCode: ''
+function rulePayload() {
+  return {
+    name: ruleForm.name,
+    itemCodes: ruleForm.itemCodes,
+    deptNames: csvOf(ruleForm.deptNames),
+    priority: ruleForm.priority,
+    handlerName: ruleForm.handlerName,
+    handlerOrg: ruleForm.handlerOrg,
+    enabled: ruleForm.enabled,
+    orgCode: ''
   }
+}
+async function saveRule() {
+  if (!ruleForm.itemCodes.length) { message.warning('请选择负责事项'); return }
+  if (!ruleForm.deptNames.trim()) { message.warning('请选择负责部门'); return }
+  if (!ruleForm.handlerName) { message.warning('请选择处理人'); return }
   const ok = await run(() => ruleForm.id
-    ? put(`/api/service/assignment-rules/${ruleForm.id}`, payload)
-    : post('/api/service/assignment-rules', payload), '分派规则已保存')
+    ? put(`/api/service/assignment-rules/${ruleForm.id}`, rulePayload())
+    : post('/api/service/assignment-rules', rulePayload()), '分派规则已保存')
   if (ok) ruleOpen.value = false
 }
 async function toggleRule(row: any) {
   await run(() => put(`/api/service/assignment-rules/${ticketIdOf(row)}`, {
-    name: row.name, itemCode: row.rawItemCode || '', priority: Number(row.priority || 1),
+    name: row.name, itemCodes: row.itemCodes || [], deptNames: row.deptNames || [],
+    priority: Number(row.priority || 1),
     handlerName: row.then === '—' ? '' : row.then, handlerOrg: row.handlerOrg || '',
     enabled: row.enabled ? 0 : 1, orgCode: ''
   }), row.enabled ? '规则已停用' : '规则已启用')
@@ -530,6 +524,28 @@ const personPickerValue = computed<string | null>(() => ({
   applicant: submitForm.applicant, assign: assignForm.handlerName, reassign: reassignForm.handlerName,
   rule: ruleForm.handlerName, duty: dutyForm.handlerName, backup: dutyForm.backupName
 }[personPickerField.value]))
+
+const orgPickerOpen = ref(false)
+const orgPickerColumns: PickerColumn[] = [
+  { title: '部门名称', dataIndex: 'name', ellipsis: true },
+  { title: '组织编码', dataIndex: 'code', width: 160 }
+]
+const orgPickerValue = computed<string[]>(() => csvOf(ruleForm.deptNames))
+async function loadOrgPicker(params: PickerLoadParams): Promise<PickerResult> {
+  try {
+    await ensureOrgNodes()
+    const kw = params.keyword.trim().toLowerCase()
+    const all = orgNodes.value
+      .filter((n) => !kw || n.name.toLowerCase().includes(kw) || String(n.code || '').toLowerCase().includes(kw))
+      .map((n) => ({ code: n.code || n.id, name: n.name }))
+    const start = (params.page - 1) * params.size
+    return { records: all.slice(start, start + params.size), total: all.length }
+  } catch { return { records: [], total: 0 } }
+}
+function onOrgsPicked(rows: PickerRow[]) {
+  ruleForm.deptNames = rows.map((r) => String(r.name || '')).filter(Boolean).join(',')
+  orgPickerOpen.value = false
+}
 </script>
 
 <template>
@@ -557,7 +573,7 @@ const personPickerValue = computed<string | null>(() => ({
           <div class="sd-stat clickable" @click="go('reports')"><span class="sd-stat-label">SLA 达标率</span><strong class="sd-stat-value">{{ real.none }}<span>%</span></strong><span class="sd-stat-foot">暂无 SLA 统计</span></div>
         </div>
         <div class="sd-grid-2-1 sd-mt">
-          <a-card title="我的待办" size="small">
+          <a-card title="我的待办" size="small" class="sd-todo-card">
             <template #extra><a-space :size="4"><a-button type="link" size="small" @click="bootstrapServiceData">刷新</a-button><a-button type="link" size="small" @click="go('ticket-pool')">进入工单池 →</a-button></a-space></template>
             <a-table :columns="ticketCols.slice(0, 5)" :data-source="tickets.slice(0, 3)" :pagination="false" size="small" row-key="id">
               <template #bodyCell="{ column, record }">
@@ -647,7 +663,6 @@ const personPickerValue = computed<string | null>(() => ({
                   <a-date-picker v-model:value="submitForm.expect" show-time format="YYYY-MM-DD HH:mm"
                                  value-format="YYYY-MM-DD HH:mm" allow-clear style="width:100%"
                                  placeholder="可选，留空按优先级自动计算" @change="expectTouched = !!submitForm.expect" />
-                  <a-button type="link" size="small" class="sd-expect-recalc" @click="recalcExpect">按优先级重算</a-button>
                 </a-form-item>
                 <a-form-item label="申请人">
                   <a-input v-model:value="submitForm.applicant" readonly class="pick-input" placeholder="点击选择人员" @click="openPersonPicker('applicant')">
@@ -664,21 +679,13 @@ const personPickerValue = computed<string | null>(() => ({
                 </a-form-item>
               </div>
             </a-form>
-            <a-alert
-              v-if="submitFlow"
-              class="sd-mt"
-              :type="submitFlow.type"
-              show-icon
-              :message="submitFlow.title"
-              :description="submitFlow.desc"
-            />
             <div class="sd-form-foot">
               <a-button @click="saveDraft">保存草稿</a-button>
               <a-button type="primary" @click="submitTicket">提交工单 →</a-button>
             </div>
           </a-card>
           <div class="sd-stack">
-            <a-card title="相关知识推荐" size="small">
+            <a-card title="相关知识推荐" size="small" class="sd-reco-card">
               <template #extra><a-tag color="blue">智能匹配</a-tag></template>
               <div class="sd-callout">根据「{{ serviceName }}」（{{ submitForm.service }}）自动匹配以下知识，或可先自助解决。</div>
               <div v-if="recommendedFaqs.length" class="sd-list sd-mt"><div v-for="f in recommendedFaqs" :key="f.q" class="sd-kb-item" @click="go('faq')">
@@ -1053,29 +1060,23 @@ const personPickerValue = computed<string | null>(() => ({
             <span class="grow" /><a-button @click="bootstrapServiceData">刷新</a-button><a-button type="primary" @click="openRule()">＋ 新建规则</a-button>
           </div>
           <a-table :columns="[
-            { title:'规则号', dataIndex:'id', width:90 },
-            { title:'规则名称', dataIndex:'name', width:170 },
-            { title:'匹配条件', dataIndex:'when', width:200 },
-            { title:'分派目标', dataIndex:'then', width:230 },
-            { title:'优先级', dataIndex:'priority', width:90 },
-            { title:'状态', key:'st', width:100 },
-            { title:'操作', key:'action', width:130, fixed:'right' }
-          ]" :data-source="dispatchList.filtered" :pagination="dispatchList.pagination" size="small" row-key="id" :scroll="{x:1010}">
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'st'"><a-tag :color="record.enabled?'success':'default'">{{ record.enabled?'生效中':'停用' }}</a-tag></template>
+            { title:'规则名称', dataIndex:'name', key:'name', width:160 },
+            { title:'负责事项', dataIndex:'itemText', key:'itemText', width:180 },
+            { title:'负责部门', dataIndex:'deptText', key:'deptText', width:180 },
+            { title:'处理人', dataIndex:'then', key:'then', width:110 },
+            { title:'优先级', dataIndex:'priority', key:'priority', width:80 },
+            { title:'状态', key:'st', width:90 },
+            { title:'操作', key:'action', width:110, fixed:'right' }
+          ]" :data-source="dispatchList.filtered" :pagination="dispatchList.pagination" size="small" row-key="id" :scroll="{x:950}">
+            <template #bodyCell="{ column, text, record }">
+              <template v-if="column.key === 'itemText' || column.key === 'deptText'"><a-tooltip :title="text || '—'"><span class="cell-ellipsis">{{ text || '—' }}</span></a-tooltip></template>
+              <template v-else-if="column.key === 'st'"><a-tag :color="record.enabled?'success':'default'">{{ record.enabled?'生效中':'停用' }}</a-tag></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
                 <a-button type="link" size="small" @click="openRule(record)">编辑</a-button>
                 <a-button type="link" size="small" @click="toggleRule(record)">{{ record.enabled?'停用':'启用' }}</a-button>
               </a-space></template>
             </template>
           </a-table>
-        </a-card>
-        <a-card title="坐席负载" size="small" class="sd-mt">
-          <template #extra><span class="sd-desc">实时</span></template>
-          <div v-for="a in agents" :key="a.name" class="sd-hbar">
-            <span class="sd-hbar-lbl">{{ a.name }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width:(a.load/10*100)+'%', background:a.load>=7?'#e8a33d':'#2f54eb' }" /></div><span class="sd-hbar-val">{{ a.load }} 单</span>
-          </div>
-          <div class="sd-callout sd-mt">负载均衡建议：陈嘉树当前负载 7 单，可将新工单优先分派给孙泽宇。</div>
         </a-card>
       </section>
     </template>
@@ -1427,13 +1428,20 @@ const personPickerValue = computed<string | null>(() => ({
     <a-modal v-model:open="ruleOpen" title="分派规则" ok-text="保存规则" @ok="saveRule">
       <a-form layout="vertical">
         <a-form-item label="规则名称" required><a-input v-model:value="ruleForm.name" /></a-form-item>
-        <a-form-item label="服务事项编码"><a-input v-model:value="ruleForm.itemCode" placeholder="留空表示全部事项" /></a-form-item>
-        <a-form-item label="优先级"><a-input-number v-model:value="ruleForm.priority" :min="1" :max="99" style="width:100%" /></a-form-item>
+        <a-form-item label="负责事项" required>
+          <a-select v-model:value="ruleForm.itemCodes" mode="multiple" :options="serviceTypeOptions" :max-tag-count="2" placeholder="选择该规则负责的服务事项" />
+        </a-form-item>
+        <a-form-item label="负责部门" required>
+          <a-input v-model:value="ruleForm.deptNames" readonly class="pick-input" placeholder="点击选择负责部门" @click="orgPickerOpen = true">
+            <template #suffix><UserOutlined class="pick-icon" /></template>
+          </a-input>
+        </a-form-item>
         <a-form-item label="处理人" required>
           <a-input v-model:value="ruleForm.handlerName" readonly class="pick-input" placeholder="点击选择处理人" @click="openPersonPicker('rule')">
             <template #suffix><UserOutlined class="pick-icon" /></template>
           </a-input>
         </a-form-item>
+        <a-form-item label="优先级"><a-input-number v-model:value="ruleForm.priority" :min="1" :max="99" style="width:100%" /></a-form-item>
         <a-form-item label="状态"><a-select v-model:value="ruleForm.enabled" :options="[{value:1,label:'生效'},{value:0,label:'停用'}]" /></a-form-item>
       </a-form>
     </a-modal>
@@ -1456,6 +1464,9 @@ const personPickerValue = computed<string | null>(() => ({
     <EntityPickerModal v-model:open="personPickerOpen" :title="personPickerTitle" :columns="personColumns"
                        row-key="empNo" :initial-value="personPickerValue" initial-match-key="name"
                        placeholder="姓名 / 工号" :load="loadPersonPicker" @confirm="onPersonPicked" />
+    <EntityPickerModal v-model:open="orgPickerOpen" title="选择负责部门" :columns="orgPickerColumns"
+                       multiple row-key="code" :initial-values="orgPickerValue" initial-match-key="name"
+                       placeholder="部门名称 / 编码" :load="loadOrgPicker" @confirm-multi="onOrgsPicked" />
   </div>
 </template>
 
@@ -1508,6 +1519,11 @@ const personPickerValue = computed<string | null>(() => ({
 .sd-fill > .sd-grid-2-1 > :deep(.sd-stack) > :deep(.ant-card) { flex: 1 1 0; min-height: 0; }
 .sd-fill > .sd-grid-2-1 > :deep(.sd-stack) :deep(.ant-card-body) { height: calc(100% - 38px); min-height: 0; overflow: auto; }
 .sd-fill > :deep(.ant-card:last-child) { flex: 0 0 auto; }
+/* 工作台「我的待办」卡片：表格无分页、最多 3 行，空态用自然高度即可，
+   不能被列表页的 calc(100vh - 320px) 撑高，否则卡片 body 出现内部滚动条。 */
+.sd-fill > .sd-grid-2-1 > :deep(.sd-todo-card > .ant-card-body) { overflow: hidden; }
+.sd-todo-card :deep(.ant-table-placeholder) { min-height: 0; }
+.sd-todo-card :deep(.ant-table-placeholder > td) { height: 160px; min-height: 160px; padding: 0; vertical-align: middle; }
 /* 统计卡 + 卡片表格页（我的工单/工单池/满意度评价）整页不滚动：
    统计卡与概览卡固定高度，表格卡片吃掉剩余高度，空态填满、分页贴底。
    单次 :deep 穿透（连续 > :deep() > :deep() 会被编译器整条丢弃）。 */
@@ -1542,6 +1558,11 @@ const personPickerValue = computed<string | null>(() => ({
 .sd-kb-item:hover { border-color: var(--brand); }
 .sd-callout { padding: 10px 12px; border-radius: 8px; font-size: 12px; color: var(--text-base); background: rgba(47,84,235,.07); border: 1px solid rgba(47,84,235,.15); }
 .sd-callout.warn { background: rgba(232,163,61,.08); border-color: rgba(232,163,61,.25); }
+/* 相关知识推荐卡片：适度加大内边距，说明文字与知识条目之间留出间距 */
+.sd-reco-card :deep(.ant-card-body) { padding: 14px 16px; }
+.sd-reco-card .sd-list.sd-mt, .sd-reco-card .sd-cell-sub.sd-mt { margin-top: 14px; }
+.sd-reco-card .sd-list { gap: 12px; }
+.sd-reco-card .sd-kb-item { padding: 12px 14px; }
 .sd-chain { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
 .sd-chain-node { flex: 1 1 150px; min-width: 150px; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--panel-bg); }
 .sd-chain-node b { font-size: 12px; color: var(--text-base); }
@@ -1597,7 +1618,6 @@ const personPickerValue = computed<string | null>(() => ({
 .pick-input { cursor: pointer; }
 .pick-input :deep(input) { cursor: pointer; }
 .pick-icon { color: var(--muted, #8a9099); }
-.sd-expect-recalc { padding-left: 0; height: 22px; }
 
 /* 空态铺满内容区 + 分页固定右下角（设计视图所有列表统一口径） */
 .sd-design :deep(.ant-table-placeholder) { min-height: calc(100vh - 320px); }

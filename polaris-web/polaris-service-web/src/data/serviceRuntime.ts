@@ -58,6 +58,10 @@ function parseRemark(remark?: string): Record<string, any> {
   if (!remark) return {}
   try { return JSON.parse(remark) || {} } catch { return {} }
 }
+function csv(value: any): string[] {
+  if (Array.isArray(value)) return value.map((v) => String(v ?? '').trim()).filter(Boolean)
+  return String(value || '').split(',').map((v) => v.trim()).filter(Boolean)
+}
 function catOf(code?: string): ServiceCategory {
   return CAT_LABEL[String(code || '').split('-')[0]] || 'IT 服务'
 }
@@ -130,17 +134,29 @@ export async function bootstrapServiceData(): Promise<void> {
   }
 
   if (Array.isArray(rules)) {
-    replace(dispatchRules, rules.map((row) => ({
-      id: row.no || String(row.id),
-      rawId: row.id,
-      rawItemCode: row.itemCode || '',
-      name: row.name || '未命名规则',
-      when: row.itemCode ? `服务事项 = ${row.itemCode}` : '全部服务事项',
-      then: row.handlerName || '—',
-      handlerOrg: row.handlerOrg || '',
-      priority: Number(row.priority || 0),
-      enabled: row.status === 'ENABLED'
-    })))
+    replace(dispatchRules, rules.map((row) => {
+      const itemCodes = csv(row.itemCodes)
+      const deptNames = csv(row.deptNames)
+      const itemText = itemCodes.length
+        ? itemCodes.map((code) => services.find((s) => s.id === code)?.name || code).join('、')
+        : '全部事项'
+      const deptText = deptNames.length ? deptNames.join('、') : '全部部门'
+      return {
+        id: String(row.id || ''),
+        rawId: row.id,
+        rawItemCode: row.itemCode || '',
+        itemCodes,
+        deptNames,
+        itemText,
+        deptText,
+        name: row.name || '未命名规则',
+        when: `事项 ${itemText} · 部门 ${deptText}`,
+        then: row.handlerName || '—',
+        handlerOrg: row.handlerOrg || '',
+        priority: Number(row.priority || 0),
+        enabled: Number(row.enabled) === 1
+      }
+    }))
   }
 
   if (dutyPage?.records) {

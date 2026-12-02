@@ -34,7 +34,7 @@
         @collapse="(v: boolean) => (collapsed = v)"
       >
         <a-menu mode="inline" :inline-collapsed="collapsed" :selected-keys="[route.path]">
-          <a-menu-item v-for="m in menus" v-show="store.can(m.perm)" :key="m.path" @click="router.push(m.path)">
+          <a-menu-item v-for="m in menus" :key="m.path" @click="router.push(m.path)">
             <template #icon><component :is="m.icon" /></template>
             {{ m.title }}
           </a-menu-item>
@@ -97,7 +97,7 @@ const menuRoutes: Record<string, { path: string; icon: any }> = {
   'service:todo:list': { path: '/todos', icon: CheckSquareOutlined }
 }
 const menus = computed(() => store.menus
-  .filter((m) => menuRoutes[m.code])
+  .filter((m) => menuRoutes[m.code] && store.can(m.code))
   .sort((a, b) => a.sort - b.sort)
   .map((m) => ({
     ...menuRoutes[m.code], perm: m.code, title: m.name
@@ -187,7 +187,18 @@ function onUserMenuClick({ key }: { key: string }) {
 .right .caret { font-size: 11px; opacity: 0.7; }
 .mi { margin-right: 8px; }
 .body { min-height: 0; }
+/* 与人事中心同款侧栏样式（展开态左内边距 + 未选中透明底），保证折叠/展开表现一致 */
+.sider :deep(.ant-menu-inline.ant-menu-root:not(.ant-menu-inline-collapsed) > .ant-menu-item),
+.sider :deep(.ant-menu-inline.ant-menu-root:not(.ant-menu-inline-collapsed) > .ant-menu-submenu > .ant-menu-submenu-title) {
+  padding-inline-start: 24px;
+}
 .sider { background: var(--sider-bg) !important; }
 .sider :deep(.ant-menu) { background: transparent !important; }
+.sider :deep(.ant-menu-item:not(.ant-menu-item-selected):not(:hover)),
+.sider :deep(.ant-menu-submenu-title:not(:hover)) {
+  background: transparent !important;
+}
+/* 侧栏占满剩余高度，菜单过长时侧栏内部滚动，不推动页面 */
+.sider :deep(.ant-layout-sider-children) { height: 100%; overflow-y: auto; }
 .content { padding: 16px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 </style>
