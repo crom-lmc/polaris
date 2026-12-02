@@ -53,14 +53,14 @@ public class SubjectController {
 
     @PostMapping
     @Permit(PermissionCodes.FINANCE_ACCOUNT_SUBJECT_EDIT)
-    public R<FinanceVOs.SubjectVO> create(@RequestBody FinanceRequests.SubjectSave req) {
+    public R<FinanceVOs.SubjectVO> create(@RequestBody FinanceRequests.SubjectSaveRequest req) {
         return R.ok(subjectService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.FINANCE_ACCOUNT_SUBJECT_EDIT)
     public R<FinanceVOs.SubjectVO> update(@PathVariable("id") Long id,
-                                          @RequestBody FinanceRequests.SubjectSave req) {
+                                          @RequestBody FinanceRequests.SubjectSaveRequest req) {
         return R.ok(subjectService.update(id, req));
     }
 

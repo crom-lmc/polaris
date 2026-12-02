@@ -28,7 +28,7 @@ public class WikiAttachments {
 
     private final FileApi fileApi;
 
-    public String upload(WikiRequests.UploadBody body) {
+    public String upload(WikiRequests.UploadBodyRequest body) {
         if (body == null || body.getContent() == null || body.getContent().isBlank()) {
             throw new BizException(WikiErrorCode.ATTACHMENT_UPLOAD_FAILED, "文件内容不能为空");
         }

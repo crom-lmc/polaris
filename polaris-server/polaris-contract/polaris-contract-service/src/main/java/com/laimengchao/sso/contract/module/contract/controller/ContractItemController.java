@@ -31,7 +31,7 @@ public class ContractItemController {
     @PostMapping
     @Permit(PermissionCodes.CONTRACT_ITEM_EDIT)
     public R<?> save(@PathVariable("contractNo") String contractNo,
-                     @RequestBody ContractRequests.ItemSave req) {
+                     @RequestBody ContractRequests.ItemSaveRequest req) {
         return R.ok(itemService.save(contractNo, req));
     }
 

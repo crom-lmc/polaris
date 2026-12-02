@@ -77,7 +77,7 @@ public class WikiTopicServiceImpl implements WikiTopicService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public WikiVOs.TopicVO create(WikiRequests.TopicSave req) {
+    public WikiVOs.TopicVO create(WikiRequests.TopicSaveRequest req) {
         validate(req);
         WikiTopic row = new WikiTopic();
         row.setNo(bizNoService.next(BizNoServiceImpl.TABLE_TOPIC));
@@ -94,7 +94,7 @@ public class WikiTopicServiceImpl implements WikiTopicService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, WikiRequests.TopicSave req) {
+    public void update(Long id, WikiRequests.TopicSaveRequest req) {
         WikiTopic row = require(id);
         validate(req);
         row.setName(req.getName().trim());
@@ -206,7 +206,7 @@ public class WikiTopicServiceImpl implements WikiTopicService {
         return row;
     }
 
-    private void validate(WikiRequests.TopicSave req) {
+    private void validate(WikiRequests.TopicSaveRequest req) {
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "专题名称不能为空");
         }

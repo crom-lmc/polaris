@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.settings.client.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.client.dto.EmbedPointResponse;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import com.laimengchao.sso.forum.module.level.dto.LevelProgress;
 import com.laimengchao.sso.forum.module.level.dto.LevelRequest;
@@ -16,7 +16,7 @@ import com.laimengchao.sso.forum.module.level.entity.Level;
 import com.laimengchao.sso.forum.module.level.mapper.LevelMapper;
 import com.laimengchao.sso.forum.module.level.vo.LevelRouteVO;
 import com.laimengchao.sso.forum.module.level.vo.LevelVO;
-import com.laimengchao.sso.forum.module.member.dto.MemberStatsDTO;
+import com.laimengchao.sso.forum.module.member.dto.MemberStatsResponse;
 import com.laimengchao.sso.forum.module.member.mapper.MemberMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +43,7 @@ public class LevelServiceImpl implements LevelService {
      * 从配置中心埋点读取（60s 缓存）；埋点缺失/JSON 非法/配置中心不可用时兜底 20。
      */
     public int maxLevel() {
-        EmbedPointDTO point = settingsClient.embedPoint(EMBED_MAX_LEVEL);
+        EmbedPointResponse point = settingsClient.embedPoint(EMBED_MAX_LEVEL);
         if (point == null || point.getValue() == null || point.getValue().isBlank()) {
             return DEFAULT_MAX_LEVEL;
         }
@@ -65,7 +65,7 @@ public class LevelServiceImpl implements LevelService {
         Long accountId = SecurityUtils.currentUserId();
         long experience = 0;
         if (accountId != null) {
-            MemberStatsDTO stats = memberMapper.stats(accountId);
+            MemberStatsResponse stats = memberMapper.stats(accountId);
             if (stats != null && stats.getExperience() != null) experience = stats.getExperience();
         }
         return route(experience);
@@ -113,7 +113,7 @@ public class LevelServiceImpl implements LevelService {
 
     /** 指定账号当前等级序号，供礼品兑换门槛等场景校验（无会员记录按 1 级） */
     public int currentLevel(long accountId) {
-        MemberStatsDTO stats = memberMapper.stats(accountId);
+        MemberStatsResponse stats = memberMapper.stats(accountId);
         long experience = stats == null || stats.getExperience() == null ? 0 : stats.getExperience();
         Integer level = progress(experience).getLevel();
         return level == null ? 1 : level;

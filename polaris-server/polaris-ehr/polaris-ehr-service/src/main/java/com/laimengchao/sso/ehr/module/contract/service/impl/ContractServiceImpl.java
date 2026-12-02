@@ -22,7 +22,7 @@ import com.laimengchao.sso.ehr.module.employee.mapper.EmployeeMapper;
 import com.laimengchao.sso.ehr.security.DataScopeService;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -291,9 +291,9 @@ public class ContractServiceImpl implements ContractService {
 
     /* ---------- 内部工具 ---------- */
 
-    private ApprovalStartDTO buildRenewStart(Contract old, Contract pending, Employee emp,
+    private ApprovalStartRequest buildRenewStart(Contract old, Contract pending, Employee emp,
                                              String reason, SecurityUser user) {
-        ApprovalStartDTO dto = commonStart(emp, user, pending.getId());
+        ApprovalStartRequest dto = commonStart(emp, user, pending.getId());
         dto.setBizType(BIZ_RENEW);
         dto.setTitle("合同续签审批 · " + nvl(emp.getName()));
         Map<String, Object> form = new LinkedHashMap<>();
@@ -311,9 +311,9 @@ public class ContractServiceImpl implements ContractService {
         return dto;
     }
 
-    private ApprovalStartDTO buildTerminateStart(Contract c, Employee emp,
+    private ApprovalStartRequest buildTerminateStart(Contract c, Employee emp,
                                                  String reason, SecurityUser user) {
-        ApprovalStartDTO dto = commonStart(emp, user, c.getId());
+        ApprovalStartRequest dto = commonStart(emp, user, c.getId());
         dto.setBizType(BIZ_TERMINATE);
         dto.setTitle("合同终止审批 · " + nvl(emp.getName()));
         Map<String, Object> form = new LinkedHashMap<>();
@@ -329,8 +329,8 @@ public class ContractServiceImpl implements ContractService {
         return dto;
     }
 
-    private ApprovalStartDTO commonStart(Employee emp, SecurityUser user, Long bizId) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest commonStart(Employee emp, SecurityUser user, Long bizId) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizId(String.valueOf(bizId));
         dto.setBizNo(String.valueOf(bizId));
         dto.setSubjectId(String.valueOf(emp.getId()));

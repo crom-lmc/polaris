@@ -1,7 +1,7 @@
 package com.laimengchao.sso.settings.module.embed.controller;
 
 import com.laimengchao.sso.common.R;
-import com.laimengchao.sso.settings.module.embed.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointResponse;
 import com.laimengchao.sso.settings.module.embed.service.EmbedPointService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,12 +25,12 @@ public class InternalEmbedPointController {
     }
 
     @GetMapping("/{code}")
-    public R<EmbedPointDTO> get(@PathVariable String code) {
+    public R<EmbedPointResponse> get(@PathVariable String code) {
         return R.ok(embedPointService.getByCode(code));
     }
 
     @GetMapping
-    public R<List<EmbedPointDTO>> list() {
+    public R<List<EmbedPointResponse>> list() {
         return R.ok(embedPointService.listAll());
     }
 }

@@ -30,9 +30,9 @@ import com.laimengchao.sso.finance.module.finance.support.FinanceApprovalLaunche
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
-import com.laimengchao.sso.settings.client.dto.DictItemDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
+import com.laimengchao.sso.settings.client.dto.DictItemResponse;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
@@ -232,7 +232,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.ExpenseVO create(FinanceRequests.ExpenseSave req) {
+    public FinanceVOs.ExpenseVO create(FinanceRequests.ExpenseSaveRequest req) {
         fillDefaults(req);
         SubjectRef subject = resolveSubject(req.getExpenseType());
         validate(req);
@@ -246,7 +246,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.ExpenseVO update(Long id, FinanceRequests.ExpenseSave req) {
+    public FinanceVOs.ExpenseVO update(Long id, FinanceRequests.ExpenseSaveRequest req) {
         FinExpense e = require(id);
         dataScopeService.assertCanAccessOrg(e.getOrgCode());
         if (!DRAFT.equals(e.getStatus()) && !REJECTED.equals(e.getStatus())) {
@@ -278,8 +278,8 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     /** 构造审批发起请求：金额作为业务点，超阈值选 senior 模板多一级审批 */
-    private ApprovalStartDTO buildApprovalStart(FinExpense e) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildApprovalStart(FinExpense e) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         boolean senior = e.getAmount().compareTo(
                 java.math.BigDecimal.valueOf(embedPointService.expenseApprovalAmount())) > 0;
         dto.setBizType(senior ? BIZ_EXPENSE_SENIOR : BIZ_EXPENSE);
@@ -362,10 +362,10 @@ public class ExpenseServiceImpl implements ExpenseService {
         FinExpense e = require(id);
         dataScopeService.assertCanAccessOrg(e.getOrgCode());
         assertCanView(e);
-        ApprovalInstanceDTO found = null;
+        ApprovalInstanceResponse found = null;
         for (String bizType : new String[]{BIZ_EXPENSE, BIZ_EXPENSE_SENIOR}) {
-            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp = approvalApi.latest(bizType, String.valueOf(id));
-            ApprovalInstanceDTO inst = resp != null && resp.ok() ? resp.getData() : null;
+            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp = approvalApi.latest(bizType, String.valueOf(id));
+            ApprovalInstanceResponse inst = resp != null && resp.ok() ? resp.getData() : null;
             if (inst != null && inst.getId() != null
                     && (found == null || inst.getId() > found.getId())) {
                 found = inst;
@@ -451,7 +451,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     /** 申请人/归属部门由服务端按当前账号从 EHR 补齐，客户端不得再靠 accountId 本地匹配 */
-    private void fillDefaults(FinanceRequests.ExpenseSave req) {
+    private void fillDefaults(FinanceRequests.ExpenseSaveRequest req) {
         if (req == null) {
             return;
         }
@@ -476,7 +476,7 @@ public class ExpenseServiceImpl implements ExpenseService {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择报销类型");
         }
         String type = expenseType.trim();
-        DictItemDTO item = settingsClient.items(EXPENSE_TYPE_DICT).stream()
+        DictItemResponse item = settingsClient.items(EXPENSE_TYPE_DICT).stream()
                 .filter(i -> type.equals(i.getValue()))
                 .findFirst().orElse(null);
         if (item == null) {
@@ -526,7 +526,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         }
         return settingsClient.items(EXPENSE_TYPE_DICT).stream()
                 .filter(i -> type.trim().equals(i.getValue()))
-                .findFirst().map(DictItemDTO::getLabel).orElse("");
+                .findFirst().map(DictItemResponse::getLabel).orElse("");
     }
 
     private static String normalizeFileIds(List<String> ids) {
@@ -545,7 +545,7 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .filter(StringUtils::hasText).distinct().toList();
     }
 
-    private void validate(FinanceRequests.ExpenseSave req) {
+    private void validate(FinanceRequests.ExpenseSaveRequest req) {
         if (req == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请求体不能为空");
         }
@@ -561,7 +561,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         }
     }
 
-    private void apply(FinExpense e, FinanceRequests.ExpenseSave req, SubjectRef subject) {
+    private void apply(FinExpense e, FinanceRequests.ExpenseSaveRequest req, SubjectRef subject) {
         e.setApplicant(req.getApplicant().trim());
         e.setExpenseType(req.getExpenseType().trim());
         e.setReason(req.getReason().trim());

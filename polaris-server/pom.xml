@@ -62,6 +62,12 @@
 
         <!-- 知识库域（北极星知）：wiki-service(9016，独立库 polaris_wiki) -->
         <module>polaris-wiki</module>
+
+        <!-- 服务台（北极星驿）：service-service(9017，独立库 polaris_service) -->
+        <module>polaris-service</module>
+
+        <!-- 资产中心（北极星仓）：asset-service(9018，独立库 polaris_asset) -->
+        <module>polaris-asset</module>
     </modules>
 
     <dependencyManagement>

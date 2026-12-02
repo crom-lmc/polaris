@@ -15,7 +15,7 @@ public final class WikiRequests {
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class ArticleSave {
+    public static class ArticleSaveRequest {
         private String title;
         private String summary;
         private String content;
@@ -35,14 +35,14 @@ public final class WikiRequests {
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class DirSave {
+    public static class DirSaveRequest {
         private Long parentId;
         private String name;
     }
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class TemplateSave {
+    public static class TemplateSaveRequest {
         private String name;
         private String category;
         private String bodyTemplate;
@@ -54,7 +54,7 @@ public final class WikiRequests {
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class UploadBody {
+    public static class UploadBodyRequest {
         private String originalName;
         private String contentType;
         private String content;
@@ -62,7 +62,7 @@ public final class WikiRequests {
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class TopicSave {
+    public static class TopicSaveRequest {
         private String name;
         private String description;
         /** 专题文章 id 列表（String 避免雪花精度丢失），顺序即排序。 */
@@ -71,7 +71,7 @@ public final class WikiRequests {
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class CommentSave {
+    public static class CommentSaveRequest {
         private String content;
     }
 

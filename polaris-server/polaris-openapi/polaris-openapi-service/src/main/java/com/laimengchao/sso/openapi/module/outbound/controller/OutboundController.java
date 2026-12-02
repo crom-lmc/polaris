@@ -1,5 +1,7 @@
 package com.laimengchao.sso.openapi.module.outbound.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.openapi.module.outbound.service.OutboundService;
 import com.laimengchao.sso.openapi.security.OpenapiAuthFilter;
@@ -27,18 +29,23 @@ import java.util.UUID;
 public class OutboundController {
 
     private final OutboundService outboundService;
+    private final ObjectMapper objectMapper;
 
     @PostMapping("/{channel}/send")
     public R<?> send(@PathVariable String channel,
-                     @RequestBody(required = false) Map<String, Object> body,
+                     @RequestBody(required = false) JsonNode body,
                      HttpServletRequest req) {
         CallerIdentity identity = (CallerIdentity) req.getAttribute(OpenapiAuthFilter.ATTR_IDENTITY);
         String traceId = req.getHeader("X-Trace-Id");
         if (traceId == null || traceId.isBlank()) {
             traceId = UUID.randomUUID().toString().replace("-", "");
         }
+        Map<String, Object> payload = body == null || body.isNull()
+                ? Map.of()
+                : objectMapper.convertValue(body, objectMapper.getTypeFactory()
+                        .constructMapType(Map.class, String.class, Object.class));
         Object data = outboundService.send(new OutboundService.SendContext(
-                apiCodeOf(channel), channel, identity, body, clientIp(req), traceId));
+                apiCodeOf(channel), channel, identity, payload, clientIp(req), traceId));
         return R.ok(data);
     }
 

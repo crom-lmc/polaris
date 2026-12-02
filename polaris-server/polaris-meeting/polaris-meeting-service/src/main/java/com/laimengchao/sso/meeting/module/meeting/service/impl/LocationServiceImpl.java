@@ -139,7 +139,7 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public MeetingBuilding saveBuilding(String city, MeetingRequests.BuildingSave req) {
+    public MeetingBuilding saveBuilding(String city, MeetingRequests.BuildingSaveRequest req) {
         if (city == null || city.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请先选择城市");
         }
@@ -159,7 +159,7 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void updateBuilding(Long id, MeetingRequests.BuildingSave req) {
+    public void updateBuilding(Long id, MeetingRequests.BuildingSaveRequest req) {
         MeetingBuilding b = requireBuilding(id);
         if (DISABLED.equals(req.getStatus())) {
             assertNoRoomsInBuilding(id);
@@ -201,7 +201,7 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public MeetingFloor saveFloor(Long buildingId, MeetingRequests.FloorSave req) {
+    public MeetingFloor saveFloor(Long buildingId, MeetingRequests.FloorSaveRequest req) {
         requireBuilding(buildingId);
         if (req.getFloorNo() == null || req.getFloorNo().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "楼层号不能为空");
@@ -218,7 +218,7 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void updateFloor(Long id, MeetingRequests.FloorSave req) {
+    public void updateFloor(Long id, MeetingRequests.FloorSaveRequest req) {
         MeetingFloor f = requireFloor(id);
         if (DISABLED.equals(req.getStatus())) {
             assertNoRoomsInFloor(id);

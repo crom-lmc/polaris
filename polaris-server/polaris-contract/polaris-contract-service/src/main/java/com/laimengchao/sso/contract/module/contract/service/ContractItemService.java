@@ -14,7 +14,7 @@ public interface ContractItemService {
 
     ContractItem require(Long id);
 
-    ContractVOs.ItemVO save(String contractNo, ContractRequests.ItemSave req);
+    ContractVOs.ItemVO save(String contractNo, ContractRequests.ItemSaveRequest req);
 
     void delete(Long id);
 

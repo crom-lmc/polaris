@@ -115,6 +115,16 @@ spring:
           uri: ${WIKI_ROUTE:http://127.0.0.1:9016}
           predicates:
             - Path=/api/wiki/**
+        # 服务台（北极星驿）：service-service :9017，管理端接口需登录，仅 sso 换票匿名
+        - id: service
+          uri: ${SERVICE_ROUTE:http://127.0.0.1:9017}
+          predicates:
+            - Path=/api/service/**
+        # 资产中心（北极星仓）：asset-service :9018，管理端接口需登录，仅 sso 换票匿名
+        - id: asset
+          uri: ${ASSET_ROUTE:http://127.0.0.1:9018}
+          predicates:
+            - Path=/api/asset/**
 
 sso:
   gateway:

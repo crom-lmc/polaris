@@ -7,8 +7,8 @@ import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.forum.module.badge.dto.BadgeAdminDTO;
-import com.laimengchao.sso.forum.module.badge.dto.BadgeMemberDTO;
+import com.laimengchao.sso.forum.module.badge.dto.BadgeAdminResponse;
+import com.laimengchao.sso.forum.module.badge.dto.BadgeMemberResponse;
 import com.laimengchao.sso.forum.module.badge.dto.BadgeRequest;
 import com.laimengchao.sso.forum.module.badge.entity.Badge;
 import com.laimengchao.sso.forum.module.badge.entity.MemberBadge;
@@ -84,7 +84,7 @@ public class BadgeServiceImpl implements BadgeService {
         }
         Badge result = mapper.findById(id);
         Long awardedCount = mapper.listAdmin("").stream()
-                .filter(row -> row.getId() == id).findFirst().map(BadgeAdminDTO::getAwardedCount).orElse(0L);
+                .filter(row -> row.getId() == id).findFirst().map(BadgeAdminResponse::getAwardedCount).orElse(0L);
         return adminView(result, awardedCount);
     }
 
@@ -171,7 +171,7 @@ public class BadgeServiceImpl implements BadgeService {
         return view;
     }
 
-    private MyBadgeVO myView(long accountId, BadgeMemberDTO row) {
+    private MyBadgeVO myView(long accountId, BadgeMemberResponse row) {
         MyBadgeVO view = copy(row, new MyBadgeVO());
         view.setAwardedAt(row.getAwardedAt());
         view.setMemberBadgeId(row.getMemberBadgeId());

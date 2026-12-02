@@ -220,6 +220,9 @@ public class BootstrapInitializer implements ApplicationRunner {
         seedPermissions(PermissionConstants.CONTRACT_APP, PermissionConstants.CONTRACT_BUILTIN);
         // 知识库域（北极星知）：公开/授权知识、目录、模板与统计权限
         seedPermissions(PermissionConstants.WIKI_APP, PermissionConstants.WIKI_BUILTIN);
+        // 服务台（北极星驿）与资产中心（北极星仓）：一期至三期菜单与按钮权限
+        seedPermissions(PermissionConstants.SERVICE_APP, PermissionConstants.SERVICE_BUILTIN);
+        seedPermissions(PermissionConstants.ASSET_APP, PermissionConstants.ASSET_BUILTIN);
     }
 
     /** 按应用补权限码；父级菜单的 id 只在同应用内找，避免业务应用同名码把 parentId 指错 */

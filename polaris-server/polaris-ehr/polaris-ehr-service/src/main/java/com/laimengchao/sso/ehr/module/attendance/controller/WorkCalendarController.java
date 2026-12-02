@@ -1,5 +1,7 @@
 package com.laimengchao.sso.ehr.module.attendance.controller;
 
+import com.laimengchao.sso.ehr.module.attendance.dto.WorkCalendarItemBatchRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
@@ -36,7 +38,7 @@ public class WorkCalendarController {
 
     @PostMapping
     @Permit(PermissionCodes.ATTENDANCE_CALENDAR_SAVE)
-    public R<Void> save(@RequestBody List<WorkCalendarItem> items) {
+    public R<Void> save(@RequestBody WorkCalendarItemBatchRequest items) {
         calendarService.save(items);
         return R.ok();
     }

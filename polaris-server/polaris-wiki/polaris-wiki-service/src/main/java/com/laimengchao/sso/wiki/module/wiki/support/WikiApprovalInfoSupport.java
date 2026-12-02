@@ -1,7 +1,7 @@
 package com.laimengchao.sso.wiki.module.wiki.support;
 
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
 import com.laimengchao.sso.settings.client.dto.R;
 import com.laimengchao.sso.wiki.module.wiki.vo.WikiVOs;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +19,11 @@ public class WikiApprovalInfoSupport {
 
     private final ApprovalApi approvalApi;
 
-    public ApprovalInstanceDTO latest(String bizId, String... bizTypes) {
-        ApprovalInstanceDTO found = null;
+    public ApprovalInstanceResponse latest(String bizId, String... bizTypes) {
+        ApprovalInstanceResponse found = null;
         for (String bizType : bizTypes) {
-            R<ApprovalInstanceDTO> resp = approvalApi.latest(bizType, bizId);
-            ApprovalInstanceDTO inst = resp != null && resp.ok() ? resp.getData() : null;
+            R<ApprovalInstanceResponse> resp = approvalApi.latest(bizType, bizId);
+            ApprovalInstanceResponse inst = resp != null && resp.ok() ? resp.getData() : null;
             if (inst != null && inst.getId() != null
                     && (found == null || inst.getId() > found.getId())) {
                 found = inst;
@@ -32,7 +32,7 @@ public class WikiApprovalInfoSupport {
         return found;
     }
 
-    public WikiVOs.ApprovalInfoVO toVO(ApprovalInstanceDTO inst) {
+    public WikiVOs.ApprovalInfoVO toVO(ApprovalInstanceResponse inst) {
         if (inst == null) {
             return null;
         }

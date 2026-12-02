@@ -126,7 +126,7 @@ public class VoucherServiceImpl implements VoucherService {
 
     /** 手工新增：直接生成一张已过账凭证 */
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.VoucherVO createManual(FinanceRequests.VoucherSave req) {
+    public FinanceVOs.VoucherVO createManual(FinanceRequests.VoucherSaveRequest req) {
         requireAmount(req.getAmount());
         LocalDate date = req.getDate() == null ? LocalDate.now() : req.getDate();
         FinVoucher v = build(BizNoServiceImpl.TABLE_VOUCHER,

@@ -3,8 +3,8 @@ package com.laimengchao.sso.finance.module.finance.support;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.finance.common.FinanceErrorCode;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.settings.client.dto.R;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,28 +29,28 @@ public class FinanceApprovalLauncher {
     private final ApprovalApi approvalApi;
 
     /** 发起审批；返回实例（状态可能已是终态）。失败先查 latest 兜底，避免「有单没审批」。 */
-    public ApprovalInstanceDTO launch(Supplier<ApprovalStartDTO> startSupplier) {
-        ApprovalStartDTO dto = startSupplier.get();
+    public ApprovalInstanceResponse launch(Supplier<ApprovalStartRequest> startSupplier) {
+        ApprovalStartRequest dto = startSupplier.get();
         try {
-            R<ApprovalInstanceDTO> resp = approvalApi.start(dto);
+            R<ApprovalInstanceResponse> resp = approvalApi.start(dto);
             if (resp == null || !resp.ok() || resp.getData() == null || resp.getData().getId() == null) {
                 throw new BizException(FinanceErrorCode.APPROVAL_START_FAILED, messageOf(resp));
             }
-            ApprovalInstanceDTO inst = resp.getData();
+            ApprovalInstanceResponse inst = resp.getData();
             if (!Integer.valueOf(STATUS_RUNNING).equals(inst.getStatus())) {
                 log.info("财务审批实例发起即终态：bizType={} bizId={} instance={} status={}",
                         dto.getBizType(), dto.getBizId(), inst.getId(), inst.getStatus());
             }
             return inst;
         } catch (BizException e) {
-            ApprovalInstanceDTO recovered = recover(dto);
+            ApprovalInstanceResponse recovered = recover(dto);
             if (recovered != null) {
                 return recovered;
             }
             throw e;
         } catch (Exception e) {
             log.error("发起财务审批失败 bizType={} bizId={}", dto.getBizType(), dto.getBizId(), e);
-            ApprovalInstanceDTO recovered = recover(dto);
+            ApprovalInstanceResponse recovered = recover(dto);
             if (recovered != null) {
                 return recovered;
             }
@@ -74,9 +74,9 @@ public class FinanceApprovalLauncher {
     }
 
     /** start 响应丢失时查 latest 兜底：确认已建在途单就不视为失败。 */
-    private ApprovalInstanceDTO recover(ApprovalStartDTO dto) {
+    private ApprovalInstanceResponse recover(ApprovalStartRequest dto) {
         try {
-            R<ApprovalInstanceDTO> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
+            R<ApprovalInstanceResponse> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
             if (latest != null && latest.ok() && latest.getData() != null
                     && latest.getData().getId() != null
                     && Integer.valueOf(STATUS_RUNNING).equals(latest.getData().getStatus())) {

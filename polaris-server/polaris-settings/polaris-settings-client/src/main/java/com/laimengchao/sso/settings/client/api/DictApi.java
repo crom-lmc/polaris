@@ -2,7 +2,7 @@ package com.laimengchao.sso.settings.client.api;
 
 import com.laimengchao.sso.settings.client.config.SettingsFeignConfig;
 import com.laimengchao.sso.settings.client.dto.DictBatchRequest;
-import com.laimengchao.sso.settings.client.dto.DictItemDTO;
+import com.laimengchao.sso.settings.client.dto.DictItemResponse;
 import com.laimengchao.sso.settings.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,9 +34,9 @@ public interface DictApi {
 
     /** 字典项列表（启用项，保持配置中心排序），类型不存在/停用返回空列表 */
     @GetMapping("/internal/dicts/{typeCode}")
-    R<List<DictItemDTO>> dictItems(@PathVariable("typeCode") String typeCode);
+    R<List<DictItemResponse>> dictItems(@PathVariable("typeCode") String typeCode);
 
     /** 字典批量拉取（查询）：一次请求拿多个类型，返回 typeCode → items */
     @PostMapping("/internal/dicts/batch")
-    R<Map<String, List<DictItemDTO>>> dictBatch(@RequestBody DictBatchRequest request);
+    R<Map<String, List<DictItemResponse>>> dictBatch(@RequestBody DictBatchRequest request);
 }

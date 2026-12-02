@@ -13,9 +13,9 @@ public interface BudgetSubjectService {
 
     FinanceVOs.BudgetSubjectVO detail(Long id);
 
-    FinanceVOs.BudgetSubjectVO create(FinanceRequests.BudgetSubjectSave req);
+    FinanceVOs.BudgetSubjectVO create(FinanceRequests.BudgetSubjectSaveRequest req);
 
-    FinanceVOs.BudgetSubjectVO update(Long id, FinanceRequests.BudgetSubjectSave req);
+    FinanceVOs.BudgetSubjectVO update(Long id, FinanceRequests.BudgetSubjectSaveRequest req);
 
     void toggle(Long id, String status);
 

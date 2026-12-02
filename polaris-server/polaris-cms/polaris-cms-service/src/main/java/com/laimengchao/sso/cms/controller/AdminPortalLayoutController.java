@@ -1,5 +1,7 @@
 package com.laimengchao.sso.cms.controller;
 
+import com.laimengchao.sso.cms.module.portal.dto.PortalLayoutBatchRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.cms.module.portal.entity.PortalLayout;
 import com.laimengchao.sso.cms.module.portal.service.PortalLayoutService;
@@ -32,7 +34,7 @@ public class AdminPortalLayoutController {
     /** 保存布局：传入按顺序排好的模块列表 */
     @PutMapping
     @Permit(PermissionCodes.PORTAL_CONFIG)
-    public R<List<PortalLayout>> save(@RequestBody List<PortalLayout> items) {
+    public R<List<PortalLayout>> save(@RequestBody PortalLayoutBatchRequest items) {
         return R.ok(portalLayoutService.saveLayout(items));
     }
 }

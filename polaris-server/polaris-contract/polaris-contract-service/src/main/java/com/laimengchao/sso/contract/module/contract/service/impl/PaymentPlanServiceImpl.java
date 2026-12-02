@@ -24,7 +24,7 @@ import com.laimengchao.sso.contract.module.contract.mapper.ContractPaymentPlanMa
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalLauncher;
 import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.contract.security.DataScopeService;
 import com.laimengchao.sso.file.client.api.FileApi;
 import lombok.RequiredArgsConstructor;
@@ -200,7 +200,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.PaymentPlanVO save(String contractNo, ContractRequests.PaymentPlanSave req) {
+    public ContractVOs.PaymentPlanVO save(String contractNo, ContractRequests.PaymentPlanSaveRequest req) {
         ContractHeader header = contractService.requireByNo(contractNo);
         dataScopeService.assertCanAccessOrg(header.getOrgCode());
         if (req == null) {
@@ -404,7 +404,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.PaymentPlanSave req) {
+    public void update(Long id, ContractRequests.PaymentPlanSaveRequest req) {
         ContractPaymentPlan entity = require(id);
         // 仅待申请（未发起审批）的计划可编辑：发起后金额/阶段即锁定，变更须另行走变更流程
         if (!"WAITING".equals(entity.getStatus())) {
@@ -555,8 +555,8 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     }
 
     /** 构造付款计划审批发起请求；dept 取自合同归口部门（组织名或编码均可） */
-    private ApprovalStartDTO buildApprovalStart(ContractPaymentPlan entity, ContractHeader header) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildApprovalStart(ContractPaymentPlan entity, ContractHeader header) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         boolean sales = DIR_SALES.equals(entity.getDirection());
         boolean senior = entity.getAmount().compareTo(
                 BigDecimal.valueOf(sales ? embedPointService.receiptApprovalAmount()
@@ -626,7 +626,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         ContractPaymentPlan plan = require(id);
         String biz1 = DIR_SALES.equals(plan.getDirection()) ? BIZ_RECEIPT : BIZ_PAYMENT;
         String biz2 = DIR_SALES.equals(plan.getDirection()) ? BIZ_RECEIPT_SENIOR : BIZ_PAYMENT_SENIOR;
-        com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO found =
+        com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse found =
                 approvalInfoSupport.latest(String.valueOf(id), biz1, biz2);
         return approvalInfoSupport.toVO(found);
     }

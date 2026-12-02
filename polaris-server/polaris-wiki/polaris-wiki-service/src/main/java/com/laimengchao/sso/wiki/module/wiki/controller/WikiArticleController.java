@@ -1,5 +1,9 @@
 package com.laimengchao.sso.wiki.module.wiki.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.BizTypeRequest;
+
+import com.laimengchao.sso.common.dto.CommonRequests.StatusChangeRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.wiki.module.wiki.dto.WikiRequests;
@@ -16,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 
 /** 知识管理：草稿、审批提交与审批信息反查。列表写入权限与浏览页分离。 */
 @RestController
@@ -47,13 +50,13 @@ public class WikiArticleController {
 
     @PostMapping
     @Permit(PermissionCodes.WIKI_ARTICLE_CREATE)
-    public R<?> create(@RequestBody WikiRequests.ArticleSave req) {
+    public R<?> create(@RequestBody WikiRequests.ArticleSaveRequest req) {
         return R.ok(articleService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.WIKI_ARTICLE_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody WikiRequests.ArticleSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody WikiRequests.ArticleSaveRequest req) {
         articleService.update(id, req);
         return R.ok();
     }
@@ -68,16 +71,16 @@ public class WikiArticleController {
     /** 公开知识直接发布/下线，不走审批；status 传 PUBLISHED 或 ARCHIVED。 */
     @PostMapping("/{id}/status")
     @Permit(PermissionCodes.WIKI_ARTICLE_SUBMIT)
-    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        articleService.changeStatus(id, body == null ? null : body.get("status"));
+    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody StatusChangeRequest body) {
+        articleService.changeStatus(id, body == null ? null : body.getStatus());
         return R.ok();
     }
 
     /** bizType 不传时默认发布审批；下线审批传 wiki.article.offline。 */
     @PostMapping("/{id}/submit")
     @Permit(PermissionCodes.WIKI_ARTICLE_SUBMIT)
-    public R<Void> submit(@PathVariable("id") Long id, @RequestBody(required = false) Map<String, String> body) {
-        String bizType = body == null ? null : body.get("bizType");
+    public R<Void> submit(@PathVariable("id") Long id, @RequestBody(required = false) BizTypeRequest body) {
+        String bizType = body == null ? null : body.getBizType();
         articleService.submit(id, bizType);
         return R.ok();
     }

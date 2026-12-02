@@ -11,7 +11,7 @@ public interface PaymentService {
     FinanceVOs.PaymentVO detail(Long id);
 
     /** 手工/跨服创建：合同付款申请生成付款单 */
-    FinanceVOs.PaymentVO create(FinanceRequests.PaymentSave req);
+    FinanceVOs.PaymentVO create(FinanceRequests.PaymentSaveRequest req);
 
     void pay(Long id);
 

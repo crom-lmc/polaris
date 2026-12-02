@@ -18,7 +18,7 @@ import com.laimengchao.sso.ehr.module.leave.entity.LeaveQuotaAdjust;
 import com.laimengchao.sso.ehr.module.leave.mapper.LeaveQuotaAdjustMapper;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -89,9 +89,9 @@ public class LeaveQuotaAdjustServiceImpl implements LeaveQuotaAdjustService {
         return adjustMapper.selectById(adjust.getId());
     }
 
-    private ApprovalStartDTO buildStart(LeaveQuotaAdjust adjust, LeaveQuota quota,
+    private ApprovalStartRequest buildStart(LeaveQuotaAdjust adjust, LeaveQuota quota,
                                         Employee emp, SecurityUser user) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_QUOTA);
         dto.setBizId(String.valueOf(adjust.getId()));
         dto.setBizNo(String.valueOf(adjust.getId()));

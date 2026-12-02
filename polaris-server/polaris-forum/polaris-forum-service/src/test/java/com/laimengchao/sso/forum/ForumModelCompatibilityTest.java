@@ -5,8 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.forum.module.admin.dto.ThreadStatusUpdateRequest;
 import com.laimengchao.sso.forum.module.badge.dto.BadgeRequest;
 import com.laimengchao.sso.forum.module.forum.vo.ThreadVO;
-import com.laimengchao.sso.forum.module.member.dto.MemberStatsDTO;
-import com.laimengchao.sso.forum.module.poll.dto.PollConfigDTO;
+import com.laimengchao.sso.forum.module.member.dto.MemberStatsResponse;
+import com.laimengchao.sso.forum.module.poll.dto.PollConfigResponse;
 import com.laimengchao.sso.forum.module.poll.dto.PollConfigRequest;
 import com.laimengchao.sso.forum.module.poll.service.PollService;
 import com.laimengchao.sso.forum.module.poll.vo.PollOptionVO;
@@ -65,7 +65,7 @@ class ForumModelCompatibilityTest {
         assertTextValue(pollJson.at("/options/0/id"), id + 3);
         assertNumericValue(pollJson.at("/options/0/votes"), 6);
 
-        MemberStatsDTO stats = new MemberStatsDTO();
+        MemberStatsResponse stats = new MemberStatsResponse();
         stats.setThreadsCount(7L);
         stats.setCommentsCount(11L);
         stats.setLikesReceived(13L);
@@ -129,7 +129,7 @@ class ForumModelCompatibilityTest {
                 + "\"enabled\":true,\"mode\":\"multiple\",\"maxChoices\":\"2\","
                 + "\"options\":[\"纯文本\",{\"text\":\"对象选项\"},null,{\"text\":123}]}"
                 , PollConfigRequest.class);
-        PollConfigDTO normalized = service.normalizeDraftConfig(legacy);
+        PollConfigResponse normalized = service.normalizeDraftConfig(legacy);
 
         assertEquals("MULTIPLE", normalized.getMode());
         assertEquals(2, normalized.getMaxChoices());

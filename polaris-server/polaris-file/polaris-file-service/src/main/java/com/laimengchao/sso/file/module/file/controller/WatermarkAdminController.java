@@ -6,6 +6,7 @@ import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.file.common.FileErrorCode;
+import com.laimengchao.sso.file.module.file.dto.WatermarkConfigRequest;
 import com.laimengchao.sso.file.module.file.entity.WatermarkConfig;
 import com.laimengchao.sso.file.module.file.mapper.WatermarkConfigMapper;
 import com.laimengchao.sso.file.security.Permit;
@@ -40,7 +41,7 @@ public class WatermarkAdminController {
     @PostMapping
     @Permit(PermissionCodes.FILE_WATERMARK_EDIT)
     @AuditLog(action = "FILE_WATERMARK_SAVE", targetType = "FILE_WATERMARK")
-    public R<WatermarkConfig> save(@RequestBody WatermarkConfig req) {
+    public R<WatermarkConfig> save(@RequestBody WatermarkConfigRequest req) {
         validate(req);
         WatermarkConfig existing = mapper.selectOne(new LambdaQueryWrapper<WatermarkConfig>()
                 .eq(WatermarkConfig::getBizType, req.getBizType()).last("limit 1"));

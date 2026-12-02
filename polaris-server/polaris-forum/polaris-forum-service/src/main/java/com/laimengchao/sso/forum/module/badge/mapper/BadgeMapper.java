@@ -1,8 +1,8 @@
 package com.laimengchao.sso.forum.module.badge.mapper;
 
-import com.laimengchao.sso.forum.module.badge.dto.BadgeAcquiredDTO;
-import com.laimengchao.sso.forum.module.badge.dto.BadgeAdminDTO;
-import com.laimengchao.sso.forum.module.badge.dto.BadgeMemberDTO;
+import com.laimengchao.sso.forum.module.badge.dto.BadgeAcquiredResponse;
+import com.laimengchao.sso.forum.module.badge.dto.BadgeAdminResponse;
+import com.laimengchao.sso.forum.module.badge.dto.BadgeMemberResponse;
 import com.laimengchao.sso.forum.module.badge.entity.Badge;
 import com.laimengchao.sso.forum.module.badge.entity.MemberBadge;
 import org.apache.ibatis.annotations.Param;
@@ -13,7 +13,7 @@ public interface BadgeMapper {
 
     int insert(Badge values);
 
-    List<BadgeAdminDTO> listAdmin(@Param("status") String status);
+    List<BadgeAdminResponse> listAdmin(@Param("status") String status);
 
     Badge findById(@Param("id") long id);
 
@@ -33,9 +33,9 @@ public interface BadgeMapper {
 
     int award(MemberBadge values);
 
-    List<BadgeAcquiredDTO> listAcquired(@Param("accountId") long accountId, @Param("limit") int limit);
+    List<BadgeAcquiredResponse> listAcquired(@Param("accountId") long accountId, @Param("limit") int limit);
 
-    List<BadgeMemberDTO> listForMember(@Param("accountId") long accountId);
+    List<BadgeMemberResponse> listForMember(@Param("accountId") long accountId);
 
     long totalPoints(@Param("accountId") long accountId);
 

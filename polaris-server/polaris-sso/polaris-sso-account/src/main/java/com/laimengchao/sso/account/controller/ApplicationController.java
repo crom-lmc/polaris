@@ -1,5 +1,7 @@
 package com.laimengchao.sso.account.controller;
 
+import com.laimengchao.sso.account.dto.request.CreatePermissionBatchRequest;
+
 import com.laimengchao.sso.account.constant.PermissionConstants;
 import com.laimengchao.sso.account.domain.entity.SsoApplication;
 import com.laimengchao.sso.account.dto.request.ApplicationRequest;
@@ -124,7 +126,7 @@ public class ApplicationController {
     @PostMapping("/{code}/permissions/import")
     @Permit(PermissionConstants.PERMISSION_CREATE)
     public R<Map<String, Object>> importPermissions(@PathVariable String code,
-                                                         @RequestBody List<CreatePermissionRequest> items) {
+                                                         @RequestBody CreatePermissionBatchRequest items) {
         if (items != null) {
             items.forEach(i -> i.setAppCode(code));
         }

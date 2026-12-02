@@ -1,6 +1,6 @@
 package com.laimengchao.sso.forum.module.report.mapper;
 
-import com.laimengchao.sso.forum.module.report.dto.ReportDetailDTO;
+import com.laimengchao.sso.forum.module.report.dto.ReportDetailResponse;
 import com.laimengchao.sso.forum.module.report.entity.Report;
 import org.apache.ibatis.annotations.Param;
 
@@ -10,9 +10,9 @@ public interface ReportMapper {
 
     int insert(Report values);
 
-    ReportDetailDTO findById(@Param("id") long id);
+    ReportDetailResponse findById(@Param("id") long id);
 
-    List<ReportDetailDTO> list(@Param("status") String status, @Param("targetType") String targetType);
+    List<ReportDetailResponse> list(@Param("status") String status, @Param("targetType") String targetType);
 
     Report forUpdate(@Param("id") long id);
 

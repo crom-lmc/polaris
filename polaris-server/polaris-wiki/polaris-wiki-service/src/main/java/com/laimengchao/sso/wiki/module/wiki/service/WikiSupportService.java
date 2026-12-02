@@ -16,7 +16,7 @@ public interface WikiSupportService {
     WikiVOs.ProfileVO myProfile();
 
     /** 附件上传代理，落 file_id。 */
-    String upload(WikiRequests.UploadBody body);
+    String upload(WikiRequests.UploadBodyRequest body);
 
     /** 统计卡。 */
     List<WikiVOs.StatCardVO> overviewStats();

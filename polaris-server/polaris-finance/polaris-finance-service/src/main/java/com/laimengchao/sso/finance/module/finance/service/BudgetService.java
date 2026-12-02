@@ -15,9 +15,9 @@ public interface BudgetService {
 
     FinanceVOs.BudgetVO detail(Long id);
 
-    FinanceVOs.BudgetVO create(FinanceRequests.BudgetSave req);
+    FinanceVOs.BudgetVO create(FinanceRequests.BudgetSaveRequest req);
 
-    FinanceVOs.BudgetVO update(Long id, FinanceRequests.BudgetSave req);
+    FinanceVOs.BudgetVO update(Long id, FinanceRequests.BudgetSaveRequest req);
 
     void delete(Long id);
 

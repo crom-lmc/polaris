@@ -55,24 +55,19 @@ public class InternalFinanceController {
 
     /** client 契约：无验收单号时按普通应收登记（合同域验收已由 /receivables 路径覆盖） */
     @PostMapping("/receivables/create")
-    public R<FinanceVOs.ArApVO> createReceivableByContract(@RequestBody java.util.Map<String, Object> body) {
-        FinanceRequests.ArApSave req = new FinanceRequests.ArApSave();
-        req.setParty(str(body.get("party")));
-        req.setAmount(dec(body.get("amount")));
-        req.setContractNo(str(body.get("contractNo")));
-        req.setSummary(str(body.get("summary")));
+    public R<FinanceVOs.ArApVO> createReceivableByContract(@RequestBody FinanceRequests.InternalReceivableCreateRequest body) {
+        FinanceRequests.ArApSaveRequest req = new FinanceRequests.ArApSaveRequest();
+        req.setParty(body == null ? null : body.getParty());
+        req.setAmount(body == null ? null : body.getAmount());
+        req.setContractNo(body == null ? null : body.getContractNo());
+        req.setSummary(body == null ? null : body.getSummary());
         req.setType("AR");
         req.setSubject("主营业务收入");
-        req.setDate(parseDate(body.get("date")));
-        req.setOrgCode(str(body.get("orgCode")));
+        req.setDate(parseDate(body == null ? null : body.getDate()));
+        req.setOrgCode(body == null ? null : body.getOrgCode());
         return R.ok(arApService.create(req));
     }
 
-    private String str(Object v) { return v == null ? null : String.valueOf(v).trim(); }
-    private java.math.BigDecimal dec(Object v) {
-        if (v == null) return null;
-        try { return new java.math.BigDecimal(String.valueOf(v)); } catch (Exception e) { return null; }
-    }
     private java.time.LocalDate parseDate(Object v) {
         if (v == null || String.valueOf(v).isBlank()) return null;
         try { return java.time.LocalDate.parse(String.valueOf(v).substring(0, 10)); } catch (Exception e) { return null; }
@@ -99,19 +94,19 @@ public class InternalFinanceController {
 
     /** 合同付款申请生成付款单（FK 单号由 settings 取号） */
     @PostMapping("/payments")
-    public R<FinanceVOs.PaymentVO> createPayment(@RequestBody FinanceRequests.PaymentSave req) {
+    public R<FinanceVOs.PaymentVO> createPayment(@RequestBody FinanceRequests.PaymentSaveRequest req) {
         return R.ok(paymentService.create(req));
     }
 
     /** client 契约：按合同付款申请登记应付/付款单 */
     @PostMapping("/payables/create")
-    public R<FinanceVOs.PaymentVO> createPayableByContract(@RequestBody java.util.Map<String, Object> body) {
-        FinanceRequests.PaymentSave req = new FinanceRequests.PaymentSave();
-        req.setContractNo(str(body.get("contractNo")));
-        req.setParty(str(body.get("party")));
-        req.setAmount(dec(body.get("amount")));
-        req.setDate(parseDate(body.get("dueDate")));
-        req.setOrgCode(str(body.get("orgCode")));
+    public R<FinanceVOs.PaymentVO> createPayableByContract(@RequestBody FinanceRequests.InternalPayableCreateRequest body) {
+        FinanceRequests.PaymentSaveRequest req = new FinanceRequests.PaymentSaveRequest();
+        req.setContractNo(body == null ? null : body.getContractNo());
+        req.setParty(body == null ? null : body.getParty());
+        req.setAmount(body == null ? null : body.getAmount());
+        req.setDate(parseDate(body == null ? null : body.getDueDate()));
+        req.setOrgCode(body == null ? null : body.getOrgCode());
         return R.ok(paymentService.create(req));
     }
 }

@@ -1,7 +1,7 @@
 package com.laimengchao.sso.finance.module.finance.service;
 
 import com.laimengchao.sso.common.R;
-import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
+import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionResponse;
 import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import java.math.BigDecimal;
@@ -17,22 +17,22 @@ public interface ArApService {
 
     FinanceVOs.ArApVO detail(Long id);
 
-    FinanceVOs.ArApVO create(FinanceRequests.ArApSave req);
+    FinanceVOs.ArApVO create(FinanceRequests.ArApSaveRequest req);
 
     /** 手工建单：除摘要外全部必填；内部自动建单走宽松的 create */
-    FinanceVOs.ArApVO create(FinanceRequests.ArApSave req, boolean strict);
+    FinanceVOs.ArApVO create(FinanceRequests.ArApSaveRequest req, boolean strict);
 
     /** 合同下已审批待付、且尚未建满应付单的付款申请候选（含已建/剩余金额） */
-    List<PaymentPlanOptionDTO> payableOptions(String contractNo);
+    List<PaymentPlanOptionResponse> payableOptions(String contractNo);
 
     /** 销售合同下已审批待收、且尚未建满应收单的收款计划候选（含已建/剩余金额） */
-    List<PaymentPlanOptionDTO> receivableOptions(String contractNo);
+    List<PaymentPlanOptionResponse> receivableOptions(String contractNo);
 
     /** 该计划单号已建单据金额合计（FK 付款申请 / SK 收款计划，按剩余额度防重复建单） */
     BigDecimal paymentPlanCreatedAmount(String paymentPlanNo);
 
     /** 编辑草稿 / 已驳回的手工应收应付单；审批中、已通过及之后的单据不可改 */
-    FinanceVOs.ArApVO update(Long id, FinanceRequests.ArApSave req);
+    FinanceVOs.ArApVO update(Long id, FinanceRequests.ArApSaveRequest req);
 
     /** 提交审批：草稿 / 已驳回 → 待审批，按金额档位发起审批中心实例 */
     void submit(Long id);

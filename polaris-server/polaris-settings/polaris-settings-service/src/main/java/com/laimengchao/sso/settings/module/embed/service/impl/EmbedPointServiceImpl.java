@@ -7,9 +7,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.settings.module.embed.dto.EmbedPointCreate;
-import com.laimengchao.sso.settings.module.embed.dto.EmbedPointDTO;
-import com.laimengchao.sso.settings.module.embed.dto.EmbedPointPatch;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointCreateRequest;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointResponse;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointPatchRequest;
 import com.laimengchao.sso.settings.module.embed.entity.EmbedPoint;
 import com.laimengchao.sso.settings.module.embed.entity.EmbedPointHistory;
 import com.laimengchao.sso.settings.module.embed.mapper.EmbedPointHistoryMapper;
@@ -56,7 +56,7 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     }
 
     @Transactional
-    public EmbedPointVO create(EmbedPointCreate req) {
+    public EmbedPointVO create(EmbedPointCreateRequest req) {
         String code = req.getCode() == null ? "" : req.getCode().trim();
         if (code.isEmpty()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "Key 不能为空");
@@ -85,7 +85,7 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     }
 
     @Transactional
-    public EmbedPointVO update(Long id, EmbedPointPatch patch) {
+    public EmbedPointVO update(Long id, EmbedPointPatchRequest patch) {
         EmbedPoint point = requirePoint(id);
         if (patch.getName() != null) {
             if (!StringUtils.hasText(patch.getName())) {
@@ -132,14 +132,14 @@ public class EmbedPointServiceImpl implements EmbedPointService {
     }
 
     /** 跨服务按 key 取值，不存在返回 null（调用方走自身兜底） */
-    public EmbedPointDTO getByCode(String code) {
+    public EmbedPointResponse getByCode(String code) {
         EmbedPoint point = pointMapper.selectOne(new LambdaQueryWrapper<EmbedPoint>()
                 .eq(EmbedPoint::getCode, code == null ? "" : code.trim())
                 .last("LIMIT 1"));
         return point == null ? null : toDTO(point);
     }
 
-    public List<EmbedPointDTO> listAll() {
+    public List<EmbedPointResponse> listAll() {
         return pointMapper.selectList(new LambdaQueryWrapper<EmbedPoint>()
                         .orderByAsc(EmbedPoint::getSort).orderByAsc(EmbedPoint::getCode))
                 .stream().map(this::toDTO).collect(Collectors.toList());
@@ -201,8 +201,8 @@ public class EmbedPointServiceImpl implements EmbedPointService {
         return vo;
     }
 
-    private EmbedPointDTO toDTO(EmbedPoint p) {
-        EmbedPointDTO dto = new EmbedPointDTO();
+    private EmbedPointResponse toDTO(EmbedPoint p) {
+        EmbedPointResponse dto = new EmbedPointResponse();
         dto.setCode(p.getCode());
         dto.setAppCode(p.getAppCode());
         dto.setName(p.getName());

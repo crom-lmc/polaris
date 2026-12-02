@@ -52,14 +52,14 @@ public class BudgetController {
 
     @PostMapping
     @Permit(PermissionCodes.FINANCE_BUDGET_EDIT)
-    public R<FinanceVOs.BudgetVO> create(@RequestBody FinanceRequests.BudgetSave req) {
+    public R<FinanceVOs.BudgetVO> create(@RequestBody FinanceRequests.BudgetSaveRequest req) {
         return R.ok(budgetService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.FINANCE_BUDGET_EDIT)
     public R<FinanceVOs.BudgetVO> update(@PathVariable("id") Long id,
-                                         @RequestBody FinanceRequests.BudgetSave req) {
+                                         @RequestBody FinanceRequests.BudgetSaveRequest req) {
         return R.ok(budgetService.update(id, req));
     }
 

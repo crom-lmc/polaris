@@ -23,8 +23,8 @@ import com.laimengchao.sso.meeting.module.meeting.mapper.MeetingBookingMapper;
 import com.laimengchao.sso.meeting.module.meeting.mapper.MeetingRoomDeviceMapper;
 import com.laimengchao.sso.settings.client.api.CodeRuleApi;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.NoticeBizHandledDTO;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.NoticeBizHandledRequest;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -162,7 +162,7 @@ public class BookingServiceImpl implements BookingService {
 
     /** 新建预定：所有校验在服务端重做一遍，前端着色只做体验 */
     @Transactional(rollbackFor = Exception.class)
-    public MeetingBooking create(MeetingRequests.BookingSave req) {
+    public MeetingBooking create(MeetingRequests.BookingSaveRequest req) {
         Long creator = support.requireAccountId();
         String city = support.currentCity();
         if (city.isBlank()) {
@@ -203,7 +203,7 @@ public class BookingServiceImpl implements BookingService {
 
     /** 修改：仅本人且未开始；增删参会人时补发/关闭通知 */
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, MeetingRequests.BookingSave req) {
+    public void update(Long id, MeetingRequests.BookingSaveRequest req) {
         Long account = support.requireAccountId();
         MeetingBooking booking = requireMine(id, account);
         if (!PENDING.equals(booking.getStatus())) {
@@ -680,7 +680,7 @@ public class BookingServiceImpl implements BookingService {
         vars.put("bookingNo", booking.getBookingNo());
         vars.put("attendeeCount", String.valueOf(booking.getAttendeeCount()));
         vars.put("link", detailBaseUrl + "/my-bookings?detail=" + booking.getId());
-        NoticeSendDTO dto = new NoticeSendDTO();
+        NoticeSendRequest dto = new NoticeSendRequest();
         dto.setRuleCode("meeting.booking.invite");
         dto.setAccountIds(invited);
         dto.setBizType("meeting_booking");
@@ -708,7 +708,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private void closeNotice(MeetingBooking booking) {
-        NoticeBizHandledDTO dto = new NoticeBizHandledDTO();
+        NoticeBizHandledRequest dto = new NoticeBizHandledRequest();
         dto.setBizType("meeting_booking");
         dto.setBizId(String.valueOf(booking.getId()));
         try {

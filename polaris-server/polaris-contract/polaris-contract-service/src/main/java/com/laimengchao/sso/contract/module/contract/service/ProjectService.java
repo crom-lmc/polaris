@@ -22,9 +22,9 @@ public interface ProjectService {
 
     ContractProject require(Long id);
 
-    ContractVOs.ProjectVO save(ContractRequests.ProjectSave req);
+    ContractVOs.ProjectVO save(ContractRequests.ProjectSaveRequest req);
 
-    void update(Long id, ContractRequests.ProjectSave req);
+    void update(Long id, ContractRequests.ProjectSaveRequest req);
 
     void changeStatus(Long id, String status);
 

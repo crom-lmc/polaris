@@ -14,15 +14,15 @@ public interface LocationService {
 
     MeetingFloor requireFloor(Long id);
 
-    MeetingBuilding saveBuilding(String city, MeetingRequests.BuildingSave req);
+    MeetingBuilding saveBuilding(String city, MeetingRequests.BuildingSaveRequest req);
 
-    void updateBuilding(Long id, MeetingRequests.BuildingSave req);
+    void updateBuilding(Long id, MeetingRequests.BuildingSaveRequest req);
 
     void deleteBuilding(Long id);
 
-    MeetingFloor saveFloor(Long buildingId, MeetingRequests.FloorSave req);
+    MeetingFloor saveFloor(Long buildingId, MeetingRequests.FloorSaveRequest req);
 
-    void updateFloor(Long id, MeetingRequests.FloorSave req);
+    void updateFloor(Long id, MeetingRequests.FloorSaveRequest req);
 
     void deleteFloor(Long id);
 

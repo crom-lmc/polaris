@@ -13,7 +13,7 @@ import com.laimengchao.sso.job.client.dto.JobResult;
 import com.laimengchao.sso.job.client.handler.JobContext;
 import com.laimengchao.sso.job.client.handler.JobHandler;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,7 +76,7 @@ public class AnnualLeaveCarryoverNoticeJob implements JobHandler {
                 if (waived != null && waived > 0) {
                     continue;
                 }
-                NoticeSendDTO dto = new NoticeSendDTO();
+                NoticeSendRequest dto = new NoticeSendRequest();
                 dto.setRuleCode("ehr.leave.carryover.expire");
                 // 强制站内方式为「待办」，否则规则缺失时会退化成普通消息
                 dto.setChannel(1);

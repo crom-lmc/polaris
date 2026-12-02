@@ -23,7 +23,7 @@ import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.contract.security.DataScopeService;
 import com.laimengchao.sso.file.client.api.FileApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -112,7 +112,7 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.PartnerBlacklistVO save(ContractRequests.PartnerBlacklistSave req) {
+    public ContractVOs.PartnerBlacklistVO save(ContractRequests.PartnerBlacklistSaveRequest req) {
         if (req == null || !hasText(req.getPartnerCode()) || !hasText(req.getReason())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "供应商与拉黑原因为必填");
         }
@@ -140,7 +140,7 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.PartnerBlacklistSave req) {
+    public void update(Long id, ContractRequests.PartnerBlacklistSaveRequest req) {
         ContractPartnerBlacklist e = require(id);
         if (!DRAFT.equals(e.getStatus()) && !REJECTED.equals(e.getStatus())) {
             throw new BizException(ContractErrorCode.BLACKLIST_STATUS_INVALID, "仅草稿/驳回的黑名单申请可编辑");
@@ -191,7 +191,7 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
     }
 
     @Override
-    public void requestRelease(Long id, ContractRequests.PartnerBlacklistRelease req) {
+    public void requestRelease(Long id, ContractRequests.PartnerBlacklistReleaseRequest req) {
         ContractPartnerBlacklist e = require(id);
         if (!ACTIVE.equals(e.getStatus())) {
             throw new BizException(ContractErrorCode.BLACKLIST_STATUS_INVALID, "仅生效中的黑名单可申请移出");
@@ -337,8 +337,8 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
     }
 
     /** 构造审批发起请求：移入/移出分 bizType，applicantId 必填（settings 表非空无默认值） */
-    private ApprovalStartDTO buildApprovalStart(ContractPartnerBlacklist e, boolean release) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildApprovalStart(ContractPartnerBlacklist e, boolean release) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(release ? BIZ_BLACKLIST_RELEASE : BIZ_BLACKLIST);
         dto.setBizId(String.valueOf(e.getId()));
         dto.setBizNo(release ? e.getNo() + "-SC" : e.getNo());
@@ -450,7 +450,7 @@ public class PartnerBlacklistServiceImpl implements PartnerBlacklistService {
         }
     }
 
-    private void apply(ContractPartnerBlacklist e, ContractRequests.PartnerBlacklistSave req,
+    private void apply(ContractPartnerBlacklist e, ContractRequests.PartnerBlacklistSaveRequest req,
                        ContractPartner partner, String orgCode) {
         boolean permanent = Boolean.TRUE.equals(req.getPermanent());
         e.setPartnerCode(partner.getCode());

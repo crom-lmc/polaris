@@ -56,7 +56,7 @@ public class ApprInstance extends BaseEntity {
     /** 流程快照 JSON：步骤 + 分支 + 解析后的审批人 */
     private String snapshot;
     /**
-     * 数据表绑定快照 JSON（{@code SceneTableBindingsDto} 序列化）。
+     * 数据表绑定快照 JSON（{@code SceneTableBindingsRequest} 序列化）。
      * <p>
      * 发起这一刻从场景配置里冻结，之后管理端改场景绑定不影响在途单——第三份快照，
      * 与 formData（表单值）、snapshot（流程结构）同等语义。

@@ -18,9 +18,9 @@ public interface RoomService {
 
     MeetingRoom requireAvailable(Long id);
 
-    MeetingRoom save(MeetingRequests.RoomSave req);
+    MeetingRoom save(MeetingRequests.RoomSaveRequest req);
 
-    void update(Long id, MeetingRequests.RoomSave req);
+    void update(Long id, MeetingRequests.RoomSaveRequest req);
 
     void delete(Long id);
 

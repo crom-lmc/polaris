@@ -33,7 +33,7 @@ public class PaymentTermController {
     @PostMapping
     @Permit(PermissionCodes.CONTRACT_LEDGER_EDIT)
     public R<?> save(@PathVariable("contractNo") String contractNo,
-                     @RequestBody ContractRequests.PaymentTermSaveBatch req) {
+                     @RequestBody ContractRequests.PaymentTermSaveBatchRequest req) {
         return R.ok(termService.save(contractNo, req));
     }
 }

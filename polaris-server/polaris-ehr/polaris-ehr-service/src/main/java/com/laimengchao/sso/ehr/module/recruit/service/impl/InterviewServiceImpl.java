@@ -20,8 +20,8 @@ import com.laimengchao.sso.ehr.module.recruit.vo.InterviewVO;
 import com.laimengchao.sso.ehr.module.reminder.entity.Reminder;
 import com.laimengchao.sso.ehr.module.reminder.mapper.ReminderMapper;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.NoticeBizHandledDTO;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.NoticeBizHandledRequest;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -369,7 +369,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
         // 同步推一条到统一账号中心「待办提醒」，面试官登录门户即可看到
         try {
-            NoticeSendDTO dto = new NoticeSendDTO();
+            NoticeSendRequest dto = new NoticeSendRequest();
             dto.setRuleCode(NOTICE_RULE_CODE);
             dto.setAccountId(emp.getAccountId());
             dto.setChannel(1);
@@ -392,7 +392,7 @@ public class InterviewServiceImpl implements InterviewService {
     /** 面试结束（已反馈/已取消）后关闭统一账号中心对应待办 */
     private void closeNotice(Long interviewId) {
         try {
-            NoticeBizHandledDTO dto = new NoticeBizHandledDTO();
+            NoticeBizHandledRequest dto = new NoticeBizHandledRequest();
             dto.setBizType(NOTICE_BIZ_TYPE);
             dto.setBizId(String.valueOf(interviewId));
             noticeApi.bizHandled(dto);

@@ -1,5 +1,7 @@
 package com.laimengchao.sso.wiki.module.wiki.controller;
 
+import com.laimengchao.sso.wiki.module.wiki.dto.TopicArticlesSaveRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.wiki.module.wiki.dto.WikiRequests;
@@ -47,13 +49,13 @@ public class WikiTopicController {
 
     @PostMapping
     @Permit(PermissionCodes.WIKI_TOPIC_EDIT)
-    public R<?> create(@RequestBody WikiRequests.TopicSave req) {
+    public R<?> create(@RequestBody WikiRequests.TopicSaveRequest req) {
         return R.ok(topicService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.WIKI_TOPIC_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody WikiRequests.TopicSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody WikiRequests.TopicSaveRequest req) {
         topicService.update(id, req);
         return R.ok();
     }
@@ -67,7 +69,7 @@ public class WikiTopicController {
 
     @PutMapping("/{id}/articles")
     @Permit(PermissionCodes.WIKI_TOPIC_EDIT)
-    public R<Void> saveArticles(@PathVariable("id") Long id, @RequestBody List<String> articleIds) {
+    public R<Void> saveArticles(@PathVariable("id") Long id, @RequestBody TopicArticlesSaveRequest articleIds) {
         topicService.saveArticles(id, articleIds);
         return R.ok();
     }

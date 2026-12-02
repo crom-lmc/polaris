@@ -27,6 +27,8 @@ server {
         polaris-forum.${DOMAIN}
         polaris-file.${DOMAIN}
         polaris-audit.${DOMAIN}
+        polaris-service.${DOMAIN}
+        polaris-asset.${DOMAIN}
         poraris-meeting.${DOMAIN};
     return 301 https://$host$request_uri;
 }
@@ -266,6 +268,48 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml;
 
     root /opt/polaris/www/wiki;
+    index index.html;
+
+    include /etc/nginx/snippets/polaris-api.inc;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# 服务台（北极星驿）：与 file/audit/wiki 一致直连，不走雷池片段
+server {
+    listen 443 ssl;
+    server_name polaris-service.${DOMAIN};
+    ssl_certificate     /etc/nginx/certs/polaris-service.${DOMAIN}/polaris-service.${DOMAIN}_nginx/polaris-service.${DOMAIN}_bundle.crt;
+    ssl_certificate_key /etc/nginx/certs/polaris-service.${DOMAIN}/polaris-service.${DOMAIN}_nginx/polaris-service.${DOMAIN}.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 20m;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    root /opt/polaris/www/service;
+    index index.html;
+
+    include /etc/nginx/snippets/polaris-api.inc;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# 资产中心（北极星仓）：与 file/audit/wiki 一致直连，不走雷池片段
+server {
+    listen 443 ssl;
+    server_name polaris-asset.${DOMAIN};
+    ssl_certificate     /etc/nginx/certs/polaris-asset.${DOMAIN}/polaris-asset.${DOMAIN}_nginx/polaris-asset.${DOMAIN}_bundle.crt;
+    ssl_certificate_key /etc/nginx/certs/polaris-asset.${DOMAIN}/polaris-asset.${DOMAIN}_nginx/polaris-asset.${DOMAIN}.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 20m;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    root /opt/polaris/www/asset;
     index index.html;
 
     include /etc/nginx/snippets/polaris-api.inc;

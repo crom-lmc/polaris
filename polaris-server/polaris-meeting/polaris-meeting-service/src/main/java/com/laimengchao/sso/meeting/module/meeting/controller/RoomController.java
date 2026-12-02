@@ -1,5 +1,7 @@
 package com.laimengchao.sso.meeting.module.meeting.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.StatusChangeRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.meeting.module.meeting.dto.MeetingRequests;
@@ -18,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 /** 会议室台账：维护端全局可见，由 meeting:room:edit 控制写操作。 */
 @RestController
@@ -53,13 +54,13 @@ public class RoomController {
 
     @PostMapping
     @Permit(PermissionCodes.MEETING_ROOM_EDIT)
-    public R<MeetingRoom> save(@RequestBody MeetingRequests.RoomSave req) {
+    public R<MeetingRoom> save(@RequestBody MeetingRequests.RoomSaveRequest req) {
         return R.ok(roomService.save(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.MEETING_ROOM_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody MeetingRequests.RoomSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody MeetingRequests.RoomSaveRequest req) {
         roomService.update(id, req);
         return R.ok();
     }
@@ -74,8 +75,8 @@ public class RoomController {
     /** 状态切换：可用 / 维护 / 停用，均不自动取消历史预定 */
     @PostMapping("/{id}/status")
     @Permit(PermissionCodes.MEETING_ROOM_EDIT)
-    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        roomService.changeStatus(id, body == null ? null : body.get("status"));
+    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody StatusChangeRequest body) {
+        roomService.changeStatus(id, body == null ? null : body.getStatus());
         return R.ok();
     }
 }

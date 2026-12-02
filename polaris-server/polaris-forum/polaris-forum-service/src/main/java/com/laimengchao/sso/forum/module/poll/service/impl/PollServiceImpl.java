@@ -10,7 +10,7 @@ import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.forum.module.admin.service.SensitiveWordService;
 import com.laimengchao.sso.forum.module.forum.mapper.ForumMapper;
-import com.laimengchao.sso.forum.module.poll.dto.PollConfigDTO;
+import com.laimengchao.sso.forum.module.poll.dto.PollConfigResponse;
 import com.laimengchao.sso.forum.module.poll.dto.PollConfigRequest;
 import com.laimengchao.sso.forum.module.poll.dto.PollVoteRequest;
 import com.laimengchao.sso.forum.module.poll.entity.Poll;
@@ -35,17 +35,17 @@ public class PollServiceImpl implements PollService {
     private final ForumMapper forumMapper;
     private final SensitiveWordService sensitiveWordService;
 
-    public PollConfigDTO normalizeDraftConfig(PollConfigRequest source) {
+    public PollConfigResponse normalizeDraftConfig(PollConfigRequest source) {
         if (source == null) return null;
         if (Boolean.FALSE.equals(source.getEnabled())) return null;
         String mode = text(source.getMode(), "SINGLE").trim().toUpperCase();
         if (!Set.of("SINGLE", "MULTIPLE").contains(mode)) throw param("投票模式不正确");
         int maxChoices = intValue(source.getMaxChoices(), "SINGLE".equals(mode) ? 1 : 2);
-        return new PollConfigDTO(mode, maxChoices, optionTexts(source.getOptions()));
+        return new PollConfigResponse(mode, maxChoices, optionTexts(source.getOptions()));
     }
 
-    public PollConfigDTO validateForPublish(String kind, PollConfigRequest raw) {
-        PollConfigDTO config = normalizeDraftConfig(raw);
+    public PollConfigResponse validateForPublish(String kind, PollConfigRequest raw) {
+        PollConfigResponse config = normalizeDraftConfig(raw);
         if (config == null) return null;
         if (!Set.of("feed", "topic").contains(kind)) throw param("仅动态和话题支持投票");
         List<String> options = config.getOptions();
@@ -61,7 +61,7 @@ public class PollServiceImpl implements PollService {
         return config;
     }
 
-    public void createPoll(long threadId, PollConfigDTO config) {
+    public void createPoll(long threadId, PollConfigResponse config) {
         if (config == null) return;
         Poll poll = new Poll();
         poll.setId(IdWorker.getId());

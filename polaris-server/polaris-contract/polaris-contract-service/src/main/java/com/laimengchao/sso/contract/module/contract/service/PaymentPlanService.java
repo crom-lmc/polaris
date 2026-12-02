@@ -34,9 +34,9 @@ public interface PaymentPlanService {
 
     ContractPaymentPlan require(Long id);
 
-    ContractVOs.PaymentPlanVO save(String contractNo, ContractRequests.PaymentPlanSave req);
+    ContractVOs.PaymentPlanVO save(String contractNo, ContractRequests.PaymentPlanSaveRequest req);
 
-    void update(Long id, ContractRequests.PaymentPlanSave req);
+    void update(Long id, ContractRequests.PaymentPlanSaveRequest req);
 
     void delete(Long id);
 

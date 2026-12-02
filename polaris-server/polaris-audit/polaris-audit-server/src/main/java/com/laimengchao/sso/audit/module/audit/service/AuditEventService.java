@@ -1,7 +1,7 @@
 package com.laimengchao.sso.audit.module.audit.service;
 
 import com.laimengchao.sso.audit.client.dto.AuditEventRequest;
-import com.laimengchao.sso.audit.client.dto.LoginStatsQuery;
+import com.laimengchao.sso.audit.client.dto.LoginStatsQueryRequest;
 import com.laimengchao.sso.audit.client.dto.LoginStatsResult;
 import com.laimengchao.sso.audit.module.audit.entity.AuditEvent;
 import com.laimengchao.sso.audit.module.audit.vo.LoginEventVO;
@@ -33,5 +33,5 @@ public interface AuditEventService {
     Map<String, Object> overview();
 
     /** 账号中心概览的登录统计：口径与原 sso_login_log 聚合 SQL 一致。 */
-    LoginStatsResult loginStats(LoginStatsQuery query);
+    LoginStatsResult loginStats(LoginStatsQueryRequest query);
 }

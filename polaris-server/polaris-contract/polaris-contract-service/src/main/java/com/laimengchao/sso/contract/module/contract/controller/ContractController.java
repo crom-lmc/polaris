@@ -1,5 +1,7 @@
 package com.laimengchao.sso.contract.module.contract.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.StatusChangeRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
@@ -18,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
-import java.util.Map;
 
 /** 合同台账：采购 / 销售共用；金额与执行进度从清单及付款计划派生。 */
 @RestController
@@ -65,21 +66,21 @@ public class ContractController {
 
     @PostMapping
     @Permit(PermissionCodes.CONTRACT_LEDGER_EDIT)
-    public R<?> save(@RequestBody ContractRequests.ContractSave req) {
+    public R<?> save(@RequestBody ContractRequests.ContractSaveRequest req) {
         return R.ok(contractService.save(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.CONTRACT_LEDGER_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.ContractSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.ContractSaveRequest req) {
         contractService.update(id, req);
         return R.ok();
     }
 
     @PostMapping("/{id}/status")
     @Permit(PermissionCodes.CONTRACT_LEDGER_EDIT)
-    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        contractService.changeStatus(id, body == null ? null : body.get("status"));
+    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody StatusChangeRequest body) {
+        contractService.changeStatus(id, body == null ? null : body.getStatus());
         return R.ok();
     }
 

@@ -19,9 +19,9 @@ public interface PurchasePlanService {
 
     ContractPurchasePlan require(Long id);
 
-    ContractVOs.PurchasePlanVO save(ContractRequests.PurchasePlanSave req);
+    ContractVOs.PurchasePlanVO save(ContractRequests.PurchasePlanSaveRequest req);
 
-    void update(Long id, ContractRequests.PurchasePlanSave req);
+    void update(Long id, ContractRequests.PurchasePlanSaveRequest req);
 
     /** 提交审批：PENDING + 发起审批中心实例，终审回调推进 APPROVED / REJECTED */
     void submit(Long id);

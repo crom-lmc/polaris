@@ -3,9 +3,11 @@ package com.laimengchao.sso.file.module.file.controller;
 import com.laimengchao.sso.file.module.file.service.impl.AttachmentSettingServiceImpl;
 import com.laimengchao.sso.audit.client.annotation.AuditLog;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.ContentRequest;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.file.common.FileErrorCode;
 import com.laimengchao.sso.file.module.file.entity.FileObject;
+import com.laimengchao.sso.file.module.file.dto.StoragePolicyRequest;
 import com.laimengchao.sso.file.module.file.entity.StoragePolicy;
 import com.laimengchao.sso.file.module.file.entity.WatermarkConfig;
 import com.laimengchao.sso.file.module.file.service.AttachmentSettingService;
@@ -165,8 +167,8 @@ public class FileAdminController {
     @Permit(PermissionCodes.FILE_UPLOAD)
     public R<Void> multipartPart(@PathVariable("uploadId") String uploadId,
                                  @PathVariable("index") int index,
-                                 @RequestBody java.util.Map<String, String> body) {
-        multipartService.part(uploadId, index, body.get("content"));
+                                 @RequestBody ContentRequest body) {
+        multipartService.part(uploadId, index, body == null ? null : body.getContent());
         return R.ok();
     }
 
@@ -226,7 +228,7 @@ public class FileAdminController {
     @PutMapping("/policies")
     @Permit(PermissionCodes.FILE_POLICY_EDIT)
     @AuditLog(action = "FILE_POLICY_SAVE", targetType = "FILE_POLICY")
-    public R<Void> savePolicy(@RequestBody StoragePolicy policy) {
+    public R<Void> savePolicy(@RequestBody StoragePolicyRequest policy) {
         fileService.savePolicy(policy);
         return R.ok();
     }

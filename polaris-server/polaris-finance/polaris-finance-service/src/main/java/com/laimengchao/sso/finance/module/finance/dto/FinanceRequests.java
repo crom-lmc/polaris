@@ -13,7 +13,7 @@ public final class FinanceRequests {
     }
 
     @Data
-    public static class SubjectSave {
+    public static class SubjectSaveRequest {
         private String code;
         private String name;
         private Integer level;
@@ -24,7 +24,7 @@ public final class FinanceRequests {
     }
 
     @Data
-    public static class BudgetSubjectSave {
+    public static class BudgetSubjectSaveRequest {
         private String code;
         private String name;
         private Integer year;
@@ -35,7 +35,7 @@ public final class FinanceRequests {
     }
 
     @Data
-    public static class ExpenseSave {
+    public static class ExpenseSaveRequest {
         private String applicant;
         /** settings 字典 finance.expense_type 的 value；后端据此带出会计科目 */
         private String expenseType;
@@ -57,7 +57,7 @@ public final class FinanceRequests {
     }
 
     @Data
-    public static class VoucherSave {
+    public static class VoucherSaveRequest {
         /** 凭证类型（settings 字典 finance.voucher_type） */
         private String voucherType;
         private String sourceType;
@@ -75,7 +75,7 @@ public final class FinanceRequests {
     }
 
     @Data
-    public static class ArApSave {
+    public static class ArApSaveRequest {
         private String party;
         /** AR 应收 / AP 应付 */
         private String type;
@@ -101,7 +101,7 @@ public final class FinanceRequests {
     }
 
     @Data
-    public static class BudgetSave {
+    public static class BudgetSaveRequest {
         private String dept;
         private Integer year;
         private BigDecimal amount;
@@ -113,7 +113,7 @@ public final class FinanceRequests {
     }
 
     @Data
-    public static class PaymentSave {
+    public static class PaymentSaveRequest {
         private String contractNo;
         private String party;
         /** 付款阶段（settings 字典 contract.payment_stage） */
@@ -180,6 +180,27 @@ public final class FinanceRequests {
         private String creator;
         private String dept;
         private String contractNo;
+        private String orgCode;
+    }
+
+    /** 财务 client 契约：无验收单号时按普通应收登记。 */
+    @Data
+    public static class InternalReceivableCreateRequest {
+        private String party;
+        private BigDecimal amount;
+        private String contractNo;
+        private String summary;
+        private String date;
+        private String orgCode;
+    }
+
+    /** 财务 client 契约：按合同付款申请登记应付/付款单。 */
+    @Data
+    public static class InternalPayableCreateRequest {
+        private String contractNo;
+        private String party;
+        private BigDecimal amount;
+        private String dueDate;
         private String orgCode;
     }
 }

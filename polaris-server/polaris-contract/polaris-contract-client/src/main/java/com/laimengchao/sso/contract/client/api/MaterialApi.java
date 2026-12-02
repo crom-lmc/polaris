@@ -1,7 +1,7 @@
 package com.laimengchao.sso.contract.client.api;
 
 import com.laimengchao.sso.contract.client.config.ContractFeignConfig;
-import com.laimengchao.sso.contract.client.dto.MaterialDTO;
+import com.laimengchao.sso.contract.client.dto.MaterialResponse;
 import com.laimengchao.sso.contract.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,9 +21,9 @@ public interface MaterialApi {
 
     /** 物料目录树（平铺返回，含层级编码） */
     @GetMapping("/internal/contract/materials/tree")
-    R<List<MaterialDTO>> tree();
+    R<List<MaterialResponse>> tree();
 
     /** 按物料编码查询；无数据时 data 为 null，调用方必须判空 */
     @GetMapping("/internal/contract/materials/{code}")
-    R<MaterialDTO> getByCode(@PathVariable("code") String code);
+    R<MaterialResponse> getByCode(@PathVariable("code") String code);
 }

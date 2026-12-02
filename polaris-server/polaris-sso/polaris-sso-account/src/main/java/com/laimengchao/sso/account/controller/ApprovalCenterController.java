@@ -3,6 +3,9 @@ package com.laimengchao.sso.account.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.laimengchao.sso.account.constant.PermissionConstants;
 import com.laimengchao.sso.account.dto.request.ApprovalActionRequest;
+import com.laimengchao.sso.account.dto.request.ApprovalBatchRequest;
+import com.laimengchao.sso.common.dto.CommonRequests.ApprovalRefBatchRequest;
+import com.laimengchao.sso.common.dto.CommonRequests.ApprovalRefRequest;
 import com.laimengchao.sso.account.integration.ApprovalProxyClient;
 import com.laimengchao.sso.account.security.Permit;
 import com.laimengchao.sso.common.BizException;
@@ -20,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 审批中心对外接口（统一账号中心代理）。
@@ -62,7 +64,7 @@ public class ApprovalCenterController {
      * 同样不设权限码：能否查看单据详情由审批中心既有规则决定（详情接口本身只看登录态）。
      */
     @PostMapping("/latest-batch")
-    public R<JsonNode> latestBatch(@RequestBody(required = false) List<Map<String, String>> refs) {
+    public R<JsonNode> latestBatch(@RequestBody(required = false) ApprovalRefBatchRequest refs) {
         accountId();
         return R.ok(approvalClient.latestBatch(refs));
     }
@@ -204,14 +206,12 @@ public class ApprovalCenterController {
      * 「任务属于当前登录人」保证，operatorId 也只取当前登录身份，不让前端传。
      */
     @PostMapping("/tasks/batch")
-    public R<JsonNode> batch(@RequestBody Map<String, Object> body) {
+    public R<JsonNode> batch(@RequestBody(required = false) ApprovalBatchRequest body) {
         Long me = accountId();
-        Object rawIds = body == null ? null : body.get("taskIds");
-        Object passObj = body == null ? null : body.get("pass");
-        Object noteObj = body == null ? null : body.get("note");
-        Boolean pass = passObj == null ? Boolean.TRUE : Boolean.valueOf(String.valueOf(passObj));
-        String note = noteObj == null ? "" : String.valueOf(noteObj);
-        return R.ok(approvalClient.batch(rawIds == null ? List.of() : rawIds, pass, note, me, operatorName()));
+        Boolean pass = body == null || body.getPass() == null ? Boolean.TRUE : body.getPass();
+        String note = body == null || body.getNote() == null ? "" : body.getNote();
+        List<Object> taskIds = body == null || body.getTaskIds() == null ? List.of() : body.getTaskIds();
+        return R.ok(approvalClient.batch(taskIds, pass, note, me, operatorName()));
     }
 
     /**

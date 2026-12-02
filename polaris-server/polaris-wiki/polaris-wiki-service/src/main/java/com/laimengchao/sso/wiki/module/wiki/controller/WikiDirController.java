@@ -31,13 +31,13 @@ public class WikiDirController {
 
     @PostMapping
     @Permit(PermissionCodes.WIKI_DIR_EDIT)
-    public R<?> create(@RequestBody WikiRequests.DirSave req) {
+    public R<?> create(@RequestBody WikiRequests.DirSaveRequest req) {
         return R.ok(dirService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.WIKI_DIR_EDIT)
-    public R<Void> rename(@PathVariable("id") Long id, @RequestBody WikiRequests.DirSave req) {
+    public R<Void> rename(@PathVariable("id") Long id, @RequestBody WikiRequests.DirSaveRequest req) {
         dirService.rename(id, req);
         return R.ok();
     }

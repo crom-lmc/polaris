@@ -37,12 +37,12 @@ public interface ContractService {
      */
     ContractHeader requireByNoForInternal(String no);
 
-    ContractVOs.ContractVO save(ContractRequests.ContractSave req);
+    ContractVOs.ContractVO save(ContractRequests.ContractSaveRequest req);
 
     /** 采购计划转合同复用：直接落库并返回实体，清单由调用方写入；fileIds 逗号分隔 file_id 串，planNo 为来源采购计划号 */
     ContractHeader createForPlan(String type, String name, String partnerCode, String projectNo, String dept, String owner, String paymentTerms, String subject, String orgCode, String fileIds, String planNo, LocalDate signedDate, LocalDate effectiveDate, LocalDate endDate, String note);
 
-    void update(Long id, ContractRequests.ContractSave req);
+    void update(Long id, ContractRequests.ContractSaveRequest req);
 
     /** 合同变更记录查询（按合同号，数据范围收口） */
     List<ContractVOs.ChangeLogVO> changeLogs(Long contractId);

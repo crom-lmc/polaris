@@ -37,7 +37,7 @@ public class WikiAuditController {
         req.setResult(result);
         req.setStartDate(startDate);
         req.setEndDate(endDate);
-        AuditQuery.Result data = auditApi.queryEvents(req).getData();
-        return R.ok(data == null ? new AuditQuery.Result() : data);
+        AuditQuery.ResultResponse data = auditApi.queryEvents(req).getData();
+        return R.ok(data == null ? new AuditQuery.ResultResponse() : data);
     }
 }

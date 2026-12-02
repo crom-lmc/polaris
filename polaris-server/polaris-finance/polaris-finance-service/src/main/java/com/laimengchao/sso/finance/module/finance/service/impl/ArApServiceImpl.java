@@ -11,8 +11,8 @@ import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.client.api.AcceptanceApi;
 import com.laimengchao.sso.contract.client.api.ContractApi;
-import com.laimengchao.sso.contract.client.dto.AcceptanceDTO;
-import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
+import com.laimengchao.sso.contract.client.dto.AcceptanceResponse;
+import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionResponse;
 import com.laimengchao.sso.utils.AccountContext;
 import com.laimengchao.sso.finance.common.BizNoService;
 import com.laimengchao.sso.finance.common.EmbedPointService;
@@ -25,8 +25,8 @@ import com.laimengchao.sso.finance.module.finance.support.FinanceApprovalLaunche
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -150,13 +150,13 @@ public class ArApServiceImpl implements ArApService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.ArApVO create(FinanceRequests.ArApSave req) {
+    public FinanceVOs.ArApVO create(FinanceRequests.ArApSaveRequest req) {
         return create(req, false);
     }
 
     /** strict=true 用于手工建单：除摘要外全部必填；内部自动建单沿用基础校验 */
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.ArApVO create(FinanceRequests.ArApSave req, boolean strict) {
+    public FinanceVOs.ArApVO create(FinanceRequests.ArApSaveRequest req, boolean strict) {
         validate(req);
         if (strict) {
             validateStrict(req);
@@ -185,7 +185,7 @@ public class ArApServiceImpl implements ArApService {
     /** 编辑草稿 / 已驳回单据：字段与手工建单同口径，排除自身占用的计划额度 */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.ArApVO update(Long id, FinanceRequests.ArApSave req) {
+    public FinanceVOs.ArApVO update(Long id, FinanceRequests.ArApSaveRequest req) {
         FinArAp a = require(id);
         dataScopeService.assertCanAccessOrg(a.getOrgCode());
         if (!DRAFT.equals(a.getStatus()) && !REJECTED.equals(a.getStatus())) {
@@ -200,7 +200,7 @@ public class ArApServiceImpl implements ArApService {
     }
 
     /** 把表单字段落到实体；单号、制单人、归属组织沿用原单不变 */
-    private void applySave(FinArAp a, FinanceRequests.ArApSave req) {
+    private void applySave(FinArAp a, FinanceRequests.ArApSaveRequest req) {
         a.setType(req.getType().trim());
         a.setParty(req.getParty().trim());
         a.setAmount(req.getAmount());
@@ -251,8 +251,8 @@ public class ArApServiceImpl implements ArApService {
     }
 
     /** 构造应收应付审批发起请求：formData 与场景 form_schema / 审批详情字段对齐 */
-    private ApprovalStartDTO buildApprovalStart(FinArAp a) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildApprovalStart(FinArAp a) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         BigDecimal amount = a.getAmount() == null ? BigDecimal.ZERO : a.getAmount();
         boolean senior = amount.compareTo(BigDecimal.valueOf(embedPointService.arApApprovalAmount())) > 0;
         dto.setBizType(senior ? BIZ_AR_AP_SENIOR : BIZ_AR_AP);
@@ -318,10 +318,10 @@ public class ArApServiceImpl implements ArApService {
     public FinanceVOs.ApprovalInfoVO approvalInfo(Long id) {
         FinArAp a = require(id);
         dataScopeService.assertCanAccessOrg(a.getOrgCode());
-        ApprovalInstanceDTO found = null;
+        ApprovalInstanceResponse found = null;
         for (String bizType : new String[]{BIZ_AR_AP, BIZ_AR_AP_SENIOR}) {
             var resp = approvalApi.latest(bizType, String.valueOf(id));
-            ApprovalInstanceDTO inst = resp != null && resp.ok() ? resp.getData() : null;
+            ApprovalInstanceResponse inst = resp != null && resp.ok() ? resp.getData() : null;
             if (inst != null && inst.getId() != null
                     && (found == null || inst.getId() > found.getId())) {
                 found = inst;
@@ -351,18 +351,18 @@ public class ArApServiceImpl implements ArApService {
 
     /** 下拉候选：合同域已审批待付的付款申请，按已建应付金额算剩余额度，剩余>0 才可选 */
     @Override
-    public List<PaymentPlanOptionDTO> payableOptions(String contractNo) {
+    public List<PaymentPlanOptionResponse> payableOptions(String contractNo) {
         if (!StringUtils.hasText(contractNo)) {
             return List.of();
         }
         try {
-            com.laimengchao.sso.contract.client.dto.R<List<PaymentPlanOptionDTO>> resp =
+            com.laimengchao.sso.contract.client.dto.R<List<PaymentPlanOptionResponse>> resp =
                     contractApi.payableOptions(contractNo.trim(), AccountContext.getAccountId());
             if (resp == null || !resp.ok() || resp.getData() == null) {
                 return List.of();
             }
-            List<PaymentPlanOptionDTO> out = new ArrayList<>();
-            for (PaymentPlanOptionDTO p : resp.getData()) {
+            List<PaymentPlanOptionResponse> out = new ArrayList<>();
+            for (PaymentPlanOptionResponse p : resp.getData()) {
                 if (p == null || !StringUtils.hasText(p.getNo())) {
                     continue;
                 }
@@ -384,18 +384,18 @@ public class ArApServiceImpl implements ArApService {
 
     /** 下拉候选：合同域已审批待收的收款计划，按已建应收金额算剩余额度，剩余>0 才可选 */
     @Override
-    public List<PaymentPlanOptionDTO> receivableOptions(String contractNo) {
+    public List<PaymentPlanOptionResponse> receivableOptions(String contractNo) {
         if (!StringUtils.hasText(contractNo)) {
             return List.of();
         }
         try {
-            com.laimengchao.sso.contract.client.dto.R<List<PaymentPlanOptionDTO>> resp =
+            com.laimengchao.sso.contract.client.dto.R<List<PaymentPlanOptionResponse>> resp =
                     contractApi.receivableOptions(contractNo.trim(), AccountContext.getAccountId());
             if (resp == null || !resp.ok() || resp.getData() == null) {
                 return List.of();
             }
-            List<PaymentPlanOptionDTO> out = new ArrayList<>();
-            for (PaymentPlanOptionDTO p : resp.getData()) {
+            List<PaymentPlanOptionResponse> out = new ArrayList<>();
+            for (PaymentPlanOptionResponse p : resp.getData()) {
                 if (p == null || !StringUtils.hasText(p.getNo())) {
                     continue;
                 }
@@ -551,7 +551,7 @@ public class ArApServiceImpl implements ArApService {
         if (req == null || !StringUtils.hasText(req.getAcceptanceNo())) {
             throw new BizException(FinanceErrorCode.ACCEPTANCE_INVALID);
         }
-        AcceptanceDTO acceptance = null;
+        AcceptanceResponse acceptance = null;
         try {
             var resp = acceptanceApi.getByNo(req.getAcceptanceNo().trim());
             acceptance = resp == null || !resp.ok() ? null : resp.getData();
@@ -683,7 +683,7 @@ public class ArApServiceImpl implements ArApService {
                 : java.util.List.of();
     }
 
-    private void validate(FinanceRequests.ArApSave req) {
+    private void validate(FinanceRequests.ArApSaveRequest req) {
         if (req == null || !StringUtils.hasText(req.getParty()) || !StringUtils.hasText(req.getType())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "往来单位与类型不能为空");
         }
@@ -696,12 +696,12 @@ public class ArApServiceImpl implements ArApService {
     }
 
     /** 手工建单必填校验（2026-11-28 用户定稿）：除摘要外全部必填，防止绕过前端 */
-    private void validateStrict(FinanceRequests.ArApSave req) {
+    private void validateStrict(FinanceRequests.ArApSaveRequest req) {
         validateStrict(req, null);
     }
 
     /** excludeId 用于编辑时排除自身已占用的计划额度 */
-    private void validateStrict(FinanceRequests.ArApSave req, Long excludeId) {
+    private void validateStrict(FinanceRequests.ArApSaveRequest req, Long excludeId) {
         if (!StringUtils.hasText(req.getContractNo())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择关联合同");
         }
@@ -740,18 +740,18 @@ public class ArApServiceImpl implements ArApService {
     }
 
     /** AR 按单笔收款计划建单：校验同合同、审批状态、金额上限（计划金额 − 已建金额） */
-    private void validateReceivablePlan(FinanceRequests.ArApSave req) {
+    private void validateReceivablePlan(FinanceRequests.ArApSaveRequest req) {
         validateReceivablePlan(req, null);
     }
 
-    private void validateReceivablePlan(FinanceRequests.ArApSave req, Long excludeId) {
+    private void validateReceivablePlan(FinanceRequests.ArApSaveRequest req, Long excludeId) {
         String planNo = req.getPaymentPlanNo().trim();
         try {
             var resp = contractApi.receivableOptions(req.getContractNo().trim(), AccountContext.getAccountId());
             if (resp == null || !resp.ok() || resp.getData() == null) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "无法校验收款计划，请稍后重试");
             }
-            PaymentPlanOptionDTO plan = resp.getData().stream()
+            PaymentPlanOptionResponse plan = resp.getData().stream()
                     .filter(p -> p != null && planNo.equals(p.getNo()))
                     .findFirst().orElse(null);
             if (plan == null) {
@@ -775,18 +775,18 @@ public class ArApServiceImpl implements ArApService {
     }
 
     /** AP 按单笔付款申请建单：校验同合同、审批状态、金额上限（申请金额 - 已建金额） */
-    private void validatePaymentPlan(FinanceRequests.ArApSave req) {
+    private void validatePaymentPlan(FinanceRequests.ArApSaveRequest req) {
         validatePaymentPlan(req, null);
     }
 
-    private void validatePaymentPlan(FinanceRequests.ArApSave req, Long excludeId) {
+    private void validatePaymentPlan(FinanceRequests.ArApSaveRequest req, Long excludeId) {
         String planNo = req.getPaymentPlanNo().trim();
         try {
             var resp = contractApi.payableOptions(req.getContractNo().trim(), AccountContext.getAccountId());
             if (resp == null || !resp.ok() || resp.getData() == null) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "无法校验付款申请，请稍后重试");
             }
-            PaymentPlanOptionDTO plan = resp.getData().stream()
+            PaymentPlanOptionResponse plan = resp.getData().stream()
                     .filter(p -> p != null && planNo.equals(p.getNo()))
                     .findFirst().orElse(null);
             if (plan == null) {

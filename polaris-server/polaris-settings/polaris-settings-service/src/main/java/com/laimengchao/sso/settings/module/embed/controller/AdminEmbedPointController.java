@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.settings.module.approval.service.InternalHttpClient;
-import com.laimengchao.sso.settings.module.embed.dto.EmbedPointCreate;
-import com.laimengchao.sso.settings.module.embed.dto.EmbedPointPatch;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointCreateRequest;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointPatchRequest;
 import com.laimengchao.sso.settings.module.embed.service.EmbedPointService;
 import com.laimengchao.sso.settings.module.embed.vo.EmbedPointHistoryVO;
 import com.laimengchao.sso.settings.module.embed.vo.EmbedPointVO;
@@ -51,13 +51,13 @@ public class AdminEmbedPointController {
 
     @PostMapping
     @Permit(PermissionCodes.EMBED_MANAGE)
-    public R<EmbedPointVO> create(@RequestBody EmbedPointCreate req) {
+    public R<EmbedPointVO> create(@RequestBody EmbedPointCreateRequest req) {
         return R.ok(embedPointService.create(req));
     }
 
     @PatchMapping("/{id}")
     @Permit(PermissionCodes.EMBED_MANAGE)
-    public R<EmbedPointVO> update(@PathVariable Long id, @RequestBody EmbedPointPatch patch) {
+    public R<EmbedPointVO> update(@PathVariable Long id, @RequestBody EmbedPointPatchRequest patch) {
         return R.ok(embedPointService.update(id, patch));
     }
 

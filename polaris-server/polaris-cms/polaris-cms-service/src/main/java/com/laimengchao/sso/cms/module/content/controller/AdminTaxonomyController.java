@@ -1,5 +1,6 @@
 package com.laimengchao.sso.cms.module.content.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.NameRequest;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.cms.module.content.dto.CategorySaveRequest;
 import com.laimengchao.sso.cms.module.content.dto.TagVO;
@@ -20,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 /** 分类与标签管理 */
 @RestController
@@ -67,14 +67,14 @@ public class AdminTaxonomyController {
 
     @PostMapping("/tags")
     @Permit(PermissionCodes.TAG_MANAGE)
-    public R<TagVO> createTag(@RequestBody Map<String, String> body) {
-        return R.ok(tagService.create(body.get("name")));
+    public R<TagVO> createTag(@RequestBody NameRequest body) {
+        return R.ok(tagService.create(body == null ? null : body.getName()));
     }
 
     @PutMapping("/tags/{id}")
     @Permit(PermissionCodes.TAG_MANAGE)
-    public R<Void> renameTag(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        tagService.rename(id, body.get("name"));
+    public R<Void> renameTag(@PathVariable Long id, @RequestBody NameRequest body) {
+        tagService.rename(id, body == null ? null : body.getName());
         return R.ok();
     }
 

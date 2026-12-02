@@ -67,6 +67,14 @@ spring:
           uri: lb://wiki
           predicates:
             - Path=/api/wiki/**
+        - id: service
+          uri: lb://service
+          predicates:
+            - Path=/api/service/**
+        - id: asset
+          uri: lb://asset
+          predicates:
+            - Path=/api/asset/**
 
 sso:
   gateway:

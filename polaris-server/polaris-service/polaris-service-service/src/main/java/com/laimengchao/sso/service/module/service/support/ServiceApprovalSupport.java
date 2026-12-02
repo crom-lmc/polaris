@@ -1,0 +1,130 @@
+package com.laimengchao.sso.service.module.service.support;
+
+import com.laimengchao.sso.service.common.EmbedPointService;
+import com.laimengchao.sso.service.module.service.dto.ServiceResponses;
+import com.laimengchao.sso.service.common.ServiceErrorCode;
+import com.laimengchao.sso.common.BizException;
+import com.laimengchao.sso.settings.client.api.ApprovalApi;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
+import com.laimengchao.sso.settings.client.dto.R;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/** 服务台审批发起与信息查询：bizType 必须以 service. 开头，settings 据此路由跨机回调。 */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class ServiceApprovalSupport {
+
+    public static final String BIZ_TICKET = "service.ticket.approve";
+    public static final String BIZ_TICKET_SENIOR = "service.ticket.approve.senior";
+
+    private final ApprovalApi approvalApi;
+    private final EmbedPointService embedPointService;
+
+    @Value("${service.internal-base-url:http://127.0.0.1:9017}")
+    private String internalBaseUrl;
+
+    public boolean enabled() {
+        return embedPointService.approvalEnabled();
+    }
+
+    public String callbackUrl() {
+        return internalBaseUrl + "/internal/service/approval-callback";
+    }
+
+    public ApprovalInstanceResponse launch(Supplier<ApprovalStartRequest> supplier) {
+        ApprovalStartRequest dto = supplier.get();
+        try {
+            R<ApprovalInstanceResponse> resp = approvalApi.start(dto);
+            if (resp == null || !resp.ok() || resp.getData() == null || resp.getData().getId() == null) {
+                throw new BizException(ServiceErrorCode.APPROVAL_START_FAILED, messageOf(resp));
+            }
+            return resp.getData();
+        } catch (BizException e) {
+            ApprovalInstanceResponse recovered = recover(dto);
+            if (recovered != null) return recovered;
+            throw e;
+        } catch (Exception e) {
+            log.error("发起服务台审批失败 bizType={} bizId={}", dto.getBizType(), dto.getBizId(), e);
+            ApprovalInstanceResponse recovered = recover(dto);
+            if (recovered != null) return recovered;
+            throw new BizException(ServiceErrorCode.APPROVAL_START_FAILED);
+        }
+    }
+
+    /** 查最新实例；多档模板取雪花 ID 最大者。 */
+    public ApprovalInstanceResponse latest(String bizId, String... bizTypes) {
+        ApprovalInstanceResponse found = null;
+        for (String bizType : bizTypes) {
+            try {
+                R<ApprovalInstanceResponse> resp = approvalApi.latest(bizType, bizId);
+                ApprovalInstanceResponse inst = resp != null && resp.ok() ? resp.getData() : null;
+                if (inst != null && inst.getId() != null && (found == null || inst.getId() > found.getId())) found = inst;
+            } catch (Exception e) {
+                log.warn("查询审批实例失败 bizType={} bizId={}：{}", bizType, bizId, e.getMessage());
+            }
+        }
+        return found;
+    }
+
+    public boolean hasRunning(String bizId, String... bizTypes) {
+        ApprovalInstanceResponse inst = latest(bizId, bizTypes);
+        return inst != null && inst.getId() != null && Integer.valueOf(0).equals(inst.getStatus());
+    }
+
+    /** 审批信息响应：雪花 ID String 化。 */
+    public ServiceResponses.ApprovalInfoResponse toVO(ApprovalInstanceResponse inst) {
+        return ServiceResponses.ApprovalInfoResponse.from(inst);
+    }
+
+    public ApprovalStartRequest baseDTO(String bizType, String bizId, String bizNo, String title, String dept) {
+        Long applicantId = com.laimengchao.sso.utils.AccountContext.getAccountId();
+        if (applicantId == null) {
+            throw new BizException(com.laimengchao.sso.common.ErrorCode.UNAUTHORIZED,
+                    "无法获取当前登录人，请重新登录后再提交审批");
+        }
+        ApprovalStartRequest dto = new ApprovalStartRequest();
+        dto.setBizType(bizType);
+        dto.setBizId(bizId);
+        dto.setBizIdKind("DOC");
+        dto.setBizNo(bizNo);
+        dto.setTitle(title);
+        dto.setSubjectId(bizId);
+        dto.setApplicantId(applicantId);
+        dto.setApplicantName(com.laimengchao.sso.utils.AccountContext.getUsername());
+        dto.setCallbackUrl(callbackUrl());
+        Map<String, Object> form = new LinkedHashMap<>();
+        form.put("no", bizNo);
+        form.put("dept", dept == null ? "" : dept);
+        dto.setFormData(form);
+        return dto;
+    }
+
+    private ApprovalInstanceResponse recover(ApprovalStartRequest dto) {
+        try {
+            R<ApprovalInstanceResponse> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
+            if (latest != null && latest.ok() && latest.getData() != null && latest.getData().getId() != null
+                    && Integer.valueOf(0).equals(latest.getData().getStatus())) {
+                log.warn("发起审批响应异常但实例已创建：bizType={} bizId={} instance={}",
+                        dto.getBizType(), dto.getBizId(), latest.getData().getId());
+                return latest.getData();
+            }
+        } catch (Exception e) {
+            log.warn("发起失败后查询 latest 也失败：{}", e.getMessage());
+        }
+        return null;
+    }
+
+    private static String messageOf(R<?> resp) {
+        String msg = resp == null || resp.getMessage() == null ? "" : resp.getMessage();
+        return msg.isBlank() ? "发起审批失败，请稍后重试" : msg;
+    }
+}

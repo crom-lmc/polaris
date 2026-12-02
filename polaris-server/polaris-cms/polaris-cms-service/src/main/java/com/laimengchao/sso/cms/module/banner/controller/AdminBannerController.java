@@ -1,6 +1,7 @@
 package com.laimengchao.sso.cms.module.banner.controller;
 
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.cms.module.banner.dto.BannerRequest;
 import com.laimengchao.sso.cms.module.banner.entity.Banner;
 import com.laimengchao.sso.cms.module.banner.service.BannerService;
 import com.laimengchao.sso.cms.security.Permit;
@@ -33,14 +34,14 @@ public class AdminBannerController {
 
     @PostMapping
     @Permit(PermissionCodes.BANNER_MANAGE)
-    public R<Banner> create(@RequestBody Banner banner) {
+    public R<Banner> create(@RequestBody BannerRequest banner) {
         banner.setId(null);
         return R.ok(bannerService.save(banner));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.BANNER_MANAGE)
-    public R<Banner> update(@PathVariable Long id, @RequestBody Banner banner) {
+    public R<Banner> update(@PathVariable Long id, @RequestBody BannerRequest banner) {
         banner.setId(id);
         return R.ok(bannerService.save(banner));
     }

@@ -62,13 +62,13 @@ public class BookingController {
 
     @PostMapping
     @Permit(PermissionCodes.MEETING_BOOKING_CREATE)
-    public R<MeetingBooking> create(@RequestBody MeetingRequests.BookingSave req) {
+    public R<MeetingBooking> create(@RequestBody MeetingRequests.BookingSaveRequest req) {
         return R.ok(bookingService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.MEETING_BOOKING_CREATE)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody MeetingRequests.BookingSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody MeetingRequests.BookingSaveRequest req) {
         bookingService.update(id, req);
         return R.ok();
     }

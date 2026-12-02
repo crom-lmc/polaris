@@ -10,8 +10,8 @@ import com.laimengchao.sso.ehr.client.api.EhrEmployeeApi;
 import com.laimengchao.sso.ehr.client.api.EhrOrgApi;
 import com.laimengchao.sso.ehr.client.dto.R;
 import com.laimengchao.sso.meeting.module.meeting.dto.MeetingVOs;
-import com.laimengchao.sso.settings.client.dto.DictItemDTO;
-import com.laimengchao.sso.settings.client.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.client.dto.DictItemResponse;
+import com.laimengchao.sso.settings.client.dto.EmbedPointResponse;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
@@ -82,7 +82,7 @@ public class MeetingSupportServiceImpl implements MeetingSupportService {
     /** 可提前预约天数：埋点缺失/非法兜底 7；0 表示只能约当天 */
     public int maxAdvanceDays() {
         try {
-            EmbedPointDTO point = settingsClient.embedPoint(EMBED_MAX_ADVANCE_DAYS);
+            EmbedPointResponse point = settingsClient.embedPoint(EMBED_MAX_ADVANCE_DAYS);
             if (point == null || point.getValue() == null || point.getValue().isBlank()) {
                 log.error("埋点 {} 未配置，按默认 {} 天处理", EMBED_MAX_ADVANCE_DAYS, DEFAULT_MAX_DAYS);
                 return DEFAULT_MAX_DAYS;
@@ -125,7 +125,7 @@ public class MeetingSupportServiceImpl implements MeetingSupportService {
 
     private JsonNode embedJson(String code) {
         try {
-            EmbedPointDTO point = settingsClient.embedPoint(code);
+            EmbedPointResponse point = settingsClient.embedPoint(code);
             if (point == null || point.getValue() == null || point.getValue().isBlank()) {
                 // 埋点缺失/配置中心短暂不可用时走内置兜底是预期路径，不该记 ERROR。
                 log.warn("埋点 {} 未配置，使用内置兜底值", code);
@@ -152,11 +152,11 @@ public class MeetingSupportServiceImpl implements MeetingSupportService {
 
     /** 一次性返回本应用全部字典（前端统一从会议服务读取，不直连 settings internal API） */
     public Map<String, List<MeetingVOs.DictItemVO>> dicts() {
-        Map<String, List<DictItemDTO>> raw = settingsClient.dictBatch(DICT_TYPES);
+        Map<String, List<DictItemResponse>> raw = settingsClient.dictBatch(DICT_TYPES);
         Map<String, List<MeetingVOs.DictItemVO>> out = new LinkedHashMap<>();
         for (String type : DICT_TYPES) {
             List<MeetingVOs.DictItemVO> items = new ArrayList<>();
-            for (DictItemDTO item : raw.getOrDefault(type, List.of())) {
+            for (DictItemResponse item : raw.getOrDefault(type, List.of())) {
                 MeetingVOs.DictItemVO vo = new MeetingVOs.DictItemVO();
                 vo.setValue(item.getValue());
                 vo.setLabel(item.getLabel());

@@ -2,6 +2,7 @@ package com.laimengchao.sso.ehr.module.leave.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
+import com.laimengchao.sso.ehr.module.leave.dto.AnnualLeavePolicyRequest;
 import com.laimengchao.sso.ehr.module.leave.entity.AnnualLeavePolicy;
 import com.laimengchao.sso.ehr.module.leave.service.AnnualLeaveService;
 import com.laimengchao.sso.ehr.module.leave.vo.AnnualLeaveLedgerVO;
@@ -35,7 +36,7 @@ public class AnnualLeaveController {
 
     @PostMapping("/annual-leave-policies")
     @Permit(PermissionCodes.ATTENDANCE_ANNUAL_CREATE)
-    public R<AnnualLeavePolicy> create(@RequestBody AnnualLeavePolicy policy) {
+    public R<AnnualLeavePolicy> create(@RequestBody AnnualLeavePolicyRequest policy) {
         policy.setId(null);
         return R.ok(annualLeaveService.savePolicy(policy));
     }
@@ -43,7 +44,7 @@ public class AnnualLeaveController {
     @PutMapping("/annual-leave-policies/{id}")
     @Permit(PermissionCodes.ATTENDANCE_ANNUAL_UPDATE)
     public R<AnnualLeavePolicy> update(@PathVariable Long id,
-                                       @RequestBody AnnualLeavePolicy policy) {
+                                       @RequestBody AnnualLeavePolicyRequest policy) {
         policy.setId(id);
         return R.ok(annualLeaveService.savePolicy(policy));
     }

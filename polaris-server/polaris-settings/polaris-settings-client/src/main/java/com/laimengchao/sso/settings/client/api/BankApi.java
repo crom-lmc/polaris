@@ -1,7 +1,7 @@
 package com.laimengchao.sso.settings.client.api;
 
 import com.laimengchao.sso.settings.client.config.SettingsFeignConfig;
-import com.laimengchao.sso.settings.client.dto.BizItemDTO;
+import com.laimengchao.sso.settings.client.dto.BizItemResponse;
 import com.laimengchao.sso.settings.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,5 +24,5 @@ public interface BankApi {
 
     /** 银行列表（启用项，保持排序） */
     @GetMapping("/internal/biz/bank")
-    R<List<BizItemDTO>> list();
+    R<List<BizItemResponse>> list();
 }

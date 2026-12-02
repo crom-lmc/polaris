@@ -1,5 +1,7 @@
 package com.laimengchao.sso.wiki.module.wiki.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.ToggleRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.wiki.module.wiki.dto.WikiRequests;
@@ -17,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 
 /** 知识模板：正文模板按富文本/Markdown 所见即所得维护，模板维护不改已发布知识。 */
 @RestController
@@ -42,21 +43,21 @@ public class WikiTemplateController {
 
     @PostMapping
     @Permit(PermissionCodes.WIKI_TEMPLATE_EDIT)
-    public R<?> create(@RequestBody WikiRequests.TemplateSave req) {
+    public R<?> create(@RequestBody WikiRequests.TemplateSaveRequest req) {
         return R.ok(templateService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.WIKI_TEMPLATE_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody WikiRequests.TemplateSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody WikiRequests.TemplateSaveRequest req) {
         templateService.update(id, req);
         return R.ok();
     }
 
     @PatchMapping("/{id}/enabled")
     @Permit(PermissionCodes.WIKI_TEMPLATE_EDIT)
-    public R<Void> toggle(@PathVariable("id") Long id, @RequestBody Map<String, Boolean> body) {
-        templateService.toggle(id, body == null ? null : body.get("enabled"));
+    public R<Void> toggle(@PathVariable("id") Long id, @RequestBody ToggleRequest body) {
+        templateService.toggle(id, body == null ? null : body.getEnabled());
         return R.ok();
     }
 

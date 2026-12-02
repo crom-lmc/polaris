@@ -11,7 +11,7 @@ import com.laimengchao.sso.forum.module.forum.entity.ForumComment;
 import com.laimengchao.sso.forum.module.forum.mapper.ForumMapper;
 import com.laimengchao.sso.forum.module.notification.service.NotificationService;
 import com.laimengchao.sso.forum.module.report.dto.ReportCreateRequest;
-import com.laimengchao.sso.forum.module.report.dto.ReportDetailDTO;
+import com.laimengchao.sso.forum.module.report.dto.ReportDetailResponse;
 import com.laimengchao.sso.forum.module.report.dto.ReportHandleRequest;
 import com.laimengchao.sso.forum.module.report.entity.Report;
 import com.laimengchao.sso.forum.module.report.mapper.ReportMapper;
@@ -91,12 +91,12 @@ public class ReportServiceImpl implements ReportService {
         if (mapper.handle(id, status, user.getAccountId(), user.getUsername(), remark) != 1) {
             throw new BizException(ErrorCode.CONFLICT, "该举报已处理，不能重复处理");
         }
-        ReportDetailDTO handled = mapper.findById(id);
+        ReportDetailResponse handled = mapper.findById(id);
         notificationService.onReportResult(handled);
         return view(handled);
     }
 
-    private ReportVO view(ReportDetailDTO row) {
+    private ReportVO view(ReportDetailResponse row) {
         ReportVO view = new ReportVO();
         view.setId(row.getId());
         view.setReporterAccountId(row.getReporterAccountId());

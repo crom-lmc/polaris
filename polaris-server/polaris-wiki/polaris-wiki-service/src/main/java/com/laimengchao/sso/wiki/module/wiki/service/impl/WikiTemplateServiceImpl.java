@@ -55,7 +55,7 @@ public class WikiTemplateServiceImpl implements WikiTemplateService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public WikiVOs.TemplateVO create(WikiRequests.TemplateSave req) {
+    public WikiVOs.TemplateVO create(WikiRequests.TemplateSaveRequest req) {
         validate(req);
         WikiTemplate row = new WikiTemplate();
         apply(row, req);
@@ -70,7 +70,7 @@ public class WikiTemplateServiceImpl implements WikiTemplateService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, WikiRequests.TemplateSave req) {
+    public void update(Long id, WikiRequests.TemplateSaveRequest req) {
         WikiTemplate row = require(id);
         ensureDisabled(row);
         validate(req);
@@ -106,7 +106,7 @@ public class WikiTemplateServiceImpl implements WikiTemplateService {
         }
     }
 
-    private void apply(WikiTemplate row, WikiRequests.TemplateSave req) {
+    private void apply(WikiTemplate row, WikiRequests.TemplateSaveRequest req) {
         row.setName(req.getName().trim());
         row.setCategory(req.getCategory().trim());
         row.setDescription(req.getDescription() == null ? "" : req.getDescription().trim());
@@ -119,7 +119,7 @@ public class WikiTemplateServiceImpl implements WikiTemplateService {
         return "MARKDOWN".equalsIgnoreCase(format) ? "MARKDOWN" : "RICH_TEXT";
     }
 
-    private void validate(WikiRequests.TemplateSave req) {
+    private void validate(WikiRequests.TemplateSaveRequest req) {
         if (req == null || req.getName() == null || req.getName().isBlank()
                 || req.getCategory() == null || req.getCategory().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "模板名称与适用分类不能为空");

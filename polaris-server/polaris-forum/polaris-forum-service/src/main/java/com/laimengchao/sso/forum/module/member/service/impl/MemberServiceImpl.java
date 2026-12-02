@@ -16,10 +16,10 @@ import com.laimengchao.sso.forum.module.interaction.service.FavoriteService;
 import com.laimengchao.sso.forum.module.interaction.service.FollowService;
 import com.laimengchao.sso.forum.module.level.dto.LevelProgress;
 import com.laimengchao.sso.forum.module.level.service.LevelService;
-import com.laimengchao.sso.forum.module.member.dto.MemberDetailDTO;
+import com.laimengchao.sso.forum.module.member.dto.MemberDetailResponse;
 import com.laimengchao.sso.forum.module.member.dto.MemberProfileUpdateRequest;
-import com.laimengchao.sso.forum.module.member.dto.MemberStatsDTO;
-import com.laimengchao.sso.forum.module.member.dto.PointRankingDTO;
+import com.laimengchao.sso.forum.module.member.dto.MemberStatsResponse;
+import com.laimengchao.sso.forum.module.member.dto.PointRankingResponse;
 import com.laimengchao.sso.forum.module.member.mapper.MemberMapper;
 import com.laimengchao.sso.forum.module.member.vo.MemberProfileVO;
 import com.laimengchao.sso.forum.module.member.vo.MemberVO;
@@ -56,7 +56,7 @@ public class MemberServiceImpl implements MemberService {
     private final LevelService levelService;
 
     public PublicMemberVO publicMember(long accountId) {
-        MemberDetailDTO member = mapper.findById(accountId);
+        MemberDetailResponse member = mapper.findById(accountId);
         if (member == null) throw new BizException(ErrorCode.NOT_FOUND, "社区成员不存在");
         PublicMemberVO view = memberView(member, new PublicMemberVO());
         applyStats(view, mapper.stats(accountId));
@@ -92,19 +92,19 @@ public class MemberServiceImpl implements MemberService {
      * 排行榜缓存：命中直接返回，过期后按 key 原子回源（ConcurrentHashMap.compute 保证同一 key 只有一个线程查库）。
      * totalPoints 语义与原 SQL 保持一致；等级换算改为一次查配置批量计算，消除逐行 listEnabled 的 N+1。
      */
-    private List<PointRankingVO> cachedRanking(String key, java.util.function.Supplier<List<PointRankingDTO>> loader) {
+    private List<PointRankingVO> cachedRanking(String key, java.util.function.Supplier<List<PointRankingResponse>> loader) {
         long now = System.currentTimeMillis();
         RankCacheEntry cached = rankCache.get(key);
         if (cached != null && now < cached.expireAt) return cached.data;
         return rankCache.compute(key, (k, old) -> {
             long current = System.currentTimeMillis();
             if (old != null && current < old.expireAt) return old;
-            List<PointRankingDTO> rows = loader.get();
-            List<Long> experiences = rows.stream().map(PointRankingDTO::getExperience).map(this::longValue).toList();
+            List<PointRankingResponse> rows = loader.get();
+            List<Long> experiences = rows.stream().map(PointRankingResponse::getExperience).map(this::longValue).toList();
             List<LevelProgress> progresses = levelService.progressBatch(experiences);
             List<PointRankingVO> views = new ArrayList<>(rows.size());
             for (int i = 0; i < rows.size(); i++) {
-                PointRankingDTO row = rows.get(i);
+                PointRankingResponse row = rows.get(i);
                 PointRankingVO view = new PointRankingVO();
                 view.setAccountId(row.getAccountId());
                 view.setName(displayName(row.getNickname(), row.getUsername()));
@@ -140,7 +140,7 @@ public class MemberServiceImpl implements MemberService {
     public MemberProfileVO updateProfile(MemberProfileUpdateRequest body) {
         SecurityUser user = requireUser();
         forumMapper.ensureMember(user.getAccountId(), user.getUsername());
-        MemberDetailDTO current = mapper.findById(user.getAccountId());
+        MemberDetailResponse current = mapper.findById(user.getAccountId());
         String nickname = value(body.getNickname(), body.isNicknamePresent(), current.getNickname(), "nickname", 80);
         String bio = value(body.getBio(), body.isBioPresent(), current.getBio(), "bio", 500);
         String location = value(body.getLocation(), body.isLocationPresent(), current.getLocation(), "location", 100);
@@ -164,7 +164,7 @@ public class MemberServiceImpl implements MemberService {
         return profile();
     }
 
-    private <T extends MemberVO> T memberView(MemberDetailDTO row, T view) {
+    private <T extends MemberVO> T memberView(MemberDetailResponse row, T view) {
         view.setAccountId(row.getAccountId());
         view.setUsername(row.getUsername());
         view.setNickname(row.getNickname());
@@ -185,7 +185,7 @@ public class MemberServiceImpl implements MemberService {
         return view;
     }
 
-    private void applyStats(MemberVO view, MemberStatsDTO stats) {
+    private void applyStats(MemberVO view, MemberStatsResponse stats) {
         view.setThreadsCount(stats.getThreadsCount());
         view.setCommentsCount(stats.getCommentsCount());
         view.setLikesReceived(stats.getLikesReceived());

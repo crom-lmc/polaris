@@ -14,10 +14,10 @@ public interface BookingService {
     MeetingVOs.ScheduleVO schedule(LocalDate date, String city, Long roomId);
 
     /** 新建预定：所有校验在服务端重做一遍，前端着色只做体验 */
-    MeetingBooking create(MeetingRequests.BookingSave req);
+    MeetingBooking create(MeetingRequests.BookingSaveRequest req);
 
     /** 修改：仅本人且未开始；增删参会人时补发/关闭通知 */
-    void update(Long id, MeetingRequests.BookingSave req);
+    void update(Long id, MeetingRequests.BookingSaveRequest req);
 
     /** 签到：开始前 15 分钟至开始后宽限期内开放 */
     void checkin(Long id);

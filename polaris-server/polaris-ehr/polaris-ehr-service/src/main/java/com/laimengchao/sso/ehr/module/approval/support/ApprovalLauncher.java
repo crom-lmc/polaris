@@ -3,8 +3,8 @@ package com.laimengchao.sso.ehr.module.approval.support;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.ehr.common.EhrErrorCode;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.settings.client.dto.R;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,17 +56,17 @@ public class ApprovalLauncher {
      * @param onOrphan      确认发起失败后的本地补偿（在独立事务里执行）
      * @return 审批中心的实例 DTO；status 可能已是终态
      */
-    public ApprovalInstanceDTO launch(Supplier<ApprovalStartDTO> startSupplier,
+    public ApprovalInstanceResponse launch(Supplier<ApprovalStartRequest> startSupplier,
                                       LongConsumer bindInstance,
                                       Runnable onOrphan) {
-        ApprovalStartDTO dto = startSupplier.get();
+        ApprovalStartRequest dto = startSupplier.get();
         fillSubject(dto);
         try {
-            R<ApprovalInstanceDTO> resp = approvalApi.start(dto);
+            R<ApprovalInstanceResponse> resp = approvalApi.start(dto);
             if (resp == null || !resp.ok() || resp.getData() == null || resp.getData().getId() == null) {
                 throw new BizException(EhrErrorCode.APPROVAL_START_FAILED, messageOf(resp));
             }
-            ApprovalInstanceDTO inst = resp.getData();
+            ApprovalInstanceResponse inst = resp.getData();
             if (!Integer.valueOf(STATUS_RUNNING).equals(inst.getStatus())) {
                 log.info("审批实例发起即终态，跳过实例号回写：bizType={} bizId={} instance={} status={}",
                         dto.getBizType(), dto.getBizId(), inst.getId(), inst.getStatus());
@@ -77,14 +77,14 @@ public class ApprovalLauncher {
             // bindInstance 保留入参只为兼容既有调用签名，不再执行。
             return inst;
         } catch (BizException e) {
-            ApprovalInstanceDTO recovered = recover(dto, bindInstance, onOrphan);
+            ApprovalInstanceResponse recovered = recover(dto, bindInstance, onOrphan);
             if (recovered != null) {
                 return recovered;
             }
             throw e;
         } catch (Exception e) {
             log.error("发起审批失败 bizType={} bizId={}", dto.getBizType(), dto.getBizId(), e);
-            ApprovalInstanceDTO recovered = recover(dto, bindInstance, onOrphan);
+            ApprovalInstanceResponse recovered = recover(dto, bindInstance, onOrphan);
             if (recovered != null) {
                 return recovered;
             }
@@ -103,7 +103,7 @@ public class ApprovalLauncher {
      * 主体键按快照里的 employeeId → orgId 顺序取（负责人变更只有 orgId），
      * 都取不到就留给审批中心按场景 subject_field / bizId 兜底。
      */
-    private void fillSubject(ApprovalStartDTO dto) {
+    private void fillSubject(ApprovalStartRequest dto) {
         if (isBlank(dto.getSubjectId())) {
             java.util.Map<String, Object> form = dto.getFormData();
             Object v = form == null ? null : form.get("employeeId");
@@ -148,7 +148,7 @@ public class ApprovalLauncher {
      */
     public Long latestRunningId(String bizType, String bizId) {
         try {
-            R<ApprovalInstanceDTO> r = approvalApi.latest(bizType, bizId);
+            R<ApprovalInstanceResponse> r = approvalApi.latest(bizType, bizId);
             if (r != null && r.ok() && r.getData() != null && r.getData().getId() != null
                     && Integer.valueOf(STATUS_RUNNING).equals(r.getData().getStatus())) {
                 return r.getData().getId();
@@ -163,13 +163,13 @@ public class ApprovalLauncher {
      * start 抛异常 / 被拒时，先查 latest 兜底：settings 可能已经建单只是响应丢了。
      * 确实没有在途实例，才让业务侧补偿（撤销刚落库的单 / 还原状态）。
      */
-    private ApprovalInstanceDTO recover(ApprovalStartDTO dto, LongConsumer bindInstance, Runnable onOrphan) {
+    private ApprovalInstanceResponse recover(ApprovalStartRequest dto, LongConsumer bindInstance, Runnable onOrphan) {
         try {
-            R<ApprovalInstanceDTO> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
+            R<ApprovalInstanceResponse> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
             if (latest != null && latest.ok() && latest.getData() != null
                     && latest.getData().getId() != null
                     && Integer.valueOf(STATUS_RUNNING).equals(latest.getData().getStatus())) {
-                ApprovalInstanceDTO inst = latest.getData();
+                ApprovalInstanceResponse inst = latest.getData();
                 log.warn("发起审批响应异常但审批单已创建（无需补绑实例号）：bizType={} bizId={} instance={}",
                         dto.getBizType(), dto.getBizId(), inst.getId());
                 return inst;

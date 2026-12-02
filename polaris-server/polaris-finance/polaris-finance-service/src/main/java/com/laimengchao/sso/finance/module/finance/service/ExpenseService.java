@@ -17,9 +17,9 @@ public interface ExpenseService {
 
     FinanceVOs.ExpenseVO detail(Long id);
 
-    FinanceVOs.ExpenseVO create(FinanceRequests.ExpenseSave req);
+    FinanceVOs.ExpenseVO create(FinanceRequests.ExpenseSaveRequest req);
 
-    FinanceVOs.ExpenseVO update(Long id, FinanceRequests.ExpenseSave req);
+    FinanceVOs.ExpenseVO update(Long id, FinanceRequests.ExpenseSaveRequest req);
 
     /**
      * 提交：草稿 / 已驳回 → 待审批。

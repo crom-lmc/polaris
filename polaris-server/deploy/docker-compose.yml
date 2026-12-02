@@ -271,3 +271,47 @@ services:
       retries: 3
       start_period: 90s
 
+  # 服务台（北极星驿）：独立库 polaris_service，管理端经网关 /api/service/**
+  service:
+    <<: *base
+    container_name: polaris-service
+    command: ["java", "-jar", "/jars/service-service.jar"]
+    environment:
+      <<: *base-env
+      JAVA_TOOL_OPTIONS: >-
+        -Xms64m -Xmx160m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=24m
+        -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+        -Xss512k -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+    mem_limit: 448m
+    depends_on:
+      sso-account:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/9017' || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 90s
+
+  # 资产中心（北极星仓）：独立库 polaris_asset，管理端经网关 /api/asset/**
+  asset:
+    <<: *base
+    container_name: polaris-asset
+    command: ["java", "-jar", "/jars/asset-service.jar"]
+    environment:
+      <<: *base-env
+      JAVA_TOOL_OPTIONS: >-
+        -Xms64m -Xmx160m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=24m
+        -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+        -Xss512k -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+    mem_limit: 448m
+    depends_on:
+      sso-account:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/9018' || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 90s
+

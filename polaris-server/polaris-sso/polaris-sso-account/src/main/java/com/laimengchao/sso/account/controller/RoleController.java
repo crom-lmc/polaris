@@ -1,5 +1,7 @@
 package com.laimengchao.sso.account.controller;
 
+import com.laimengchao.sso.account.dto.request.RoleIdBatchRequest;
+
 import com.laimengchao.sso.account.constant.PermissionConstants;
 import com.laimengchao.sso.account.dto.request.CreateRoleRequest;
 import com.laimengchao.sso.account.dto.request.UpdateRoleRequest;
@@ -75,7 +77,7 @@ public class RoleController {
 
     @PutMapping("/{id}/permissions")
     @Permit(PermissionConstants.ROLE_ASSIGN)
-    public R<Void> assign(@PathVariable Long id, @RequestBody List<Long> permissionIds) {
+    public R<Void> assign(@PathVariable Long id, @RequestBody RoleIdBatchRequest permissionIds) {
         roleService.assignPermissions(id, permissionIds);
         return R.ok();
     }

@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.utils.AccountContext;
 import com.laimengchao.sso.wiki.common.BizNoService;
 import com.laimengchao.sso.wiki.common.WikiErrorCode;
@@ -168,7 +168,7 @@ public class WikiArticleServiceImpl implements WikiArticleService {
     }
 
     @Override
-    public Long create(WikiRequests.ArticleSave req) {
+    public Long create(WikiRequests.ArticleSaveRequest req) {
         WikiArticle row = new WikiArticle();
         applyFields(row, req);
         WikiVOs.ProfileVO profile = supportService.myProfile();
@@ -192,7 +192,7 @@ public class WikiArticleServiceImpl implements WikiArticleService {
     }
 
     @Override
-    public void update(Long id, WikiRequests.ArticleSave req) {
+    public void update(Long id, WikiRequests.ArticleSaveRequest req) {
         WikiArticle row = require(id);
         // 统一口径：已发布/审批中不可编辑，下线(ARCHIVED)或草稿才可编辑。
         boolean wasPublic = VIS_PUBLIC.equals(row.getVisibility());
@@ -268,7 +268,7 @@ public class WikiArticleServiceImpl implements WikiArticleService {
             throw new BizException(ErrorCode.UNAUTHORIZED, "无法获取当前登录人，请重新登录后再提交审批");
         }
 
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(type);
         dto.setBizId(String.valueOf(row.getId()));
         dto.setBizIdKind("DOC");
@@ -388,7 +388,7 @@ public class WikiArticleServiceImpl implements WikiArticleService {
         return page.getRecords().stream().map(r -> toVO(r, false)).collect(Collectors.toList());
     }
 
-    private void applyFields(WikiArticle row, WikiRequests.ArticleSave req) {
+    private void applyFields(WikiArticle row, WikiRequests.ArticleSaveRequest req) {
         if (req == null || req.getTitle() == null || req.getTitle().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "标题不能为空");
         }
@@ -434,7 +434,7 @@ public class WikiArticleServiceImpl implements WikiArticleService {
         row.setOwnerDept(dept);
     }
 
-    private void resolveOrg(WikiArticle row, WikiRequests.ArticleSave req, WikiVOs.ProfileVO profile) {
+    private void resolveOrg(WikiArticle row, WikiRequests.ArticleSaveRequest req, WikiVOs.ProfileVO profile) {
         String root = scopeRoot();
         WikiVOs.ProfileVO p = profile == null ? new WikiVOs.ProfileVO() : profile;
         if (VIS_PUBLIC.equals(row.getVisibility())) {

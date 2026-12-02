@@ -42,7 +42,7 @@ public class PaymentController {
 
     @PostMapping
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
-    public R<FinanceVOs.PaymentVO> create(@RequestBody FinanceRequests.PaymentSave req) {
+    public R<FinanceVOs.PaymentVO> create(@RequestBody FinanceRequests.PaymentSaveRequest req) {
         return R.ok(paymentService.create(req));
     }
 

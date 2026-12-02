@@ -39,7 +39,7 @@ public class WikiSupportController {
     /** 附件上传代理：base64 走 FileApi.upload，业务表只存返回的 file_id。 */
     @PostMapping("/files/upload")
     @Permit(PermissionCodes.WIKI_ARTICLE_ATTACHMENT_UPLOAD)
-    public R<?> upload(@RequestBody WikiRequests.UploadBody body) {
+    public R<?> upload(@RequestBody WikiRequests.UploadBodyRequest body) {
         return R.ok(supportService.upload(body));
     }
 

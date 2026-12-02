@@ -9,7 +9,7 @@ import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.settings.client.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.client.dto.EmbedPointResponse;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import com.laimengchao.sso.forum.module.badge.service.BadgeService;
 import com.laimengchao.sso.forum.module.forum.entity.ForumExchange;
@@ -72,7 +72,7 @@ public class RewardServiceImpl implements RewardService {
     }
 
     private boolean flag(String code) {
-        EmbedPointDTO point = settingsClient.embedPoint(code);
+        EmbedPointResponse point = settingsClient.embedPoint(code);
         if (point == null || point.getValue() == null || point.getValue().isBlank()) return true;
         try {
             JsonNode root = objectMapper.readTree(point.getValue());

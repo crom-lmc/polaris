@@ -6,6 +6,8 @@ import com.laimengchao.sso.client.dto.AppInfo;
 import com.laimengchao.sso.client.dto.R;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.dto.CommonRequests.AppWhitelistRequest;
+import com.laimengchao.sso.common.dto.CommonRequests.KeyValueRequest;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.openapi.module.setting.entity.ApiOpenSetting;
 import com.laimengchao.sso.openapi.module.setting.service.SettingService;
@@ -21,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /** 平台设置管理接口（SSO 用户令牌 + @Permit）。 */
 @Slf4j
@@ -44,12 +45,12 @@ public class SettingAdminController {
     /** 保存单个配置项：{@code {"key":"ip.whitelist","value":"1.2.3.4\n10.0.0.0/8"}} */
     @PostMapping("/save")
     @Permit(PermissionCodes.OPENAPI_SETTING_EDIT)
-    public com.laimengchao.sso.common.R<Void> save(@RequestBody Map<String, String> body) {
-        String key = body.get("key");
+    public com.laimengchao.sso.common.R<Void> save(@RequestBody KeyValueRequest body) {
+        String key = body == null ? null : body.getKey();
         if (key == null || key.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "key 必填");
         }
-        settingService.save(key, body.get("value"), body.get("remark"));
+        settingService.save(key, body.getValue(), body.getRemark());
         return com.laimengchao.sso.common.R.ok();
     }
 
@@ -91,12 +92,12 @@ public class SettingAdminController {
     /** 保存指定第三方应用的来源 IP 白名单：{@code {"appCode":"partner_xxx","value":"1.2.3.4\n10.0.0.0/8"}} */
     @PostMapping("/ip-whitelist/save")
     @Permit(PermissionCodes.OPENAPI_SETTING_EDIT)
-    public com.laimengchao.sso.common.R<Void> saveIpWhitelist(@RequestBody Map<String, String> body) {
-        String appCode = body.get("appCode");
+    public com.laimengchao.sso.common.R<Void> saveIpWhitelist(@RequestBody AppWhitelistRequest body) {
+        String appCode = body == null ? null : body.getAppCode();
         if (appCode == null || appCode.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "appCode 必填");
         }
-        settingService.save(SettingService.keyIpWhitelist(appCode.trim()), body.get("value"),
+        settingService.save(SettingService.keyIpWhitelist(appCode.trim()), body.getValue(),
                 "第三方应用 " + appCode.trim() + " 的来源 IP 白名单");
         return com.laimengchao.sso.common.R.ok();
     }

@@ -10,8 +10,8 @@ import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.forum.module.badge.entity.Badge;
 import com.laimengchao.sso.forum.module.forum.entity.ForumComment;
 import com.laimengchao.sso.forum.module.forum.entity.ForumThread;
-import com.laimengchao.sso.forum.module.notification.dto.NotificationListDTO;
-import com.laimengchao.sso.forum.module.notification.dto.NotificationUnreadDTO;
+import com.laimengchao.sso.forum.module.notification.dto.NotificationListResponse;
+import com.laimengchao.sso.forum.module.notification.dto.NotificationUnreadResponse;
 import com.laimengchao.sso.forum.module.notification.entity.Notification;
 import com.laimengchao.sso.forum.module.notification.mapper.NotificationMapper;
 import com.laimengchao.sso.forum.module.notification.vo.NotificationCountVO;
@@ -96,7 +96,7 @@ public class NotificationServiceImpl implements NotificationService {
     public Map<String, Integer> unreadCounts() {
         Map<String, Integer> result = new HashMap<>();
         int total = 0;
-        for (NotificationUnreadDTO row : mapper.unreadCounts(requireUser().getAccountId())) {
+        for (NotificationUnreadResponse row : mapper.unreadCounts(requireUser().getAccountId())) {
             int count = row.getCount() == null ? 0 : row.getCount();
             result.put(row.getType(), count);
             total += count;
@@ -129,7 +129,7 @@ public class NotificationServiceImpl implements NotificationService {
         mapper.insert(values);
     }
 
-    private NotificationVO view(NotificationListDTO row) {
+    private NotificationVO view(NotificationListResponse row) {
         NotificationVO view = new NotificationVO();
         view.setId(row.getId());
         view.setRecipientAccountId(row.getRecipientAccountId());

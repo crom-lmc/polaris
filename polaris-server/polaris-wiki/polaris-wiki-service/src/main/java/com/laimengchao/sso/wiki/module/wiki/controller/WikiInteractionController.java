@@ -61,7 +61,7 @@ public class WikiInteractionController {
 
     @PostMapping("/articles/{id}/comments")
     @Permit(PermissionCodes.WIKI_FAVORITE_EDIT)
-    public R<?> comment(@PathVariable("id") Long id, @RequestBody WikiRequests.CommentSave req) {
+    public R<?> comment(@PathVariable("id") Long id, @RequestBody WikiRequests.CommentSaveRequest req) {
         return R.ok(interactionService.comment(id, req));
     }
 

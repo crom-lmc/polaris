@@ -1,8 +1,10 @@
 package com.laimengchao.sso.audit.module.audit.controller;
 
+import com.laimengchao.sso.audit.module.audit.dto.AuditEventBatchRequest;
+
 import com.laimengchao.sso.audit.client.dto.AuditEventRequest;
 import com.laimengchao.sso.audit.client.dto.AuditQuery;
-import com.laimengchao.sso.audit.client.dto.LoginStatsQuery;
+import com.laimengchao.sso.audit.client.dto.LoginStatsQueryRequest;
 import com.laimengchao.sso.audit.client.dto.LoginStatsResult;
 import com.laimengchao.sso.audit.module.audit.entity.AuditEvent;
 import com.laimengchao.sso.audit.module.audit.service.AuditEventService;
@@ -38,14 +40,14 @@ public class InternalAuditController {
     }
 
     @PostMapping("/events")
-    public R<Void> reportBatch(@RequestBody List<AuditEventRequest> requests) {
+    public R<Void> reportBatch(@RequestBody AuditEventBatchRequest requests) {
         auditEventService.recordBatch(requests);
         return R.ok();
     }
 
     /** 账号中心概览：登录统计走审计库，原 sso_login_log 已下线。 */
     @PostMapping("/login-stats")
-    public R<LoginStatsResult> loginStats(@RequestBody LoginStatsQuery query) {
+    public R<LoginStatsResult> loginStats(@RequestBody LoginStatsQueryRequest query) {
         return R.ok(auditEventService.loginStats(query));
     }
 
@@ -54,7 +56,7 @@ public class InternalAuditController {
      * 强制按 app 过滤，调用方只能看自己 app 的事件。
      */
     @PostMapping("/events/query")
-    public R<AuditQuery.Result> queryEvents(@RequestBody AuditQuery.Request query) {
+    public R<AuditQuery.ResultResponse> queryEvents(@RequestBody AuditQuery.Request query) {
         AuditQuery.Request q = query == null ? new AuditQuery.Request() : query;
         int page = q.getPage() == null || q.getPage() < 1 ? 1 : q.getPage();
         int size = q.getSize() == null || q.getSize() < 1 ? 10 : Math.min(q.getSize(), 200);
@@ -62,7 +64,7 @@ public class InternalAuditController {
         LocalDate end = parseDate(q.getEndDate());
         PageResult<AuditEvent> p = auditEventService.page(page, size, q.getApp(), q.getEventCategory(),
                 q.getAction(), q.getOperator(), null, q.getResult(), start, end);
-        AuditQuery.Result out = new AuditQuery.Result();
+        AuditQuery.ResultResponse out = new AuditQuery.ResultResponse();
         out.setPage(p.getPage());
         out.setSize(p.getSize());
         out.setTotal(p.getTotal());

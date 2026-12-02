@@ -362,6 +362,7 @@ CREATE TABLE IF NOT EXISTS `cfg_code_rule` (
   `id` bigint(20) NOT NULL COMMENT '雪花ID',
   `app_code` varchar(64) NOT NULL DEFAULT '' COMMENT '归属应用编码，仅用于分组展示',
   `table_name` varchar(64) NOT NULL COMMENT '业务库表名，如 appr_instance',
+  `remark` varchar(255) NOT NULL DEFAULT '' COMMENT '业务单据说明，单号配置新增/编辑必填',
   `prefix` varchar(32) NOT NULL DEFAULT '' COMMENT '单号前缀',
   `separator_char` varchar(8) NOT NULL DEFAULT '' COMMENT '各段之间的分隔符，如 -',
   `seq_length` int(11) NOT NULL DEFAULT '4' COMMENT '流水号位数',

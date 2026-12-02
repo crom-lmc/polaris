@@ -1,5 +1,9 @@
 package com.laimengchao.sso.cms.module.content.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.NoteRequest;
+
+import com.laimengchao.sso.common.dto.CommonRequests.ArticleFlagRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.cms.module.content.dto.ArticleQuery;
 import com.laimengchao.sso.cms.module.content.dto.ArticleSaveRequest;
@@ -21,7 +25,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 /** CMS 内容管理接口（权限码在统一账号中心维护，应用 code = cms） */
 @RestController
@@ -60,8 +63,8 @@ public class AdminArticleController {
     /** 提审（作者本人）：置「6 审批中」并发起 cms.article_publish 审批 */
     @PostMapping("/{id}/submit")
     @Permit({PermissionCodes.ARTICLE_CREATE, PermissionCodes.ARTICLE_EDIT})
-    public R<Void> submit(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
-        articleService.submit(id, body == null ? "" : body.getOrDefault("note", ""));
+    public R<Void> submit(@PathVariable Long id, @RequestBody(required = false) NoteRequest body) {
+        articleService.submit(id, body == null || body.getNote() == null ? "" : body.getNote());
         return R.ok();
     }
 
@@ -76,16 +79,16 @@ public class AdminArticleController {
     /** 审核通过 */
     @PostMapping("/{id}/approve")
     @Permit(PermissionCodes.ARTICLE_AUDIT)
-    public R<Void> approve(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
-        articleService.approve(id, body == null ? "" : body.getOrDefault("note", ""));
+    public R<Void> approve(@PathVariable Long id, @RequestBody(required = false) NoteRequest body) {
+        articleService.approve(id, body == null || body.getNote() == null ? "" : body.getNote());
         return R.ok();
     }
 
     /** 驳回 */
     @PostMapping("/{id}/reject")
     @Permit(PermissionCodes.ARTICLE_AUDIT)
-    public R<Void> reject(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
-        articleService.reject(id, body == null ? "" : body.getOrDefault("note", ""));
+    public R<Void> reject(@PathVariable Long id, @RequestBody(required = false) NoteRequest body) {
+        articleService.reject(id, body == null || body.getNote() == null ? "" : body.getNote());
         return R.ok();
     }
 
@@ -108,10 +111,10 @@ public class AdminArticleController {
     /** 置顶 / 推荐（flag = pin | recommend） */
     @PatchMapping("/{id}/flag")
     @Permit(PermissionCodes.ARTICLE_PIN)
-    public R<Void> flag(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        String flag = String.valueOf(body.getOrDefault("flag", ""));
-        boolean on = Boolean.TRUE.equals(body.get("on"))
-                || "1".equals(String.valueOf(body.get("on")));
+    public R<Void> flag(@PathVariable Long id, @RequestBody ArticleFlagRequest body) {
+        String flag = body == null || body.getFlag() == null ? "" : body.getFlag();
+        Object rawOn = body == null ? null : body.getOn();
+        boolean on = Boolean.TRUE.equals(rawOn) || "1".equals(String.valueOf(rawOn));
         articleService.setFlag(id, flag, on);
         return R.ok();
     }

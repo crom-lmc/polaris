@@ -16,7 +16,7 @@ public interface PaymentTermService {
     List<ContractPaymentTerm> entities(String contractNo);
 
     /** 批量替换合同付款节点：比例合计 100%、必含 ACCEPT、阶段合法；金额按清单合计 × 比例锁定 */
-    List<ContractVOs.PaymentTermVO> save(String contractNo, ContractRequests.PaymentTermSaveBatch req);
+    List<ContractVOs.PaymentTermVO> save(String contractNo, ContractRequests.PaymentTermSaveBatchRequest req);
 
     /** 按 ID 取节点（供付款申请校验，带 dataScope） */
     ContractPaymentTerm require(Long id);

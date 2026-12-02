@@ -3,7 +3,7 @@ package com.laimengchao.sso.settings.controller;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.settings.module.bizdata.service.BizItemService;
 import com.laimengchao.sso.settings.module.dict.service.DictService;
-import com.laimengchao.sso.settings.module.embed.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.module.embed.dto.EmbedPointResponse;
 import com.laimengchao.sso.settings.module.embed.service.EmbedPointService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -58,7 +58,13 @@ public class PublicReferenceController {
             "contract.enterprise_type",
             "wiki.article.category",
             "wiki.article.status",
-            "wiki.article.visibility"
+            "wiki.article.visibility",
+            "service.category",
+            "service.item",
+            "service.urgency",
+            "asset.category",
+            "asset.status",
+            "asset.consumable.category"
     );
 
     /** 允许跨应用读取的业务主数据（银行/学历/职位/请假类型/离职原因/家庭成员关系） */
@@ -72,7 +78,8 @@ public class PublicReferenceController {
     );
 
     /** 允许跨应用读取的开关类埋点：只放行被引用做功能开关的只读项，避免暴露任意配置 */
-    private static final Set<String> EMBED_ALLOWED = Set.of("wiki.approval.enabled");
+    private static final Set<String> EMBED_ALLOWED = Set.of(
+            "wiki.approval.enabled", "service.approval.enabled", "asset.approval.enabled");
 
     private final DictService dictService;
     private final BizItemService bizItemService;
@@ -97,7 +104,7 @@ public class PublicReferenceController {
         if (!EMBED_ALLOWED.contains(code)) {
             return R.ok(null);
         }
-        EmbedPointDTO point = embedPointService.getByCode(code);
+        EmbedPointResponse point = embedPointService.getByCode(code);
         return R.ok(point == null ? null : point.getValue());
     }
 

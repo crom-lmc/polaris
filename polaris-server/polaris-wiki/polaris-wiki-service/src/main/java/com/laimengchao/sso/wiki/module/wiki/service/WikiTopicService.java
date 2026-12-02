@@ -12,9 +12,9 @@ public interface WikiTopicService {
 
     WikiVOs.TopicVO detail(Long id);
 
-    WikiVOs.TopicVO create(WikiRequests.TopicSave req);
+    WikiVOs.TopicVO create(WikiRequests.TopicSaveRequest req);
 
-    void update(Long id, WikiRequests.TopicSave req);
+    void update(Long id, WikiRequests.TopicSaveRequest req);
 
     void delete(Long id);
 

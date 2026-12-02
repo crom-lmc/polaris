@@ -54,7 +54,7 @@ public class WikiDirServiceImpl implements WikiDirService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public WikiVOs.DirVO create(WikiRequests.DirSave req) {
+    public WikiVOs.DirVO create(WikiRequests.DirSaveRequest req) {
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "目录名称不能为空");
         }
@@ -81,7 +81,7 @@ public class WikiDirServiceImpl implements WikiDirService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void rename(Long id, WikiRequests.DirSave req) {
+    public void rename(Long id, WikiRequests.DirSaveRequest req) {
         WikiDir dir = require(id);
         assertOwner(dir);
         if (req == null || req.getName() == null || req.getName().isBlank()) {

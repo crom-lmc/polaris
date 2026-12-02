@@ -68,20 +68,20 @@ public class PaymentTermServiceImpl implements PaymentTermService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public List<ContractVOs.PaymentTermVO> save(String contractNo, ContractRequests.PaymentTermSaveBatch req) {
+    public List<ContractVOs.PaymentTermVO> save(String contractNo, ContractRequests.PaymentTermSaveBatchRequest req) {
         ContractHeader header = contractService.requireByNo(contractNo);
         dataScopeService.assertCanAccessOrg(header.getOrgCode());
         if (!"DRAFT".equals(header.getStatus())) {
             throw new BizException(ContractErrorCode.CONTRACT_STATUS_INVALID, "仅草稿状态的合同可配置付款节点");
         }
-        List<ContractRequests.PaymentTermSave> terms = req == null ? null : req.getTerms();
+        List<ContractRequests.PaymentTermSaveRequest> terms = req == null ? null : req.getTerms();
         if (terms == null || terms.isEmpty()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请至少配置一个付款节点");
         }
         BigDecimal total = BigDecimal.ZERO;
         boolean hasAccept = false;
         Set<String> seen = new HashSet<>();
-        for (ContractRequests.PaymentTermSave t : terms) {
+        for (ContractRequests.PaymentTermSaveRequest t : terms) {
             if (t == null || !STAGES.contains(t.getStage())) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "付款阶段只能是预付款/到货款/验收款/质保金");
             }
@@ -106,7 +106,7 @@ public class PaymentTermServiceImpl implements PaymentTermService {
         BigDecimal contractAmount = contractAmount(contractNo);
         LocalDateTime now = LocalDateTime.now();
         List<Long> keepIds = new ArrayList<>();
-        for (ContractRequests.PaymentTermSave t : terms) {
+        for (ContractRequests.PaymentTermSaveRequest t : terms) {
             ContractPaymentTerm entity;
             boolean isNew = t.getId() == null;
             if (isNew) {

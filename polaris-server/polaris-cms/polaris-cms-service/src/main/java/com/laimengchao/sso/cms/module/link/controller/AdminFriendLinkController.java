@@ -1,6 +1,7 @@
 package com.laimengchao.sso.cms.module.link.controller;
 
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.cms.module.link.dto.FriendLinkRequest;
 import com.laimengchao.sso.cms.module.link.entity.FriendLink;
 import com.laimengchao.sso.cms.module.link.service.FriendLinkService;
 import com.laimengchao.sso.cms.security.Permit;
@@ -33,14 +34,14 @@ public class AdminFriendLinkController {
 
     @PostMapping
     @Permit(PermissionCodes.LINK_MANAGE)
-    public R<FriendLink> create(@RequestBody FriendLink link) {
+    public R<FriendLink> create(@RequestBody FriendLinkRequest link) {
         link.setId(null);
         return R.ok(friendLinkService.save(link));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.LINK_MANAGE)
-    public R<FriendLink> update(@PathVariable Long id, @RequestBody FriendLink link) {
+    public R<FriendLink> update(@PathVariable Long id, @RequestBody FriendLinkRequest link) {
         link.setId(id);
         return R.ok(friendLinkService.save(link));
     }

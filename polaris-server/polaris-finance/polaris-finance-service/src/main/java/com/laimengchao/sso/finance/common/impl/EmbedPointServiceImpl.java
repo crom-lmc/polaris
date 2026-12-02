@@ -5,7 +5,7 @@ import com.laimengchao.sso.finance.common.EmbedPointService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.settings.client.api.EmbedPointApi;
-import com.laimengchao.sso.settings.client.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.client.dto.EmbedPointResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -175,7 +175,7 @@ public class EmbedPointServiceImpl implements EmbedPointService {
         String raw;
         try {
             var resp = embedPointApi.get(code);
-            EmbedPointDTO point = resp == null ? null : resp.getData();
+            EmbedPointResponse point = resp == null ? null : resp.getData();
             raw = point == null ? null : point.getValue();
         } catch (Exception e) {
             log.warn("读取财务埋点 {} 失败，使用内置默认值：{}", code, e.getMessage());

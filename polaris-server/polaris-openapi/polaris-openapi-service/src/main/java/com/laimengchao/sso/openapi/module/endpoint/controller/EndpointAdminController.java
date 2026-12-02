@@ -2,6 +2,7 @@ package com.laimengchao.sso.openapi.module.endpoint.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
+import com.laimengchao.sso.openapi.module.endpoint.dto.ApiOpenEndpointRequest;
 import com.laimengchao.sso.openapi.module.endpoint.entity.ApiOpenEndpoint;
 import com.laimengchao.sso.openapi.module.endpoint.service.EndpointService;
 import com.laimengchao.sso.openapi.security.admin.Permit;
@@ -33,7 +34,7 @@ public class EndpointAdminController {
 
     @PostMapping("/save")
     @Permit({PermissionCodes.OPENAPI_ENDPOINT_CREATE, PermissionCodes.OPENAPI_ENDPOINT_EDIT})
-    public R<Void> save(@RequestBody ApiOpenEndpoint req) {
+    public R<Void> save(@RequestBody ApiOpenEndpointRequest req) {
         endpointService.save(req);
         return R.ok();
     }

@@ -2,6 +2,7 @@ package com.laimengchao.sso.ehr.module.leave.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
+import com.laimengchao.sso.ehr.module.leave.dto.LeaveTypeRuleRequest;
 import com.laimengchao.sso.ehr.module.leave.entity.LeaveTypeRule;
 import com.laimengchao.sso.ehr.module.leave.service.LeaveTypeRuleService;
 import com.laimengchao.sso.ehr.security.Permit;
@@ -32,7 +33,7 @@ public class LeaveRuleController {
     @PutMapping("/{leaveType}")
     @Permit(PermissionCodes.LEAVE_RULE_MANAGE)
     public R<LeaveTypeRule> save(@PathVariable String leaveType,
-                                 @RequestBody LeaveTypeRule rule) {
+                                 @RequestBody LeaveTypeRuleRequest rule) {
         rule.setLeaveType(leaveType.toUpperCase());
         return R.ok(ruleService.save(rule));
     }

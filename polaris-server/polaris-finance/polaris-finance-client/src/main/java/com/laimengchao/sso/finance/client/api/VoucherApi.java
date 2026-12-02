@@ -2,7 +2,7 @@ package com.laimengchao.sso.finance.client.api;
 
 import com.laimengchao.sso.finance.client.config.FinanceFeignConfig;
 import com.laimengchao.sso.finance.client.dto.R;
-import com.laimengchao.sso.finance.client.dto.VoucherDTO;
+import com.laimengchao.sso.finance.client.dto.VoucherResponse;
 import com.laimengchao.sso.finance.client.dto.VoucherPostRequest;
 import java.util.List;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -23,10 +23,10 @@ public interface VoucherApi {
 
     /** 按业务来源查凭证；无数据时 data 为 null */
     @GetMapping("/internal/finance/vouchers/by-biz")
-    R<List<VoucherDTO>> getByBiz(@RequestParam("sourceType") String sourceType,
+    R<List<VoucherResponse>> getByBiz(@RequestParam("sourceType") String sourceType,
                            @RequestParam("sourceNo") String sourceNo);
 
     /** 凭证过账（按 sourceType + sourceNo 幂等） */
     @PostMapping("/internal/finance/vouchers/post")
-    R<VoucherDTO> post(@RequestBody VoucherPostRequest request);
+    R<VoucherResponse> post(@RequestBody VoucherPostRequest request);
 }

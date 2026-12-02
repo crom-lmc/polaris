@@ -1,7 +1,7 @@
 package com.laimengchao.sso.contract.client.api;
 
 import com.laimengchao.sso.contract.client.config.ContractFeignConfig;
-import com.laimengchao.sso.contract.client.dto.ContractItemDTO;
+import com.laimengchao.sso.contract.client.dto.ContractItemResponse;
 import com.laimengchao.sso.contract.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,5 +21,5 @@ public interface ContractItemApi {
 
     /** 合同下全部明细行；无数据时返回空集合 */
     @GetMapping("/internal/contract/contracts/{no}/items")
-    R<List<ContractItemDTO>> items(@PathVariable("no") String no);
+    R<List<ContractItemResponse>> items(@PathVariable("no") String no);
 }

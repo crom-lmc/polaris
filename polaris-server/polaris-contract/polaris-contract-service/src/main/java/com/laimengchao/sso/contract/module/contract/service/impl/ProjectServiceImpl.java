@@ -24,7 +24,7 @@ import com.laimengchao.sso.contract.module.contract.support.ContractApprovalInfo
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalLauncher;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.contract.security.DataScopeService;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -148,7 +148,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.ProjectVO save(ContractRequests.ProjectSave req) {
+    public ContractVOs.ProjectVO save(ContractRequests.ProjectSaveRequest req) {
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "项目名称不能为空");
         }
@@ -166,7 +166,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.ProjectSave req) {
+    public void update(Long id, ContractRequests.ProjectSaveRequest req) {
         ContractProject entity = require(id);
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "项目名称不能为空");
@@ -253,8 +253,8 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /** 构造项目审批发起请求：上级领导一级审批，驳回回 DRAFT 可修改再提交 */
-    private ApprovalStartDTO buildApprovalStart(ContractProject entity) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildApprovalStart(ContractProject entity) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_PROJECT);
         dto.setBizId(String.valueOf(entity.getId()));
         dto.setBizNo(entity.getCode());
@@ -306,7 +306,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ContractVOs.ApprovalInfoVO approvalInfo(Long id) {
         require(id); // 复用数据权限校验
-        com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO found =
+        com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse found =
                 approvalInfoSupport.latest(String.valueOf(id), BIZ_PROJECT);
         return approvalInfoSupport.toVO(found);
     }
@@ -340,7 +340,7 @@ public class ProjectServiceImpl implements ProjectService {
         vo.setUsedAmount(used);
     }
 
-    private void apply(ContractProject e, ContractRequests.ProjectSave req, String orgCode) {
+    private void apply(ContractProject e, ContractRequests.ProjectSaveRequest req, String orgCode) {
         e.setName(req.getName().trim());
         e.setType(nvl(req.getType(), "INTERNAL"));
         e.setOrgCode(orgCode);

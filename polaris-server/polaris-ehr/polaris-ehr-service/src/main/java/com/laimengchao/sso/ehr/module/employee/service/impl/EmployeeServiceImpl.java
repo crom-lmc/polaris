@@ -20,10 +20,10 @@ import com.laimengchao.sso.ehr.module.audit.service.AuditLogService;
 import com.laimengchao.sso.ehr.security.DataScopeService;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
-import com.laimengchao.sso.settings.client.dto.NoticeBizHandledDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
+import com.laimengchao.sso.settings.client.dto.NoticeBizHandledRequest;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import com.laimengchao.sso.ehr.module.employee.dto.ApprovalCallbackRequest;
 import com.laimengchao.sso.ehr.module.employee.dto.EmployeeRequest;
@@ -760,7 +760,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     /** 一个人关完账号，HR 群发的这条待办对所有人都没意义了，统一置读 */
     private void markCloseAccountTodoDone(Long employeeId) {
-        NoticeBizHandledDTO dto = new NoticeBizHandledDTO();
+        NoticeBizHandledRequest dto = new NoticeBizHandledRequest();
         dto.setBizType(CloseAccountNotice.BIZ_TYPE);
         dto.setBizId(String.valueOf(employeeId));
         try {
@@ -905,9 +905,9 @@ public class EmployeeServiceImpl implements EmployeeService {
      * 全部由 settings 侧模板决定，EHR 不掺和；这里只负责把「审批人要看的表单」
      * 和「条件表达式要用的字段」打包过去。远程调用统一交给 ApprovalLauncher。
      */
-    private ApprovalStartDTO buildOnboardStart(Employee emp) {
+    private ApprovalStartRequest buildOnboardStart(Employee emp) {
         SecurityUser user = SecurityUtils.currentUser().orElse(null);
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_ONBOARD);
         dto.setBizId(String.valueOf(emp.getId()));
         dto.setBizNo(emp.getEmpNo());
@@ -1097,19 +1097,19 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElseThrow(() -> new BizException(ErrorCode.UNAUTHORIZED));
 
         // 审批权限由「任务分配」决定，不由权限点决定：查这张单上有没有我的待办
-        ApprovalInstanceDTO inst = fetchInstance(instanceId, user.getAccountId());
+        ApprovalInstanceResponse inst = fetchInstance(instanceId, user.getAccountId());
         Long taskId = inst == null ? null : inst.getMyTaskId();
         if (taskId == null) {
             throw new BizException(EhrErrorCode.APPROVAL_NOT_APPROVER,
                     "当前步骤不由你审批，请到审批中心查看进度");
         }
 
-        ApprovalActionDTO act = new ApprovalActionDTO();
+        ApprovalActionRequest act = new ApprovalActionRequest();
         act.setOperatorId(user.getAccountId());
         act.setOperatorName(approverName(user));
         act.setPass(pass);
         act.setNote(note);
-        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp;
+        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp;
         try {
             resp = approvalApi.approve(taskId, act);
         } catch (Exception e) {
@@ -1126,9 +1126,9 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     /** 查审批单（拿「我的待办任务」用）；查询失败返回 null，由调用方按「无权审批」处理 */
-    private ApprovalInstanceDTO fetchInstance(Long instanceId, Long viewerId) {
+    private ApprovalInstanceResponse fetchInstance(Long instanceId, Long viewerId) {
         try {
-            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp =
+            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp =
                     approvalApi.detail(instanceId, viewerId);
             return (resp != null && resp.ok()) ? resp.getData() : null;
         } catch (Exception e) {

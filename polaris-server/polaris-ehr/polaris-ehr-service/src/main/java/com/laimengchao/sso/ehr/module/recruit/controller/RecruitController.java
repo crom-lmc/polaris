@@ -1,5 +1,9 @@
 package com.laimengchao.sso.ehr.module.recruit.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.ReasonRequest;
+
+import com.laimengchao.sso.common.dto.CommonRequests.RemarkRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.ehr.module.recruit.dto.CandidateCommRequest;
@@ -36,7 +40,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 招聘管道：候选人看板、录用 Offer 与我的面试按页签和按钮分别鉴权。
@@ -76,8 +79,8 @@ public class RecruitController {
 
     @PostMapping("/candidates/{id}/eliminate")
     @Permit(PermissionCodes.RECRUIT_BOARD_CANDIDATE_ELIMINATE)
-    public R<Void> eliminate(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
-        recruitService.eliminate(id, body == null ? null : body.get("remark"));
+    public R<Void> eliminate(@PathVariable Long id, @RequestBody(required = false) RemarkRequest body) {
+        recruitService.eliminate(id, body == null ? null : body.getRemark());
         return R.ok();
     }
 
@@ -133,8 +136,8 @@ public class RecruitController {
 
     @PostMapping("/offers/{id}/decline")
     @Permit(PermissionCodes.RECRUIT_OFFERS_DECLINE)
-    public R<OfferVO> decline(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
-        return R.ok(recruitService.declineOffer(id, body == null ? null : body.get("reason")));
+    public R<OfferVO> decline(@PathVariable Long id, @RequestBody(required = false) ReasonRequest body) {
+        return R.ok(recruitService.declineOffer(id, body == null ? null : body.getReason()));
     }
 
     /** 办理入职：确认后的 Offer 生成待入职员工档案（幂等） */
@@ -160,8 +163,8 @@ public class RecruitController {
 
     @PostMapping("/interviews/{id}/cancel")
     @Permit(PermissionCodes.RECRUIT_BOARD_INTERVIEW_CANCEL)
-    public R<Void> cancelInterview(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
-        interviewService.cancel(id, body == null ? null : body.get("remark"));
+    public R<Void> cancelInterview(@PathVariable Long id, @RequestBody(required = false) RemarkRequest body) {
+        interviewService.cancel(id, body == null ? null : body.getRemark());
         return R.ok();
     }
 

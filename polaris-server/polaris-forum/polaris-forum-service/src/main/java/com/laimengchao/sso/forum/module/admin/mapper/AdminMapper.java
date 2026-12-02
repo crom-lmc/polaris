@@ -1,6 +1,6 @@
 package com.laimengchao.sso.forum.module.admin.mapper;
 
-import com.laimengchao.sso.forum.module.forum.dto.ForumCommentDetailDTO;
+import com.laimengchao.sso.forum.module.forum.dto.ForumCommentDetailResponse;
 import com.laimengchao.sso.forum.module.forum.entity.ForumComment;
 import com.laimengchao.sso.forum.module.forum.entity.ForumExchange;
 import com.laimengchao.sso.forum.module.forum.entity.ForumThread;
@@ -30,17 +30,17 @@ public interface AdminMapper {
 
     int setThreadRecommended(@Param("id") long id, @Param("recommended") boolean recommended);
 
-    List<ForumCommentDetailDTO> listComments(@Param("threadId") Long threadId, @Param("keyword") String keyword,
+    List<ForumCommentDetailResponse> listComments(@Param("threadId") Long threadId, @Param("keyword") String keyword,
                                              @Param("deleted") Boolean deleted);
 
-    List<ForumCommentDetailDTO> listCommentsPaged(@Param("threadId") Long threadId, @Param("keyword") String keyword,
+    List<ForumCommentDetailResponse> listCommentsPaged(@Param("threadId") Long threadId, @Param("keyword") String keyword,
                                                   @Param("deleted") Boolean deleted,
                                                   @Param("offset") long offset, @Param("size") int size);
 
     long countComments(@Param("threadId") Long threadId, @Param("keyword") String keyword,
                        @Param("deleted") Boolean deleted);
 
-    ForumCommentDetailDTO findComment(@Param("id") long id);
+    ForumCommentDetailResponse findComment(@Param("id") long id);
 
     ForumComment commentForUpdate(@Param("id") long id);
 

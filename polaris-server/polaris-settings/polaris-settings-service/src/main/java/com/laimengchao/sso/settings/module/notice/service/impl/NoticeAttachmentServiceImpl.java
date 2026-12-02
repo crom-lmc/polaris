@@ -7,7 +7,7 @@ import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.file.client.api.FileApi;
 import com.laimengchao.sso.file.client.dto.R;
 import com.laimengchao.sso.file.client.dto.WatermarkContentRequest;
-import com.laimengchao.sso.settings.module.notice.dto.NoticeAttachmentDTO;
+import com.laimengchao.sso.settings.module.notice.dto.NoticeAttachmentRequest;
 import com.laimengchao.sso.settings.module.notice.entity.NoticeAttachment;
 import com.laimengchao.sso.settings.module.notice.entity.NoticeMessage;
 import com.laimengchao.sso.settings.module.notice.mapper.NoticeAttachmentMapper;
@@ -38,11 +38,11 @@ public class NoticeAttachmentServiceImpl implements NoticeAttachmentService {
     private final FileApi fileApi;
 
     /** 消息落库后绑定附件；file_id 非法或为空的项直接跳过，不让脏数据进库 */
-    public void bind(Long noticeId, List<NoticeAttachmentDTO> list, Long uploaderId) {
+    public void bind(Long noticeId, List<NoticeAttachmentRequest> list, Long uploaderId) {
         if (noticeId == null || list == null || list.isEmpty()) {
             return;
         }
-        for (NoticeAttachmentDTO dto : list) {
+        for (NoticeAttachmentRequest dto : list) {
             if (dto == null || dto.getFileId() == null || dto.getFileId() <= 0) {
                 log.warn("站内消息附件 file_id 无效，跳过：noticeId={}", noticeId);
                 continue;

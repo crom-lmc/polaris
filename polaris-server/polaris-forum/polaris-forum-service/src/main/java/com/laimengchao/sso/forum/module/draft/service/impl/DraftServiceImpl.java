@@ -20,7 +20,7 @@ import com.laimengchao.sso.forum.module.forum.entity.ForumThread;
 import com.laimengchao.sso.forum.module.forum.mapper.ForumMapper;
 import com.laimengchao.sso.forum.module.forum.service.ForumService;
 import com.laimengchao.sso.forum.module.forum.vo.ThreadDetailVO;
-import com.laimengchao.sso.forum.module.poll.dto.PollConfigDTO;
+import com.laimengchao.sso.forum.module.poll.dto.PollConfigResponse;
 import com.laimengchao.sso.forum.module.poll.dto.PollConfigRequest;
 import com.laimengchao.sso.forum.module.poll.service.PollService;
 import com.laimengchao.sso.forum.module.taxonomy.service.TaxonomyService;
@@ -137,7 +137,7 @@ public class DraftServiceImpl implements DraftService {
         long coverId = longValue(body.getCoverAttachmentId());
         if (!"article".equals(kind) && coverId > 0) throw param("仅文章可以设置封面");
         PollConfigRequest rawPoll = body.isPollConfigPresent() ? body.getPollConfig() : body.getPoll();
-        PollConfigDTO pollConfig = pollService.normalizeDraftConfig(rawPoll);
+        PollConfigResponse pollConfig = pollService.normalizeDraftConfig(rawPoll);
         String tags = tagsJson(body.getTags());
         taxonomyService.registerTags(board, parseTags(tags));
         Draft values = new Draft();
@@ -173,7 +173,7 @@ public class DraftServiceImpl implements DraftService {
         return view;
     }
 
-    private PollConfigRequest publishPollConfig(PollConfigDTO config) {
+    private PollConfigRequest publishPollConfig(PollConfigResponse config) {
         if (config == null) return null;
         PollConfigRequest request = new PollConfigRequest();
         request.setMode(config.getMode());
@@ -188,10 +188,10 @@ public class DraftServiceImpl implements DraftService {
         return row;
     }
 
-    private PollConfigDTO parsePollConfig(String json) {
+    private PollConfigResponse parsePollConfig(String json) {
         if (json == null || json.isBlank()) return null;
         try {
-            return objectMapper.readValue(json, PollConfigDTO.class);
+            return objectMapper.readValue(json, PollConfigResponse.class);
         } catch (Exception e) {
             throw new BizException(ErrorCode.SYSTEM_ERROR, "草稿投票配置读取失败");
         }

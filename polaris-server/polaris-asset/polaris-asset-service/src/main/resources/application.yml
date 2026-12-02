@@ -1,0 +1,87 @@
+server:
+  port: ${ASSET_PORT:9018}
+
+spring:
+  application:
+    name: asset
+  config:
+    import: "optional:nacos:asset.yaml?group=${SSO_NACOS_GROUP:SSO}&refreshEnabled=true"
+  cloud:
+    nacos:
+      server-addr: ${SSO_NACOS_ADDR:${NACOS_SERVER_ADDR:127.0.0.1:8848}}
+      username: ${SSO_NACOS_USER:${NACOS_USERNAME:nacos}}
+      password: ${SSO_NACOS_PASSWORD:${NACOS_PASSWORD:}}
+      config:
+        enabled: ${SSO_NACOS_ENABLED:false}
+        namespace: ${SSO_NACOS_NAMESPACE:sso-ms-local}
+        group: ${SSO_NACOS_GROUP:SSO}
+        file-extension: yaml
+        refresh-enabled: true
+      discovery:
+        enabled: ${SSO_NACOS_DISCOVERY:false}
+        group: ${SSO_NACOS_GROUP:SSO}
+        namespace: ${SSO_NACOS_NAMESPACE:sso-ms-local}
+  datasource:
+    url: ${ASSET_DB_URL:jdbc:mysql://127.0.0.1:3306/polaris_asset?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true}
+    username: ${ASSET_DB_USER:root}
+    password: ${ASSET_DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 2
+      maximum-pool-size: 10
+      connection-timeout: 30000
+  sql:
+    init:
+      mode: ${ASSET_SQL_INIT_MODE:never}
+      encoding: UTF-8
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.laimengchao.sso.asset.module.**.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+
+sso:
+  client:
+    account-base-url: ${SSO_ACCOUNT_URL:http://127.0.0.1:9002}
+    auth-base-url: ${SSO_AUTH_URL:http://127.0.0.1:9001}
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+  asset:
+    app-code: ${SSO_ASSET_APP_CODE:asset}
+    app-secret: ${SSO_ASSET_APP_SECRET:}
+
+settings:
+  client:
+    base-url: ${SETTINGS_URL:http://127.0.0.1:9007}
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+
+finance:
+  client:
+    base-url: ${FINANCE_ROUTE:http://10.2.4.8:9014}
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+
+contract:
+  client:
+    base-url: ${CONTRACT_ROUTE:http://10.2.4.8:9015}
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+
+polaris:
+  security:
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+
+asset:
+  web-base-url: ${ASSET_WEB_URL:http://localhost:5193}
+  internal-base-url: ${ASSET_INTERNAL_URL:http://127.0.0.1:9018}
+
+logging:
+  level:
+    root: info
+    com.laimengchao.sso.asset: debug
+    org.springframework.security: warn

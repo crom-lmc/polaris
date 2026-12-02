@@ -24,8 +24,8 @@ import com.laimengchao.sso.ehr.module.reminder.mapper.JobLockMapper;
 import com.laimengchao.sso.ehr.module.reminder.mapper.ProbationNoticeLogMapper;
 import com.laimengchao.sso.ehr.module.reminder.mapper.ReminderMapper;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.EmbedPointDTO;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.EmbedPointResponse;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -272,7 +272,7 @@ public class ReminderServiceImpl implements ReminderService {
                 String content = expired
                         ? String.format("你的试用期已于 %s 到期（已超期 %d 天），请联系主管或 HR 尽快办理转正或延期手续。", due, -days)
                         : String.format("你的试用期将于 %s 到期（剩余 %d 天），请提前与主管沟通转正评估事宜。", due, days);
-                NoticeSendDTO dto = new NoticeSendDTO();
+                NoticeSendRequest dto = new NoticeSendRequest();
                 dto.setRuleCode("ehr.probation.due");
                 dto.setAccountId(emp.getAccountId());
                 dto.setChannel(2);
@@ -381,7 +381,7 @@ public class ReminderServiceImpl implements ReminderService {
      * 埋点缺失/JSON 非法/配置中心不可用 → 空接收人 + 直属主管照发（保持原有兜底语义）。
      */
     private ReceiverConfig receiverConfig() {
-        EmbedPointDTO point = settingsClient.embedPoint(EMBED_REMINDER_RECEIVERS);
+        EmbedPointResponse point = settingsClient.embedPoint(EMBED_REMINDER_RECEIVERS);
         if (point == null || point.getValue() == null || point.getValue().isBlank()) {
             return ReceiverConfig.EMPTY;
         }

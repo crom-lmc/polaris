@@ -27,9 +27,9 @@ import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.cms.security.DataScopeService;
 import com.laimengchao.sso.client.api.AccountApi;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
@@ -226,8 +226,8 @@ public class ArticleServiceImpl implements ArticleService {
         article.setAuditNote("");
         articleMapper.updateById(article);
 
-        ApprovalStartDTO dto = buildStart(article);
-        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp;
+        ApprovalStartRequest dto = buildStart(article);
+        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp;
         try {
             resp = approvalApi.start(dto);
         } catch (Exception e) {
@@ -241,7 +241,7 @@ public class ArticleServiceImpl implements ArticleService {
             revertToDraft(id, msg);
             throw new BizException(CmsErrorCode.APPROVAL_START_FAILED, msg);
         }
-        ApprovalInstanceDTO inst = resp.getData();
+        ApprovalInstanceResponse inst = resp.getData();
         // 实例发起即终态：回调已经把文章写成终态，绝不能再把实例号挂回去
         if (Integer.valueOf(0).equals(inst.getStatus())) {
             articleMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Article>()
@@ -269,8 +269,8 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     /** 纯构造审批发起请求（条件表达式用的业务点都放这里） */
-    private ApprovalStartDTO buildStart(Article article) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildStart(Article article) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_ARTICLE_PUBLISH);
         dto.setBizId(String.valueOf(article.getId()));
         dto.setBizNo(String.valueOf(article.getId()));
@@ -364,7 +364,7 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BizException(CmsErrorCode.ILLEGAL_STATE, "只有审批中的稿件可以撤回");
         }
         if (article.getApprovalInstanceId() != null) {
-            ApprovalActionDTO act = new ApprovalActionDTO();
+            ApprovalActionRequest act = new ApprovalActionRequest();
             act.setOperatorId(SecurityUtils.currentUserId());
             act.setOperatorName(SecurityUtils.currentUsername().orElse(""));
             act.setNote("作者撤回内容发布审批");

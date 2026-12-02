@@ -8,7 +8,7 @@ import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.settings.common.SettingsErrorCode;
 import com.laimengchao.sso.settings.module.approval.constant.InstanceStatus;
-import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsDto;
+import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsRequest;
 import com.laimengchao.sso.settings.module.approval.dto.TemplateDetailVO;
 import com.laimengchao.sso.settings.module.approval.dto.TemplateSaveRequest;
 import com.laimengchao.sso.settings.module.approval.entity.*;
@@ -30,7 +30,7 @@ import java.util.*;
  * 保存是<b>整树替换</b>：前端把按 DFS 前序展平的步骤树提交上来，后端物理删旧插新、version + 1。
  * <p>
  * <b>v5 两阶段保存</b>：前端用本地 clientId 表达「这一步挂在哪个分支下」，而落库的
- * parent_node_id / branch_path 必须是真实雪花 ID。所以先给所有 NodeDto 预分配 ID，
+ * parent_node_id / branch_path 必须是真实雪花 ID。所以先给所有 NodeRequest 预分配 ID，
  * 再按提交顺序（DFS）把 parentNodeRef 换成真实 ID、重算 branchPath / depth / seq。
  * 前端的本地 id 一律不落库，也不信任前端算好的路径与深度。
  */
@@ -174,7 +174,7 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
         nodeMapper.purgeByTemplate(tpl.getId());
 
         for (Plan p : plans) {
-            TemplateSaveRequest.StepDto sd = p.dto;
+            TemplateSaveRequest.StepRequest sd = p.dto;
             ApprovalStep s = new ApprovalStep();
             s.setTemplateId(tpl.getId());
             s.setSeq(p.seq);
@@ -190,7 +190,7 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
             s.setSlaHours(sd.getSlaHours());
             stepMapper.insert(s);
 
-            for (TemplateSaveRequest.NodeDto nd : sd.getNodes()) {
+            for (TemplateSaveRequest.NodeRequest nd : sd.getNodes()) {
                 ApprovalNode n = new ApprovalNode();
                 n.setId(p.nodeIds.get(nd.getClientId()));
                 n.setTemplateId(tpl.getId());
@@ -227,7 +227,7 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
         if (isBlank(req.getBizType()) || isBlank(req.getBizName())) {
             throw new BizException(SettingsErrorCode.APPROVAL_STEP_INVALID, "业务场景与名称不能为空");
         }
-        List<TemplateSaveRequest.StepDto> steps = req.getSteps();
+        List<TemplateSaveRequest.StepRequest> steps = req.getSteps();
         if (steps == null || steps.isEmpty()) {
             throw new BizException(SettingsErrorCode.APPROVAL_STEP_INVALID, "至少需要配置 1 个审批步骤");
         }
@@ -236,12 +236,12 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
         // 阶段一：为每个分支节点预分配雪花 ID（前端本地 clientId -> 真实 ID）
         Map<String, Long> ids = new HashMap<>();
         for (int i = 0; i < steps.size(); i++) {
-            TemplateSaveRequest.StepDto sd = steps.get(i);
+            TemplateSaveRequest.StepRequest sd = steps.get(i);
             if (sd.getNodes() == null) {
                 sd.setNodes(new ArrayList<>());
             }
             for (int j = 0; j < sd.getNodes().size(); j++) {
-                TemplateSaveRequest.NodeDto nd = sd.getNodes().get(j);
+                TemplateSaveRequest.NodeRequest nd = sd.getNodes().get(j);
                 String key = isBlank(nd.getClientId()) ? "auto_" + i + "_" + j : nd.getClientId();
                 nd.setClientId(key);
                 if (ids.putIfAbsent(key, IdWorker.getId()) != null) {
@@ -255,7 +255,7 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
         Map<String, Owner> owners = new HashMap<>();
         List<Plan> plans = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
-            TemplateSaveRequest.StepDto sd = steps.get(i);
+            TemplateSaveRequest.StepRequest sd = steps.get(i);
             Plan p = new Plan();
             p.dto = sd;
             p.seq = i + 1;
@@ -299,7 +299,7 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
             boolean gateway = isGatewayDto(sd.getNodes());
             int fallbacks = 0;
             for (int j = 0; j < sd.getNodes().size(); j++) {
-                TemplateSaveRequest.NodeDto nd = sd.getNodes().get(j);
+                TemplateSaveRequest.NodeRequest nd = sd.getNodes().get(j);
                 nd.setSeq(j + 1);
                 boolean fallback = Integer.valueOf(1).equals(nd.getIsFallback());
                 if (fallback) {
@@ -324,7 +324,7 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
                         "步骤「" + sd.getName() + "」最多只能有 1 个兜底分支");
             }
 
-            for (TemplateSaveRequest.NodeDto nd : sd.getNodes()) {
+            for (TemplateSaveRequest.NodeRequest nd : sd.getNodes()) {
                 owners.put(nd.getClientId(), new Owner(p.seq, p.branchPath, p.depth, gateway));
             }
             plans.add(p);
@@ -332,11 +332,11 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
         return plans;
     }
 
-    private boolean isGatewayDto(List<TemplateSaveRequest.NodeDto> nodes) {
+    private boolean isGatewayDto(List<TemplateSaveRequest.NodeRequest> nodes) {
         if (nodes.size() <= 1) {
             return false;
         }
-        for (TemplateSaveRequest.NodeDto n : nodes) {
+        for (TemplateSaveRequest.NodeRequest n : nodes) {
             if (Integer.valueOf(1).equals(n.getIsFallback()) || !isBlank(n.getConditionExpr())) {
                 return true;
             }
@@ -409,7 +409,7 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ApprovalPage savePage(Long templateId, TemplateSaveRequest.PageDto dto) {
+    public ApprovalPage savePage(Long templateId, TemplateSaveRequest.PageRequest dto) {
         String view = isBlank(dto.getView()) ? "APPROVAL" : dto.getView();
         ApprovalPage page = pageMapper.selectOne(Wrappers.<ApprovalPage>lambdaQuery()
                 .eq(ApprovalPage::getTemplateId, templateId)
@@ -511,34 +511,34 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
      * 业务方 registerScene 走 null 不覆盖约定，不会碰这一列。
      * <p>
      * 校验：整个场景最多一个主体表（main=true）；子表必须指定 fk 外键列（如 employee_id）。
-     * 存的是 {@link SceneTableBindingsDto} 序列化后的 JSON 字符串，渲染期由 ApprovalContextService 解析。
+     * 存的是 {@link SceneTableBindingsRequest} 序列化后的 JSON 字符串，渲染期由 ApprovalContextService 解析。
      */
     @Transactional(rollbackFor = Exception.class)
-    public BizScene saveTableBindings(String bizType, SceneTableBindingsDto dto) {
+    public BizScene saveTableBindings(String bizType, SceneTableBindingsRequest dto) {
         BizScene exist = sceneMapper.selectOne(Wrappers.<BizScene>lambdaQuery()
                 .eq(BizScene::getBizType, bizType).last("limit 1"));
         if (exist == null) {
             throw new BizException(SettingsErrorCode.APPROVAL_SCENE_NOT_FOUND, "场景不存在：" + bizType);
         }
         boolean hasMain = false;
-        for (SceneTableBindingsDto.BoundTable t : dto.getTables()) {
+        for (SceneTableBindingsRequest.BoundTable t : dto.getTables()) {
             String mode = t.effectiveMode();
             // 显式声明定位模式并落库：旧配置（无 mode）也在这里补成新结构
             if (!mode.equals(t.getMode())) {
                 t.setMode(mode);
             }
-            if (SceneTableBindingsDto.MODE_MAIN_ROW.equals(mode)) {
+            if (SceneTableBindingsRequest.MODE_MAIN_ROW.equals(mode)) {
                 if (hasMain) {
                     throw new BizException(ErrorCode.PARAM_ERROR, "只能有一个主体表（MAIN_ROW）");
                 }
                 hasMain = true;
-            } else if (SceneTableBindingsDto.MODE_FK_LIST.equals(mode)
+            } else if (SceneTableBindingsRequest.MODE_FK_LIST.equals(mode)
                     && (t.getFk() == null || t.getFk().isBlank())) {
                 throw new BizException(ErrorCode.PARAM_ERROR,
                         "档案子表「" + t.getTable() + "」的 FK_LIST 必须指定 fk 外键列");
             }
             // main 是旧字段，按 mode 同步，避免以后又出现两套口径
-            t.setMain(SceneTableBindingsDto.MODE_MAIN_ROW.equals(mode));
+            t.setMain(SceneTableBindingsRequest.MODE_MAIN_ROW.equals(mode));
         }
         // 场景级主体元数据：配置器传了就更新，没传保留库里的值
         if (dto.getSubjectField() != null && !dto.getSubjectField().isBlank()) {
@@ -569,9 +569,9 @@ public class ApprovalConfigServiceImpl implements ApprovalConfigService {
 
     // ================================================================ 工具
 
-    /** 保存计划：一个 StepDto 对应的权威落库值 */
+    /** 保存计划：一个 StepRequest 对应的权威落库值 */
     private static class Plan {
-        private TemplateSaveRequest.StepDto dto;
+        private TemplateSaveRequest.StepRequest dto;
         private int seq;
         private Long parentNodeId;
         private String branchPath;

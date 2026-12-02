@@ -20,10 +20,10 @@ public interface WikiArticleService {
     WikiVOs.DownloadVO download(Long id);
 
     /** 新建知识：公开知识直接发布，授权知识落草稿待审批。 */
-    Long create(WikiRequests.ArticleSave req);
+    Long create(WikiRequests.ArticleSaveRequest req);
 
     /** 编辑知识：公开知识可编辑已发布条目，授权知识仅草稿可编辑。 */
-    void update(Long id, WikiRequests.ArticleSave req);
+    void update(Long id, WikiRequests.ArticleSaveRequest req);
 
     /** 删除知识：公开知识可直接删除，授权知识仅草稿可删除。 */
     void delete(Long id);

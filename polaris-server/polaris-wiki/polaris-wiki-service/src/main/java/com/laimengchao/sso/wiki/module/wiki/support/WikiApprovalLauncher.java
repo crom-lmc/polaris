@@ -2,8 +2,8 @@ package com.laimengchao.sso.wiki.module.wiki.support;
 
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.settings.client.dto.R;
 import com.laimengchao.sso.wiki.common.WikiErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -20,23 +20,23 @@ public class WikiApprovalLauncher {
 
     private final ApprovalApi approvalApi;
 
-    public ApprovalInstanceDTO launch(Supplier<ApprovalStartDTO> supplier) {
-        ApprovalStartDTO dto = supplier.get();
+    public ApprovalInstanceResponse launch(Supplier<ApprovalStartRequest> supplier) {
+        ApprovalStartRequest dto = supplier.get();
         try {
-            R<ApprovalInstanceDTO> resp = approvalApi.start(dto);
+            R<ApprovalInstanceResponse> resp = approvalApi.start(dto);
             if (resp == null || !resp.ok() || resp.getData() == null || resp.getData().getId() == null) {
                 throw new BizException(WikiErrorCode.APPROVAL_START_FAILED, messageOf(resp));
             }
             return resp.getData();
         } catch (BizException e) {
-            ApprovalInstanceDTO recovered = recover(dto);
+            ApprovalInstanceResponse recovered = recover(dto);
             if (recovered != null) {
                 return recovered;
             }
             throw e;
         } catch (Exception e) {
             log.error("发起知识库审批失败 bizType={} bizId={}", dto.getBizType(), dto.getBizId(), e);
-            ApprovalInstanceDTO recovered = recover(dto);
+            ApprovalInstanceResponse recovered = recover(dto);
             if (recovered != null) {
                 return recovered;
             }
@@ -44,9 +44,9 @@ public class WikiApprovalLauncher {
         }
     }
 
-    private ApprovalInstanceDTO recover(ApprovalStartDTO dto) {
+    private ApprovalInstanceResponse recover(ApprovalStartRequest dto) {
         try {
-            R<ApprovalInstanceDTO> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
+            R<ApprovalInstanceResponse> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
             if (latest != null && latest.ok() && latest.getData() != null && latest.getData().getId() != null) {
                 log.warn("发起审批响应异常但实例已创建：bizType={} bizId={} instance={}",
                         dto.getBizType(), dto.getBizId(), latest.getData().getId());

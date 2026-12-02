@@ -30,9 +30,9 @@ import com.laimengchao.sso.ehr.module.employee.dto.ApprovalCallbackRequest;
 import com.laimengchao.sso.ehr.module.employee.entity.Employee;
 import com.laimengchao.sso.ehr.module.employee.mapper.EmployeeMapper;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -132,8 +132,8 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
     }
 
     /** 构造补卡审批发起请求（表单快照字段即审批详情页展示字段） */
-    private ApprovalStartDTO buildCorrectionStart(AttendanceCorrection row, Employee emp, SecurityUser user) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildCorrectionStart(AttendanceCorrection row, Employee emp, SecurityUser user) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_CORRECTION);
         dto.setBizId(String.valueOf(row.getId()));
         dto.setBizNo(nvl(row.getCorrectionNo()));
@@ -313,12 +313,12 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
         // 有在途审批单则走审批中心撤回，由回调统一置状态；无单则本地直接撤销（存量兼容）
         Long runningId = approvalLauncher.latestRunningId(BIZ_CORRECTION, String.valueOf(id));
         if (runningId != null) {
-            ApprovalActionDTO act = new ApprovalActionDTO();
+            ApprovalActionRequest act = new ApprovalActionRequest();
             act.setOperatorId(user.getAccountId());
             act.setOperatorName(user.getUsername());
             act.setNote("申请人撤销补卡");
             try {
-                com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp = approvalApi.withdraw(runningId, act);
+                com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp = approvalApi.withdraw(runningId, act);
                 if (resp == null || !resp.ok()) {
                     throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID,
                             resp == null || resp.getMessage() == null ? "撤回审批单失败" : resp.getMessage());
@@ -345,7 +345,7 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
     /** 反查审批中心实例号（不限状态）：终态单据也要能打开统一审批详情抽屉 */
     private void fillApprovalRef(AttendanceCorrectionVO vo, AttendanceCorrection row) {
         try {
-            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> r =
+            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> r =
                     approvalApi.latest(BIZ_CORRECTION, String.valueOf(row.getId()));
             if (r != null && r.ok() && r.getData() != null && r.getData().getId() != null) {
                 vo.setApprovalInstanceId(String.valueOf(r.getData().getId()));

@@ -59,14 +59,14 @@ public class PaymentPlanController {
     @PostMapping("/contract/{contractNo}")
     @Permit(PermissionCodes.CONTRACT_PAYMENT_EDIT)
     public R<?> save(@PathVariable("contractNo") String contractNo,
-                     @RequestBody ContractRequests.PaymentPlanSave req) {
+                     @RequestBody ContractRequests.PaymentPlanSaveRequest req) {
         return R.ok(planService.save(contractNo, req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.CONTRACT_PAYMENT_EDIT)
     public R<Void> update(@PathVariable("id") Long id,
-                          @RequestBody ContractRequests.PaymentPlanSave req) {
+                          @RequestBody ContractRequests.PaymentPlanSaveRequest req) {
         planService.update(id, req);
         return R.ok();
     }

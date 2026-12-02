@@ -2,6 +2,7 @@ package com.laimengchao.sso.file.module.file.controller;
 
 import com.laimengchao.sso.audit.client.annotation.AuditLog;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.WatermarkContentRequest;
 import com.laimengchao.sso.file.common.FileErrorCode;
 import com.laimengchao.sso.file.module.file.entity.FileObject;
 import com.laimengchao.sso.file.module.file.service.FileAliasService;
@@ -74,9 +75,9 @@ public class InternalFileController {
      * 无水印配置或不适用时返回原字节；鉴权由业务服务在自己的下载端点完成，本接口受 internal-token 保护。
      */
     @PostMapping("/watermarked-content")
-    public R<String> watermarkedContent(@RequestBody Map<String, String> request) {
-        String fileId = request.get("fileId");
-        String scene = request.get("scene");
+    public R<String> watermarkedContent(@RequestBody WatermarkContentRequest request) {
+        String fileId = request.getFileId();
+        String scene = request.getScene();
         if (fileId == null || fileId.isBlank()) {
             throw new com.laimengchao.sso.common.BizException(FileErrorCode.FILE_NOT_FOUND);
         }
@@ -86,7 +87,7 @@ public class InternalFileController {
         }
         byte[] bytes = fileService.content(fileId);
         byte[] out = watermarkService.applyForDownload(obj, bytes, scene,
-                request.get("username"), request.get("userId"), request.get("ip"));
+                request.getUsername(), request.getUserId(), request.getIp());
         return R.ok(Base64.getEncoder().encodeToString(out));
     }
 

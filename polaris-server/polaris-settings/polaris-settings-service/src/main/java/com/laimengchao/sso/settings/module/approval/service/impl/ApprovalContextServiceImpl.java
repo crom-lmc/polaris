@@ -14,7 +14,7 @@ import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.settings.common.SettingsErrorCode;
 import com.laimengchao.sso.settings.module.approval.constant.InstanceStatus;
 import com.laimengchao.sso.settings.module.approval.constant.TaskStatus;
-import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsDto;
+import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsRequest;
 import com.laimengchao.sso.settings.module.approval.entity.ApprInstance;
 import com.laimengchao.sso.settings.module.approval.entity.ApprTask;
 import com.laimengchao.sso.settings.module.approval.entity.ApprovalPage;
@@ -208,9 +208,9 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
         if (raw == null || raw.isBlank()) {
             return;
         }
-        SceneTableBindingsDto bind;
+        SceneTableBindingsRequest bind;
         try {
-            bind = objectMapper.readValue(raw, SceneTableBindingsDto.class);
+            bind = objectMapper.readValue(raw, SceneTableBindingsRequest.class);
         } catch (Exception e) {
             log.warn("数据表绑定解析失败 bizType={} instance={} err={}", inst.getBizType(), inst.getId(), e.getMessage());
             return;
@@ -252,19 +252,19 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
         }
         boolean isDoc = "DOC".equalsIgnoreCase(kind);
 
-        for (SceneTableBindingsDto.BoundTable t : bind.getTables()) {
+        for (SceneTableBindingsRequest.BoundTable t : bind.getTables()) {
             if (t.getTable() == null || t.getTable().isBlank()) {
                 continue;
             }
             String mode = t.effectiveMode();
             // 存量 SUBJECT 单（bizId 就是主体 ID，没有独立申请单）没有「本次单据行」可查，
             // BIZ_ROW 退化为按外键取列表，保证老单仍能渲染出数据。
-            if (SceneTableBindingsDto.MODE_BIZ_ROW.equals(mode) && !isDoc) {
+            if (SceneTableBindingsRequest.MODE_BIZ_ROW.equals(mode) && !isDoc) {
                 mode = t.getFk() == null || t.getFk().isBlank()
-                        ? SceneTableBindingsDto.MODE_MAIN_ROW : SceneTableBindingsDto.MODE_FK_LIST;
+                        ? SceneTableBindingsRequest.MODE_MAIN_ROW : SceneTableBindingsRequest.MODE_FK_LIST;
             }
             tableModes.put(t.getTable(), mode);
-            if (SceneTableBindingsDto.MODE_FK_LIST.equals(mode)) {
+            if (SceneTableBindingsRequest.MODE_FK_LIST.equals(mode)) {
                 String fk = t.getFk();
                 if (fk == null || fk.isBlank()) {
                     continue;
@@ -288,7 +288,7 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
                 continue;
             }
             // MAIN_ROW 按主体 ID；BIZ_ROW 按本次单据 ID——绝不按主体外键捞历史全部
-            String rowId = SceneTableBindingsDto.MODE_BIZ_ROW.equals(mode) ? bizId : subjectId;
+            String rowId = SceneTableBindingsRequest.MODE_BIZ_ROW.equals(mode) ? bizId : subjectId;
             if (rowId == null || rowId.isBlank()) {
                 continue;
             }
@@ -300,7 +300,7 @@ public class ApprovalContextServiceImpl implements ApprovalContextService {
             for (Map.Entry<String, Object> e : rowMap.entrySet()) {
                 values.put(t.getTable() + "." + e.getKey(), e.getValue());
             }
-            if (SceneTableBindingsDto.MODE_BIZ_ROW.equals(mode)) {
+            if (SceneTableBindingsRequest.MODE_BIZ_ROW.equals(mode)) {
                 // 表格控件仍可显示「本次单据」一行，但只有一行，不会把历史全堆出来
                 values.put(t.getTable(), List.of(rowMap));
             } else {

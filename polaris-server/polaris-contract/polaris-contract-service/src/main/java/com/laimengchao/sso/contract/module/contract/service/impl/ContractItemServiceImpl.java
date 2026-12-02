@@ -85,7 +85,7 @@ public class ContractItemServiceImpl implements ContractItemService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.ItemVO save(String contractNo, ContractRequests.ItemSave req) {
+    public ContractVOs.ItemVO save(String contractNo, ContractRequests.ItemSaveRequest req) {
         ContractHeader header = contractService.requireByNo(contractNo);
         dataScopeService.assertCanAccessOrg(header.getOrgCode());
         ensureEditable(header);

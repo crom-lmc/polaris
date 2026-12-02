@@ -166,7 +166,7 @@ public class WikiInteractionServiceImpl implements WikiInteractionService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public WikiVOs.CommentVO comment(Long articleId, WikiRequests.CommentSave req) {
+    public WikiVOs.CommentVO comment(Long articleId, WikiRequests.CommentSaveRequest req) {
         WikiArticle article = visibleArticle(articleId);
         if (req == null || req.getContent() == null || req.getContent().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "评论内容不能为空");

@@ -2,11 +2,11 @@ package com.laimengchao.sso.settings.client.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.laimengchao.sso.settings.client.config.ApprovalFeignConfig;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalDelegateDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalPageDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalDelegateRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalPageResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.settings.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 审批中心内部接口：业务服务发起审批、统一账号中心代为办理。
@@ -38,15 +37,15 @@ public interface ApprovalApi {
 
     /** 发起审批；同一业务有在途单会返回业务错误 */
     @PostMapping("/internal/approval/start")
-    R<ApprovalInstanceDTO> start(@RequestBody ApprovalStartDTO dto);
+    R<ApprovalInstanceResponse> start(@RequestBody ApprovalStartRequest dto);
 
     /** 某笔业务的最新审批单（无则 data=null） */
     @GetMapping("/internal/approval/instances/latest")
-    R<ApprovalInstanceDTO> latest(@RequestParam("bizType") String bizType,
+    R<ApprovalInstanceResponse> latest(@RequestParam("bizType") String bizType,
                                   @RequestParam("bizId") String bizId);
 
     @GetMapping("/internal/approval/instances/{id}")
-    R<ApprovalInstanceDTO> detail(@PathVariable("id") Long id,
+    R<ApprovalInstanceResponse> detail(@PathVariable("id") Long id,
                                   @RequestParam(value = "viewerId", required = false) Long viewerId);
 
     /**
@@ -59,32 +58,32 @@ public interface ApprovalApi {
 
     /** 待办五视图：pending 待我审批 / approved 已审批 / mine 我发起 / cc 抄送我 / delegated 我委托的 */
     @GetMapping("/internal/approval/pending")
-    R<List<ApprovalInstanceDTO>> pending(@RequestParam("accountId") Long accountId,
+    R<List<ApprovalInstanceResponse>> pending(@RequestParam("accountId") Long accountId,
                                          @RequestParam("scope") String scope);
 
     @PostMapping("/internal/approval/tasks/{taskId}/approve")
-    R<ApprovalInstanceDTO> approve(@PathVariable("taskId") Long taskId,
-                                   @RequestBody ApprovalActionDTO dto);
+    R<ApprovalInstanceResponse> approve(@PathVariable("taskId") Long taskId,
+                                   @RequestBody ApprovalActionRequest dto);
 
     @PostMapping("/internal/approval/tasks/{taskId}/transfer")
-    R<Void> transfer(@PathVariable("taskId") Long taskId, @RequestBody ApprovalActionDTO dto);
+    R<Void> transfer(@PathVariable("taskId") Long taskId, @RequestBody ApprovalActionRequest dto);
 
     @PostMapping("/internal/approval/tasks/{taskId}/add-sign")
-    R<Void> addSign(@PathVariable("taskId") Long taskId, @RequestBody ApprovalActionDTO dto);
+    R<Void> addSign(@PathVariable("taskId") Long taskId, @RequestBody ApprovalActionRequest dto);
 
     @PostMapping("/internal/approval/instances/{id}/withdraw")
-    R<ApprovalInstanceDTO> withdraw(@PathVariable("id") Long id, @RequestBody ApprovalActionDTO dto);
+    R<ApprovalInstanceResponse> withdraw(@PathVariable("id") Long id, @RequestBody ApprovalActionRequest dto);
 
     @PostMapping("/internal/approval/instances/{id}/terminate")
-    R<ApprovalInstanceDTO> terminate(@PathVariable("id") Long id, @RequestBody ApprovalActionDTO dto);
+    R<ApprovalInstanceResponse> terminate(@PathVariable("id") Long id, @RequestBody ApprovalActionRequest dto);
 
     /** 登记审批委托：同一 remark 幂等更新；返回委托记录ID */
     @PostMapping("/internal/approval/delegates")
-    R<Long> delegate(@RequestBody ApprovalDelegateDTO dto);
+    R<Long> delegate(@RequestBody ApprovalDelegateRequest dto);
 
     /** 审批页面配置；未配置时 data=null，调用方走内置默认版式 */
     @GetMapping("/internal/approval/pages/{bizType}")
-    R<ApprovalPageDTO> page(@PathVariable("bizType") String bizType,
+    R<ApprovalPageResponse> page(@PathVariable("bizType") String bizType,
                             @RequestParam(value = "view", required = false) String view);
 
     /* ---------------- 原始 JSON 透传 ----------------
@@ -121,19 +120,19 @@ public interface ApprovalApi {
     R<JsonNode> orgEmployeesRaw(@PathVariable("id") Long orgId);
 
     @PostMapping("/internal/approval/tasks/{taskId}/approve")
-    R<JsonNode> approveRaw(@PathVariable("taskId") Long taskId, @RequestBody Map<String, Object> body);
+    R<JsonNode> approveRaw(@PathVariable("taskId") Long taskId, @RequestBody Object body);
 
     @PostMapping("/internal/approval/tasks/{taskId}/transfer")
-    R<JsonNode> transferRaw(@PathVariable("taskId") Long taskId, @RequestBody Map<String, Object> body);
+    R<JsonNode> transferRaw(@PathVariable("taskId") Long taskId, @RequestBody Object body);
 
     @PostMapping("/internal/approval/tasks/{taskId}/add-sign")
-    R<JsonNode> addSignRaw(@PathVariable("taskId") Long taskId, @RequestBody Map<String, Object> body);
+    R<JsonNode> addSignRaw(@PathVariable("taskId") Long taskId, @RequestBody Object body);
 
     @PostMapping("/internal/approval/instances/{id}/withdraw")
-    R<JsonNode> withdrawRaw(@PathVariable("id") Long id, @RequestBody Map<String, Object> body);
+    R<JsonNode> withdrawRaw(@PathVariable("id") Long id, @RequestBody Object body);
 
     @PostMapping("/internal/approval/instances/{id}/terminate")
-    R<JsonNode> terminateRaw(@PathVariable("id") Long id, @RequestBody Map<String, Object> body);
+    R<JsonNode> terminateRaw(@PathVariable("id") Long id, @RequestBody Object body);
 
     /* ---------------- 审批运营（时效 / 积压 / 催办 / 批量 / 导出） ---------------- */
 
@@ -158,10 +157,10 @@ public interface ApprovalApi {
                            @RequestParam(value = "limit", required = false) Integer limit);
 
     @PostMapping("/internal/approval/instances/{id}/urge")
-    R<JsonNode> urgeRaw(@PathVariable("id") Long id, @RequestBody Map<String, Object> body);
+    R<JsonNode> urgeRaw(@PathVariable("id") Long id, @RequestBody Object body);
 
     @PostMapping("/internal/approval/tasks/batch")
-    R<JsonNode> batchRaw(@RequestBody Map<String, Object> body);
+    R<JsonNode> batchRaw(@RequestBody Object body);
 
     @GetMapping("/internal/approval/export")
     R<JsonNode> exportRaw(@RequestParam("type") String type,

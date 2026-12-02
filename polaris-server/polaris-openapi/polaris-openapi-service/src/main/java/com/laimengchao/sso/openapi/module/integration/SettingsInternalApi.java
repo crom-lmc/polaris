@@ -1,6 +1,7 @@
 package com.laimengchao.sso.openapi.module.integration;
 
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.TypeCodesRequest;
 import com.laimengchao.sso.openapi.config.InternalFeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,5 +29,5 @@ public interface SettingsInternalApi {
     R<List<Map<String, Object>>> dictItems(@PathVariable("typeCode") String typeCode);
 
     @PostMapping("/internal/dicts/batch")
-    R<Map<String, List<Map<String, Object>>>> dictBatch(@RequestBody Map<String, Object> body);
+    R<Map<String, List<Map<String, Object>>>> dictBatch(@RequestBody TypeCodesRequest request);
 }

@@ -1,5 +1,7 @@
 package com.laimengchao.sso.job.module.job.controller;
 
+import com.laimengchao.sso.job.module.job.dto.AlarmChannelBatchRequest;
+
 import com.laimengchao.sso.client.api.AccountApi;
 import com.laimengchao.sso.client.dto.Contact;
 import com.laimengchao.sso.common.PageResult;
@@ -46,7 +48,7 @@ public class AdminAlarmController {
 
     @PutMapping("/channels")
     @Permit(PermissionCodes.JOB_MANAGE)
-    public R<Void> saveChannels(@RequestBody List<AlarmChannelRequest> items) {
+    public R<Void> saveChannels(@RequestBody AlarmChannelBatchRequest items) {
         alarmService.saveChannels(items);
         return R.ok();
     }

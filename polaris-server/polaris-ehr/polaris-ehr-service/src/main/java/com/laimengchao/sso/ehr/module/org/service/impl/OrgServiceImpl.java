@@ -24,7 +24,7 @@ import com.laimengchao.sso.ehr.module.org.vo.LeaderChangeVO;
 import com.laimengchao.sso.ehr.module.org.vo.OrgNodeVO;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -681,9 +681,9 @@ public class OrgServiceImpl implements OrgService {
      * 模板里「上级负责人」规则按发起人组织上溯，语义上要的是「这个部门的上级」，
      * 谁在页面上点的按钮与此无关。远程调用统一交给 ApprovalLauncher。
      */
-    private ApprovalStartDTO buildLeaderStart(OrgNode node, Employee emp, LeaderChange record, String reason) {
+    private ApprovalStartRequest buildLeaderStart(OrgNode node, Employee emp, LeaderChange record, String reason) {
         SecurityUser user = SecurityUtils.currentUser().orElse(null);
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_ORG_LEADER);
         // bizId 指向变更记录行而不是组织节点：记录行是不可变快照，回调落点稳定；
         // 组织节点可能在审批期间被改名/移动/删除，回调按它找会丢单。

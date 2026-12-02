@@ -1,5 +1,7 @@
 package com.laimengchao.sso.openapi.module.inbound.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.openapi.module.app.service.ClientTokenService;
 import com.laimengchao.sso.openapi.module.inbound.service.InboundService;
@@ -31,6 +33,7 @@ public class OpenapiController {
 
     private final InboundService inboundService;
     private final ClientTokenService clientTokenService;
+    private final ObjectMapper objectMapper;
 
     /** 换取第三方机器令牌（client_credentials）：本地验凭证 + sso-auth RS256 签发。 */
     @PostMapping("/token")
@@ -63,8 +66,8 @@ public class OpenapiController {
     }
 
     @PostMapping("/v1/dict/batch")
-    public R<?> dictBatch(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest req) {
-        return invoke("inbound.dict.batch", req, body, Map.of());
+    public R<?> dictBatch(@RequestBody(required = false) JsonNode body, HttpServletRequest req) {
+        return invoke("inbound.dict.batch", req, bodyMap(body), Map.of());
     }
 
     /* ---------------- 人员 ---------------- */
@@ -90,8 +93,8 @@ public class OpenapiController {
 
     /** 上传文件：body 内联 base64 content，content 不落调用日志。 */
     @PostMapping("/v1/file/upload")
-    public R<?> fileUpload(@RequestBody(required = false) Map<String, Object> body, HttpServletRequest req) {
-        return invoke("inbound.file.upload", req, body, Map.of());
+    public R<?> fileUpload(@RequestBody(required = false) JsonNode body, HttpServletRequest req) {
+        return invoke("inbound.file.upload", req, bodyMap(body), Map.of());
     }
 
     /** 查询文件元数据。 */
@@ -120,6 +123,14 @@ public class OpenapiController {
     }
 
     /* ---------------- 内部工具 ---------------- */
+
+    private Map<String, Object> bodyMap(JsonNode body) {
+        if (body == null || body.isNull()) {
+            return Map.of();
+        }
+        return objectMapper.convertValue(body, objectMapper.getTypeFactory()
+                .constructMapType(Map.class, String.class, Object.class));
+    }
 
     private R<?> invoke(String apiCode, HttpServletRequest req, Object body, Map<String, String> pathVars) {
         CallerIdentity identity = (CallerIdentity) req.getAttribute(OpenapiAuthFilter.ATTR_IDENTITY);

@@ -15,10 +15,10 @@ public interface WikiTemplateService {
     List<WikiVOs.TemplateVO> options();
 
     /** 新增模板。 */
-    WikiVOs.TemplateVO create(WikiRequests.TemplateSave req);
+    WikiVOs.TemplateVO create(WikiRequests.TemplateSaveRequest req);
 
     /** 编辑模板。 */
-    void update(Long id, WikiRequests.TemplateSave req);
+    void update(Long id, WikiRequests.TemplateSaveRequest req);
 
     /** 启用/停用。 */
     void toggle(Long id, Boolean enabled);

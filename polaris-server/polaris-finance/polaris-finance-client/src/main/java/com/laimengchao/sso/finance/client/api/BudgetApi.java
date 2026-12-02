@@ -1,7 +1,7 @@
 package com.laimengchao.sso.finance.client.api;
 
 import com.laimengchao.sso.finance.client.config.FinanceFeignConfig;
-import com.laimengchao.sso.finance.client.dto.BudgetDTO;
+import com.laimengchao.sso.finance.client.dto.BudgetResponse;
 import com.laimengchao.sso.finance.client.dto.BudgetOccupyRequest;
 import com.laimengchao.sso.finance.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -22,7 +22,7 @@ public interface BudgetApi {
 
     /** 部门年度预算可用额；令牌缺失或调用失败时关键链路必须 fail-closed */
     @GetMapping("/internal/finance/budgets/available")
-    R<BudgetDTO> available(@RequestParam("dept") String dept,
+    R<BudgetResponse> available(@RequestParam("dept") String dept,
                            @RequestParam("year") Integer year);
 
     /** 占用预算（按 bizNo 幂等） */

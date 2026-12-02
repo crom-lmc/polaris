@@ -12,10 +12,10 @@ public interface WikiDirService {
     List<WikiVOs.DirVO> tree();
 
     /** 新建目录。 */
-    WikiVOs.DirVO create(WikiRequests.DirSave req);
+    WikiVOs.DirVO create(WikiRequests.DirSaveRequest req);
 
     /** 重命名目录（仅创建人）。 */
-    void rename(Long id, WikiRequests.DirSave req);
+    void rename(Long id, WikiRequests.DirSaveRequest req);
 
     /** 删除目录及其子目录（仅创建人），目录内文章移入未分类。 */
     void delete(Long id);

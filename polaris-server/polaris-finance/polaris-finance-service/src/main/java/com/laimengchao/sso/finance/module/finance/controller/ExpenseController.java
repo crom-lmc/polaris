@@ -63,14 +63,14 @@ public class ExpenseController {
 
     @PostMapping
     @Permit(PermissionCodes.FINANCE_EXPENSE_CREATE)
-    public R<FinanceVOs.ExpenseVO> create(@RequestBody FinanceRequests.ExpenseSave req) {
+    public R<FinanceVOs.ExpenseVO> create(@RequestBody FinanceRequests.ExpenseSaveRequest req) {
         return R.ok(expenseService.create(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.FINANCE_EXPENSE_CREATE)
     public R<FinanceVOs.ExpenseVO> update(@PathVariable("id") Long id,
-                                          @RequestBody FinanceRequests.ExpenseSave req) {
+                                          @RequestBody FinanceRequests.ExpenseSaveRequest req) {
         return R.ok(expenseService.update(id, req));
     }
 

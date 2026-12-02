@@ -20,6 +20,8 @@ public class CodeRule extends BaseEntity {
     private String appCode;
     /** 业务库表名，如 appr_instance；作为取号时的业务标识 */
     private String tableName;
+    /** 业务单据说明，维护页展示用；新增/编辑必须填写 */
+    private String remark;
     /** 单号前缀 */
     private String prefix;
     /** 各段之间的分隔符，如 -（列名避开 MySQL 保留字 separator） */

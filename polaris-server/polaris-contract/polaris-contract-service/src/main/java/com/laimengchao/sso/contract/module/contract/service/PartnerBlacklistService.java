@@ -21,16 +21,16 @@ public interface PartnerBlacklistService {
     ContractVOs.PartnerBlacklistVO detail(Long id);
 
     /** 新建移入申请，固定 DRAFT */
-    ContractVOs.PartnerBlacklistVO save(ContractRequests.PartnerBlacklistSave req);
+    ContractVOs.PartnerBlacklistVO save(ContractRequests.PartnerBlacklistSaveRequest req);
 
     /** 编辑 DRAFT/REJECTED 的移入申请，不允许改状态 */
-    void update(Long id, ContractRequests.PartnerBlacklistSave req);
+    void update(Long id, ContractRequests.PartnerBlacklistSaveRequest req);
 
     /** 提交移入审批：DRAFT/REJECTED → PENDING，先落库再发起审批 */
     void submit(Long id);
 
     /** 申请移出：ACTIVE → RELEASING，审批通过后才真正释放 */
-    void requestRelease(Long id, ContractRequests.PartnerBlacklistRelease req);
+    void requestRelease(Long id, ContractRequests.PartnerBlacklistReleaseRequest req);
 
     /** 移入审批回调：通过 ACTIVE；驳回 REJECTED；撤回 DRAFT */
     boolean handleApprovalResult(String bizId, Boolean approved, Integer result);

@@ -2,7 +2,7 @@ package com.laimengchao.sso.finance.client.api;
 
 import com.laimengchao.sso.finance.client.config.FinanceFeignConfig;
 import com.laimengchao.sso.finance.client.dto.PayableCreateRequest;
-import com.laimengchao.sso.finance.client.dto.PayableDTO;
+import com.laimengchao.sso.finance.client.dto.PayableResponse;
 import com.laimengchao.sso.finance.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,9 +24,9 @@ public interface PayableApi {
 
     /** 合同下全部应付款；调用方必须判空并按空集兜底 */
     @GetMapping("/internal/finance/payables/by-contract/{contractNo}")
-    R<List<PayableDTO>> byContract(@PathVariable("contractNo") String contractNo);
+    R<List<PayableResponse>> byContract(@PathVariable("contractNo") String contractNo);
 
     /** 登记应付款 */
     @PostMapping("/internal/finance/payables/create")
-    R<PayableDTO> create(@RequestBody PayableCreateRequest request);
+    R<PayableResponse> create(@RequestBody PayableCreateRequest request);
 }

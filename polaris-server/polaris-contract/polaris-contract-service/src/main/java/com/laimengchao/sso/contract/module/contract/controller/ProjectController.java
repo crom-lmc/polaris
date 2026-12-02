@@ -1,5 +1,7 @@
 package com.laimengchao.sso.contract.module.contract.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.StatusChangeRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 
 /** 项目档案：单号 PRJ-yyyyMMdd-XXXXXX，状态 DRAFT→ACTIVE→PAUSED→ACTIVE。 */
 @RestController
@@ -51,21 +52,21 @@ public class ProjectController {
 
     @PostMapping
     @Permit(PermissionCodes.CONTRACT_PROJECT_EDIT)
-    public R<?> save(@RequestBody ContractRequests.ProjectSave req) {
+    public R<?> save(@RequestBody ContractRequests.ProjectSaveRequest req) {
         return R.ok(projectService.save(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.CONTRACT_PROJECT_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.ProjectSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.ProjectSaveRequest req) {
         projectService.update(id, req);
         return R.ok();
     }
 
     @PostMapping("/{id}/status")
     @Permit(PermissionCodes.CONTRACT_PROJECT_EDIT)
-    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        projectService.changeStatus(id, body == null ? null : body.get("status"));
+    public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody StatusChangeRequest body) {
+        projectService.changeStatus(id, body == null ? null : body.getStatus());
         return R.ok();
     }
 

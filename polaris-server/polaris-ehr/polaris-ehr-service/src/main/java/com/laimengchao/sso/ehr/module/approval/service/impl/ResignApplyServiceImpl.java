@@ -32,10 +32,10 @@ import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
 import com.laimengchao.sso.settings.client.api.CodeRuleApi;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -281,7 +281,7 @@ public class ResignApplyServiceImpl implements ResignApplyService {
         if (approvalLauncher.hasRunning(String.valueOf(apply.getEmployeeId()), bizType)) {
             return;
         }
-        ApprovalInstanceDTO inst = approvalLauncher.launch(
+        ApprovalInstanceResponse inst = approvalLauncher.launch(
                 () -> buildResignStart(apply),
                 instanceId -> { /* 实例号已退役：在途判断统一查审批中心 */ },
                 // 发起确认失败：退回「待交接」，交接人再确认一次即可重新发起
@@ -312,9 +312,9 @@ public class ResignApplyServiceImpl implements ResignApplyService {
      * 交接全部确认时按按钮的是交接人，但单据的发起人始终是原提交人
      * （审批中心据此限制「不能审自己提交的单」）。
      */
-    private ApprovalStartDTO buildResignStart(ResignApply apply) {
+    private ApprovalStartRequest buildResignStart(ResignApply apply) {
         String bizType = bizTypeOf(apply);
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(bizType);
         dto.setBizId(String.valueOf(apply.getId()));
         // 审批中心「业务编码」用申请单号；未配置规则时回退工号，保证仍有标识
@@ -505,7 +505,7 @@ public class ResignApplyServiceImpl implements ResignApplyService {
             return;
         }
         String employeeName = nvl(apply.getEmployeeName());
-        NoticeSendDTO dto = new NoticeSendDTO();
+        NoticeSendRequest dto = new NoticeSendRequest();
         dto.setRuleCode(reduce ? "ehr.reduce.close" : "ehr.resign.close");
         // 强制站内方式为「待办」，否则规则缺失时会退化成普通消息
         dto.setChannel(1);
@@ -585,11 +585,11 @@ public class ResignApplyServiceImpl implements ResignApplyService {
     }
 
     private void withdrawInstance(Long instanceId, SecurityUser user) {
-        ApprovalActionDTO act = new ApprovalActionDTO();
+        ApprovalActionRequest act = new ApprovalActionRequest();
         act.setOperatorId(user.getAccountId());
         act.setOperatorName(user.getUsername());
         act.setNote("发起人撤销离职/减员申请");
-        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp;
+        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp;
         try {
             resp = approvalApi.withdraw(instanceId, act);
         } catch (Exception e) {

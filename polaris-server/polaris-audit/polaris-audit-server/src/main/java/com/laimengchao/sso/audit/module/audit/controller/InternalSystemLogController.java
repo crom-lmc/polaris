@@ -1,5 +1,7 @@
 package com.laimengchao.sso.audit.module.audit.controller;
 
+import com.laimengchao.sso.audit.module.audit.dto.SystemLogEventBatchRequest;
+
 import com.laimengchao.sso.audit.module.audit.service.SystemLogService;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.logging.SystemLogEvent;
@@ -25,7 +27,7 @@ public class InternalSystemLogController {
     private final SystemLogService systemLogService;
 
     @PostMapping("/logs")
-    public R<Void> report(@RequestBody List<SystemLogEvent> events) {
+    public R<Void> report(@RequestBody SystemLogEventBatchRequest events) {
         systemLogService.recordBatch(events);
         return R.ok();
     }

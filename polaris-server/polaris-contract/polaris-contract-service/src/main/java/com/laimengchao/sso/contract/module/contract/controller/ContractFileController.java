@@ -36,32 +36,32 @@ public class ContractFileController {
     /** 采购计划附件：沿用采购计划编辑权限 */
     @PostMapping("/purchase-plan/upload")
     @Permit(PermissionCodes.CONTRACT_PLAN_ATTACHMENT_UPLOAD)
-    public R<Map<String, Object>> uploadPlan(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> uploadPlan(@RequestBody UploadBodyRequest body) {
         return upload(body, ContractAttachments.OWNER_PURCHASE_PLAN);
     }
 
     /** 合同附件：沿用合同台账编辑权限 */
     @PostMapping("/contract/upload")
     @Permit(PermissionCodes.CONTRACT_LEDGER_ATTACHMENT_UPLOAD)
-    public R<Map<String, Object>> uploadContract(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> uploadContract(@RequestBody UploadBodyRequest body) {
         return upload(body, ContractAttachments.OWNER_CONTRACT);
     }
 
     /** 验收凭证：沿用合同清单编辑权限 */
     @PostMapping("/acceptance/upload")
     @Permit(PermissionCodes.CONTRACT_ITEM_ATTACHMENT_UPLOAD)
-    public R<Map<String, Object>> uploadAcceptance(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> uploadAcceptance(@RequestBody UploadBodyRequest body) {
         return upload(body, ContractAttachments.OWNER_ACCEPTANCE);
     }
 
     /** 付款计划合同与验收凭证：沿用付款编辑权限 */
     @PostMapping("/payment-plan/upload")
     @Permit(PermissionCodes.CONTRACT_PAYMENT_ATTACHMENT_UPLOAD)
-    public R<Map<String, Object>> uploadPaymentPlan(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> uploadPaymentPlan(@RequestBody UploadBodyRequest body) {
         return upload(body, ContractAttachments.OWNER_PAYMENT_PLAN);
     }
 
-    private R<Map<String, Object>> upload(UploadBody body, String ownerType) {
+    private R<Map<String, Object>> upload(UploadBodyRequest body, String ownerType) {
         if (body == null || !StringUtils.hasText(body.getContent())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "文件内容不能为空");
         }
@@ -95,7 +95,7 @@ public class ContractFileController {
     }
 
     @Data
-    public static class UploadBody {
+    public static class UploadBodyRequest {
         /** 业务单据 ID；新建阶段尚未落库时允许为空 */
         private String bizId;
         private String originalName;

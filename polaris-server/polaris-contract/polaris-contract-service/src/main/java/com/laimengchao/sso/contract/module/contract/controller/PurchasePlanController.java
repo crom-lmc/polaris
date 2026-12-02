@@ -54,13 +54,13 @@ public class PurchasePlanController {
 
     @PostMapping
     @Permit(PermissionCodes.CONTRACT_PLAN_EDIT)
-    public R<?> save(@RequestBody ContractRequests.PurchasePlanSave req) {
+    public R<?> save(@RequestBody ContractRequests.PurchasePlanSaveRequest req) {
         return R.ok(planService.save(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.CONTRACT_PLAN_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.PurchasePlanSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.PurchasePlanSaveRequest req) {
         planService.update(id, req);
         return R.ok();
     }

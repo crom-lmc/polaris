@@ -11,6 +11,7 @@ import com.laimengchao.sso.auth.service.session.SessionService;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.OAuthAuthorizeRequest;
 import com.laimengchao.sso.common.security.JwtClaims;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -63,7 +64,7 @@ public class OAuthController {
      * response_type 必须是 code（A 档只实现授权码，不支持 implicit）。
      */
     @PostMapping("/authorize")
-    public R<Map<String, Object>> authorize(@RequestBody Map<String, String> req,
+    public R<Map<String, Object>> authorize(@RequestBody OAuthAuthorizeRequest req,
                                                  HttpServletRequest request,
                                                  @RequestHeader(value = "Authorization", required = false) String authorization) {
         Long accountId = sessionService.currentAccountId(request);
@@ -87,18 +88,18 @@ public class OAuthController {
         if (accountId == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED, "未登录，无法完成授权");
         }
-        if (!"code".equals(req.get("responseType")) && !"code".equals(req.get("response_type"))) {
+        if (req == null || !"code".equals(req.getResponseType())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "response_type 仅支持 code");
         }
         List<AppBrief> apps = accountClient.apps(accountId);
         OAuthService.AuthorizeResult result = oauthService.issue(
                 accountId,
-                req.get("clientId") != null ? req.get("clientId") : req.get("client_id"),
-                req.get("redirectUri") != null ? req.get("redirectUri") : req.get("redirect_uri"),
-                req.get("scope"),
-                req.get("state"),
-                req.get("codeChallenge") != null ? req.get("codeChallenge") : req.get("code_challenge"),
-                req.get("codeChallengeMethod") != null ? req.get("codeChallengeMethod") : req.get("code_challenge_method"),
+                req.getClientId(),
+                req.getRedirectUri(),
+                req.getScope(),
+                req.getState(),
+                req.getCodeChallenge(),
+                req.getCodeChallengeMethod(),
                 apps,
                 sid);
         return R.ok(Map.of(

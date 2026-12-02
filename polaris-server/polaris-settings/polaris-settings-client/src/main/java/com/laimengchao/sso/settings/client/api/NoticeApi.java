@@ -1,8 +1,8 @@
 package com.laimengchao.sso.settings.client.api;
 
 import com.laimengchao.sso.settings.client.config.ApprovalFeignConfig;
-import com.laimengchao.sso.settings.client.dto.NoticeBizHandledDTO;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.NoticeBizHandledRequest;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import com.laimengchao.sso.settings.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,15 +27,15 @@ import java.util.Map;
 public interface NoticeApi {
 
     @PostMapping("/internal/notice/send")
-    R<Boolean> send(@RequestBody NoticeSendDTO dto);
+    R<Boolean> send(@RequestBody NoticeSendRequest dto);
 
     /** 群发：同一条待办发给多个接收人，返回成功落库条数 */
     @PostMapping("/internal/notice/send-batch")
-    R<Integer> sendBatch(@RequestBody NoticeSendDTO dto);
+    R<Integer> sendBatch(@RequestBody NoticeSendRequest dto);
 
     /** 业务已处理：把该业务下所有人未读的待办统一置读（群发待办只需一个人处理完） */
     @PostMapping("/internal/notice/biz-handled")
-    R<Integer> bizHandled(@RequestBody NoticeBizHandledDTO dto);
+    R<Integer> bizHandled(@RequestBody NoticeBizHandledRequest dto);
 
     /**
      * 取规则上配置的指定接收人：{accountIds: [...], orgIds: [...]}。

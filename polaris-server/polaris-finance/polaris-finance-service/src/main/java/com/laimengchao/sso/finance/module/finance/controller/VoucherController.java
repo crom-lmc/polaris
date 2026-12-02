@@ -58,7 +58,7 @@ public class VoucherController {
 
     @PostMapping
     @Permit(PermissionCodes.FINANCE_VOUCHER_EDIT)
-    public R<FinanceVOs.VoucherVO> create(@RequestBody FinanceRequests.VoucherSave req) {
+    public R<FinanceVOs.VoucherVO> create(@RequestBody FinanceRequests.VoucherSaveRequest req) {
         return R.ok(voucherService.createManual(req));
     }
 

@@ -42,9 +42,9 @@ import com.laimengchao.sso.ehr.security.DataScopeService;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -403,12 +403,12 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
         Long runningId = approvalLauncher.latestRunningId(BIZ_OVERTIME, String.valueOf(id));
         if (runningId != null) {
-            ApprovalActionDTO act = new ApprovalActionDTO();
+            ApprovalActionRequest act = new ApprovalActionRequest();
             act.setOperatorId(user.getAccountId());
             act.setOperatorName(user.getUsername());
             act.setNote("申请人撤销加班");
             try {
-                com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp =
+                com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp =
                         approvalApi.withdraw(runningId, act);
                 if (resp == null || !resp.ok()) {
                     throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID,
@@ -792,7 +792,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     /** 反查加班审批实例号（不限状态，两种 bizType 都试）：供前端「审批详情」打开统一抽屉 */
     private void fillApprovalRef(OvertimeVO vo, Overtime o) {
         try {
-            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> r =
+            com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> r =
                     approvalApi.latest(BIZ_OVERTIME, String.valueOf(o.getId()));
             if (r == null || !r.ok() || r.getData() == null || r.getData().getId() == null) {
                 r = approvalApi.latest(BIZ_OVERTIME_HR, String.valueOf(o.getId()));
@@ -805,9 +805,9 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
     }
 
-    private ApprovalStartDTO buildStart(Overtime o, Employee emp, SecurityUser user,
+    private ApprovalStartRequest buildStart(Overtime o, Employee emp, SecurityUser user,
                                         String bizType, BigDecimal monthHours) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(bizType);
         dto.setBizId(String.valueOf(o.getId()));
         dto.setBizNo(String.valueOf(o.getId()));

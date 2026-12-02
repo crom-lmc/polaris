@@ -2,7 +2,7 @@ package com.laimengchao.sso.finance.module.finance.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.client.api.ContractApi;
-import com.laimengchao.sso.contract.client.dto.ContractDTO;
+import com.laimengchao.sso.contract.client.dto.ContractResponse;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,10 +44,10 @@ public class ContractOptionsController {
             return R.ok(Collections.emptyList());
         }
         try {
-            com.laimengchao.sso.contract.client.dto.R<List<ContractDTO>> resp = contractApi.options(accountId);
+            com.laimengchao.sso.contract.client.dto.R<List<ContractResponse>> resp = contractApi.options(accountId);
             if (resp != null && resp.ok() && resp.getData() != null) {
                 List<Map<String, Object>> out = new ArrayList<>();
-                for (ContractDTO c : resp.getData()) {
+                for (ContractResponse c : resp.getData()) {
                     if (c == null || c.getNo() == null || c.getNo().isBlank()) {
                         continue;
                     }

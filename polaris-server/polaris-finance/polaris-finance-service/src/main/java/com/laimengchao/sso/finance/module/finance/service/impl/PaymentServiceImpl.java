@@ -76,7 +76,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     /** 手工/跨服创建：合同付款申请生成付款单 */
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.PaymentVO create(FinanceRequests.PaymentSave req) {
+    public FinanceVOs.PaymentVO create(FinanceRequests.PaymentSaveRequest req) {
         validate(req);
         FinPayment p = new FinPayment();
         p.setNo(bizNoService.next(BizNoServiceImpl.TABLE_PAYMENT));
@@ -127,7 +127,7 @@ public class PaymentServiceImpl implements PaymentService {
         paymentMapper.updateById(p);
     }
 
-    private void validate(FinanceRequests.PaymentSave req) {
+    private void validate(FinanceRequests.PaymentSaveRequest req) {
         if (req == null || !StringUtils.hasText(req.getContractNo())
                 || req.getAmount() == null || req.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BizException(ErrorCode.PARAM_ERROR, "合同号与付款金额不合法");

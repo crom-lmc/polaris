@@ -1,6 +1,6 @@
 package com.laimengchao.sso.forum.module.interaction.mapper;
 
-import com.laimengchao.sso.forum.module.interaction.dto.FollowRelationDTO;
+import com.laimengchao.sso.forum.module.interaction.dto.FollowRelationResponse;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -17,7 +17,7 @@ public interface FollowMapper {
 
     int followerCount(@Param("accountId") long accountId);
 
-    List<FollowRelationDTO> following(@Param("accountId") long accountId);
+    List<FollowRelationResponse> following(@Param("accountId") long accountId);
 
-    List<FollowRelationDTO> followers(@Param("accountId") long accountId);
+    List<FollowRelationResponse> followers(@Param("accountId") long accountId);
 }

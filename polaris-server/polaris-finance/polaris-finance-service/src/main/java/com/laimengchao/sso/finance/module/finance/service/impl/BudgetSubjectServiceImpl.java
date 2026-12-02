@@ -75,7 +75,7 @@ public class BudgetSubjectServiceImpl implements BudgetSubjectService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.BudgetSubjectVO create(FinanceRequests.BudgetSubjectSave req) {
+    public FinanceVOs.BudgetSubjectVO create(FinanceRequests.BudgetSubjectSaveRequest req) {
         requireFields(req);
         if (budgetSubjectMapper.selectCount(new LambdaQueryWrapper<FinBudgetSubject>()
                 .eq(FinBudgetSubject::getCode, req.getCode().trim())
@@ -90,7 +90,7 @@ public class BudgetSubjectServiceImpl implements BudgetSubjectService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.BudgetSubjectVO update(Long id, FinanceRequests.BudgetSubjectSave req) {
+    public FinanceVOs.BudgetSubjectVO update(Long id, FinanceRequests.BudgetSubjectSaveRequest req) {
         FinBudgetSubject s = require(id);
         dataScopeService.assertCanAccessOrg(s.getOrgCode());
         requireFields(req);
@@ -124,7 +124,7 @@ public class BudgetSubjectServiceImpl implements BudgetSubjectService {
         budgetSubjectMapper.deleteById(id);
     }
 
-    private void apply(FinBudgetSubject s, FinanceRequests.BudgetSubjectSave req) {
+    private void apply(FinBudgetSubject s, FinanceRequests.BudgetSubjectSaveRequest req) {
         s.setCode(req.getCode().trim());
         s.setName(req.getName().trim());
         s.setYear(req.getYear() == null ? java.time.LocalDate.now().getYear() : req.getYear());
@@ -134,7 +134,7 @@ public class BudgetSubjectServiceImpl implements BudgetSubjectService {
                 ? ENABLED : req.getStatus().trim());
     }
 
-    private void requireFields(FinanceRequests.BudgetSubjectSave req) {
+    private void requireFields(FinanceRequests.BudgetSubjectSaveRequest req) {
         if (req == null || req.getCode() == null || req.getCode().isBlank()
                 || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "预算科目编码与名称不能为空");

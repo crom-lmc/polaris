@@ -2,9 +2,13 @@ package com.laimengchao.sso.contract.internal;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.module.contract.entity.ContractAcceptance;
+import com.laimengchao.sso.contract.module.contract.entity.ContractHeader;
 import com.laimengchao.sso.contract.module.contract.entity.ContractMaterial;
 import com.laimengchao.sso.contract.module.contract.entity.ContractPartner;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractAcceptanceMapper;
+import com.laimengchao.sso.contract.module.contract.mapper.ContractHeaderMapper;
+import com.laimengchao.sso.contract.module.contract.mapper.ContractMaterialMapper;
+import com.laimengchao.sso.contract.module.contract.mapper.ContractPartnerMapper;
 import com.laimengchao.sso.contract.module.contract.service.ContractItemService;
 import com.laimengchao.sso.contract.module.contract.service.ContractService;
 import com.laimengchao.sso.contract.module.contract.service.MaterialService;
@@ -23,7 +27,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 合同域跨服务只读接口：供财务域经 contract-client 引用。
@@ -39,6 +47,9 @@ public class InternalContractController {
     private final PartnerService partnerService;
     private final MaterialService materialService;
     private final ContractAcceptanceMapper acceptanceMapper;
+    private final ContractHeaderMapper headerMapper;
+    private final ContractPartnerMapper partnerMapper;
+    private final ContractMaterialMapper materialMapper;
     private final PaymentPlanService paymentPlanService;
     private final DataScopeService dataScopeService;
 
@@ -121,15 +132,84 @@ public class InternalContractController {
         return R.ok(materialService.detail(material.getId()));
     }
 
+    /**
+     * 验收单选项列表：资产入库弹窗按合同验收单选择时复用，数据范围由合同侧收口。
+     * internal Feign 无 X-Account-Id，显式账号解析范围；合同/物料档案批量补齐，避免下游逐行回查。
+     */
+    @GetMapping("/acceptances")
+    public R<List<ContractVOs.AcceptanceOptionVO>> acceptances(
+            @RequestParam(value = "accountId", required = false) Long accountId) {
+        String scopeCode = accountId == null ? null : dataScopeService.scopeCodeOf(accountId);
+        LambdaQueryWrapper<ContractAcceptance> qw = new LambdaQueryWrapper<ContractAcceptance>();
+        dataScopeService.applyOrgScope(qw, ContractAcceptance::getOrgCode, scopeCode);
+        qw.orderByDesc(ContractAcceptance::getDate).last(" LIMIT 200");
+        List<ContractAcceptance> rows = acceptanceMapper.selectList(qw);
+        if (rows == null || rows.isEmpty()) {
+            return R.ok(List.of());
+        }
+        Set<String> contractNos = new HashSet<>();
+        Set<String> materialCodes = new HashSet<>();
+        for (ContractAcceptance row : rows) {
+            if (row.getContractNo() != null && !row.getContractNo().isBlank()) contractNos.add(row.getContractNo());
+            if (row.getMaterialCode() != null && !row.getMaterialCode().isBlank()) materialCodes.add(row.getMaterialCode());
+        }
+        Map<String, String> partnerCodeByContractNo = new HashMap<>();
+        if (!contractNos.isEmpty()) {
+            LambdaQueryWrapper<ContractHeader> hq = new LambdaQueryWrapper<ContractHeader>()
+                    .in(ContractHeader::getNo, contractNos);
+            dataScopeService.applyOrgScope(hq, ContractHeader::getOrgCode, scopeCode);
+            for (ContractHeader h : headerMapper.selectList(hq)) {
+                if (h.getPartnerCode() != null && !h.getPartnerCode().isBlank()) {
+                    partnerCodeByContractNo.put(h.getNo(), h.getPartnerCode());
+                }
+            }
+        }
+        Map<String, String> supplierByPartnerCode = new HashMap<>();
+        if (!partnerCodeByContractNo.isEmpty()) {
+            LambdaQueryWrapper<ContractPartner> pq = new LambdaQueryWrapper<ContractPartner>()
+                    .in(ContractPartner::getCode, new HashSet<>(partnerCodeByContractNo.values()));
+            dataScopeService.applyOrgScope(pq, ContractPartner::getOrgCode, scopeCode);
+            for (ContractPartner p : partnerMapper.selectList(pq)) {
+                supplierByPartnerCode.put(p.getCode(), p.getName());
+            }
+        }
+        Map<String, ContractMaterial> materialByCode = new HashMap<>();
+        if (!materialCodes.isEmpty()) {
+            LambdaQueryWrapper<ContractMaterial> mq = new LambdaQueryWrapper<ContractMaterial>()
+                    .in(ContractMaterial::getCode, materialCodes);
+            dataScopeService.applyOrgScope(mq, ContractMaterial::getOrgCode, scopeCode);
+            for (ContractMaterial m : materialMapper.selectList(mq)) {
+                materialByCode.put(m.getCode(), m);
+            }
+        }
+        return R.ok(rows.stream().map(row -> {
+            ContractVOs.AcceptanceOptionVO vo = new ContractVOs.AcceptanceOptionVO();
+            vo.setNo(row.getNo());
+            vo.setContractNo(row.getContractNo());
+            vo.setQty(row.getQty());
+            vo.setDate(row.getDate() == null ? null : row.getDate().toString());
+            String partnerCode = partnerCodeByContractNo.get(row.getContractNo());
+            if (partnerCode != null) vo.setSupplierName(supplierByPartnerCode.get(partnerCode));
+            ContractMaterial material = materialByCode.get(row.getMaterialCode());
+            if (material != null) {
+                vo.setItemName(material.getName());
+                vo.setSpec(material.getSpec());
+                vo.setUnit(material.getUnit());
+            }
+            return vo;
+        }).toList());
+    }
+
     @GetMapping("/acceptances/{no}")
     public R<ContractVOs.AcceptanceVO> acceptance(@PathVariable("no") String no) {
         LambdaQueryWrapper<ContractAcceptance> qw = new LambdaQueryWrapper<ContractAcceptance>()
                 .eq(ContractAcceptance::getNo, no);
         dataScopeService.applyOrgScope(qw, ContractAcceptance::getOrgCode);
         ContractAcceptance entity = acceptanceMapper.selectOne(qw.last(" LIMIT 1"));
-        if (entity == null) {
-            return R.ok();
-        }
+        return entity == null ? R.ok() : R.ok(toAcceptanceVO(entity));
+    }
+
+    private ContractVOs.AcceptanceVO toAcceptanceVO(ContractAcceptance entity) {
         ContractVOs.AcceptanceVO vo = new ContractVOs.AcceptanceVO();
         vo.setId(entity.getId());
         vo.setNo(entity.getNo());
@@ -142,7 +222,7 @@ public class InternalContractController {
         vo.setStatus(entity.getStatus());
         vo.setVoucherNo(entity.getVoucherNo());
         vo.setOrgCode(entity.getOrgCode());
-        return R.ok(vo);
+        return vo;
     }
 
     /** 财务域过账后回写验收单状态；voucherNo 为过账凭证号 */

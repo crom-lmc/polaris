@@ -27,9 +27,9 @@ import com.laimengchao.sso.ehr.security.DataScopeService;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -155,8 +155,8 @@ public class RehireApplyServiceImpl implements RehireApplyService {
     }
 
     /** 纯构造发起请求（不含远程调用） */
-    private ApprovalStartDTO buildStart(RehireApply apply) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildStart(RehireApply apply) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_REHIRE);
         dto.setBizId(String.valueOf(apply.getId()));
         dto.setBizNo(nvl(apply.getEmpNo()));
@@ -272,11 +272,11 @@ public class RehireApplyServiceImpl implements RehireApplyService {
     }
 
     private void withdraw(Long instanceId, SecurityUser user) {
-        ApprovalActionDTO act = new ApprovalActionDTO();
+        ApprovalActionRequest act = new ApprovalActionRequest();
         act.setOperatorId(user.getAccountId());
         act.setOperatorName(user.getUsername());
         act.setNote("发起人撤销复职申请");
-        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp;
+        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp;
         try {
             resp = approvalApi.withdraw(instanceId, act);
         } catch (Exception e) {

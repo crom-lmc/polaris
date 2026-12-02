@@ -27,9 +27,9 @@ import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
 import com.laimengchao.sso.settings.client.api.CodeRuleApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -212,8 +212,8 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
     }
 
     /** 纯构造发起请求（不含远程调用） */
-    private ApprovalStartDTO buildStart(RegularizeApply apply) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildStart(RegularizeApply apply) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_REGULARIZE);
         dto.setBizId(String.valueOf(apply.getId()));
         // 审批中心「业务编码」用申请单号；未配置规则时回退工号，保证仍有标识
@@ -389,11 +389,11 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
     }
 
     private void withdraw(Long instanceId, SecurityUser user) {
-        ApprovalActionDTO act = new ApprovalActionDTO();
+        ApprovalActionRequest act = new ApprovalActionRequest();
         act.setOperatorId(user.getAccountId());
         act.setOperatorName(user.getUsername());
         act.setNote("发起人撤销转正申请");
-        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp;
+        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp;
         try {
             resp = approvalApi.withdraw(instanceId, act);
         } catch (Exception e) {

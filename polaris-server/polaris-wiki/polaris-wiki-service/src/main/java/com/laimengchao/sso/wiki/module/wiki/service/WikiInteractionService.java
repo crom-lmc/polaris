@@ -22,7 +22,7 @@ public interface WikiInteractionService {
 
     List<WikiVOs.CommentVO> comments(Long articleId);
 
-    WikiVOs.CommentVO comment(Long articleId, WikiRequests.CommentSave req);
+    WikiVOs.CommentVO comment(Long articleId, WikiRequests.CommentSaveRequest req);
 
     void deleteComment(Long id);
 

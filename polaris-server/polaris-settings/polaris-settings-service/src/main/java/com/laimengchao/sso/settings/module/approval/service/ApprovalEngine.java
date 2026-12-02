@@ -11,7 +11,7 @@ import com.laimengchao.sso.settings.module.approval.constant.ApproveMode;
 import com.laimengchao.sso.settings.module.approval.constant.InstanceStatus;
 import com.laimengchao.sso.settings.module.approval.constant.TaskStatus;
 import com.laimengchao.sso.settings.module.approval.dto.ApprovalActionRequest;
-import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsDto;
+import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsRequest;
 import com.laimengchao.sso.settings.module.approval.dto.StartApprovalRequest;
 import com.laimengchao.sso.settings.module.approval.entity.ApprAction;
 import com.laimengchao.sso.settings.module.approval.entity.ApprDelegate;
@@ -222,7 +222,7 @@ public class ApprovalEngine {
             return null;
         }
         try {
-            SceneTableBindingsDto bind = objectMapper.readValue(scene.getTableBindings(), SceneTableBindingsDto.class);
+            SceneTableBindingsRequest bind = objectMapper.readValue(scene.getTableBindings(), SceneTableBindingsRequest.class);
             if (isBlank(bind.getAppCode())) {
                 bind.setAppCode(scene.getAppCode());
             }

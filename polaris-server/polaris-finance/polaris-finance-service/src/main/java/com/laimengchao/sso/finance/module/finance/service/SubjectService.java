@@ -15,9 +15,9 @@ public interface SubjectService {
 
     FinanceVOs.SubjectVO detail(Long id);
 
-    FinanceVOs.SubjectVO create(FinanceRequests.SubjectSave req);
+    FinanceVOs.SubjectVO create(FinanceRequests.SubjectSaveRequest req);
 
-    FinanceVOs.SubjectVO update(Long id, FinanceRequests.SubjectSave req);
+    FinanceVOs.SubjectVO update(Long id, FinanceRequests.SubjectSaveRequest req);
 
     /** 启停：ENABLED ↔ DISABLED */
     void toggle(Long id, String status);

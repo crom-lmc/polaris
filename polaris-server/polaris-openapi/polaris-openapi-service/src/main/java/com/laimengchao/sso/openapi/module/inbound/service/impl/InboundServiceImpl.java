@@ -4,6 +4,7 @@ import com.laimengchao.sso.openapi.module.inbound.service.InboundService;
 
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.TypeCodesRequest;
 import com.laimengchao.sso.file.client.api.FileApi;
 import com.laimengchao.sso.file.client.dto.FileUploadRequest;
 import com.laimengchao.sso.file.client.dto.SignUrlRequest;
@@ -22,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -109,7 +111,7 @@ public class InboundServiceImpl implements InboundService {
             case "inbound.master.categories" -> unwrap(settingsApi.bizCategories());
             case "inbound.master.items" -> unwrap(settingsApi.bizItems(vars.get("type")));
             case "inbound.dict.items" -> unwrap(settingsApi.dictItems(vars.get("typeCode")));
-            case "inbound.dict.batch" -> unwrap(settingsApi.dictBatch(asMap(body)));
+            case "inbound.dict.batch" -> unwrap(settingsApi.dictBatch(dictBatchRequest(asMap(body))));
             case "inbound.employee.active" -> unwrap(ehrApi.activeEmployees());
             case "inbound.org.tree" -> unwrap(ehrApi.orgTree());
             case "inbound.org.employees" -> unwrap(ehrApi.orgEmployees(Long.valueOf(vars.get("id"))));
@@ -166,6 +168,15 @@ public class InboundServiceImpl implements InboundService {
     }
 
     @SuppressWarnings("unchecked")
+    private TypeCodesRequest dictBatchRequest(Map<String, Object> body) {
+        TypeCodesRequest req = new TypeCodesRequest();
+        Object raw = body.get("typeCodes");
+        if (raw instanceof List<?> list) {
+            req.setTypeCodes(list.stream().map(String::valueOf).toList());
+        }
+        return req;
+    }
+
     private Map<String, Object> asMap(Object body) {
         return body instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
     }

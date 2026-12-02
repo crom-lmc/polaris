@@ -32,7 +32,7 @@ public class ExpenseFileController {
 
     @PostMapping("/upload")
     @Permit(PermissionCodes.FINANCE_EXPENSE_CREATE)
-    public R<Map<String, Object>> upload(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> upload(@RequestBody UploadBodyRequest body) {
         if (body == null || !org.springframework.util.StringUtils.hasText(body.getContent())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "文件内容不能为空");
         }
@@ -66,7 +66,7 @@ public class ExpenseFileController {
     }
 
     @Data
-    public static class UploadBody {
+    public static class UploadBodyRequest {
         private String expenseId;
         private String originalName;
         private String contentType;

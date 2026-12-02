@@ -4,9 +4,12 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.settings.module.approval.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.module.approval.dto.ApprovalOptionsRequest;
 import com.laimengchao.sso.settings.module.approval.dto.BatchApprovalRequest;
+import com.laimengchao.sso.settings.module.approval.dto.ConditionValidateRequest;
+import com.laimengchao.sso.settings.module.approval.dto.BizSceneRequest;
 import com.laimengchao.sso.settings.module.approval.dto.BizSceneVO;
-import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsDto;
+import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsRequest;
 import com.laimengchao.sso.settings.module.approval.dto.TemplateDetailVO;
 import com.laimengchao.sso.settings.module.approval.dto.TemplateSaveRequest;
 import com.laimengchao.sso.settings.module.approval.entity.ApprInstance;
@@ -156,7 +159,7 @@ public class AdminApprovalController {
     @PutMapping("/templates/{id}/page")
     @Permit(PermissionCodes.APPROVAL_MANAGE)
     public R<ApprovalPage> savePage(@PathVariable Long id,
-                                    @RequestBody TemplateSaveRequest.PageDto dto) {
+                                    @RequestBody TemplateSaveRequest.PageRequest dto) {
         return R.ok(configService.savePage(id, dto));
     }
 
@@ -200,7 +203,7 @@ public class AdminApprovalController {
 
     @PostMapping("/scenes/register")
     @Permit(PermissionCodes.APPROVAL_MANAGE)
-    public R<BizScene> registerScene(@RequestBody BizScene scene) {
+    public R<BizScene> registerScene(@RequestBody BizSceneRequest scene) {
         return R.ok(configService.registerScene(scene));
     }
 
@@ -213,7 +216,7 @@ public class AdminApprovalController {
     @PutMapping("/scenes/{bizType}/table-bindings")
     @Permit(PermissionCodes.APPROVAL_MANAGE)
     public R<BizScene> saveTableBindings(@PathVariable String bizType,
-                                        @Valid @RequestBody SceneTableBindingsDto dto) {
+                                        @Valid @RequestBody SceneTableBindingsRequest dto) {
         return R.ok(configService.saveTableBindings(bizType, dto));
     }
 
@@ -405,12 +408,11 @@ public class AdminApprovalController {
     @PostMapping("/options")
     @Permit(PermissionCodes.APPROVAL_VIEW)
     public R<List<com.laimengchao.sso.settings.module.approval.service.ValueSourceService.OptionItem>> options(
-            @RequestBody Map<String, Object> body) {
-        com.fasterxml.jackson.databind.JsonNode source = body.get("source") == null
-                ? null : objectMapper.valueToTree(body.get("source"));
-        String keyword = body.get("keyword") == null ? null : String.valueOf(body.get("keyword"));
-        String values = body.get("values") == null ? null : String.valueOf(body.get("values"));
-        int limit = body.get("limit") == null ? 50 : Integer.parseInt(String.valueOf(body.get("limit")));
+            @RequestBody(required = false) ApprovalOptionsRequest body) {
+        com.fasterxml.jackson.databind.JsonNode source = body == null ? null : body.getSource();
+        String keyword = body == null ? null : body.getKeyword();
+        String values = body == null ? null : body.getValues();
+        int limit = body == null || body.getLimit() == null ? 50 : body.getLimit();
         return R.ok(valueSourceService.options(source, keyword, values, limit));
     }
 
@@ -422,11 +424,11 @@ public class AdminApprovalController {
      */
     @PostMapping("/conditions/validate")
     @Permit(PermissionCodes.APPROVAL_VIEW)
-    public R<Map<String, Object>> validateCondition(@RequestBody Map<String, Object> body) {
-        String expr = body.get("expr") == null ? "" : String.valueOf(body.get("expr"));
+    public R<Map<String, Object>> validateCondition(@RequestBody(required = false) ConditionValidateRequest body) {
+        String expr = body == null || body.getExpr() == null ? "" : body.getExpr();
         @SuppressWarnings("unchecked")
-        Map<String, Object> vars = body.get("vars") instanceof Map
-                ? (Map<String, Object>) body.get("vars") : Map.of();
+        Map<String, Object> vars = body == null || body.getVars() == null
+                ? Map.of() : objectMapper.convertValue(body.getVars(), Map.class);
         Map<String, Object> result = new LinkedHashMap<>();
         String err = conditionEvaluator.validate(expr, vars);
         result.put("ok", err == null);

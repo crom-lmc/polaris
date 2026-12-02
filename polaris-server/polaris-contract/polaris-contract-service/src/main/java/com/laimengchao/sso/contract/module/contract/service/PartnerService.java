@@ -27,9 +27,9 @@ public interface PartnerService {
 
     ContractPartner requireByCode(String code);
 
-    ContractVOs.PartnerVO save(ContractRequests.PartnerSave req);
+    ContractVOs.PartnerVO save(ContractRequests.PartnerSaveRequest req);
 
-    void update(Long id, ContractRequests.PartnerSave req);
+    void update(Long id, ContractRequests.PartnerSaveRequest req);
 
     void toggle(Long id, String status);
 

@@ -33,8 +33,8 @@ import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.ehr.common.BizNoService;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -380,12 +380,12 @@ public class RecruitServiceImpl implements RecruitService {
         }
         SecurityUser user = currentUser();
         if (instId != null) {
-            ApprovalActionDTO action = new ApprovalActionDTO();
+            ApprovalActionRequest action = new ApprovalActionRequest();
             action.setOperatorId(user.getAccountId());
             action.setOperatorName(user.getUsername());
             action.setNote("撤销录用 Offer");
             try {
-                com.laimengchao.sso.settings.client.dto.R<com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO> resp =
+                com.laimengchao.sso.settings.client.dto.R<com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse> resp =
                         approvalApi.withdraw(instId, action);
                 if (resp == null || !resp.ok()) {
                     throw new BizException(ErrorCode.PARAM_ERROR, "撤回审批失败，请稍后重试");
@@ -542,10 +542,10 @@ public class RecruitServiceImpl implements RecruitService {
         return employeeId;
     }
 
-    private ApprovalStartDTO buildOfferStart(Offer o, Candidate c, SecurityUser user) {
+    private ApprovalStartRequest buildOfferStart(Offer o, Candidate c, SecurityUser user) {
         String bizType = o.getSalary() != null && salaryThreshold != null
                 && o.getSalary().compareTo(salaryThreshold) > 0 ? BIZ_OFFER_SENIOR : BIZ_OFFER;
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(bizType);
         dto.setBizId(String.valueOf(o.getId()));
         dto.setBizNo(String.valueOf(o.getId()));

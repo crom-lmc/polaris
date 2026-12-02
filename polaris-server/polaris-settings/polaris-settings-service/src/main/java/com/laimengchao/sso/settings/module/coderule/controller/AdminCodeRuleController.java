@@ -2,7 +2,8 @@ package com.laimengchao.sso.settings.module.coderule.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
-import com.laimengchao.sso.settings.module.coderule.entity.CodeRule;
+import com.laimengchao.sso.settings.module.coderule.dto.CodeRuleRequest;
+import com.laimengchao.sso.settings.module.coderule.dto.CodeRuleResponse;
 import com.laimengchao.sso.settings.module.coderule.service.CodeRuleService;
 import com.laimengchao.sso.settings.security.Permit;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,26 +33,26 @@ public class AdminCodeRuleController {
 
     @GetMapping
     @Permit(PermissionCodes.CODE_VIEW)
-    public R<List<CodeRule>> list(@RequestParam(required = false) String keyword) {
+    public R<List<CodeRuleResponse>> list(@RequestParam(required = false) String keyword) {
         return R.ok(codeRuleService.list(keyword));
     }
 
     @PostMapping
     @Permit(PermissionCodes.CODE_MANAGE)
-    public R<CodeRule> create(@RequestBody CodeRule body) {
+    public R<CodeRuleResponse> create(@RequestBody CodeRuleRequest body) {
         return R.ok(codeRuleService.create(body));
     }
 
     @PatchMapping("/{id}")
     @Permit(PermissionCodes.CODE_MANAGE)
-    public R<CodeRule> update(@PathVariable Long id, @RequestBody CodeRule body) {
+    public R<CodeRuleResponse> update(@PathVariable Long id, @RequestBody CodeRuleRequest body) {
         return R.ok(codeRuleService.update(id, body));
     }
 
     /** 调整「下一个」流水号，只能往后调，防止调到已用号造成重复 */
     @PatchMapping("/{id}/next-no")
     @Permit(PermissionCodes.CODE_MANAGE)
-    public R<CodeRule> adjustNextNo(@PathVariable Long id, @RequestParam Integer nextNo) {
+    public R<CodeRuleResponse> adjustNextNo(@PathVariable Long id, @RequestParam Integer nextNo) {
         return R.ok(codeRuleService.adjustNextNo(id, nextNo));
     }
 }

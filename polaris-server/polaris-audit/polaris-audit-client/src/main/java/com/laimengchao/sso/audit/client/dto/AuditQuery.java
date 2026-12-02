@@ -27,7 +27,7 @@ public final class AuditQuery {
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class Result {
+    public static class ResultResponse {
         private List<Event> records = new ArrayList<>();
         private long total;
         private long page;

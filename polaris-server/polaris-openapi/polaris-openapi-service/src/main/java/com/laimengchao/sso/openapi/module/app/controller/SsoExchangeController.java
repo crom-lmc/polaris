@@ -7,6 +7,7 @@ import com.laimengchao.sso.client.support.OAuthForm;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.SsoExchangeRequest;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,8 +42,8 @@ public class SsoExchangeController {
 
     /** ticket 换令牌。 */
     @PostMapping("/exchange")
-    public R<Map<String, Object>> exchange(@RequestBody Map<String, String> body) {
-        String ticket = body == null ? null : body.get("ticket");
+    public R<Map<String, Object>> exchange(@RequestBody(required = false) SsoExchangeRequest body) {
+        String ticket = body == null ? null : body.getTicket();
         if (ticket == null || ticket.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "ticket 不能为空");
         }
@@ -65,9 +66,9 @@ public class SsoExchangeController {
 
     /** OAuth2 授权码换令牌。 */
     @PostMapping("/oauth/exchange")
-    public R<Map<String, Object>> oauthExchange(@RequestBody Map<String, String> body) {
-        String code = body == null ? null : body.get("code");
-        String redirectUri = body == null ? null : body.get("redirectUri");
+    public R<Map<String, Object>> oauthExchange(@RequestBody(required = false) SsoExchangeRequest body) {
+        String code = body == null ? null : body.getCode();
+        String redirectUri = body == null ? null : body.getRedirectUri();
         if (code == null || code.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "code 不能为空");
         }

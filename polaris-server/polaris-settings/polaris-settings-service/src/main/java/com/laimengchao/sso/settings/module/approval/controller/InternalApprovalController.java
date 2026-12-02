@@ -120,7 +120,7 @@ public class InternalApprovalController {
      * 雪花 id 必须按字符串给，前端 JS 保不住 19 位精度。
      */
     @PostMapping("/instances/latest-batch")
-    public R<List<Map<String, Object>>> latestBatch(@RequestBody(required = false) List<BizRef> refs) {
+    public R<List<Map<String, Object>>> latestBatch(@RequestBody(required = false) BizRefBatchRequest refs) {
         Map<String, Set<String>> byType = new LinkedHashMap<>();
         // bySubject=1：ref 里的 bizId 实际是「业务主体 ID」（员工 / 组织），按主体反查单据。
         // 主体键来自 cfg_biz_scene.subject_field，员工、组织、新增业务共用这一条路径。
@@ -129,7 +129,7 @@ public class InternalApprovalController {
         Set<String> subjectIds = new LinkedHashSet<>();
         int refCount = 0;
         if (refs != null) {
-            for (BizRef r : refs) {
+            for (BizRefRequest r : refs) {
                 if (r == null || r.getBizType() == null || r.getBizType().isBlank()
                         || r.getBizId() == null || r.getBizId().isBlank()) {
                     continue;
@@ -297,7 +297,7 @@ public class InternalApprovalController {
     /** 批量反查的请求项；单独声明而不是收 Map，前端字段名写错时会直接被忽略而不是静默查不到 */
     @Data
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-    public static class BizRef {
+    public static class BizRefRequest {
         private String bizType;
         private String bizId;
         /** "1"/"true"：bizId 是业务主体 ID，按 cfg_biz_scene.subject_field 反查（员工/组织通用） */
@@ -315,6 +315,11 @@ public class InternalApprovalController {
         private static boolean flag(String v) {
             return "1".equals(v) || "true".equalsIgnoreCase(v);
         }
+    }
+
+    /** 批量反查请求：JSON 仍为引用数组。 */
+    public static class BizRefBatchRequest extends ArrayList<BizRefRequest> {
+        private static final long serialVersionUID = 1L;
     }
 
     @GetMapping("/instances/{id}")

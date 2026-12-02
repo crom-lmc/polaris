@@ -6,6 +6,7 @@ import com.laimengchao.sso.client.support.OAuthForm;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.SsoExchangeRequest;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,9 +40,9 @@ public class SsoExchangeController {
     private String appSecret;
 
     @PostMapping("/oauth/exchange")
-    public R<Map<String, Object>> oauthExchange(@RequestBody Map<String, String> body) {
-        String code = body == null ? null : body.get("code");
-        String redirectUri = body == null ? null : body.get("redirectUri");
+    public R<Map<String, Object>> oauthExchange(@RequestBody(required = false) SsoExchangeRequest body) {
+        String code = body == null ? null : body.getCode();
+        String redirectUri = body == null ? null : body.getRedirectUri();
         if (code == null || code.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "code 不能为空");
         }

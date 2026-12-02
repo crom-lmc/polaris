@@ -1,6 +1,6 @@
 package com.laimengchao.sso.settings.module.notice.service;
 
-import com.laimengchao.sso.settings.module.notice.dto.NoticeAttachmentDTO;
+import com.laimengchao.sso.settings.module.notice.dto.NoticeAttachmentRequest;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeAttachmentVO;
 import lombok.Data;
 import java.util.List;
@@ -17,7 +17,7 @@ public interface NoticeAttachmentService {
     }
 
     /** 消息落库后绑定附件；file_id 非法或为空的项直接跳过，不让脏数据进库 */
-    void bind(Long noticeId, List<NoticeAttachmentDTO> list, Long uploaderId);
+    void bind(Long noticeId, List<NoticeAttachmentRequest> list, Long uploaderId);
 
     /** 批量取附件，返回 noticeId -> 附件列表；消息列表一次查询避免 N+1 */
     Map<Long, List<NoticeAttachmentVO>> listByNoticeIds(List<Long> noticeIds);

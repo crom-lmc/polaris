@@ -10,10 +10,10 @@ import com.laimengchao.sso.settings.client.api.PositionApi;
 import com.laimengchao.sso.settings.client.api.ResignReasonApi;
 import com.laimengchao.sso.settings.client.api.SecurityApi;
 import com.laimengchao.sso.settings.client.dto.DictBatchRequest;
-import com.laimengchao.sso.settings.client.dto.DictItemDTO;
-import com.laimengchao.sso.settings.client.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.client.dto.DictItemResponse;
+import com.laimengchao.sso.settings.client.dto.EmbedPointResponse;
 import com.laimengchao.sso.settings.client.dto.R;
-import com.laimengchao.sso.settings.client.dto.BizItemDTO;
+import com.laimengchao.sso.settings.client.dto.BizItemResponse;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 
@@ -83,20 +83,20 @@ public class SettingsClient {
      */
     public Map<String, String> dict(String typeCode) {
         Map<String, String> out = new LinkedHashMap<>();
-        for (DictItemDTO item : items(typeCode)) {
+        for (DictItemResponse item : items(typeCode)) {
             out.put(item.getValue(), item.getLabel());
         }
         return out;
     }
 
     /** 拉字典完整项（含 sort/remark 等），60s 缓存、故障返回空列表 */
-    public List<DictItemDTO> items(String typeCode) {
+    public List<DictItemResponse> items(String typeCode) {
         long now = Instant.now().toEpochMilli();
         CacheEntry entry = cache.get(typeCode);
         if (entry != null && now < entry.expireAt) {
             return entry.items;
         }
-        List<DictItemDTO> result = fetchDictItems(typeCode);
+        List<DictItemResponse> result = fetchDictItems(typeCode);
         if (!result.isEmpty()) {
             cache.put(typeCode, new CacheEntry(result, now + CACHE_TTL_MS));
         }
@@ -107,8 +107,8 @@ public class SettingsClient {
      * 字典批量拉取：命中缓存的类型直接用，未命中的一次 batch 请求拉回后逐类型入缓存。
      * 返回 LinkedHashMap（按入参顺序），某个类型失败只影响它自己（空列表）。
      */
-    public Map<String, List<DictItemDTO>> dictBatch(Collection<String> typeCodes) {
-        Map<String, List<DictItemDTO>> out = new LinkedHashMap<>();
+    public Map<String, List<DictItemResponse>> dictBatch(Collection<String> typeCodes) {
+        Map<String, List<DictItemResponse>> out = new LinkedHashMap<>();
         if (typeCodes == null || typeCodes.isEmpty()) {
             return out;
         }
@@ -123,9 +123,9 @@ public class SettingsClient {
             }
         }
         if (!missing.isEmpty()) {
-            Map<String, List<DictItemDTO>> fetched = fetchDictBatch(missing);
+            Map<String, List<DictItemResponse>> fetched = fetchDictBatch(missing);
             for (String typeCode : missing) {
-                List<DictItemDTO> items = fetched.getOrDefault(typeCode, List.of());
+                List<DictItemResponse> items = fetched.getOrDefault(typeCode, List.of());
                 if (!items.isEmpty()) {
                     cache.put(typeCode, new CacheEntry(items, now + CACHE_TTL_MS));
                 }
@@ -146,14 +146,14 @@ public class SettingsClient {
      *
      * @param type 类别编码，未知类型返回空列表
      */
-    public List<BizItemDTO> bizItems(String type) {
+    public List<BizItemResponse> bizItems(String type) {
         long now = Instant.now().toEpochMilli();
         String key = "biz:" + type;
         BizCacheEntry entry = bizCache.get(key);
         if (entry != null && now < entry.expireAt) {
             return entry.items;
         }
-        List<BizItemDTO> result = fetchBizItems(type);
+        List<BizItemResponse> result = fetchBizItems(type);
         if (!result.isEmpty()) {
             bizCache.put(key, new BizCacheEntry(result, now + CACHE_TTL_MS));
         }
@@ -163,7 +163,7 @@ public class SettingsClient {
     /** 便捷方法：type → (code→name 映射，LinkedHashMap 保持排序），语义同 {@link #dict(String)} */
     public Map<String, String> bizMap(String type) {
         Map<String, String> out = new LinkedHashMap<>();
-        for (BizItemDTO item : bizItems(type)) {
+        for (BizItemResponse item : bizItems(type)) {
             out.put(item.getCode(), item.getName());
         }
         return out;
@@ -178,7 +178,7 @@ public class SettingsClient {
      * 读取埋点配置（单条）：不存在 / 配置中心异常返回 null，调用方走自身兜底。
      * 60s 本地缓存，配置中心改完最多 60 秒生效。
      */
-    public EmbedPointDTO embedPoint(String code) {
+    public EmbedPointResponse embedPoint(String code) {
         if (code == null || code.isBlank()) {
             return null;
         }
@@ -187,8 +187,8 @@ public class SettingsClient {
         if (entry != null && now < entry.expireAt) {
             return entry.point();
         }
-        List<EmbedPointDTO> all = embedPoints();
-        EmbedPointDTO found = all.stream()
+        List<EmbedPointResponse> all = embedPoints();
+        EmbedPointResponse found = all.stream()
                 .filter(p -> code.equals(p.getCode()))
                 .findFirst().orElse(null);
         if (found != null) {
@@ -200,20 +200,20 @@ public class SettingsClient {
     /** 全部埋点：code → value（JSON 文本）；配置中心异常返回空 Map */
     public Map<String, String> embedPointValues() {
         Map<String, String> out = new LinkedHashMap<>();
-        for (EmbedPointDTO p : embedPoints()) {
+        for (EmbedPointResponse p : embedPoints()) {
             out.put(p.getCode(), p.getValue());
         }
         return out;
     }
 
     /** 全部埋点（60s 缓存、故障返回空列表） */
-    public List<EmbedPointDTO> embedPoints() {
+    public List<EmbedPointResponse> embedPoints() {
         long now = Instant.now().toEpochMilli();
         EmbedPointCacheEntry entry = embedCache.get(EMBED_ALL_KEY);
         if (entry != null && now < entry.expireAt) {
             return entry.points;
         }
-        List<EmbedPointDTO> result = fetchEmbedPoints();
+        List<EmbedPointResponse> result = fetchEmbedPoints();
         if (!result.isEmpty()) {
             embedCache.put(EMBED_ALL_KEY, new EmbedPointCacheEntry(result, now + CACHE_TTL_MS));
         }
@@ -261,9 +261,9 @@ public class SettingsClient {
     private volatile Boolean demoModeCache;
     private volatile long demoModeExpireAt = 0;
 
-    private List<EmbedPointDTO> fetchEmbedPoints() {
+    private List<EmbedPointResponse> fetchEmbedPoints() {
         try {
-            R<List<EmbedPointDTO>> resp = embedPointApi.list();
+            R<List<EmbedPointResponse>> resp = embedPointApi.list();
             return resp != null && resp.ok() && resp.getData() != null ? resp.getData() : List.of();
         } catch (FeignException e) {
             log.warn("读取配置中心埋点失败（HTTP {}），本次走内置兜底", e.status());
@@ -278,7 +278,7 @@ public class SettingsClient {
      * 类型编码 → 对应 Api 的查询调用。每个主数据类型一个 Api 接口，
      * 这里只做「类型 → 接口方法」的路由，不承载业务逻辑。
      */
-    private Supplier<R<List<BizItemDTO>>> route(String type) {
+    private Supplier<R<List<BizItemResponse>>> route(String type) {
         return switch (type) {
             case "bank" -> bankApi::list;
             case "education" -> educationApi::list;
@@ -290,8 +290,8 @@ public class SettingsClient {
         };
     }
 
-    private List<BizItemDTO> fetchBizItems(String type) {
-        Supplier<R<List<BizItemDTO>>> call = route(type);
+    private List<BizItemResponse> fetchBizItems(String type) {
+        Supplier<R<List<BizItemResponse>>> call = route(type);
         if (call == null) {
             log.warn("未知的业务主数据类型 {}，返回空列表", type);
             return List.of();
@@ -307,9 +307,9 @@ public class SettingsClient {
         }
     }
 
-    private List<DictItemDTO> fetchDictItems(String typeCode) {
+    private List<DictItemResponse> fetchDictItems(String typeCode) {
         try {
-            R<List<DictItemDTO>> resp = dictApi.dictItems(typeCode);
+            R<List<DictItemResponse>> resp = dictApi.dictItems(typeCode);
             return unwrap(resp);
         } catch (FeignException e) {
             log.warn("读取配置中心字典 {} 失败（HTTP {}），本次走内置兜底", typeCode, e.status());
@@ -320,9 +320,9 @@ public class SettingsClient {
         }
     }
 
-    private Map<String, List<DictItemDTO>> fetchDictBatch(List<String> typeCodes) {
+    private Map<String, List<DictItemResponse>> fetchDictBatch(List<String> typeCodes) {
         try {
-            R<Map<String, List<DictItemDTO>>> resp =
+            R<Map<String, List<DictItemResponse>>> resp =
                     dictApi.dictBatch(new DictBatchRequest(typeCodes));
             if (resp != null && resp.ok() && resp.getData() != null) {
                 return resp.getData();
@@ -341,19 +341,19 @@ public class SettingsClient {
         return resp != null && resp.ok() && resp.getData() != null ? resp.getData() : List.of();
     }
 
-    private record CacheEntry(List<DictItemDTO> items, long expireAt) {
+    private record CacheEntry(List<DictItemResponse> items, long expireAt) {
     }
 
-    private record BizCacheEntry(List<BizItemDTO> items, long expireAt) {
+    private record BizCacheEntry(List<BizItemResponse> items, long expireAt) {
     }
 
-    private record EmbedPointCacheEntry(List<EmbedPointDTO> points, long expireAt) {
+    private record EmbedPointCacheEntry(List<EmbedPointResponse> points, long expireAt) {
 
-        EmbedPointCacheEntry(EmbedPointDTO point, long expireAt) {
+        EmbedPointCacheEntry(EmbedPointResponse point, long expireAt) {
             this(List.of(point), expireAt);
         }
 
-        EmbedPointDTO point() {
+        EmbedPointResponse point() {
             return points.isEmpty() ? null : points.get(0);
         }
     }

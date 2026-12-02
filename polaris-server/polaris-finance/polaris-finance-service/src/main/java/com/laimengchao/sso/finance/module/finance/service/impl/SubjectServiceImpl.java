@@ -81,7 +81,7 @@ public class SubjectServiceImpl implements SubjectService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.SubjectVO create(FinanceRequests.SubjectSave req) {
+    public FinanceVOs.SubjectVO create(FinanceRequests.SubjectSaveRequest req) {
         requireFields(req);
         if (subjectMapper.selectCount(new LambdaQueryWrapper<FinSubject>()
                 .eq(FinSubject::getCode, req.getCode().trim())) > 0) {
@@ -95,7 +95,7 @@ public class SubjectServiceImpl implements SubjectService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.SubjectVO update(Long id, FinanceRequests.SubjectSave req) {
+    public FinanceVOs.SubjectVO update(Long id, FinanceRequests.SubjectSaveRequest req) {
         FinSubject s = require(id);
         dataScopeService.assertCanAccessOrg(s.getOrgCode());
         requireFields(req);
@@ -140,7 +140,7 @@ public class SubjectServiceImpl implements SubjectService {
         subjectMapper.deleteById(id);
     }
 
-    private void apply(FinSubject s, FinanceRequests.SubjectSave req) {
+    private void apply(FinSubject s, FinanceRequests.SubjectSaveRequest req) {
         s.setCode(req.getCode().trim());
         s.setName(req.getName().trim());
         s.setLevel(req.getLevel() == null ? 1 : req.getLevel());
@@ -151,7 +151,7 @@ public class SubjectServiceImpl implements SubjectService {
                 ? ENABLED : req.getStatus().trim());
     }
 
-    private void requireFields(FinanceRequests.SubjectSave req) {
+    private void requireFields(FinanceRequests.SubjectSaveRequest req) {
         if (req == null || req.getCode() == null || req.getCode().isBlank()
                 || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "科目编码与名称不能为空");

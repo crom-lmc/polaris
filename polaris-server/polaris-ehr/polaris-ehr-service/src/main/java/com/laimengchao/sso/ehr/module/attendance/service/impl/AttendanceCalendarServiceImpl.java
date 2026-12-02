@@ -18,8 +18,8 @@ import com.laimengchao.sso.ehr.module.leave.mapper.WorkCalendarMapper;
 import com.laimengchao.sso.ehr.module.org.entity.OrgNode;
 import com.laimengchao.sso.ehr.module.org.mapper.OrgNodeMapper;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.NoticeBizHandledDTO;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.NoticeBizHandledRequest;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -312,7 +312,7 @@ public class AttendanceCalendarServiceImpl implements AttendanceCalendarService 
         calendarYearMapper.insert(record);
         // 关闭该年度的维护待办
         try {
-            NoticeBizHandledDTO handled = new NoticeBizHandledDTO();
+            NoticeBizHandledRequest handled = new NoticeBizHandledRequest();
             handled.setBizType(BIZ_TYPE_CALENDAR_MAINTAIN);
             handled.setBizId(String.valueOf(nextYear));
             noticeApi.bizHandled(handled);
@@ -346,7 +346,7 @@ public class AttendanceCalendarServiceImpl implements AttendanceCalendarService 
             return;
         }
         try {
-            NoticeSendDTO dto = new NoticeSendDTO();
+            NoticeSendRequest dto = new NoticeSendRequest();
             dto.setRuleCode(NOTICE_RULE);
             dto.setChannel(1);
             dto.setBizType(BIZ_TYPE_CALENDAR_MAINTAIN);

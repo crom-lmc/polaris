@@ -23,7 +23,7 @@ public final class ContractVOs {
         private String role;
         private String type;
         private String creditCode;
-        /** 与 contract-client 的 PartnerDTO.taxNo 对齐 */
+        /** 与 contract-client 的 PartnerResponse.taxNo 对齐 */
         private String taxNo;
         private String legalPerson;
         private String registeredCapital;
@@ -179,7 +179,7 @@ public final class ContractVOs {
         private Long id;
         private String contractNo;
         private Integer lineNo;
-        /** 与 contract-client 的 ContractItemDTO.code 对齐 */
+        /** 与 contract-client 的 ContractItemResponse.code 对齐 */
         private String code;
         private String materialCode;
         private String materialName;
@@ -255,7 +255,7 @@ public final class ContractVOs {
         private int remindDays;
     }
 
-    /** 财务手工建应付单的付款申请候选（已审批待付），字段与 contract-client.PaymentPlanOptionDTO 对齐 */
+    /** 财务手工建应付单的付款申请候选（已审批待付），字段与 contract-client.PaymentPlanOptionResponse 对齐 */
     @Data
     public static class PaymentPlanOptionVO {
         private String no;
@@ -339,6 +339,19 @@ public final class ContractVOs {
         private BigDecimal qty;
         private BigDecimal price;
         private BigDecimal amount;
+    }
+
+    /** 跨服务验收单选择项：合同域一次组装验收单 + 合同往来单位 + 物料档案 */
+    @Data
+    public static class AcceptanceOptionVO {
+        private String no;
+        private String contractNo;
+        private String supplierName;
+        private String itemName;
+        private String spec;
+        private String unit;
+        private BigDecimal qty;
+        private String date;
     }
 
     @Data

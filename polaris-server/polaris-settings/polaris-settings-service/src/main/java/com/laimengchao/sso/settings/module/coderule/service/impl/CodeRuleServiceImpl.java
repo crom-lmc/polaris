@@ -1,5 +1,7 @@
 package com.laimengchao.sso.settings.module.coderule.service.impl;
 
+import com.laimengchao.sso.settings.module.coderule.dto.CodeRuleRequest;
+import com.laimengchao.sso.settings.module.coderule.dto.CodeRuleResponse;
 import com.laimengchao.sso.settings.module.coderule.service.CodeRuleService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -40,34 +42,36 @@ public class CodeRuleServiceImpl implements CodeRuleService {
 
     /* ---------------- 管理端配置 ---------------- */
 
-    public List<CodeRule> list(String keyword) {
+    public List<CodeRuleResponse> list(String keyword) {
         LambdaQueryWrapper<CodeRule> qw = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
             String k = keyword.trim();
             qw.and(w -> w.like(CodeRule::getTableName, k)
                     .or().like(CodeRule::getAppCode, k)
-                    .or().like(CodeRule::getPrefix, k));
+                    .or().like(CodeRule::getPrefix, k)
+                    .or().like(CodeRule::getRemark, k));
         }
         qw.orderByAsc(CodeRule::getAppCode).orderByAsc(CodeRule::getTableName);
-        return ruleMapper.selectList(qw);
+        return ruleMapper.selectList(qw).stream().map(CodeRuleResponse::from).toList();
     }
 
     @Transactional
-    public CodeRule create(CodeRule req) {
+    public CodeRuleResponse create(CodeRuleRequest req) {
         CodeRule rule = normalize(req);
         assertUnique(rule);
         rule.setLastNo(0);
         rule.setLastPeriod("");
         ruleMapper.insert(rule);
-        return rule;
+        return CodeRuleResponse.from(rule);
     }
 
     /**
      * 编辑规则：应用与数据库表名是取号的业务标识，创建后不允许修改，这里也不接受客户端传值。
      */
     @Transactional
-    public CodeRule update(Long id, CodeRule req) {
+    public CodeRuleResponse update(Long id, CodeRuleRequest req) {
         CodeRule rule = requireRule(id);
+        rule.setRemark(normalizeRemark(req.getRemark()));
         rule.setPrefix(safe(req.getPrefix()));
         rule.setSeparatorChar(safe(req.getSeparatorChar()));
         rule.setSeqLength(normalizeSeqLength(req.getSeqLength()));
@@ -78,7 +82,7 @@ public class CodeRuleServiceImpl implements CodeRuleService {
         // 表达式由前缀/分隔符/分段拼出，前端只读展示，不接受客户端传值
         rule.setExprFormat(buildExpr(rule.getPrefix(), rule.getSeparatorChar()));
         ruleMapper.updateById(rule);
-        return rule;
+        return CodeRuleResponse.from(rule);
     }
 
     /**
@@ -87,7 +91,7 @@ public class CodeRuleServiceImpl implements CodeRuleService {
      * @param nextNo 下一次取号要返回的流水号
      */
     @Transactional
-    public CodeRule adjustNextNo(Long id, Integer nextNo) {
+    public CodeRuleResponse adjustNextNo(Long id, Integer nextNo) {
         CodeRule rule = ruleMapper.selectOne(new LambdaQueryWrapper<CodeRule>()
                 .eq(CodeRule::getId, id)
                 .last("FOR UPDATE"));
@@ -107,7 +111,7 @@ public class CodeRuleServiceImpl implements CodeRuleService {
         // 对齐当前周期，避免按月重置规则在下一次取号时又被重置回起始号
         rule.setLastPeriod(periodOf());
         ruleMapper.updateById(rule);
-        return rule;
+        return CodeRuleResponse.from(rule);
     }
 
     /* ---------------- 单号生成 ---------------- */
@@ -143,10 +147,11 @@ public class CodeRuleServiceImpl implements CodeRuleService {
 
     /* ---------------- 内部 ---------------- */
 
-    private CodeRule normalize(CodeRule req) {
+    private CodeRule normalize(CodeRuleRequest req) {
         CodeRule rule = new CodeRule();
         rule.setAppCode(safe(req.getAppCode()));
         rule.setTableName(requireText(req.getTableName(), "数据库表名不能为空"));
+        rule.setRemark(normalizeRemark(req.getRemark()));
         rule.setPrefix(safe(req.getPrefix()));
         rule.setSeparatorChar(safe(req.getSeparatorChar()));
         rule.setSeqLength(normalizeSeqLength(req.getSeqLength()));
@@ -190,6 +195,15 @@ public class CodeRuleServiceImpl implements CodeRuleService {
             throw new BizException(ErrorCode.PARAM_ERROR, msg);
         }
         return v.trim();
+    }
+
+    /** 备注说明这条规则对应哪个业务单据，新增/编辑 MUST 填写，避免维护页只剩表名和前缀 */
+    private String normalizeRemark(String v) {
+        String remark = requireText(v, "备注不能为空，请说明该单号规则对应的业务单据");
+        if (remark.length() > 255) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "备注不能超过 255 个字符");
+        }
+        return remark;
     }
 
     private String safe(String v) {

@@ -1,8 +1,8 @@
 package com.laimengchao.sso.contract.client.api;
 
 import com.laimengchao.sso.contract.client.config.ContractFeignConfig;
-import com.laimengchao.sso.contract.client.dto.ContractDTO;
-import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
+import com.laimengchao.sso.contract.client.dto.ContractResponse;
+import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionResponse;
 import com.laimengchao.sso.contract.client.dto.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,11 +26,11 @@ public interface ContractApi {
 
     /** 按合同编号查询；无数据时 data 为 null */
     @GetMapping("/internal/contract/contracts/{no}")
-    R<ContractDTO> getByNo(@PathVariable("no") String no);
+    R<ContractResponse> getByNo(@PathVariable("no") String no);
 
     /** 按类型 / 状态 / 所属项目筛选合同 */
     @GetMapping("/internal/contract/contracts")
-    R<List<ContractDTO>> list(@RequestParam(value = "type", required = false) String type,
+    R<List<ContractResponse>> list(@RequestParam(value = "type", required = false) String type,
                               @RequestParam(value = "status", required = false) String status,
                               @RequestParam(value = "projectNo", required = false) String projectNo);
 
@@ -39,16 +39,16 @@ public interface ContractApi {
      * 账号为空时返回空集，不绕过数据权限。
      */
     @GetMapping("/internal/contract/contract-options")
-    R<List<ContractDTO>> options(@RequestParam(value = "accountId", required = false) Long accountId);
+    R<List<ContractResponse>> options(@RequestParam(value = "accountId", required = false) Long accountId);
 
     /** 合同下已审批待付的付款申请候选：财务手工建应付单按单笔关联，显式传账号解析数据范围 */
     @GetMapping("/internal/contract/payment-plans/payable-options")
-    R<List<PaymentPlanOptionDTO>> payableOptions(@RequestParam("contractNo") String contractNo,
+    R<List<PaymentPlanOptionResponse>> payableOptions(@RequestParam("contractNo") String contractNo,
                                                  @RequestParam(value = "accountId", required = false) Long accountId);
 
     /** 销售合同下已审批待收的收款计划候选：财务手工建应收单按单笔关联，显式传账号解析数据范围 */
     @GetMapping("/internal/contract/payment-plans/receivable-options")
-    R<List<PaymentPlanOptionDTO>> receivableOptions(@RequestParam("contractNo") String contractNo,
+    R<List<PaymentPlanOptionResponse>> receivableOptions(@RequestParam("contractNo") String contractNo,
                                                     @RequestParam(value = "accountId", required = false) Long accountId);
 
     /**

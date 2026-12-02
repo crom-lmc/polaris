@@ -2,7 +2,7 @@ package com.laimengchao.sso.finance.module.finance.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.client.api.PartnerApi;
-import com.laimengchao.sso.contract.client.dto.PartnerDTO;
+import com.laimengchao.sso.contract.client.dto.PartnerResponse;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,11 +39,11 @@ public class PartnerOptionsController {
             return R.ok(Collections.emptyList());
         }
         try {
-            com.laimengchao.sso.contract.client.dto.R<List<PartnerDTO>> resp =
+            com.laimengchao.sso.contract.client.dto.R<List<PartnerResponse>> resp =
                     partnerApi.options(role, "COOPERATING", accountId);
             if (resp != null && resp.ok() && resp.getData() != null) {
                 List<Map<String, Object>> out = new ArrayList<>();
-                for (PartnerDTO p : resp.getData()) {
+                for (PartnerResponse p : resp.getData()) {
                     if (p == null || p.getCode() == null || p.getCode().isBlank()) {
                         continue;
                     }

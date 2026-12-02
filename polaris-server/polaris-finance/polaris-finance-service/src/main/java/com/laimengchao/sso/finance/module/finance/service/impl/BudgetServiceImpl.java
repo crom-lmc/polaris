@@ -101,7 +101,7 @@ public class BudgetServiceImpl implements BudgetService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.BudgetVO create(FinanceRequests.BudgetSave req) {
+    public FinanceVOs.BudgetVO create(FinanceRequests.BudgetSaveRequest req) {
         validate(req);
         FinBudget b = new FinBudget();
         apply(b, req);
@@ -111,7 +111,7 @@ public class BudgetServiceImpl implements BudgetService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public FinanceVOs.BudgetVO update(Long id, FinanceRequests.BudgetSave req) {
+    public FinanceVOs.BudgetVO update(Long id, FinanceRequests.BudgetSaveRequest req) {
         FinBudget b = require(id);
         dataScopeService.assertCanAccessOrg(b.getOrgCode());
         assertEditableYear(b.getYear());
@@ -202,7 +202,7 @@ public class BudgetServiceImpl implements BudgetService {
         return b;
     }
 
-    private void validate(FinanceRequests.BudgetSave req) {
+    private void validate(FinanceRequests.BudgetSaveRequest req) {
         if (req == null || !StringUtils.hasText(req.getDept()) || req.getYear() == null
                 || req.getAmount() == null || req.getAmount().compareTo(BigDecimal.ZERO) < 0) {
             throw new BizException(ErrorCode.PARAM_ERROR, "部门、年度与预算额度不合法");
@@ -217,7 +217,7 @@ public class BudgetServiceImpl implements BudgetService {
         }
     }
 
-    private void apply(FinBudget b, FinanceRequests.BudgetSave req) {
+    private void apply(FinBudget b, FinanceRequests.BudgetSaveRequest req) {
         b.setDept(req.getDept().trim());
         b.setYear(req.getYear());
         b.setAmount(req.getAmount());

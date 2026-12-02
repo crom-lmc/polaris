@@ -3,8 +3,8 @@ package com.laimengchao.sso.contract.module.contract.support;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.contract.common.ContractErrorCode;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.settings.client.dto.R;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,28 +25,28 @@ public class ContractApprovalLauncher {
 
     private final ApprovalApi approvalApi;
 
-    public ApprovalInstanceDTO launch(Supplier<ApprovalStartDTO> startSupplier) {
-        ApprovalStartDTO dto = startSupplier.get();
+    public ApprovalInstanceResponse launch(Supplier<ApprovalStartRequest> startSupplier) {
+        ApprovalStartRequest dto = startSupplier.get();
         try {
-            R<ApprovalInstanceDTO> resp = approvalApi.start(dto);
+            R<ApprovalInstanceResponse> resp = approvalApi.start(dto);
             if (resp == null || !resp.ok() || resp.getData() == null || resp.getData().getId() == null) {
                 throw new BizException(ContractErrorCode.APPROVAL_START_FAILED, messageOf(resp));
             }
-            ApprovalInstanceDTO inst = resp.getData();
+            ApprovalInstanceResponse inst = resp.getData();
             if (!Integer.valueOf(STATUS_RUNNING).equals(inst.getStatus())) {
                 log.info("合同审批实例发起即终态：bizType={} bizId={} instance={} status={}",
                         dto.getBizType(), dto.getBizId(), inst.getId(), inst.getStatus());
             }
             return inst;
         } catch (BizException e) {
-            ApprovalInstanceDTO recovered = recover(dto);
+            ApprovalInstanceResponse recovered = recover(dto);
             if (recovered != null) {
                 return recovered;
             }
             throw e;
         } catch (Exception e) {
             log.error("发起合同审批失败 bizType={} bizId={}", dto.getBizType(), dto.getBizId(), e);
-            ApprovalInstanceDTO recovered = recover(dto);
+            ApprovalInstanceResponse recovered = recover(dto);
             if (recovered != null) {
                 return recovered;
             }
@@ -55,9 +55,9 @@ public class ContractApprovalLauncher {
         }
     }
 
-    private ApprovalInstanceDTO recover(ApprovalStartDTO dto) {
+    private ApprovalInstanceResponse recover(ApprovalStartRequest dto) {
         try {
-            R<ApprovalInstanceDTO> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
+            R<ApprovalInstanceResponse> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
             if (latest != null && latest.ok() && latest.getData() != null
                     && latest.getData().getId() != null
                     && Integer.valueOf(STATUS_RUNNING).equals(latest.getData().getStatus())) {

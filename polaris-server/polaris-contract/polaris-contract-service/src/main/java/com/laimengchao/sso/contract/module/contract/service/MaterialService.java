@@ -27,9 +27,9 @@ public interface MaterialService {
 
     ContractMaterial requireByCode(String code);
 
-    ContractVOs.MaterialVO save(ContractRequests.MaterialSave req);
+    ContractVOs.MaterialVO save(ContractRequests.MaterialSaveRequest req);
 
-    void update(Long id, ContractRequests.MaterialSave req);
+    void update(Long id, ContractRequests.MaterialSaveRequest req);
 
     void delete(Long id);
 

@@ -22,7 +22,7 @@ import com.laimengchao.sso.forum.module.admin.vo.AdminThreadPageVO;
 import com.laimengchao.sso.forum.module.admin.vo.AdminThreadVO;
 import com.laimengchao.sso.forum.module.admin.vo.SensitiveWordPageVO;
 import com.laimengchao.sso.forum.module.admin.vo.SensitiveWordVO;
-import com.laimengchao.sso.forum.module.forum.dto.ForumCommentDetailDTO;
+import com.laimengchao.sso.forum.module.forum.dto.ForumCommentDetailResponse;
 import com.laimengchao.sso.forum.module.forum.entity.ForumComment;
 import com.laimengchao.sso.forum.module.forum.entity.ForumExchange;
 import com.laimengchao.sso.forum.module.forum.entity.ForumGift;
@@ -409,7 +409,7 @@ public class AdminServiceImpl implements AdminService {
         view.setAuthor(base.getAuthor());
         view.setLiked(base.getLiked());
         view.setReplies(base.getReplies());
-        if (row instanceof ForumCommentDetailDTO detail) view.setThreadTitle(detail.getThreadTitle());
+        if (row instanceof ForumCommentDetailResponse detail) view.setThreadTitle(detail.getThreadTitle());
         return view;
     }
 

@@ -3,7 +3,7 @@ package com.laimengchao.sso.finance.client.api;
 import com.laimengchao.sso.finance.client.config.FinanceFeignConfig;
 import com.laimengchao.sso.finance.client.dto.R;
 import com.laimengchao.sso.finance.client.dto.ReceivableCreateRequest;
-import com.laimengchao.sso.finance.client.dto.ReceivableDTO;
+import com.laimengchao.sso.finance.client.dto.ReceivableResponse;
 import com.laimengchao.sso.finance.client.dto.WriteOffRequest;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +21,7 @@ public interface ReceivableApi {
 
     /** 登记应收款 */
     @PostMapping("/internal/finance/receivables/create")
-    R<ReceivableDTO> create(@RequestBody ReceivableCreateRequest request);
+    R<ReceivableResponse> create(@RequestBody ReceivableCreateRequest request);
 
     /** 核销应收款 */
     @PostMapping("/internal/finance/receivables/write-off")

@@ -1,6 +1,6 @@
 package com.laimengchao.sso.settings.module.approval.service;
 
-import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsDto;
+import com.laimengchao.sso.settings.module.approval.dto.SceneTableBindingsRequest;
 import com.laimengchao.sso.settings.module.approval.dto.TemplateDetailVO;
 import com.laimengchao.sso.settings.module.approval.dto.TemplateSaveRequest;
 import com.laimengchao.sso.settings.module.approval.entity.ApprovalPage;
@@ -24,7 +24,7 @@ public interface ApprovalConfigService {
     /** 按业务场景取页面配置（业务侧渲染审批弹窗用） */
     ApprovalPage getPageByBizType(String bizType, String view);
 
-    ApprovalPage savePage(Long templateId, TemplateSaveRequest.PageDto dto);
+    ApprovalPage savePage(Long templateId, TemplateSaveRequest.PageRequest dto);
 
     List<BizScene> scenes();
 
@@ -43,7 +43,7 @@ public interface ApprovalConfigService {
      * 业务方 registerScene 走 null 不覆盖约定，不会碰这一列。
      * <p>
      * 校验：整个场景最多一个主体表（main=true）；子表必须指定 fk 外键列（如 employee_id）。
-     * 存的是 {@link SceneTableBindingsDto} 序列化后的 JSON 字符串，渲染期由 ApprovalContextService 解析。
+     * 存的是 {@link SceneTableBindingsRequest} 序列化后的 JSON 字符串，渲染期由 ApprovalContextService 解析。
      */
-    BizScene saveTableBindings(String bizType, SceneTableBindingsDto dto);
+    BizScene saveTableBindings(String bizType, SceneTableBindingsRequest dto);
 }

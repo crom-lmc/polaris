@@ -34,8 +34,8 @@ import com.laimengchao.sso.ehr.module.org.entity.OrgNode;
 import com.laimengchao.sso.ehr.module.org.mapper.OrgNodeMapper;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -206,7 +206,7 @@ public class EmployeeChangeServiceImpl implements EmployeeChangeService {
 
         // ④ 发起审批：快照里冻结完整对比载荷，ROUTE 对比页只读快照、不查业务库
         Map<String, Object> formData = buildFormData(emp, master, baseDiffs, lists);
-        ApprovalInstanceDTO inst = approvalLauncher.launch(
+        ApprovalInstanceResponse inst = approvalLauncher.launch(
                 () -> buildStart(emp, master, formData),
                 instanceId -> { /* 实例号回写见下方：RUNNING 时补记到变更单，仅为追溯 */ },
                 () -> markLaunchFailed(master.getId()));
@@ -987,9 +987,9 @@ public class EmployeeChangeServiceImpl implements EmployeeChangeService {
      * 纯构造「人员信息变更」发起请求。applicantOrgId 传<b>员工所在部门</b>而不是操作人的部门：
      * 模板第一步「所在部门负责人」按发起人组织解析，语义上要的是「这个员工所在部门的负责人」。
      */
-    private ApprovalStartDTO buildStart(Employee emp, EmpChange master, Map<String, Object> formData) {
+    private ApprovalStartRequest buildStart(Employee emp, EmpChange master, Map<String, Object> formData) {
         SecurityUser user = SecurityUtils.currentUser().orElse(null);
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_EMP_UPDATE);
         dto.setBizId(String.valueOf(emp.getId()));
         dto.setBizNo(nvl(emp.getEmpNo()));

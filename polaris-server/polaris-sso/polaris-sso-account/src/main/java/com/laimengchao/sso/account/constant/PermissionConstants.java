@@ -530,6 +530,110 @@ public final class PermissionConstants {
             new PermDef("导出审计日志", WIKI_AUDIT_EXPORT, PermissionType.BUTTON, WIKI_STATS_LIST, 1)
     );
 
+    /* ---------- 业务应用 service（北极星驿·服务台）的内置权限 ---------- */
+    public static final String SERVICE_APP = "service";
+    public static final String SERVICE_DASHBOARD_VIEW = "service:dashboard:view";
+    public static final String SERVICE_CATALOG_LIST = "service:catalog:list";
+    public static final String SERVICE_SUBMIT_CREATE = "service:submit:create";
+    public static final String SERVICE_TICKET_LIST = "service:ticket:list";
+    public static final String SERVICE_DETAIL_LIST = "service:detail:list";
+    public static final String SERVICE_POOL_LIST = "service:pool:list";
+    public static final String SERVICE_HANDLE_LIST = "service:handle:list";
+    public static final String SERVICE_STATS_LIST = "service:stats:list";
+    public static final String SERVICE_RULE_LIST = "service:rule:list";
+    public static final String SERVICE_SCHEDULE_LIST = "service:schedule:list";
+    public static final String SERVICE_SATISFACTION_LIST = "service:satisfaction:list";
+    public static final String SERVICE_FAQ_LIST = "service:faq:list";
+    public static final String SERVICE_TODO_LIST = "service:todo:list";
+    public static final String SERVICE_TICKET_CREATE = "service:ticket:create";
+    public static final String SERVICE_TICKET_EDIT = "service:ticket:edit";
+    public static final String SERVICE_TICKET_SUBMIT = "service:ticket:submit";
+    public static final String SERVICE_TICKET_DELETE = "service:ticket:delete";
+    public static final String SERVICE_TICKET_CLAIM = "service:ticket:claim";
+    public static final String SERVICE_TICKET_RESOLVE = "service:ticket:resolve";
+    public static final String SERVICE_TICKET_CLOSE = "service:ticket:close";
+    public static final String SERVICE_CATALOG_EDIT = "service:catalog:edit";
+    public static final String SERVICE_RULE_EDIT = "service:rule:edit";
+    public static final String SERVICE_SCHEDULE_EDIT = "service:schedule:edit";
+    public static final String SERVICE_FAQ_EDIT = "service:faq:edit";
+    public static final String SERVICE_STATS_EXPORT = "service:stats:export";
+
+    public static final java.util.List<PermDef> SERVICE_BUILTIN = java.util.List.of(
+            new PermDef("工作台", SERVICE_DASHBOARD_VIEW, PermissionType.MENU, null, 0),
+            new PermDef("服务目录", SERVICE_CATALOG_LIST, PermissionType.MENU, null, 1),
+            new PermDef("提交工单", SERVICE_SUBMIT_CREATE, PermissionType.MENU, null, 2),
+            new PermDef("我的工单", SERVICE_TICKET_LIST, PermissionType.MENU, null, 3),
+            new PermDef("工单详情", SERVICE_DETAIL_LIST, PermissionType.MENU, null, 4),
+            new PermDef("工单池", SERVICE_POOL_LIST, PermissionType.MENU, null, 5),
+            new PermDef("接单处理", SERVICE_HANDLE_LIST, PermissionType.MENU, null, 6),
+            new PermDef("基础统计", SERVICE_STATS_LIST, PermissionType.MENU, null, 7),
+            new PermDef("分派规则", SERVICE_RULE_LIST, PermissionType.MENU, null, 8),
+            new PermDef("值班配置", SERVICE_SCHEDULE_LIST, PermissionType.MENU, null, 9),
+            new PermDef("满意度评价", SERVICE_SATISFACTION_LIST, PermissionType.MENU, null, 10),
+            new PermDef("FAQ 知识", SERVICE_FAQ_LIST, PermissionType.MENU, null, 11),
+            new PermDef("统一待办", SERVICE_TODO_LIST, PermissionType.MENU, null, 12),
+            new PermDef("新建工单", SERVICE_TICKET_CREATE, PermissionType.BUTTON, SERVICE_SUBMIT_CREATE, 1),
+            new PermDef("编辑工单", SERVICE_TICKET_EDIT, PermissionType.BUTTON, SERVICE_TICKET_LIST, 1),
+            new PermDef("提交审批", SERVICE_TICKET_SUBMIT, PermissionType.BUTTON, SERVICE_TICKET_LIST, 2),
+            new PermDef("删除工单", SERVICE_TICKET_DELETE, PermissionType.BUTTON, SERVICE_TICKET_LIST, 3),
+            new PermDef("认领工单", SERVICE_TICKET_CLAIM, PermissionType.BUTTON, SERVICE_POOL_LIST, 1),
+            new PermDef("处理完成", SERVICE_TICKET_RESOLVE, PermissionType.BUTTON, SERVICE_HANDLE_LIST, 1),
+            new PermDef("关闭工单", SERVICE_TICKET_CLOSE, PermissionType.BUTTON, SERVICE_HANDLE_LIST, 2),
+            new PermDef("维护服务目录", SERVICE_CATALOG_EDIT, PermissionType.BUTTON, SERVICE_CATALOG_LIST, 1),
+            new PermDef("维护分派规则", SERVICE_RULE_EDIT, PermissionType.BUTTON, SERVICE_RULE_LIST, 1),
+            new PermDef("维护值班", SERVICE_SCHEDULE_EDIT, PermissionType.BUTTON, SERVICE_SCHEDULE_LIST, 1),
+            new PermDef("维护 FAQ", SERVICE_FAQ_EDIT, PermissionType.BUTTON, SERVICE_FAQ_LIST, 1),
+            new PermDef("导出统计", SERVICE_STATS_EXPORT, PermissionType.BUTTON, SERVICE_STATS_LIST, 1)
+    );
+
+    /* ---------- 业务应用 asset（北极星仓·资产中心）的内置权限 ---------- */
+    public static final String ASSET_APP = "asset";
+    public static final String ASSET_DASHBOARD_VIEW = "asset:dashboard:view";
+    public static final String ASSET_CARD_LIST = "asset:card:list";
+    public static final String ASSET_INBOUND_LIST = "asset:inbound:list";
+    public static final String ASSET_USE_LIST = "asset:use:list";
+    public static final String ASSET_CONSUMABLE_LIST = "asset:consumable:list";
+    public static final String ASSET_TRANSFER_LIST = "asset:transfer:list";
+    public static final String ASSET_REPAIR_LIST = "asset:repair:list";
+    public static final String ASSET_CHECK_LIST = "asset:check:list";
+    public static final String ASSET_DEPRECIATION_LIST = "asset:depreciation:list";
+    public static final String ASSET_DISPOSE_LIST = "asset:dispose:list";
+    public static final String ASSET_RECONCILE_LIST = "asset:reconcile:list";
+    public static final String ASSET_CARD_EDIT = "asset:card:edit";
+    public static final String ASSET_INBOUND_EDIT = "asset:inbound:edit";
+    public static final String ASSET_USE_EDIT = "asset:use:edit";
+    public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";
+    public static final String ASSET_TRANSFER_EDIT = "asset:transfer:edit";
+    public static final String ASSET_REPAIR_EDIT = "asset:repair:edit";
+    public static final String ASSET_CHECK_EDIT = "asset:check:edit";
+    public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
+    public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";
+    public static final String ASSET_RECONCILE_EXPORT = "asset:reconcile:export";
+
+    public static final java.util.List<PermDef> ASSET_BUILTIN = java.util.List.of(
+            new PermDef("资产概览", ASSET_DASHBOARD_VIEW, PermissionType.MENU, null, 0),
+            new PermDef("资产卡片", ASSET_CARD_LIST, PermissionType.MENU, null, 1),
+            new PermDef("入库管理", ASSET_INBOUND_LIST, PermissionType.MENU, null, 2),
+            new PermDef("领用归还", ASSET_USE_LIST, PermissionType.MENU, null, 3),
+            new PermDef("低值易耗品", ASSET_CONSUMABLE_LIST, PermissionType.MENU, null, 4),
+            new PermDef("调拨管理", ASSET_TRANSFER_LIST, PermissionType.MENU, null, 5),
+            new PermDef("维修管理", ASSET_REPAIR_LIST, PermissionType.MENU, null, 6),
+            new PermDef("盘点管理", ASSET_CHECK_LIST, PermissionType.MENU, null, 7),
+            new PermDef("折旧管理", ASSET_DEPRECIATION_LIST, PermissionType.MENU, null, 8),
+            new PermDef("报废处置", ASSET_DISPOSE_LIST, PermissionType.MENU, null, 9),
+            new PermDef("账实核对", ASSET_RECONCILE_LIST, PermissionType.MENU, null, 10),
+            new PermDef("维护资产卡片", ASSET_CARD_EDIT, PermissionType.BUTTON, ASSET_CARD_LIST, 1),
+            new PermDef("维护入库单", ASSET_INBOUND_EDIT, PermissionType.BUTTON, ASSET_INBOUND_LIST, 1),
+            new PermDef("维护领用单", ASSET_USE_EDIT, PermissionType.BUTTON, ASSET_USE_LIST, 1),
+            new PermDef("维护低值易耗品", ASSET_CONSUMABLE_EDIT, PermissionType.BUTTON, ASSET_CONSUMABLE_LIST, 1),
+            new PermDef("维护调拨单", ASSET_TRANSFER_EDIT, PermissionType.BUTTON, ASSET_TRANSFER_LIST, 1),
+            new PermDef("维护维修单", ASSET_REPAIR_EDIT, PermissionType.BUTTON, ASSET_REPAIR_LIST, 1),
+            new PermDef("维护盘点单", ASSET_CHECK_EDIT, PermissionType.BUTTON, ASSET_CHECK_LIST, 1),
+            new PermDef("维护折旧单", ASSET_DEPRECIATION_EDIT, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 1),
+            new PermDef("维护报废单", ASSET_DISPOSE_EDIT, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 1),
+            new PermDef("导到账实核对", ASSET_RECONCILE_EXPORT, PermissionType.BUTTON, ASSET_RECONCILE_LIST, 1)
+    );
+
     /* ---------- 业务应用 forum（社区论坛）的内置权限 ---------- */
 
     public static final String FORUM_APP = "forum";

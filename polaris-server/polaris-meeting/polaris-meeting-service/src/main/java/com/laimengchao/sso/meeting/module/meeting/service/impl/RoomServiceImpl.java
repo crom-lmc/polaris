@@ -182,7 +182,7 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public MeetingRoom save(MeetingRequests.RoomSave req) {
+    public MeetingRoom save(MeetingRequests.RoomSaveRequest req) {
         validate(req);
         MeetingFloor floor = locationService.requireFloor(req.getFloorId());
         MeetingRoom room = new MeetingRoom();
@@ -195,7 +195,7 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, MeetingRequests.RoomSave req) {
+    public void update(Long id, MeetingRequests.RoomSaveRequest req) {
         MeetingRoom room = require(id);
         validate(req);
         apply(room, req);
@@ -204,7 +204,7 @@ public class RoomServiceImpl implements RoomService {
         replaceDevices(id, req.getDevices());
     }
 
-    private void validate(MeetingRequests.RoomSave req) {
+    private void validate(MeetingRequests.RoomSaveRequest req) {
         if (req.getFloorId() == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择楼层");
         }
@@ -218,7 +218,7 @@ public class RoomServiceImpl implements RoomService {
         }
     }
 
-    private void apply(MeetingRoom room, MeetingRequests.RoomSave req) {
+    private void apply(MeetingRoom room, MeetingRequests.RoomSaveRequest req) {
         room.setFloorId(req.getFloorId());
         room.setName(req.getName().trim());
         room.setRoomNo(req.getRoomNo() == null ? "" : req.getRoomNo().trim());
@@ -233,12 +233,12 @@ public class RoomServiceImpl implements RoomService {
         room.setRemark(req.getRemark() == null ? "" : req.getRemark().trim());
     }
 
-    private void replaceDevices(Long roomId, List<MeetingRequests.DeviceSave> devices) {
+    private void replaceDevices(Long roomId, List<MeetingRequests.DeviceSaveRequest> devices) {
         deviceMapper.delete(new LambdaQueryWrapper<MeetingRoomDevice>().eq(MeetingRoomDevice::getRoomId, roomId));
         if (devices == null) {
             return;
         }
-        for (MeetingRequests.DeviceSave d : devices) {
+        for (MeetingRequests.DeviceSaveRequest d : devices) {
             if (d == null || d.getDeviceCode() == null || d.getDeviceCode().isBlank()) {
                 continue;
             }

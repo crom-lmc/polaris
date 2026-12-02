@@ -12,7 +12,7 @@ public final class MeetingRequests {
     }
 
     @Data
-    public static class BuildingSave {
+    public static class BuildingSaveRequest {
         /** 城市由服务端按当前上下文/URL 层级决定，前端传值仅作展示，不落库 */
         private String city;
         private String name;
@@ -23,7 +23,7 @@ public final class MeetingRequests {
     }
 
     @Data
-    public static class FloorSave {
+    public static class FloorSaveRequest {
         /** 所属大楼由服务端按层级决定，忽略前端传值 */
         private Long buildingId;
         private String floorNo;
@@ -33,7 +33,7 @@ public final class MeetingRequests {
     }
 
     @Data
-    public static class RoomSave {
+    public static class RoomSaveRequest {
         private Long floorId;
         private String name;
         private String roomNo;
@@ -46,18 +46,18 @@ public final class MeetingRequests {
         private String status;
         private Boolean needApproval;
         private String remark;
-        private List<DeviceSave> devices;
+        private List<DeviceSaveRequest> devices;
     }
 
     @Data
-    public static class DeviceSave {
+    public static class DeviceSaveRequest {
         private String deviceCode;
         private Integer qty;
         private String remark;
     }
 
     @Data
-    public static class BookingSave {
+    public static class BookingSaveRequest {
         private Long roomId;
         private String title;
         private LocalDateTime startTime;

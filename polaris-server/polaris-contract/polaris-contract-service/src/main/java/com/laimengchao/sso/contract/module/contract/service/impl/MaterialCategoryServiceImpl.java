@@ -234,7 +234,7 @@ public class MaterialCategoryServiceImpl implements MaterialCategoryService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.MaterialCategoryVO save(ContractRequests.MaterialCategorySave req) {
+    public ContractVOs.MaterialCategoryVO save(ContractRequests.MaterialCategorySaveRequest req) {
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "分类名称不能为空");
         }
@@ -264,7 +264,7 @@ public class MaterialCategoryServiceImpl implements MaterialCategoryService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.MaterialCategorySave req) {
+    public void update(Long id, ContractRequests.MaterialCategorySaveRequest req) {
         ContractMaterialCategory entity = require(id);
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "分类名称不能为空");

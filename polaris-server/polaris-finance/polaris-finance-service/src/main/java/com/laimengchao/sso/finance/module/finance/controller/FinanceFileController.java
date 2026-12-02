@@ -34,25 +34,25 @@ public class FinanceFileController {
     /** 凭证附件：沿用凭证编辑权限 */
     @PostMapping("/voucher/upload")
     @Permit(PermissionCodes.FINANCE_VOUCHER_EDIT)
-    public R<Map<String, Object>> uploadVoucher(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> uploadVoucher(@RequestBody UploadBodyRequest body) {
         return upload(body, "FIN_VOUCHER");
     }
 
     /** 付款单合同与验收凭证：沿用应收应付写权限 */
     @PostMapping("/payment/upload")
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
-    public R<Map<String, Object>> uploadPayment(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> uploadPayment(@RequestBody UploadBodyRequest body) {
         return upload(body, "FIN_PAYMENT");
     }
 
     /** 应收应付单附件：沿用应收应付写权限 */
     @PostMapping("/ar-ap/upload")
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
-    public R<Map<String, Object>> uploadArAp(@RequestBody UploadBody body) {
+    public R<Map<String, Object>> uploadArAp(@RequestBody UploadBodyRequest body) {
         return upload(body, "FIN_AR_AP");
     }
 
-    private R<Map<String, Object>> upload(UploadBody body, String ownerType) {
+    private R<Map<String, Object>> upload(UploadBodyRequest body, String ownerType) {
         if (body == null || !org.springframework.util.StringUtils.hasText(body.getContent())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "文件内容不能为空");
         }
@@ -86,7 +86,7 @@ public class FinanceFileController {
     }
 
     @Data
-    public static class UploadBody {
+    public static class UploadBodyRequest {
         /** 业务单据 ID；新建阶段尚未落库时允许为空 */
         private String bizId;
         private String originalName;

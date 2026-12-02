@@ -59,14 +59,14 @@ public class LocationController {
     @PostMapping("/buildings")
     @Permit(PermissionCodes.MEETING_ROOM_EDIT)
     public R<MeetingBuilding> saveBuilding(@RequestParam("city") String city,
-                                           @RequestBody MeetingRequests.BuildingSave req) {
+                                           @RequestBody MeetingRequests.BuildingSaveRequest req) {
         return R.ok(locationService.saveBuilding(city, req));
     }
 
     @PutMapping("/buildings/{id}")
     @Permit(PermissionCodes.MEETING_ROOM_EDIT)
     public R<Void> updateBuilding(@PathVariable("id") Long id,
-                                  @RequestBody MeetingRequests.BuildingSave req) {
+                                  @RequestBody MeetingRequests.BuildingSaveRequest req) {
         locationService.updateBuilding(id, req);
         return R.ok();
     }
@@ -88,13 +88,13 @@ public class LocationController {
     @PostMapping("/floors")
     @Permit(PermissionCodes.MEETING_ROOM_EDIT)
     public R<MeetingFloor> saveFloor(@RequestParam("buildingId") Long buildingId,
-                                     @RequestBody MeetingRequests.FloorSave req) {
+                                     @RequestBody MeetingRequests.FloorSaveRequest req) {
         return R.ok(locationService.saveFloor(buildingId, req));
     }
 
     @PutMapping("/floors/{id}")
     @Permit(PermissionCodes.MEETING_ROOM_EDIT)
-    public R<Void> updateFloor(@PathVariable("id") Long id, @RequestBody MeetingRequests.FloorSave req) {
+    public R<Void> updateFloor(@PathVariable("id") Long id, @RequestBody MeetingRequests.FloorSaveRequest req) {
         locationService.updateFloor(id, req);
         return R.ok();
     }

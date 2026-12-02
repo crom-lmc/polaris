@@ -60,13 +60,13 @@ public class PartnerBlacklistController {
 
     @PostMapping
     @Permit(PermissionCodes.CONTRACT_BLACKLIST_EDIT)
-    public R<?> save(@RequestBody ContractRequests.PartnerBlacklistSave req) {
+    public R<?> save(@RequestBody ContractRequests.PartnerBlacklistSaveRequest req) {
         return R.ok(partnerBlacklistService.save(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.CONTRACT_BLACKLIST_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.PartnerBlacklistSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.PartnerBlacklistSaveRequest req) {
         partnerBlacklistService.update(id, req);
         return R.ok();
     }
@@ -81,7 +81,7 @@ public class PartnerBlacklistController {
     @PostMapping("/{id}/release")
     @Permit(PermissionCodes.CONTRACT_BLACKLIST_RELEASE)
     public R<Void> release(@PathVariable("id") Long id,
-                           @RequestBody(required = false) ContractRequests.PartnerBlacklistRelease req) {
+                           @RequestBody(required = false) ContractRequests.PartnerBlacklistReleaseRequest req) {
         partnerBlacklistService.requestRelease(id, req);
         return R.ok();
     }

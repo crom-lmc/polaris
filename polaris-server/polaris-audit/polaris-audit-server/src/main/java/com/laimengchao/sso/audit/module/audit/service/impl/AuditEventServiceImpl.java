@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.audit.client.dto.AuditEventRequest;
-import com.laimengchao.sso.audit.client.dto.LoginStatsQuery;
+import com.laimengchao.sso.audit.client.dto.LoginStatsQueryRequest;
 import com.laimengchao.sso.audit.client.dto.LoginStatsResult;
 import com.laimengchao.sso.audit.module.audit.entity.AuditEvent;
 import com.laimengchao.sso.audit.module.audit.mapper.AuditEventMapper;
@@ -271,7 +271,7 @@ public class AuditEventServiceImpl implements AuditEventService {
     }
 
     /** 账号中心概览的登录统计：口径与原 sso_login_log 聚合 SQL 一致。 */
-    public LoginStatsResult loginStats(LoginStatsQuery query) {
+    public LoginStatsResult loginStats(LoginStatsQueryRequest query) {
         LoginStatsResult out = new LoginStatsResult();
         int days = query.getDays() <= 0 ? 14 : query.getDays();
         LocalDate today = LocalDate.now();
@@ -314,7 +314,7 @@ public class AuditEventServiceImpl implements AuditEventService {
     }
 
     /** LOGIN 事件 + 数据范围条件；账号 ID 与用户名是「或」关系，覆盖失败日志只有用户名的场景。 */
-    private QueryWrapper<AuditEvent> loginScope(QueryWrapper<AuditEvent> w, LoginStatsQuery query) {
+    private QueryWrapper<AuditEvent> loginScope(QueryWrapper<AuditEvent> w, LoginStatsQueryRequest query) {
         w.eq("event_category", CATEGORY_LOGIN);
         List<Long> accountIds = query.getAccountIds() == null ? List.of() : query.getAccountIds();
         List<String> usernames = query.getUsernames() == null ? List.of() : query.getUsernames();

@@ -1,6 +1,6 @@
 package com.laimengchao.sso.forum.module.interaction.mapper;
 
-import com.laimengchao.sso.forum.module.interaction.dto.FavoriteThreadDTO;
+import com.laimengchao.sso.forum.module.interaction.dto.FavoriteThreadResponse;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -11,7 +11,7 @@ public interface FavoriteMapper {
 
     int remove(@Param("accountId") long accountId, @Param("threadId") long threadId);
 
-    List<FavoriteThreadDTO> list(@Param("accountId") long accountId);
+    List<FavoriteThreadResponse> list(@Param("accountId") long accountId);
 
     int count(@Param("accountId") long accountId);
 }

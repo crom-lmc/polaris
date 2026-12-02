@@ -32,7 +32,7 @@ import com.laimengchao.sso.forum.module.forum.vo.ThreadVO;
 import com.laimengchao.sso.forum.module.level.dto.LevelProgress;
 import com.laimengchao.sso.forum.module.level.service.LevelService;
 import com.laimengchao.sso.forum.module.notification.service.NotificationService;
-import com.laimengchao.sso.forum.module.poll.dto.PollConfigDTO;
+import com.laimengchao.sso.forum.module.poll.dto.PollConfigResponse;
 import com.laimengchao.sso.forum.module.poll.service.PollService;
 import com.laimengchao.sso.forum.module.taxonomy.service.TaxonomyService;
 import com.laimengchao.sso.forum.module.taxonomy.vo.BoardVO;
@@ -197,7 +197,7 @@ public class ForumServiceImpl implements ForumService {
         taxonomyService.preparePublishTags(board, tagList);
         long coverAttachmentId = longValue(body.getCoverAttachmentId());
         List<Long> attachmentIds = attachmentService.attachmentIds(body.getAttachmentIds());
-        PollConfigDTO pollConfig = pollService.validateForPublish(kind, body.getPoll());
+        PollConfigResponse pollConfig = pollService.validateForPublish(kind, body.getPoll());
         sensitiveWordService.check(title, plainContent, String.join(" ", tagList));
 
         mapper.ensureMember(user.getAccountId(), user.getUsername());

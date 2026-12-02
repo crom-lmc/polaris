@@ -2,7 +2,7 @@ package com.laimengchao.sso.finance.module.finance.controller;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
-import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionDTO;
+import com.laimengchao.sso.contract.client.dto.PaymentPlanOptionResponse;
 import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.service.ArApService;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
@@ -60,14 +60,14 @@ public class ArApController {
     /** 合同下可建应付单的付款申请：已审批待付且尚未建单 */
     @GetMapping("/payment-plan-options")
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
-    public R<List<PaymentPlanOptionDTO>> payableOptions(@RequestParam("contractNo") String contractNo) {
+    public R<List<PaymentPlanOptionResponse>> payableOptions(@RequestParam("contractNo") String contractNo) {
         return R.ok(arApService.payableOptions(contractNo));
     }
 
     /** 销售合同下可建应收单的收款计划：已审批待收且尚未建满，含已建/剩余金额 */
     @GetMapping("/receivable-plan-options")
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
-    public R<List<PaymentPlanOptionDTO>> receivableOptions(@RequestParam("contractNo") String contractNo) {
+    public R<List<PaymentPlanOptionResponse>> receivableOptions(@RequestParam("contractNo") String contractNo) {
         return R.ok(arApService.receivableOptions(contractNo));
     }
 
@@ -86,14 +86,14 @@ public class ArApController {
 
     @PostMapping
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
-    public R<FinanceVOs.ArApVO> create(@RequestBody FinanceRequests.ArApSave req) {
+    public R<FinanceVOs.ArApVO> create(@RequestBody FinanceRequests.ArApSaveRequest req) {
         return R.ok(arApService.create(req, true));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.FINANCE_AR_AP_WRITE)
     public R<FinanceVOs.ArApVO> update(@PathVariable("id") Long id,
-                                       @RequestBody FinanceRequests.ArApSave req) {
+                                       @RequestBody FinanceRequests.ArApSaveRequest req) {
         return R.ok(arApService.update(id, req));
     }
 

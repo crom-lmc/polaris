@@ -23,7 +23,7 @@ import com.laimengchao.sso.contract.module.contract.mapper.ContractPurchasePlanM
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalInfoSupport;
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalLauncher;
 import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.ehr.client.api.EhrOrgApi;
 import com.laimengchao.sso.file.client.api.FileApi;
@@ -173,7 +173,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.PurchasePlanVO save(ContractRequests.PurchasePlanSave req) {
+    public ContractVOs.PurchasePlanVO save(ContractRequests.PurchasePlanSaveRequest req) {
         if (req == null || req.getTitle() == null || req.getTitle().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "采购计划标题不能为空");
         }
@@ -192,7 +192,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         entity.setCreatedAt(LocalDateTime.now());
         mapper.insert(entity);
         if (req.getItems() != null) {
-            for (ContractRequests.PurchasePlanItemSave itemReq : req.getItems()) {
+            for (ContractRequests.PurchasePlanItemSaveRequest itemReq : req.getItems()) {
                 insertItem(entity, itemReq);
             }
         }
@@ -200,7 +200,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.PurchasePlanSave req) {
+    public void update(Long id, ContractRequests.PurchasePlanSaveRequest req) {
         ContractPurchasePlan entity = require(id);
         if (!DRAFT.equals(entity.getStatus()) && !REJECTED.equals(entity.getStatus())) {
             throw new BizException(ContractErrorCode.PLAN_STATUS_INVALID, "仅草稿或已驳回的采购计划可修改");
@@ -225,7 +225,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         if (req.getItems() != null) {
             itemMapper.delete(new LambdaQueryWrapper<ContractPurchasePlanItem>()
                     .eq(ContractPurchasePlanItem::getPlanNo, entity.getNo()));
-            for (ContractRequests.PurchasePlanItemSave itemReq : req.getItems()) {
+            for (ContractRequests.PurchasePlanItemSaveRequest itemReq : req.getItems()) {
                 insertItem(entity, itemReq);
             }
         }
@@ -254,8 +254,8 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     }
 
     /** 构造采购计划审批发起请求；dept 用需求部门（审批模板按部门名解析负责人） */
-    private ApprovalStartDTO buildApprovalStart(ContractPurchasePlan entity) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildApprovalStart(ContractPurchasePlan entity) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_PLAN);
         dto.setBizId(String.valueOf(entity.getId()));
         dto.setBizNo(entity.getNo());
@@ -375,7 +375,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
                 orgCode, fileIds, plan.getNo(),
                 req.getSignedDate(), req.getEffectiveDate(), req.getEndDate(), nvl(req.getNote(), ""));
         for (ContractPurchasePlanItem source : planItems) {
-            ContractRequests.ItemSave itemReq = new ContractRequests.ItemSave();
+            ContractRequests.ItemSaveRequest itemReq = new ContractRequests.ItemSaveRequest();
             itemReq.setMaterialCode(source.getMaterialCode());
             itemReq.setMaterialName(source.getMaterialName());
             itemReq.setSpec(source.getSpec());
@@ -405,7 +405,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         mapper.deleteById(id);
     }
 
-    private void insertItem(ContractPurchasePlan plan, ContractRequests.PurchasePlanItemSave req) {
+    private void insertItem(ContractPurchasePlan plan, ContractRequests.PurchasePlanItemSaveRequest req) {
         if (req == null || req.getMaterialCode() == null || req.getMaterialCode().isBlank()
                 || req.getQty() == null || req.getPrice() == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, "采购计划明细必须填写物料、数量与单价");

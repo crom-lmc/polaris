@@ -13,7 +13,7 @@ public final class ContractRequests {
     }
 
     @Data
-    public static class PartnerSave {
+    public static class PartnerSaveRequest {
         private String code;
         private String name;
         private String subjectType;
@@ -41,7 +41,7 @@ public final class ContractRequests {
 
     /** 分类新增/编辑：parentId 为父分类，编码服务端按层级续位 */
     @Data
-    public static class MaterialCategorySave {
+    public static class MaterialCategorySaveRequest {
         private Long parentId;
         private String code;
         private String name;
@@ -50,7 +50,7 @@ public final class ContractRequests {
 
     /** 物料新增/编辑：categoryId 为所属三级分类，编码服务端续位 */
     @Data
-    public static class MaterialSave {
+    public static class MaterialSaveRequest {
         private Long categoryId;
         /** 兼容旧调用：分类父级 ID，服务端以 categoryId 为准 */
         private Long parentId;
@@ -65,7 +65,7 @@ public final class ContractRequests {
     }
 
     @Data
-    public static class ProjectSave {
+    public static class ProjectSaveRequest {
         private String name;
         private String type;
         /** 归属组织由所选项目组带出，前端随项目组一并提交 */
@@ -80,7 +80,7 @@ public final class ContractRequests {
     }
 
     @Data
-    public static class ContractSave {
+    public static class ContractSaveRequest {
         private String type;
         private String name;
         private String partnerCode;
@@ -106,7 +106,7 @@ public final class ContractRequests {
     }
 
     @Data
-    public static class ItemSave {
+    public static class ItemSaveRequest {
         private Long id;
         private Integer lineNo;
         private String materialCode;
@@ -144,7 +144,7 @@ public final class ContractRequests {
     }
 
     @Data
-    public static class PaymentPlanSave {
+    public static class PaymentPlanSaveRequest {
         private String stage;
         /** 引用的合同付款节点 ID；为空表示存量自由录入，沿用全验收门槛 */
         private Long termId;
@@ -161,12 +161,12 @@ public final class ContractRequests {
 
     /** 合同付款节点批量保存（一次性替换该合同全部节点） */
     @Data
-    public static class PaymentTermSaveBatch {
-        private List<PaymentTermSave> terms;
+    public static class PaymentTermSaveBatchRequest {
+        private List<PaymentTermSaveRequest> terms;
     }
 
     @Data
-    public static class PaymentTermSave {
+    public static class PaymentTermSaveRequest {
         /** 已有节点 ID，空表示新增 */
         private Long id;
         /** PREPAY / GOODS / ACCEPT / WARRANTY */
@@ -189,7 +189,7 @@ public final class ContractRequests {
     }
 
     @Data
-    public static class PurchasePlanSave {
+    public static class PurchasePlanSaveRequest {
         private String title;
         private String dept;
         private String applicant;
@@ -197,13 +197,13 @@ public final class ContractRequests {
         private LocalDate date;
         private LocalDate needDate;
         private String orgCode;
-        private List<PurchasePlanItemSave> items;
+        private List<PurchasePlanItemSaveRequest> items;
         /** 附件 file_id 列表；null 表示本次未提交附件字段，保留原值 */
         private List<String> fileIds;
     }
 
     @Data
-    public static class PurchasePlanItemSave {
+    public static class PurchasePlanItemSaveRequest {
         private String materialCode;
         private String spec;
         private String unit;
@@ -235,7 +235,7 @@ public final class ContractRequests {
 
     /** 供应商黑名单移入申请：permanent=true 时起止日期可为空；否则起止日期必填 */
     @Data
-    public static class PartnerBlacklistSave {
+    public static class PartnerBlacklistSaveRequest {
         private String partnerCode;
         private String reason;
         private Boolean permanent;
@@ -249,7 +249,7 @@ public final class ContractRequests {
 
     /** 供应商黑名单移出申请：仅 ACTIVE 可发起，需审批中心通过后才真正释放 */
     @Data
-    public static class PartnerBlacklistRelease {
+    public static class PartnerBlacklistReleaseRequest {
         private String reason;
     }
 

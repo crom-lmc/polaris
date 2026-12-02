@@ -43,10 +43,10 @@ import com.laimengchao.sso.ehr.security.DataScopeService;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalDelegateDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalDelegateRequest;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -408,8 +408,8 @@ public class LeaveServiceImpl implements LeaveService {
     }
 
     /** 纯构造请假审批发起请求；远程调用与响应兜底统一交给 ApprovalLauncher */
-    private ApprovalStartDTO buildLeaveStart(LeaveRequest leave, Employee emp, SecurityUser user) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildLeaveStart(LeaveRequest leave, Employee emp, SecurityUser user) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         dto.setBizType(BIZ_LEAVE);
         dto.setBizId(String.valueOf(leave.getId()));
         dto.setBizNo(String.valueOf(leave.getId()));
@@ -578,11 +578,11 @@ public class LeaveServiceImpl implements LeaveService {
 
     /** 撤回审批中心的在途实例；失败要抛业务错，否则会出现「本地撤销了、审批单还在跑」 */
     private void withdrawInstance(Long instanceId, SecurityUser user) {
-        ApprovalActionDTO act = new ApprovalActionDTO();
+        ApprovalActionRequest act = new ApprovalActionRequest();
         act.setOperatorId(user.getAccountId());
         act.setOperatorName(user.getUsername());
         act.setNote("申请人撤销请假");
-        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceDTO> resp;
+        com.laimengchao.sso.settings.client.dto.R<ApprovalInstanceResponse> resp;
         try {
             resp = approvalApi.withdraw(instanceId, act);
         } catch (Exception e) {
@@ -673,7 +673,7 @@ public class LeaveServiceImpl implements LeaveService {
                 || leave.getStartDate() == null || leave.getEndDate() == null) {
             return;
         }
-        ApprovalDelegateDTO dto = new ApprovalDelegateDTO();
+        ApprovalDelegateRequest dto = new ApprovalDelegateRequest();
         dto.setOwnerId(leave.getAccountId());
         dto.setOwnerName(nvl(leave.getApplicantName()));
         dto.setDelegateId(leave.getDelegateAccountId());

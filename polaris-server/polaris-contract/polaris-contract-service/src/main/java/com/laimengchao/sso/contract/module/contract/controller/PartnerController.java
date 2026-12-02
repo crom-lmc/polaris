@@ -1,5 +1,7 @@
 package com.laimengchao.sso.contract.module.contract.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.StatusChangeRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 
 /** 往来单位维护：银行账号按 contract:partner:bank:view 权限脱敏。 */
 @RestController
@@ -48,21 +49,21 @@ public class PartnerController {
 
     @PostMapping
     @Permit(PermissionCodes.CONTRACT_PARTNER_EDIT)
-    public R<?> save(@RequestBody ContractRequests.PartnerSave req) {
+    public R<?> save(@RequestBody ContractRequests.PartnerSaveRequest req) {
         return R.ok(partnerService.save(req));
     }
 
     @PutMapping("/{id}")
     @Permit(PermissionCodes.CONTRACT_PARTNER_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.PartnerSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.PartnerSaveRequest req) {
         partnerService.update(id, req);
         return R.ok();
     }
 
     @PostMapping("/{id}/status")
     @Permit(PermissionCodes.CONTRACT_PARTNER_EDIT)
-    public R<Void> toggle(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        partnerService.toggle(id, body == null ? null : body.get("status"));
+    public R<Void> toggle(@PathVariable("id") Long id, @RequestBody StatusChangeRequest body) {
+        partnerService.toggle(id, body == null ? null : body.getStatus());
         return R.ok();
     }
 

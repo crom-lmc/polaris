@@ -27,9 +27,9 @@ public interface MaterialCategoryService {
     /** 按分类编码取三级分类 */
     ContractMaterialCategory requireByCode(String code);
 
-    ContractVOs.MaterialCategoryVO save(ContractRequests.MaterialCategorySave req);
+    ContractVOs.MaterialCategoryVO save(ContractRequests.MaterialCategorySaveRequest req);
 
-    void update(Long id, ContractRequests.MaterialCategorySave req);
+    void update(Long id, ContractRequests.MaterialCategorySaveRequest req);
 
     /** 启用/停用分类：ENABLED / DISABLED */
     void changeStatus(Long id, String status);

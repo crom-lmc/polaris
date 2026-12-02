@@ -279,7 +279,7 @@ public class MaterialServiceImpl implements MaterialService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.MaterialVO save(ContractRequests.MaterialSave req) {
+    public ContractVOs.MaterialVO save(ContractRequests.MaterialSaveRequest req) {
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "物料名称不能为空");
         }
@@ -314,7 +314,7 @@ public class MaterialServiceImpl implements MaterialService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.MaterialSave req) {
+    public void update(Long id, ContractRequests.MaterialSaveRequest req) {
         ContractMaterial entity = require(id);
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "物料名称不能为空");

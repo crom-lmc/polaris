@@ -10,7 +10,7 @@ import java.util.List;
  * 模板保存请求：整体替换式保存（步骤、分支、页面一起提交）。
  * <p>
  * v5：前端按 <b>DFS 前序</b> 把树展平成一维 steps[]，用 parentNodeRef 指向「父网关里某个分支的
- * 前端本地 clientId」。后端先给所有 NodeDto 预分配雪花 ID，再把 parentNodeRef 换成真实 ID、
+ * 前端本地 clientId」。后端先给所有 NodeRequest 预分配雪花 ID，再把 parentNodeRef 换成真实 ID、
  * 重算 branchPath / depth / seq —— 前端的本地 id 一律不落库。
  * <p>
  * 不做增量 diff —— 编辑器里改一个分支的审批人，前端提交的是整棵树，
@@ -28,13 +28,13 @@ public class TemplateSaveRequest {
     private Integer enabled;
     private String remark;
 
-    private List<StepDto> steps = new ArrayList<>();
+    private List<StepRequest> steps = new ArrayList<>();
 
     /** 审批页面配置，随模板一起保存；为空则不动已有配置 */
-    private PageDto page;
+    private PageRequest page;
 
     @Data
-    public static class StepDto {
+    public static class StepRequest {
         /** 前端给的顺序号，后端按数组顺序重排为 1..n，不信任该值 */
         private Integer seq;
         /** 前端本地步骤 id，仅用于排查，不落库 */
@@ -54,11 +54,11 @@ public class TemplateSaveRequest {
         private String rejectAction;
         /** 时效小时数：该步骤停留超过此值触发超时提醒，空=不提醒 */
         private Integer slaHours;
-        private List<NodeDto> nodes = new ArrayList<>();
+        private List<NodeRequest> nodes = new ArrayList<>();
     }
 
     @Data
-    public static class NodeDto {
+    public static class NodeRequest {
         /** 前端本地 id；保存时映射成雪花 ID，网关分支卡靠它被子步骤引用 */
         private String clientId;
         private Integer seq;
@@ -78,7 +78,7 @@ public class TemplateSaveRequest {
     }
 
     @Data
-    public static class PageDto {
+    public static class PageRequest {
         private String view;
         private String renderMode;
         private String config;

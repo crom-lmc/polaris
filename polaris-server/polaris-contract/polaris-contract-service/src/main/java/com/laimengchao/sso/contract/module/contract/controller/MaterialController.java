@@ -1,5 +1,7 @@
 package com.laimengchao.sso.contract.module.contract.controller;
 
+import com.laimengchao.sso.common.dto.CommonRequests.StatusChangeRequest;
+
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.contract.module.contract.dto.ContractRequests;
@@ -17,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 
 /** 物料库：分类树/分类列表维护分类；物料维护：按三级分类维护物料。均独立成表。 */
 @RestController
@@ -57,22 +58,22 @@ public class MaterialController {
 
     @PostMapping("/material-categories")
     @Permit(PermissionCodes.CONTRACT_MATERIAL_CATEGORY_ADD)
-    public R<?> saveCategory(@RequestBody ContractRequests.MaterialCategorySave req) {
+    public R<?> saveCategory(@RequestBody ContractRequests.MaterialCategorySaveRequest req) {
         return R.ok(categoryService.save(req));
     }
 
     @PutMapping("/material-categories/{id}")
     @Permit(PermissionCodes.CONTRACT_MATERIAL_CATEGORY_EDIT)
     public R<Void> updateCategory(@PathVariable("id") Long id,
-                                  @RequestBody ContractRequests.MaterialCategorySave req) {
+                                  @RequestBody ContractRequests.MaterialCategorySaveRequest req) {
         categoryService.update(id, req);
         return R.ok();
     }
 
     @PostMapping("/material-categories/{id}/status")
     @Permit(PermissionCodes.CONTRACT_MATERIAL_CATEGORY_STATUS)
-    public R<Void> changeCategoryStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
-        categoryService.changeStatus(id, body == null ? null : body.get("status"));
+    public R<Void> changeCategoryStatus(@PathVariable("id") Long id, @RequestBody StatusChangeRequest body) {
+        categoryService.changeStatus(id, body == null ? null : body.getStatus());
         return R.ok();
     }
 
@@ -116,13 +117,13 @@ public class MaterialController {
 
     @PostMapping("/materials")
     @Permit(PermissionCodes.CONTRACT_MATERIAL_ADD)
-    public R<?> save(@RequestBody ContractRequests.MaterialSave req) {
+    public R<?> save(@RequestBody ContractRequests.MaterialSaveRequest req) {
         return R.ok(materialService.save(req));
     }
 
     @PutMapping("/materials/{id}")
     @Permit(PermissionCodes.CONTRACT_MATERIAL_EDIT)
-    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.MaterialSave req) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody ContractRequests.MaterialSaveRequest req) {
         materialService.update(id, req);
         return R.ok();
     }

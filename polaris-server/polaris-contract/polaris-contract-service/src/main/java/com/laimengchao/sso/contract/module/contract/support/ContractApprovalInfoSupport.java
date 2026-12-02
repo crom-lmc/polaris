@@ -2,8 +2,8 @@ package com.laimengchao.sso.contract.module.contract.support;
 
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
-import com.laimengchao.sso.settings.client.dto.ApprovalTaskDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.settings.client.dto.ApprovalTaskResponse;
 import com.laimengchao.sso.settings.client.dto.R;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,11 +20,11 @@ public class ContractApprovalInfoSupport {
     private final ApprovalApi approvalApi;
 
     /** 查最新审批实例；多模板时取 id 最大者，未发起返回 null。 */
-    public ApprovalInstanceDTO latest(String bizId, String... bizTypes) {
-        ApprovalInstanceDTO found = null;
+    public ApprovalInstanceResponse latest(String bizId, String... bizTypes) {
+        ApprovalInstanceResponse found = null;
         for (String bizType : bizTypes) {
-            R<ApprovalInstanceDTO> resp = approvalApi.latest(bizType, bizId);
-            ApprovalInstanceDTO inst = resp != null && resp.ok() ? resp.getData() : null;
+            R<ApprovalInstanceResponse> resp = approvalApi.latest(bizType, bizId);
+            ApprovalInstanceResponse inst = resp != null && resp.ok() ? resp.getData() : null;
             if (inst != null && inst.getId() != null
                     && (found == null || inst.getId() > found.getId())) {
                 found = inst;
@@ -35,12 +35,12 @@ public class ContractApprovalInfoSupport {
 
     /** 是否存在在途审批实例（status=0）：用于阻止手工审批绕过审批中心。 */
     public boolean hasRunning(String bizId, String... bizTypes) {
-        ApprovalInstanceDTO found = latest(bizId, bizTypes);
+        ApprovalInstanceResponse found = latest(bizId, bizTypes);
         return found != null && found.getId() != null && Integer.valueOf(0).equals(found.getStatus());
     }
 
     /** 审批实例 → 只读 VO（雪花 ID String 化）。 */
-    public ContractVOs.ApprovalInfoVO toVO(ApprovalInstanceDTO found) {
+    public ContractVOs.ApprovalInfoVO toVO(ApprovalInstanceResponse found) {
         if (found == null) {
             return null;
         }
@@ -56,7 +56,7 @@ public class ContractApprovalInfoSupport {
         vo.setFinishedAt(fmt(found.getFinishedAt()));
         java.util.List<ContractVOs.ApprovalInfoVO.ApprovalTaskVO> tasks = new java.util.ArrayList<>();
         if (found.getTasks() != null) {
-            for (ApprovalTaskDTO t : found.getTasks()) {
+            for (ApprovalTaskResponse t : found.getTasks()) {
                 ContractVOs.ApprovalInfoVO.ApprovalTaskVO tv = new ContractVOs.ApprovalInfoVO.ApprovalTaskVO();
                 tv.setId(String.valueOf(t.getId()));
                 tv.setStepSeq(t.getStepSeq());

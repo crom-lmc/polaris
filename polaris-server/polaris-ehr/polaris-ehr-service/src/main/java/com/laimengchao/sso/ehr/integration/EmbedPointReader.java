@@ -2,7 +2,7 @@ package com.laimengchao.sso.ehr.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.laimengchao.sso.settings.client.dto.EmbedPointDTO;
+import com.laimengchao.sso.settings.client.dto.EmbedPointResponse;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ public class EmbedPointReader {
 
     /** 读取埋点 JSON 根节点；读不到或非法返回 null */
     public JsonNode root(String code) {
-        EmbedPointDTO point = settingsClient.embedPoint(code);
+        EmbedPointResponse point = settingsClient.embedPoint(code);
         if (point == null || point.getValue() == null || point.getValue().isBlank()) {
             return null;
         }

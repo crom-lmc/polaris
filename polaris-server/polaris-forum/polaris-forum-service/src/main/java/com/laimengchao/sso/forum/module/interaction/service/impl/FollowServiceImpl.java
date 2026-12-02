@@ -7,7 +7,7 @@ import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.forum.module.forum.mapper.ForumMapper;
-import com.laimengchao.sso.forum.module.interaction.dto.FollowRelationDTO;
+import com.laimengchao.sso.forum.module.interaction.dto.FollowRelationResponse;
 import com.laimengchao.sso.forum.module.interaction.mapper.FollowMapper;
 import com.laimengchao.sso.forum.module.interaction.vo.FollowRelationVO;
 import com.laimengchao.sso.forum.module.interaction.vo.FollowToggleVO;
@@ -68,7 +68,7 @@ public class FollowServiceImpl implements FollowService {
         return accountId > 0 && mapper.exists(accountId, followedAccountId) > 0;
     }
 
-    private FollowRelationVO memberView(FollowRelationDTO row) {
+    private FollowRelationVO memberView(FollowRelationResponse row) {
         FollowRelationVO view = new FollowRelationVO();
         view.setAccountId(row.getAccountId());
         view.setUsername(row.getUsername());

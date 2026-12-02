@@ -1,0 +1,236 @@
+package com.laimengchao.sso.service.module.service.dto;
+
+import com.laimengchao.sso.common.PageResult;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.service.module.service.entity.ServiceAssignmentRule;
+import com.laimengchao.sso.service.module.service.entity.ServiceDuty;
+import com.laimengchao.sso.service.module.service.entity.ServiceFaq;
+import com.laimengchao.sso.service.module.service.entity.ServiceSatisfaction;
+import com.laimengchao.sso.service.module.service.entity.ServiceTicket;
+import com.laimengchao.sso.service.module.service.entity.ServiceTodo;
+import lombok.Data;
+import org.springframework.beans.BeanUtils;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.function.Function;
+
+/** 服务台 Controller 响应对象集中放置，Controller 不直接返回 Entity/Map/DTO。 */
+public final class ServiceResponses {
+
+    private ServiceResponses() {
+    }
+
+    public static <T, R> PageResult<R> page(PageResult<T> page, Function<T, R> converter) {
+        if (page == null) {
+            return null;
+        }
+        List<R> records = page.getRecords() == null ? List.of() : page.getRecords().stream().map(converter).toList();
+        return PageResult.of(records, page.getTotal(), page.getPage(), page.getSize());
+    }
+
+    @Data
+    public static class TicketResponse {
+        private String id;
+        private String no;
+        private String title;
+        private String category;
+        private String itemCode;
+        private String itemName;
+        private String kind;
+        private String urgency;
+        private String description;
+        private String applicantId;
+        private String applicantName;
+        private String deptName;
+        private String orgCode;
+        private String handlerName;
+        private String status;
+        private String sourceNo;
+        private LocalDate expectDate;
+
+        public static TicketResponse from(ServiceTicket e) {
+            TicketResponse r = new TicketResponse();
+            BeanUtils.copyProperties(e, r, "id");
+            r.setId(id(e.getId()));
+            return r;
+        }
+    }
+
+    @Data
+    public static class AssignmentRuleResponse {
+        private String id;
+        private String name;
+        private String itemCode;
+        private Integer priority;
+        private String handlerName;
+        private String handlerOrg;
+        private Integer enabled;
+        private String orgCode;
+
+        public static AssignmentRuleResponse from(ServiceAssignmentRule e) {
+            AssignmentRuleResponse r = new AssignmentRuleResponse();
+            BeanUtils.copyProperties(e, r, "id");
+            r.setId(id(e.getId()));
+            return r;
+        }
+    }
+
+    @Data
+    public static class DutyResponse {
+        private String id;
+        private LocalDate dutyDate;
+        private String handlerName;
+        private String backupName;
+        private String teamName;
+        private String orgCode;
+
+        public static DutyResponse from(ServiceDuty e) {
+            DutyResponse r = new DutyResponse();
+            BeanUtils.copyProperties(e, r, "id");
+            r.setId(id(e.getId()));
+            return r;
+        }
+    }
+
+    @Data
+    public static class SatisfactionResponse {
+        private String id;
+        private String ticketId;
+        private String ticketNo;
+        private Integer score;
+        private String comment;
+        private String raterName;
+        private String orgCode;
+
+        public static SatisfactionResponse from(ServiceSatisfaction e) {
+            SatisfactionResponse r = new SatisfactionResponse();
+            BeanUtils.copyProperties(e, r, "id", "ticketId");
+            r.setId(id(e.getId()));
+            r.setTicketId(e.getTicketId() == null ? "" : String.valueOf(e.getTicketId()));
+            return r;
+        }
+    }
+
+    @Data
+    public static class FaqResponse {
+        private String id;
+        private String question;
+        private String answer;
+        private String itemCode;
+        private Integer helpCount;
+        private Integer enabled;
+        private String orgCode;
+
+        public static FaqResponse from(ServiceFaq e) {
+            FaqResponse r = new FaqResponse();
+            BeanUtils.copyProperties(e, r, "id");
+            r.setId(id(e.getId()));
+            return r;
+        }
+    }
+
+    @Data
+    public static class TodoResponse {
+        private String id;
+        private String no;
+        private String title;
+        private String source;
+        private String sourceNo;
+        private String status;
+        private String orgCode;
+
+        public static TodoResponse from(ServiceTodo e) {
+            TodoResponse r = new TodoResponse();
+            BeanUtils.copyProperties(e, r, "id");
+            r.setId(id(e.getId()));
+            return r;
+        }
+    }
+
+    @Data
+    public static class CatalogItemResponse {
+        private String value;
+        private String label;
+        private String category;
+        private String remark;
+    }
+
+    @Data
+    public static class CatalogResponse {
+        private List<CatalogItemResponse> categories;
+        private List<CatalogItemResponse> items;
+    }
+
+    @Data
+    public static class DashboardResponse {
+        private long total;
+        private long waiting;
+        private long processing;
+        private long resolved;
+        private long mine;
+    }
+
+    @Data
+    public static class ApprovalInfoResponse {
+        private String instanceId;
+        private String bizType;
+        private String bizNo;
+        private String title;
+        private Integer status;
+        private String statusName;
+        private String applicantName;
+        private String createdAt;
+        private String finishedAt;
+
+        public static ApprovalInfoResponse from(ApprovalInstanceResponse inst) {
+            if (inst == null) {
+                return null;
+            }
+            ApprovalInfoResponse r = new ApprovalInfoResponse();
+            r.setInstanceId(inst.getId() == null ? "" : String.valueOf(inst.getId()));
+            r.setBizType(inst.getBizType());
+            r.setBizNo(inst.getBizNo());
+            r.setTitle(inst.getTitle());
+            r.setStatus(inst.getStatus());
+            r.setStatusName(inst.getStatusName());
+            r.setApplicantName(inst.getApplicantName());
+            r.setCreatedAt(inst.getCreatedAt() == null ? null : inst.getCreatedAt().toString());
+            r.setFinishedAt(inst.getFinishedAt() == null ? null : inst.getFinishedAt().toString());
+            return r;
+        }
+    }
+
+    @Data
+    public static class SsoExchangeResponse {
+        private String accessToken;
+        private String refreshToken;
+        private String tokenType;
+        private Long expiresIn;
+
+        public static SsoExchangeResponse of(java.util.Map<String, Object> source) {
+            SsoExchangeResponse r = new SsoExchangeResponse();
+            if (source == null) {
+                return r;
+            }
+            r.setAccessToken((String) source.get("accessToken"));
+            r.setRefreshToken((String) source.get("refreshToken"));
+            r.setTokenType((String) source.get("tokenType"));
+            Object expiresIn = source.get("expiresIn");
+            if (expiresIn instanceof Number number) {
+                r.setExpiresIn(number.longValue());
+            } else if (expiresIn != null && !expiresIn.toString().isBlank()) {
+                try {
+                    r.setExpiresIn(Long.valueOf(expiresIn.toString()));
+                } catch (NumberFormatException ignored) {
+                    r.setExpiresIn(null);
+                }
+            }
+            return r;
+        }
+    }
+
+    private static String id(Long id) {
+        return id == null ? "" : String.valueOf(id);
+    }
+}

@@ -31,7 +31,7 @@ import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.file.client.api.FileApi;
 import com.laimengchao.sso.contract.security.DataScopeService;
-import com.laimengchao.sso.settings.client.dto.ApprovalStartDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -250,7 +250,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.ContractVO save(ContractRequests.ContractSave req) {
+    public ContractVOs.ContractVO save(ContractRequests.ContractSaveRequest req) {
         // 合同主信息除备注外全部必填（与设计稿一致）；前端选择负责人后自动带出归属部门
         if (req == null || !hasText(req.getName()) || !hasText(req.getPartnerCode())
                 || !hasText(req.getProjectNo()) || !hasText(req.getOwner())
@@ -340,7 +340,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.ContractSave req) {
+    public void update(Long id, ContractRequests.ContractSaveRequest req) {
         ContractHeader entity = require(id);
         // 仅草稿可编辑合同主信息；生效后清单金额锁定、状态由流程推进，变更须走变更流程
         if (!"DRAFT".equals(entity.getStatus())) {
@@ -533,8 +533,8 @@ public class ContractServiceImpl implements ContractService {
     }
 
     /** 构造合同审批发起请求：采购按金额档次选模板，销售走独立模板 */
-    private ApprovalStartDTO buildApprovalStart(ContractHeader entity) {
-        ApprovalStartDTO dto = new ApprovalStartDTO();
+    private ApprovalStartRequest buildApprovalStart(ContractHeader entity) {
+        ApprovalStartRequest dto = new ApprovalStartRequest();
         boolean sales = SALES.equals(entity.getType());
         boolean senior = !sales && contractAmount(entity.getNo()).compareTo(
                 BigDecimal.valueOf(embedPointService.purchaseApprovalAmount())) > 0;
@@ -596,7 +596,7 @@ public class ContractServiceImpl implements ContractService {
         String bizType = entity != null && SALES.equals(entity.getType())
                 ? BIZ_CONTRACT_SALES
                 : null;
-        com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO found = bizType == null
+        com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse found = bizType == null
                 ? approvalInfoSupport.latest(String.valueOf(id), BIZ_CONTRACT_PURCHASE, BIZ_CONTRACT_PURCHASE_SENIOR)
                 : approvalInfoSupport.latest(String.valueOf(id), bizType);
         return approvalInfoSupport.toVO(found);
@@ -826,7 +826,7 @@ public class ContractServiceImpl implements ContractService {
         return vo;
     }
 
-    private void apply(ContractHeader e, ContractRequests.ContractSave req, String type,
+    private void apply(ContractHeader e, ContractRequests.ContractSaveRequest req, String type,
                        String projectNo, String orgCode) {
         e.setType(type);
         e.setName(req.getName().trim());

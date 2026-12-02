@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.dto.CommonRequests.ApprovalRefBatchRequest;
+import com.laimengchao.sso.common.dto.CommonRequests.ApprovalRefRequest;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.ehr.module.approval.dto.HandoverConfirmRequest;
@@ -19,7 +21,7 @@ import com.laimengchao.sso.ehr.module.employee.vo.HandoverCandidateVO;
 import com.laimengchao.sso.ehr.security.Permit;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalActionDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -83,7 +85,7 @@ public class ApprovalController {
 
     /** 业务列表反查审批结果；保持原共享接口的登录可用行为。 */
     @PostMapping("/center/latest-batch")
-    public R<JsonNode> centerLatestBatch(@RequestBody(required = false) List<Map<String, String>> refs) {
+    public R<JsonNode> centerLatestBatch(@RequestBody(required = false) ApprovalRefBatchRequest refs) {
         accountId();
         return R.ok(call(() -> approvalApi.latestBatchRaw(refs == null ? List.of() : refs),
                 "/internal/approval/instances/latest-batch"));
@@ -93,8 +95,8 @@ public class ApprovalController {
     @PostMapping("/center/tasks/{taskId}/approve")
     @Permit({PermissionCodes.APPROVAL_TODO_APPROVE, PermissionCodes.APPROVAL_TODO_REJECT})
     public R<JsonNode> centerApprove(@PathVariable Long taskId,
-                                     @RequestBody(required = false) ApprovalActionDTO req) {
-        ApprovalActionDTO action = orEmpty(req);
+                                     @RequestBody(required = false) ApprovalActionRequest req) {
+        ApprovalActionRequest action = orEmpty(req);
         boolean pass = action.getPass() == null || action.getPass();
         requirePermission(pass ? PermissionCodes.APPROVAL_TODO_APPROVE : PermissionCodes.APPROVAL_TODO_REJECT);
         Map<String, Object> body = actionBody(action);
@@ -106,7 +108,7 @@ public class ApprovalController {
     @PostMapping("/center/tasks/{taskId}/transfer")
     @Permit(PermissionCodes.APPROVAL_TODO_TRANSFER)
     public R<JsonNode> centerTransfer(@PathVariable Long taskId,
-                                      @RequestBody ApprovalActionDTO req) {
+                                      @RequestBody ApprovalActionRequest req) {
         requireTarget(req, "转办必须指定接手人");
         return R.ok(call(() -> approvalApi.transferRaw(taskId, actionBody(req)),
                 "/internal/approval/tasks/" + taskId + "/transfer"));
@@ -115,7 +117,7 @@ public class ApprovalController {
     @PostMapping("/center/tasks/{taskId}/add-sign")
     @Permit(PermissionCodes.APPROVAL_TODO_ADD_SIGN)
     public R<JsonNode> centerAddSign(@PathVariable Long taskId,
-                                     @RequestBody ApprovalActionDTO req) {
+                                     @RequestBody ApprovalActionRequest req) {
         requireTarget(req, "加签必须指定被加签人");
         return R.ok(call(() -> approvalApi.addSignRaw(taskId, actionBody(req)),
                 "/internal/approval/tasks/" + taskId + "/add-sign"));
@@ -124,7 +126,7 @@ public class ApprovalController {
     @PostMapping("/center/{id}/withdraw")
     @Permit(PermissionCodes.APPROVAL_STARTED_WITHDRAW)
     public R<JsonNode> centerWithdraw(@PathVariable Long id,
-                                      @RequestBody(required = false) ApprovalActionDTO req) {
+                                      @RequestBody(required = false) ApprovalActionRequest req) {
         return R.ok(call(() -> approvalApi.withdrawRaw(id, actionBody(orEmpty(req))),
                 "/internal/approval/instances/" + id + "/withdraw"));
     }
@@ -132,7 +134,7 @@ public class ApprovalController {
     @PostMapping("/center/{id}/terminate")
     @Permit(PermissionCodes.APPROVAL_OPS)
     public R<JsonNode> centerTerminate(@PathVariable Long id,
-                                       @RequestBody(required = false) ApprovalActionDTO req) {
+                                       @RequestBody(required = false) ApprovalActionRequest req) {
         return R.ok(call(() -> approvalApi.terminateRaw(id, actionBody(orEmpty(req))),
                 "/internal/approval/instances/" + id + "/terminate"));
     }
@@ -179,11 +181,11 @@ public class ApprovalController {
         return SecurityUtils.currentUser().orElseThrow(() -> new BizException(ErrorCode.UNAUTHORIZED));
     }
 
-    private ApprovalActionDTO orEmpty(ApprovalActionDTO req) {
-        return req == null ? new ApprovalActionDTO() : req;
+    private ApprovalActionRequest orEmpty(ApprovalActionRequest req) {
+        return req == null ? new ApprovalActionRequest() : req;
     }
 
-    private Map<String, Object> actionBody(ApprovalActionDTO req) {
+    private Map<String, Object> actionBody(ApprovalActionRequest req) {
         SecurityUser user = currentUser();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("operatorId", user.getAccountId());
@@ -197,7 +199,7 @@ public class ApprovalController {
         return body;
     }
 
-    private void requireTarget(ApprovalActionDTO req, String message) {
+    private void requireTarget(ApprovalActionRequest req, String message) {
         if (req == null || req.getTargetId() == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, message);
         }

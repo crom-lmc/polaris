@@ -20,7 +20,7 @@ public interface VoucherService {
     FinanceVOs.VoucherVO detail(Long id);
 
     /** 手工新增：直接生成一张已过账凭证 */
-    FinanceVOs.VoucherVO createManual(FinanceRequests.VoucherSave req);
+    FinanceVOs.VoucherVO createManual(FinanceRequests.VoucherSaveRequest req);
 
     /** 提交审核：DRAFT → REVIEW */
     void submitReview(Long id);

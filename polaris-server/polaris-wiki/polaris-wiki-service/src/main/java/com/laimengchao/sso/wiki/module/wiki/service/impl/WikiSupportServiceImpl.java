@@ -135,7 +135,7 @@ public class WikiSupportServiceImpl implements WikiSupportService {
     }
 
     @Override
-    public String upload(WikiRequests.UploadBody body) {
+    public String upload(WikiRequests.UploadBodyRequest body) {
         return attachments.upload(body);
     }
 

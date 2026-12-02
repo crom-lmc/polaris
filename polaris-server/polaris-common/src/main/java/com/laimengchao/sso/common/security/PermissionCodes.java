@@ -645,4 +645,70 @@ public final class PermissionCodes {
     public static final String WIKI_TOPIC_EDIT = "wiki:topic:edit";
     public static final String WIKI_FAVORITE_EDIT = "wiki:favorite:edit";
     public static final String WIKI_AUDIT_EXPORT = "wiki:audit:export";
+
+    /* ============================================================
+     * 服务台域（app_code = service，北极星驿）
+     * ============================================================ */
+    public static final String APP_SERVICE = "service";
+
+    /* 一期菜单 */
+    public static final String SERVICE_DASHBOARD_VIEW = "service:dashboard:view";
+    public static final String SERVICE_CATALOG_LIST = "service:catalog:list";
+    public static final String SERVICE_SUBMIT_CREATE = "service:submit:create";
+    public static final String SERVICE_TICKET_LIST = "service:ticket:list";
+    public static final String SERVICE_DETAIL_LIST = "service:detail:list";
+    public static final String SERVICE_POOL_LIST = "service:pool:list";
+    public static final String SERVICE_HANDLE_LIST = "service:handle:list";
+    public static final String SERVICE_STATS_LIST = "service:stats:list";
+    /* 二期 / 三期菜单 */
+    public static final String SERVICE_RULE_LIST = "service:rule:list";
+    public static final String SERVICE_SCHEDULE_LIST = "service:schedule:list";
+    public static final String SERVICE_SATISFACTION_LIST = "service:satisfaction:list";
+    public static final String SERVICE_FAQ_LIST = "service:faq:list";
+    public static final String SERVICE_TODO_LIST = "service:todo:list";
+
+    /* 按钮 */
+    public static final String SERVICE_TICKET_CREATE = "service:ticket:create";
+    public static final String SERVICE_TICKET_EDIT = "service:ticket:edit";
+    public static final String SERVICE_TICKET_SUBMIT = "service:ticket:submit";
+    public static final String SERVICE_TICKET_DELETE = "service:ticket:delete";
+    public static final String SERVICE_TICKET_CLAIM = "service:ticket:claim";
+    public static final String SERVICE_TICKET_RESOLVE = "service:ticket:resolve";
+    public static final String SERVICE_TICKET_CLOSE = "service:ticket:close";
+    public static final String SERVICE_CATALOG_EDIT = "service:catalog:edit";
+    public static final String SERVICE_RULE_EDIT = "service:rule:edit";
+    public static final String SERVICE_SCHEDULE_EDIT = "service:schedule:edit";
+    public static final String SERVICE_FAQ_EDIT = "service:faq:edit";
+    public static final String SERVICE_STATS_EXPORT = "service:stats:export";
+
+    /* ============================================================
+     * 资产中心域（app_code = asset，北极星仓）
+     * ============================================================ */
+    public static final String APP_ASSET = "asset";
+
+    /* 一期菜单 */
+    public static final String ASSET_DASHBOARD_VIEW = "asset:dashboard:view";
+    public static final String ASSET_CARD_LIST = "asset:card:list";
+    public static final String ASSET_INBOUND_LIST = "asset:inbound:list";
+    public static final String ASSET_USE_LIST = "asset:use:list";
+    public static final String ASSET_CONSUMABLE_LIST = "asset:consumable:list";
+    /* 二期 / 三期菜单 */
+    public static final String ASSET_TRANSFER_LIST = "asset:transfer:list";
+    public static final String ASSET_REPAIR_LIST = "asset:repair:list";
+    public static final String ASSET_CHECK_LIST = "asset:check:list";
+    public static final String ASSET_DEPRECIATION_LIST = "asset:depreciation:list";
+    public static final String ASSET_DISPOSE_LIST = "asset:dispose:list";
+    public static final String ASSET_RECONCILE_LIST = "asset:reconcile:list";
+
+    /* 按钮 */
+    public static final String ASSET_CARD_EDIT = "asset:card:edit";
+    public static final String ASSET_INBOUND_EDIT = "asset:inbound:edit";
+    public static final String ASSET_USE_EDIT = "asset:use:edit";
+    public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";
+    public static final String ASSET_TRANSFER_EDIT = "asset:transfer:edit";
+    public static final String ASSET_REPAIR_EDIT = "asset:repair:edit";
+    public static final String ASSET_CHECK_EDIT = "asset:check:edit";
+    public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
+    public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";
+    public static final String ASSET_RECONCILE_EXPORT = "asset:reconcile:export";
 }

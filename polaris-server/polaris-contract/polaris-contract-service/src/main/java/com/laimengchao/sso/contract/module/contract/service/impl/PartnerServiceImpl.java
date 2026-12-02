@@ -125,7 +125,7 @@ public class PartnerServiceImpl implements PartnerService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ContractVOs.PartnerVO save(ContractRequests.PartnerSave req) {
+    public ContractVOs.PartnerVO save(ContractRequests.PartnerSaveRequest req) {
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "往来单位名称不能为空");
         }
@@ -145,7 +145,7 @@ public class PartnerServiceImpl implements PartnerService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, ContractRequests.PartnerSave req) {
+    public void update(Long id, ContractRequests.PartnerSaveRequest req) {
         ContractPartner entity = require(id);
         if (req == null || req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "往来单位名称不能为空");
@@ -190,7 +190,7 @@ public class PartnerServiceImpl implements PartnerService {
                 + "AND (b.permanent = 1 OR (b.start_date <= CURDATE() AND b.end_date >= CURDATE()))");
     }
 
-    private void apply(ContractPartner e, ContractRequests.PartnerSave req) {
+    private void apply(ContractPartner e, ContractRequests.PartnerSaveRequest req) {
         e.setCode(trim(req.getCode()));
         e.setName(trim(req.getName()));
         e.setSubjectType(nvl(req.getSubjectType(), "COMPANY"));

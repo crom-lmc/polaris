@@ -19,7 +19,7 @@ import com.laimengchao.sso.job.module.job.mapper.JobInfoMapper;
 import com.laimengchao.sso.job.module.job.mapper.JobLogMapper;
 import com.laimengchao.sso.job.module.job.vo.AlarmRecordVO;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
-import com.laimengchao.sso.settings.client.dto.NoticeSendDTO;
+import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -305,7 +305,7 @@ public class JobAlarmServiceImpl implements JobAlarmService {
 
         int status = 2;
         try {
-            NoticeSendDTO dto = new NoticeSendDTO();
+            NoticeSendRequest dto = new NoticeSendRequest();
             dto.setRuleCode("job.alarm");
             dto.setAccountIds(accounts);
             dto.setTitle(title);

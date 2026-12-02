@@ -6,7 +6,7 @@ import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
-import com.laimengchao.sso.settings.client.dto.ApprovalInstanceDTO;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +38,7 @@ public class PortalTodoController {
     public R<TodoSummary> todos() {
         SecurityUser user = SecurityUtils.currentUser()
                 .orElseThrow(() -> new BizException(ErrorCode.UNAUTHORIZED));
-        List<ApprovalInstanceDTO> pending;
+        List<ApprovalInstanceResponse> pending;
         try {
             var res = approvalApi.pending(user.getAccountId(), "pending");
             if (res == null || !res.ok()) {
@@ -57,7 +57,7 @@ public class PortalTodoController {
 
         Map<String, Integer> counts = new LinkedHashMap<>();
         List<TodoItem> items = new ArrayList<>();
-        for (ApprovalInstanceDTO d : pending) {
+        for (ApprovalInstanceResponse d : pending) {
             String category = categoryOf(d.getBizType(), d.getBizName());
             counts.merge(category, 1, Integer::sum);
             TodoItem item = new TodoItem();

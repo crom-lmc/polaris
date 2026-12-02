@@ -5,7 +5,7 @@ import com.laimengchao.sso.account.integration.EhrOrgClient;
 import com.laimengchao.sso.account.mapper.OverviewMapper;
 import com.laimengchao.sso.account.service.OverviewService;
 import com.laimengchao.sso.audit.client.api.AuditApi;
-import com.laimengchao.sso.audit.client.dto.LoginStatsQuery;
+import com.laimengchao.sso.audit.client.dto.LoginStatsQueryRequest;
 import com.laimengchao.sso.audit.client.dto.LoginStatsResult;
 import com.laimengchao.sso.audit.client.dto.R;
 import com.laimengchao.sso.utils.AccountContext;
@@ -111,7 +111,7 @@ public class OverviewServiceImpl implements OverviewService {
     /** 登录统计是旁路数据：审计中心不可用时展示 0，不让账号概览整页失败。 */
     private LoginStatsResult loginStats(List<Long> accountIds, List<String> usernames) {
         try {
-            LoginStatsQuery query = new LoginStatsQuery();
+            LoginStatsQueryRequest query = new LoginStatsQueryRequest();
             query.setDays(TREND_DAYS);
             query.setAccountIds(accountIds);
             query.setUsernames(usernames);
