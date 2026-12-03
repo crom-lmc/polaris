@@ -89,6 +89,13 @@ public class ServiceTicketController {
         return R.ok();
     }
 
+    @PostMapping("/{id}/reopen")
+    @Permit(PermissionCodes.SERVICE_TICKET_CLOSE)
+    public R<Void> reopen(@PathVariable("id") String id, @RequestBody(required = false) ServiceRequests.TicketActionRequest req) {
+        ticketService.reopen(id, req);
+        return R.ok();
+    }
+
     @PostMapping("/batch-assign")
     @Permit(value = {PermissionCodes.SERVICE_TICKET_CLAIM, PermissionCodes.SERVICE_TICKET_RESOLVE})
     public R<Void> batchAssign(@RequestBody ServiceRequests.BatchAssignRequest req) {

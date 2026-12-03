@@ -33,6 +33,9 @@ public interface ServiceTicketService {
 
     void close(String id, ServiceRequests.TicketActionRequest req);
 
+    /** 打回：申请人对「待确认」工单不满意，退回处理中由坐席继续处理。 */
+    void reopen(String id, ServiceRequests.TicketActionRequest req);
+
     /** 批量派单：工单池勾选后统一指派处理人。 */
     void batchAssign(ServiceRequests.BatchAssignRequest req);
 

@@ -275,6 +275,28 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void reopen(String id, ServiceRequests.TicketActionRequest req) {
+        ServiceTicket row = require(id);
+        dataScopeService.assertCanAccessOrg(row.getOrgCode());
+        if (!"RESOLVED".equals(row.getStatus())) {
+            throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
+        }
+        // 打回保留原处理人：退回给原坐席继续处理，状态回到 PROCESSING 重新进入处理中。
+        row.setStatus("PROCESSING");
+        ticketMapper.updateById(row);
+        log(row.getId(), "REOPEN", req == null || req.getNote() == null || req.getNote().isBlank()
+                ? "申请人确认未解决，退回处理中" : req.getNote());
+        Map<String, String> vars = new LinkedHashMap<>();
+        vars.put("title", row.getTitle());
+        vars.put("no", row.getNo());
+        vars.put("link", detailLink(row.getId()));
+        noticeSupport.sendBatch("service.ticket.urged", noticeSupport.receivers("service.ticket.urged"),
+                "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
+                "工单被打回 · " + row.getTitle(), detailLink(row.getId()), vars);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void batchAssign(ServiceRequests.BatchAssignRequest req) {
         if (req == null || req.getTicketIds() == null || req.getTicketIds().isEmpty()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请先选择需要派单的工单");
@@ -628,7 +650,8 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         String operator = log.getOperatorName() == null ? "" : log.getOperatorName().trim();
         if (sameName(operator, row.getApplicantName())) return "APPLICANT";
         if (sameName(operator, row.getHandlerName())) return "AGENT";
-        return "URGE".equals(log.getAction()) ? "APPLICANT" : "NOTE".equals(log.getAction()) ? "AGENT" : "SYSTEM";
+        return ("URGE".equals(log.getAction()) || "REOPEN".equals(log.getAction())) ? "APPLICANT"
+                : "NOTE".equals(log.getAction()) ? "AGENT" : "SYSTEM";
     }
 
     private boolean sameName(String a, String b) {
