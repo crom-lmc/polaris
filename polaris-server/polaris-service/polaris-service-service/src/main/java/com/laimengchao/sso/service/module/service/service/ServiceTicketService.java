@@ -16,6 +16,9 @@ public interface ServiceTicketService {
 
     ServiceTicket detail(String id);
 
+    /** 取工单附件 file_ids（逗号分隔）供签名预览，受数据权限约束；无附件返回空串。 */
+    String attachmentFileIds(String id);
+
     ServiceTicket create(ServiceRequests.TicketSaveRequest req);
 
     ServiceTicket update(String id, ServiceRequests.TicketSaveRequest req);

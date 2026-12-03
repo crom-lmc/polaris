@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -91,6 +92,34 @@ public class ServiceAssignmentRuleServiceImpl implements ServiceAssignmentRuleSe
             }
         }
         return "";
+    }
+
+    @Override
+    public List<Candidate> resolveCandidates(String itemCode, String category, String deptName, String ticketOrgCode) {
+        if (trimToNull(itemCode) == null && trimToNull(category) == null) {
+            return List.of();
+        }
+        // 系统自动派单不依赖登录上下文（审批回调无 AccountContext），故不套 dataScope；
+        // 组织归属改由「规则 org_code 是工单 org_code 的前缀」判断，保证集团规则能覆盖子公司工单。
+        LambdaQueryWrapper<ServiceAssignmentRule> w = new LambdaQueryWrapper<>();
+        w.eq(ServiceAssignmentRule::getEnabled, 1);
+        List<Candidate> out = new ArrayList<>();
+        for (ServiceAssignmentRule rule : mapper.selectList(w)) {
+            if (!orgMatches(rule, ticketOrgCode)) continue;
+            if (!itemMatches(rule, itemCode, category) || !deptMatches(rule, deptName)) continue;
+            String handler = trimToNull(rule.getHandlerName());
+            if (handler == null) continue;
+            out.add(new Candidate(handler, rule.getPriority() == null ? 0 : rule.getPriority()));
+        }
+        return out;
+    }
+
+    /** 规则未配 org_code 视为全局；否则规则 org_code 必须是工单 org_code 的前缀（集团规则覆盖子公司工单）。 */
+    private boolean orgMatches(ServiceAssignmentRule rule, String ticketOrgCode) {
+        String ruleOrg = trimToNull(rule.getOrgCode());
+        if (ruleOrg == null) return true;
+        String ticketOrg = trimToNull(ticketOrgCode);
+        return ticketOrg != null && ticketOrg.startsWith(ruleOrg);
     }
 
     private void validate(AssignmentRuleSaveRequest request) {

@@ -40,6 +40,8 @@ public final class ServiceResponses {
         private String kind;
         private String urgency;
         private String description;
+        /** 附件 file_id（逗号分隔），前端凭此换签名预览地址。 */
+        private String fileIds;
         private String applicantId;
         private String applicantName;
         private String deptName;
@@ -55,6 +57,14 @@ public final class ServiceResponses {
             r.setId(id(e.getId()));
             return r;
         }
+    }
+
+    /** 附件预览项：文件名来自文件服务元数据，URL 为临时签名地址，不落业务表。 */
+    @Data
+    public static class AttachmentVO {
+        private String fileId;
+        private String name;
+        private String url;
     }
 
     @Data

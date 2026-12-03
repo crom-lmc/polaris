@@ -20,6 +20,8 @@ public final class ServiceRequests {
         private String kind;
         private String urgency;
         private String description;
+        /** 附件 file_id 列表（逗号分隔落库，本体由统一文件服务托管）。 */
+        private String fileIds;
         private String deptName;
         private String orgCode;
         private String handlerName;
@@ -31,6 +33,14 @@ public final class ServiceRequests {
     public static class TicketActionRequest {
         private String note;
         private String handlerName;
+    }
+
+    /** 附件上传代理入参：base64 内容，业务服务不接收二进制。 */
+    @Data
+    public static class UploadBodyRequest {
+        private String originalName;
+        private String contentType;
+        private String content;
     }
 
     @Data

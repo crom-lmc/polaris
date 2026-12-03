@@ -13,7 +13,8 @@ public enum ServiceErrorCode implements IErrorCode {
     TICKET_DESC_REQUIRED(8704, "请填写问题描述"),
     BIZ_NO_EMPTY(8705, "单号规则未配置或返回为空"),
     ORG_REQUIRED(8706, "归属组织不能为空且无法从数据权限推导"),
-    APPROVAL_START_FAILED(8707, "发起审批失败，请稍后重试");
+    APPROVAL_START_FAILED(8707, "发起审批失败，请稍后重试"),
+    ATTACHMENT_UPLOAD_FAILED(8708, "附件上传失败，请稍后重试");
 
     private final int code;
     private final String message;

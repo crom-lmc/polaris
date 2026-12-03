@@ -21,6 +21,8 @@ public class ServiceTicket extends BaseEntity {
     private String kind;
     private String urgency;
     private String description;
+    /** 附件 file_id（逗号分隔），本体由统一文件服务托管。 */
+    private String fileIds;
     private String applicantId;
     private String applicantName;
     private String deptName;

@@ -26,6 +26,7 @@ import com.laimengchao.sso.account.mapper.SsoRoleMapper;
 import com.laimengchao.sso.account.security.PasswordPolicy;
 import com.laimengchao.sso.common.security.ScopeCodeCache;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
+import com.laimengchao.sso.account.service.AccountAppService;
 import com.laimengchao.sso.account.service.AccountService;
 import com.laimengchao.sso.account.service.AuditLogService;
 import com.laimengchao.sso.account.service.PermissionService;
@@ -73,6 +74,7 @@ public class AccountServiceImpl implements AccountService {
     private final ScopeCodeCache scopeCodeCache;
     private final SettingsClient settingsClient;
     private final PermissionService permissionService;
+    private final AccountAppService accountAppService;
 
     @Value("${sso.security.max-login-fail:5}")
     private int maxLoginFail;
@@ -538,6 +540,18 @@ public class AccountServiceImpl implements AccountService {
             result.getRoles().add(role.getCode());
         }
 
+        // 角色授权后按权限码反推补应用授权：员工自助(EMPLOYEE_SELF)等角色带的
+        // service/wiki/meeting 等权限码，实时转化为「我的应用」入口与 OAuth 换票权限。
+        // 与埋点下发的默认 appCodes 取并集、只增不减，新应用只要挂了权限码就自动开通。
+        int granted = accountAppService.grantByPermissions(account.getId());
+        if (granted > 0) {
+            for (String code : accountAppMapper.selectEnabledCodesByAccount(account.getId())) {
+                if (!result.getApps().contains(code)) {
+                    result.getApps().add(code);
+                }
+            }
+        }
+
         result.setAccountId(account.getId());
         result.setUsername(account.getUsername());
         return result;
@@ -639,40 +653,9 @@ public class AccountServiceImpl implements AccountService {
             ar.setRoleId(roleId);
             accountRoleMapper.insert(ar);
         }
-        grantAppsForRoles(accountId, roleIds);
-    }
-
-    /**
-     * 授予角色时顺带开通角色所属应用。
-     * <p>
-     * 权限码只有在该应用的令牌里才会下发：账号只授权了 sso-center、却拿到 EHR 角色时，
-     * 会表现为「角色明明给了，进 EHR 还是没菜单」。这里补上应用授权，让「授角色」和「能用哪个系统」一致；
-     * 只增不减——改成别的角色不会把之前单独开通的应用收回去。
-     */
-    private void grantAppsForRoles(Long accountId, List<Long> roleIds) {
-        if (roleIds == null || roleIds.isEmpty()) {
-            return;
-        }
-        Set<String> appCodes = roleMapper.selectBatchIds(roleIds).stream()
-                .map(SsoRole::getAppCode)
-                .filter(c -> c != null && !c.isBlank() && !"sso".equals(c))
-                .collect(Collectors.toSet());
-        if (appCodes.isEmpty()) {
-            return;
-        }
-        List<SsoApplication> apps = applicationMapper.selectList(
-                new LambdaQueryWrapper<SsoApplication>().in(SsoApplication::getCode, appCodes));
-        for (SsoApplication app : apps) {
-            Long exists = accountAppMapper.selectCount(new LambdaQueryWrapper<SsoAccountApp>()
-                    .eq(SsoAccountApp::getAccountId, accountId)
-                    .eq(SsoAccountApp::getAppId, app.getId()));
-            if (exists == null || exists == 0) {
-                SsoAccountApp link = new SsoAccountApp();
-                link.setAccountId(accountId);
-                link.setAppId(app.getId());
-                accountAppMapper.insert(link);
-            }
-        }
+        // 授角色后按权限码反推补应用授权：角色里的 service/wiki 等权限码才真正转化为应用入口。
+        // 旧实现按 role.app_code 授权，而角色 app_code 恒为 sso，等于空转；口径与 SQL24/172 统一。
+        accountAppService.grantByPermissions(accountId);
     }
 
     private List<String> getRoleCodes(Long accountId) {

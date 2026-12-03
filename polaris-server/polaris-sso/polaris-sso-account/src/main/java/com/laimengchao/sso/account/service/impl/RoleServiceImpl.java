@@ -15,6 +15,7 @@ import com.laimengchao.sso.account.mapper.SsoAccountRoleMapper;
 import com.laimengchao.sso.account.mapper.SsoPermissionMapper;
 import com.laimengchao.sso.account.mapper.SsoRoleMapper;
 import com.laimengchao.sso.account.mapper.SsoRolePermissionMapper;
+import com.laimengchao.sso.account.service.AccountAppService;
 import com.laimengchao.sso.account.service.AuditLogService;
 import com.laimengchao.sso.account.service.RoleService;
 import com.laimengchao.sso.common.ErrorCode;
@@ -42,6 +43,7 @@ public class RoleServiceImpl implements RoleService {
     private final SsoPermissionMapper permissionMapper;
     private final AuditLogService auditLogService;
     private final EhrOrgClient ehrOrgClient;
+    private final AccountAppService accountAppService;
 
     /** 平台角色域：权限码里的 app_code=sso，不对应 sso_application 里的记录 */
     public static final String PLATFORM_APP = "sso";
@@ -144,6 +146,7 @@ public class RoleServiceImpl implements RoleService {
             existing.setRemark(req.getRemark() == null ? "" : req.getRemark());
             roleMapper.updateById(existing);
             replacePermissions(existing.getId(), permissionIds);
+            accountAppService.grantByRolePermissions(existing.getId());
             auditLogService.record(AuditLogServiceImpl.ROLE_CREATE, AuditLogServiceImpl.TARGET_ROLE,
                     existing.getId(), "code=" + code + ";restored=true;permissionIds=" + permissionIds);
             return toVO(existing);
@@ -157,6 +160,7 @@ public class RoleServiceImpl implements RoleService {
         role.setRemark(req.getRemark() == null ? "" : req.getRemark());
         roleMapper.insert(role);
         replacePermissions(role.getId(), permissionIds);
+        accountAppService.grantByRolePermissions(role.getId());
         auditLogService.record(AuditLogServiceImpl.ROLE_CREATE, AuditLogServiceImpl.TARGET_ROLE,
                 role.getId(), "code=" + code + ";restored=false;permissionIds=" + permissionIds);
         return toVO(role);
@@ -180,6 +184,7 @@ public class RoleServiceImpl implements RoleService {
         if (req.getPermissionIds() != null) {
             Set<Long> permissionIds = validPermissionIds(req.getPermissionIds());
             replacePermissions(id, permissionIds);
+            accountAppService.grantByRolePermissions(id);
             auditLogService.record(AuditLogServiceImpl.ROLE_PERMISSION_ASSIGN,
                     AuditLogServiceImpl.TARGET_ROLE, id,
                     "code=" + role.getCode() + ";permissionIds=" + permissionIds);
@@ -217,6 +222,7 @@ public class RoleServiceImpl implements RoleService {
         Set<Long> ids = validPermissionIds(permissionIds);
         // 角色可以跨应用授权：人事专员这类角色能同时挂 EHR、CMS 等应用的权限点
         replacePermissions(id, ids);
+        accountAppService.grantByRolePermissions(id);
         auditLogService.record(AuditLogServiceImpl.ROLE_PERMISSION_ASSIGN,
                 AuditLogServiceImpl.TARGET_ROLE, id,
                 "code=" + role.getCode() + ";permissionIds=" + ids);

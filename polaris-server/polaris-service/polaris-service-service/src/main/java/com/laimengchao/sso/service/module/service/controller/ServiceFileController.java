@@ -1,0 +1,52 @@
+package com.laimengchao.sso.service.module.service.controller;
+
+import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.security.PermissionCodes;
+import com.laimengchao.sso.service.module.service.dto.ServiceRequests;
+import com.laimengchao.sso.service.module.service.dto.ServiceResponses;
+import com.laimengchao.sso.service.module.service.service.ServiceTicketService;
+import com.laimengchao.sso.service.module.service.support.ServiceAttachments;
+import com.laimengchao.sso.service.security.Permit;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/** 工单附件：上传代理 + 签名预览，文件本体统一由文件服务托管。 */
+@RestController
+@RequestMapping("/api/service")
+@RequiredArgsConstructor
+public class ServiceFileController {
+
+    private final ServiceAttachments attachments;
+    private final ServiceTicketService ticketService;
+
+    /** 上传代理：base64 走 FileApi，返回 file_id 供工单表单落库。入口随新建/编辑工单权限。 */
+    @PostMapping("/files/upload")
+    @Permit(value = {PermissionCodes.SERVICE_TICKET_CREATE, PermissionCodes.SERVICE_TICKET_EDIT})
+    public R<ServiceResponses.AttachmentVO> upload(@RequestBody ServiceRequests.UploadBodyRequest body) {
+        String fileId = attachments.upload(body);
+        ServiceResponses.AttachmentVO vo = new ServiceResponses.AttachmentVO();
+        vo.setFileId(fileId);
+        vo.setName(body == null ? "" : body.getOriginalName());
+        List<ServiceResponses.AttachmentVO> signed = attachments.sign(fileId);
+        if (!signed.isEmpty()) {
+            vo.setUrl(signed.get(0).getUrl());
+        }
+        return R.ok(vo);
+    }
+
+    /** 工单附件预览：按工单持有 file_ids 签发临时 URL，受数据权限约束。 */
+    @GetMapping("/tickets/{id}/attachments")
+    @Permit(value = {PermissionCodes.SERVICE_TICKET_LIST, PermissionCodes.SERVICE_POOL_LIST,
+            PermissionCodes.SERVICE_HANDLE_LIST, PermissionCodes.SERVICE_DETAIL_LIST})
+    public R<List<ServiceResponses.AttachmentVO>> attachments(@PathVariable("id") String id) {
+        String fileIds = ticketService.attachmentFileIds(id);
+        return R.ok(attachments.sign(fileIds));
+    }
+}

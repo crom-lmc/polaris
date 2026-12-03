@@ -62,6 +62,11 @@ settings:
     base-url: ${SETTINGS_URL:http://127.0.0.1:9007}
     internal-token: ${SSO_INTERNAL_TOKEN:}
 
+file:
+  client:
+    base-url: ${FILE_SERVICE_URL:http://127.0.0.1:9011}
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+
 polaris:
   security:
     internal-token: ${SSO_INTERNAL_TOKEN:}

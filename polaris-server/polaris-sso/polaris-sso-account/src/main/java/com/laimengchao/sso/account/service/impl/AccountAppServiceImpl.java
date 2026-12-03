@@ -54,6 +54,24 @@ public class AccountAppServiceImpl implements AccountAppService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public int grantByPermissions(Long accountId) {
+        if (accountId == null) {
+            return 0;
+        }
+        return accountAppMapper.grantAppsByPermissions(accountId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int grantByRolePermissions(Long roleId) {
+        if (roleId == null) {
+            return 0;
+        }
+        return accountAppMapper.grantAppsByRolePermissions(roleId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void grant(Long accountId, List<Long> appIds) {
         if (accountMapper.selectById(accountId) == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "账户不存在");

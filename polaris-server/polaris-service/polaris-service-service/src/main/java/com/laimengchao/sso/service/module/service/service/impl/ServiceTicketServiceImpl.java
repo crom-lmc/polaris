@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -126,6 +127,13 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     }
 
     @Override
+    public String attachmentFileIds(String id) {
+        ServiceTicket row = require(id);
+        dataScopeService.assertCanAccessOrg(row.getOrgCode());
+        return row.getFileIds() == null ? "" : row.getFileIds();
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public ServiceTicket create(ServiceRequests.TicketSaveRequest req) {
         validate(req);
@@ -179,7 +187,10 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         row.setStatus(approvalSupport.enabled() ? "PENDING" : "WAITING");
         ticketMapper.updateById(row);
         log(row.getId(), "SUBMIT", "提交工单");
-        if (approvalSupport.enabled()) {
+        if (!approvalSupport.enabled()) {
+            // 无审批：工单进入待受理后立即按分派规则自动派单；未命中规则则保持 WAITING 留在工单池。
+            autoAssign(row);
+        } else {
             String bizType = ServiceApprovalSupport.BIZ_TICKET;
             ApprovalStartRequest dto = approvalSupport.baseDTO(bizType, String.valueOf(row.getId()), row.getNo(),
                     "工单审批 · " + row.getTitle(), row.getDeptName());
@@ -374,6 +385,10 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         row.setStatus(pass ? "WAITING" : "DRAFT");
         ticketMapper.updateById(row);
         log(row.getId(), pass ? "APPROVED" : "REJECTED", result == null ? "" : "result=" + result);
+        if (pass) {
+            // 审批通过进入待受理：按分派规则自动派单（回调无登录上下文，规则组织归属按工单 org_code 判断）。
+            autoAssign(row);
+        }
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("title", row.getTitle());
         vars.put("no", row.getNo());
@@ -390,6 +405,65 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         dataScopeService.assertCanAccessOrg(row.getOrgCode());
         return approvalSupport.toVO(approvalSupport.latest(String.valueOf(row.getId()),
                 ServiceApprovalSupport.BIZ_TICKET, ServiceApprovalSupport.BIZ_TICKET_SENIOR));
+    }
+
+    /**
+     * 工单进入待受理后按分派规则自动派单。
+     * <p>
+     * 同一事项+部门可能配多条规则指向不同处理人（如广州 IT 同时配两人），
+     * 此时取所有命中候选，结合当前在手工单负载与规则优先级择一人，避免单子总落到同一人：
+     * 在手工单数升序 → 规则优先级降序 → 处理人姓名升序（稳定兜底）。无命中则保持 WAITING。
+     */
+    private void autoAssign(ServiceTicket row) {
+        List<ServiceAssignmentRuleService.Candidate> candidates = assignmentRuleService.resolveCandidates(
+                row.getItemCode(), row.getCategory(), row.getDeptName(), row.getOrgCode());
+        if (candidates.isEmpty()) {
+            log.info("工单未命中分派规则，保持待受理：id={} itemCode={} dept={}",
+                    row.getId(), row.getItemCode(), row.getDeptName());
+            return;
+        }
+        // 同一处理人被多条规则命中时取其最高优先级。
+        Map<String, Integer> bestPriority = new HashMap<>();
+        for (ServiceAssignmentRuleService.Candidate c : candidates) {
+            String handler = c.handlerName() == null ? "" : c.handlerName().trim();
+            if (handler.isEmpty()) continue;
+            bestPriority.merge(handler, c.priority(), Math::max);
+        }
+        if (bestPriority.isEmpty()) return;
+        // 统计各候选当前在手工单数，负载小的优先接单。
+        Map<String, Long> workload = activeWorkload(bestPriority.keySet());
+        String chosen = bestPriority.keySet().stream()
+                .sorted(Comparator
+                        .comparingLong((String h) -> workload.getOrDefault(h, 0L))
+                        .thenComparing(Comparator.comparingInt((String h) -> bestPriority.get(h)).reversed())
+                        .thenComparing(Comparator.naturalOrder()))
+                .findFirst().orElse(null);
+        if (chosen == null) return;
+
+        row.setHandlerName(chosen);
+        row.setStatus("PROCESSING");
+        ticketMapper.updateById(row);
+        log(row.getId(), "AUTO_ASSIGN", "按分派规则自动派单至 " + chosen);
+        Map<String, String> vars = new LinkedHashMap<>();
+        vars.put("title", row.getTitle());
+        vars.put("no", row.getNo());
+        vars.put("link", detailLink(row.getId()));
+        noticeSupport.sendBatch("service.ticket.assigned", noticeSupport.receivers("service.ticket.assigned"),
+                "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
+                "待处理工单 · " + row.getTitle(), detailLink(row.getId()), vars);
+    }
+
+    /** 统计指定处理人当前在手工单（PROCESSING）数量，用于派单负载均衡。 */
+    private Map<String, Long> activeWorkload(Set<String> handlers) {
+        Map<String, Long> result = new HashMap<>();
+        if (handlers == null || handlers.isEmpty()) return result;
+        for (String h : handlers) {
+            Long count = ticketMapper.selectCount(new LambdaQueryWrapper<ServiceTicket>()
+                    .eq(ServiceTicket::getHandlerName, h)
+                    .eq(ServiceTicket::getStatus, "PROCESSING"));
+            result.put(h, count == null ? 0L : count);
+        }
+        return result;
     }
 
     private String detailLink(Long id) {
@@ -416,6 +490,7 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         row.setKind(req.getKind());
         row.setUrgency(req.getUrgency() == null || req.getUrgency().isBlank() ? "NORMAL" : req.getUrgency());
         row.setDescription(req.getDescription());
+        row.setFileIds(req.getFileIds() == null ? "" : req.getFileIds().trim());
         row.setDeptName(req.getDeptName());
         row.setHandlerName(req.getHandlerName());
         row.setExpectDate(req.getExpectDate() == null ? LocalDate.now().plusDays(2) : req.getExpectDate());
