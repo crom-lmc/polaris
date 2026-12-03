@@ -40,7 +40,7 @@ function timeOf(value?: string): string {
       <ServiceRichEditor
         :model-value="props.modelValue"
         placeholder="请输入处理记录，支持加粗、列表、链接等富文本格式"
-        @update:model-value="emit('update:modelValue', $event)"
+        @update:modelValue="emit('update:modelValue', $event)"
       />
       <div class="svc-chat-actions">
         <a-button size="small" @click="emit('draft')">存草稿</a-button>

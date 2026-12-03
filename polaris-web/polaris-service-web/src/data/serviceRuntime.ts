@@ -31,7 +31,6 @@ export const services = reactive<any[]>([])
 export const tickets = reactive<any[]>([])
 /** 「我的工单」用：仅当前账号作为申请人的工单（view=mine）。 */
 export const myTickets = reactive<any[]>([])
-export const timeline = reactive<any[]>([])
 export const agents = reactive<any[]>([])
 export const slaRules = reactive<any[]>([])
 export const dispatchRules = reactive<any[]>([])
@@ -39,6 +38,15 @@ export const ratings = reactive<any[]>([])
 export const faqs = reactive<any[]>([])
 export const crossOrg = reactive<any[]>([])
 export const todos = reactive<any[]>([])
+/** 工单统计指标：由后端按数据范围从日志派生，未取到接口时保持 null（页面显示「—」）。 */
+export const serviceStats = reactive({
+  avgResponseMinutes: null as number | null,
+  avgResolveHours: null as number | null,
+  firstSolveRate: null as number | null,
+  responseSample: 0,
+  resolveSample: 0,
+  firstSolveSample: 0
+})
 
 const CAT_LABEL: Record<string, ServiceCategory> = {
   IT: 'IT 服务', AD: '行政服务', HR: 'HR 服务'
@@ -81,7 +89,7 @@ async function safeGet<T>(path: string, params?: Record<string, unknown>): Promi
 export async function bootstrapServiceData(): Promise<void> {
   // 工单接口必须显式传 view：后端默认值为 mine（只返回本人申请的工单），
   // 工单池 / 统计 / 详情需要组织范围内全量（view=all），我的工单才是 view=mine。
-  const [catalog, ticketPage, minePage, rulePage, ratingPage, faqPage, todoPage, employees] = await Promise.all([
+  const [catalog, ticketPage, minePage, rulePage, ratingPage, faqPage, todoPage, employees, dashboard] = await Promise.all([
     safeGet<any>('/api/service/catalog'),
     safeGet<any>('/api/service/tickets', { view: 'all', current: 1, size: 200 }),
     safeGet<any>('/api/service/tickets', { view: 'mine', current: 1, size: 200 }),
@@ -89,8 +97,18 @@ export async function bootstrapServiceData(): Promise<void> {
     safeGet<any>('/api/service/satisfactions', { current: 1, size: 200 }),
     safeGet<any>('/api/service/faqs', { current: 1, size: 200 }),
     safeGet<any>('/api/service/todos', { current: 1, size: 200 }),
-    safeGet<any[]>('/api/contract/orgs/employees/active')
+    safeGet<any[]>('/api/contract/orgs/employees/active'),
+    safeGet<any>('/api/service/tickets/dashboard')
   ])
+
+  const numOrNull = (value: unknown): number | null =>
+    value === null || value === undefined || value === '' ? null : Number(value)
+  serviceStats.avgResponseMinutes = numOrNull(dashboard?.avgResponseMinutes)
+  serviceStats.avgResolveHours = numOrNull(dashboard?.avgResolveHours)
+  serviceStats.firstSolveRate = numOrNull(dashboard?.firstSolveRate)
+  serviceStats.responseSample = Number(dashboard?.responseSample || 0)
+  serviceStats.resolveSample = Number(dashboard?.resolveSample || 0)
+  serviceStats.firstSolveSample = Number(dashboard?.firstSolveSample || 0)
 
   // 工单 applicantName 历史上存的是拼音账号（AccountContext.getUsername()），
   // 这里按 EHR 真相源的 accountId 反查中文姓名；查不到时保留原值，禁止展示假姓名。
@@ -194,7 +212,7 @@ export async function bootstrapServiceData(): Promise<void> {
       stars: Number(row.score || 0),
       comment: row.comment || '',
       agent: row.handlerName || '—',
-      time: row.createdAt || ''
+      time: row.createdAt ? String(row.createdAt).replace('T', ' ').slice(0, 16) : ''
     })))
   }
 
