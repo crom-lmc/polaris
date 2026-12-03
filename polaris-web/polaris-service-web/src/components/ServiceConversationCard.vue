@@ -8,7 +8,8 @@ const props = withDefaults(defineProps<{
   modelValue: string
   title?: string
   extra?: string
-}>(), { title: '处理记录（对话）', extra: '公开记录申请人可见' })
+  currentUserNames?: string[]
+}>(), { title: '处理记录（对话）', extra: '公开记录申请人可见', currentUserNames: () => [] })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -18,6 +19,11 @@ const emit = defineEmits<{
 
 function timeOf(value?: string): string {
   return String(value || '').replace('T', ' ').slice(0, 16)
+}
+// 按「自己/别人」分边：自己发的消息靠右，别人的消息靠左（固定一侧，不随申请人/坐席角色变化）。
+function isSelf(log: any): boolean {
+  const who = String(log?.operatorName || '').trim().toLowerCase()
+  return !!who && props.currentUserNames.some((n) => String(n || '').trim().toLowerCase() === who)
 }
 </script>
 
@@ -29,7 +35,7 @@ function timeOf(value?: string): string {
         <div v-if="log.role === 'SYSTEM'" class="svc-chat-system">
           {{ log.operatorName || '系统' }} · {{ timeOf(log.createdAt) }} · {{ log.note }}
         </div>
-        <div v-else class="svc-chat-row" :class="log.role === 'AGENT' ? 'agent' : 'applicant'">
+        <div v-else class="svc-chat-row" :class="isSelf(log) ? 'self' : 'other'">
           <div class="svc-chat-meta">{{ log.operatorName || '—' }} · {{ timeOf(log.createdAt) }}</div>
           <div class="svc-chat-bubble" v-html="richTextDisplayHtml(String(log.note || ''))" />
         </div>
@@ -67,9 +73,9 @@ function timeOf(value?: string): string {
   text-align: center;
 }
 .svc-chat-row { display: flex; flex-direction: column; gap: 4px; max-width: 78%; }
-.svc-chat-row.applicant { align-self: flex-start; align-items: flex-start; }
-.svc-chat-row.agent { align-self: flex-end; align-items: flex-end; }
-.svc-chat-meta { color: var(--muted, #8c8c8c); font-size: 12px; }
+.svc-chat-row.other { align-self: flex-start; align-items: flex-start; }
+.svc-chat-row.self { align-self: flex-end; align-items: flex-end; }
+.svc-chat-meta { color: var(--muted, #8c8c8c); font-size: 12px; text-align: right; }
 .svc-chat-bubble {
   padding: 8px 12px;
   border: 1px solid var(--border-subtle, #eef0f4);
@@ -79,7 +85,9 @@ function timeOf(value?: string): string {
   line-height: 1.6;
   word-break: break-word;
 }
-.svc-chat-row.agent .svc-chat-bubble { background: rgba(47, 84, 235, .10); border-color: rgba(47, 84, 235, .24); }
+.svc-chat-row.self .svc-chat-bubble { background: rgba(47, 84, 235, .10); border-color: rgba(47, 84, 235, .24); }
+/* 图片消息：限制最大宽度，避免撑破气泡；点击查看大图 */
+.svc-chat-bubble :deep(img) { max-width: 100%; height: auto; border-radius: 4px; cursor: zoom-in; }
 .svc-chat-bubble :deep(p) { margin: 0 0 6px; }
 .svc-chat-bubble :deep(p:last-child) { margin-bottom: 0; }
 .svc-chat-bubble :deep(ul),

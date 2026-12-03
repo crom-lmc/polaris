@@ -13,10 +13,6 @@
       </a-button>
       <a-button v-if="store.can('permission:create')" @click="openImport">批量导入</a-button>
       <a-button @click="toggleExpand">{{ expandedAll ? '收起全部' : '展开全部' }}</a-button>
-      <span class="hint">
-        权限点按应用分域：{{ platformName }}（<code>sso</code>）是平台自身，业务应用用自己的 code。
-        不同应用可以定义同名权限码（各自的 <code>article:list</code> 互不影响）。
-      </span>
     </div>
 
     <a-alert
@@ -25,13 +21,6 @@
       type="warning"
       show-icon
       style="margin-bottom: 12px"
-    />
-
-    <a-alert
-      type="info"
-      show-icon
-      style="margin-bottom: 12px"
-      message="内置权限（被后端接口注解直接引用）不能删除、不能改码，只能改名、排序和备注。业务应用的权限点不受此限制。"
     />
 
     <section class="ft-scroll">
@@ -301,8 +290,6 @@ function appLabel(code?: string) {
   }
   return apps.value.find((a) => a.code === code)?.name || code
 }
-
-const platformName = computed(() => appLabel('sso'))
 
 /** 可作上级的节点：同应用 + 菜单类型 + 排除自己及后代（防环） */
 const parentOptions = computed(() => {

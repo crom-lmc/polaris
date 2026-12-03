@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { message } from 'ant-design-vue'
 import { UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
@@ -400,6 +400,33 @@ const isCurrentAgent = (row?: any): boolean => {
   const agent = String(row?.agent || '').trim().toLowerCase()
   return !!agent && currentUserNames.value.includes(agent)
 }
+// ---------- 处理记录操作人统一显示中文姓名 ----------
+// 后端 AccountContext 只带登录名，系统动作日志写的是登录名；这里按 EHR 活跃员工
+// 把「登录名/工号/账号ID」统一翻译成中文姓名，供对话气泡与左右分栏使用。
+interface OrgEmployee { id: string; name: string; empNo: string; orgId: string }
+const orgEmployees = ref<OrgEmployee[]>([])
+let employeesLoaded = false
+async function ensureEmployees(): Promise<OrgEmployee[]> {
+  if (employeesLoaded) return orgEmployees.value
+  try {
+    orgEmployees.value = await get<OrgEmployee[]>('/api/contract/orgs/employees/active') || []
+  } catch { orgEmployees.value = [] }
+  employeesLoaded = true
+  return orgEmployees.value
+}
+function displayNameOf(raw?: string): string {
+  const name = String(raw || '').trim()
+  if (!name) return ''
+  const key = name.toLowerCase()
+  // 当前登录人：历史日志存的是登录名，统一回显为中文姓名
+  if (currentUserNames.value.includes(key)) return store.displayName || name
+  const hit = orgEmployees.value.find((e) =>
+    String(e.empNo || '').toLowerCase() === key ||
+    String(e.name || '').toLowerCase() === key ||
+    String(e.id) === name
+  )
+  return hit?.name || name
+}
 // 工作台「我的待办」只展示派给当前接单人的未完结工单。
 // 工单池仍按数据权限展示组织内全部工单，不能用全局 tickets 直接当个人待办。
 const myTodoTickets = computed(() => tickets.filter((t) =>
@@ -493,7 +520,7 @@ async function initApplicantDefault() {
   submitForm.applicant = store.displayName || ''
   try {
     await ensureOrgNodes()
-    const all = await get<Array<{ id: string; name: string; empNo: string; orgId: string }>>('/api/contract/orgs/employees/active') || []
+    const all = await ensureEmployees()
     // 用账号 ID 命中 EHR 中文姓名；老账号 / 无账号 ID 时再退回工号、昵称。
     const me = all.find((e) => String(e.id) === String(store.accountId)) ||
       all.find((e) => e.empNo === store.username || e.name === store.displayName)
@@ -538,22 +565,37 @@ async function loadTicketAttachments() {
     currentAttachments.value = await get<AttachmentVO[]>(`/api/service/tickets/${id}/attachments`) || []
   } catch { currentAttachments.value = [] }
 }
-async function loadTicketLogs() {
+async function loadTicketLogs(silent = false) {
   const id = ticketIdOf(currentTicket.value)
   if (!id) { ticketLogs.value = []; return }
   try {
-    ticketLogs.value = await get<any[]>(`/api/service/tickets/${id}/logs`) || []
-  } catch { ticketLogs.value = [] }
+    await ensureEmployees()
+    const rows = await get<any[]>(`/api/service/tickets/${id}/logs`) || []
+    // 系统动作日志后端写的是登录名，展示前统一回显中文姓名
+    ticketLogs.value = rows.map((r) => ({ ...r, operatorName: displayNameOf(r.operatorName) }))
+  } catch { if (!silent) ticketLogs.value = [] }
+}
+// 对话区监听新消息：详情/处理页打开时每 5 秒拉一次，切走或切换工单即清理。
+let logPollTimer: ReturnType<typeof setInterval> | null = null
+function stopLogPoll() {
+  if (logPollTimer) { clearInterval(logPollTimer); logPollTimer = null }
+}
+function startLogPoll() {
+  stopLogPoll()
+  logPollTimer = setInterval(() => { void loadTicketLogs(true) }, 5000)
 }
 watch([() => props.section, () => ticketIdOf(currentTicket.value)], ([section, id]) => {
   if ((section === 'ticket-detail' || section === 'handle') && id) {
     void loadTicketAttachments()
     void loadTicketLogs()
+    startLogPoll()
   } else {
+    stopLogPoll()
     currentAttachments.value = []
     ticketLogs.value = []
   }
 }, { immediate: true })
+onBeforeUnmount(stopLogPoll)
 
 async function run(action: () => Promise<unknown>, ok: string, shouldRefresh = true): Promise<boolean> {
   try {
@@ -630,15 +672,18 @@ async function confirmTicket(row: any) {
   await run(() => post(`/api/service/tickets/${ticketIdOf(row)}/close`, { note: '申请人确认完成' }), '工单已确认完成')
 }
 
+const reopenOpen = ref(false)
+const reopenForm = reactive({ id: '', note: '' })
 function reopenTicket(row: any) {
-  Modal.confirm({
-    title: '打回工单',
-    content: `确认工单 ${row.id} 尚未解决？打回后将退回处理中，由坐席继续处理。`,
-    okText: '打回处理中',
-    cancelText: '取消',
-    onOk: () => run(() => post(`/api/service/tickets/${ticketIdOf(row)}/reopen`, { note: '申请人确认未解决，退回处理中' }),
-      '工单已打回，退回处理中')
-  })
+  reopenForm.id = ticketIdOf(row)
+  reopenForm.note = ''
+  reopenOpen.value = true
+}
+async function doReopen() {
+  const note = reopenForm.note.trim() || '申请人确认未解决，退回处理中'
+  const ok = await run(() => post(`/api/service/tickets/${reopenForm.id}/reopen`, { note }),
+    '工单已打回，退回处理中')
+  if (ok) reopenOpen.value = false
 }
 
 async function urgeTicket(row: any) {
@@ -1122,6 +1167,7 @@ function confirmOrgTree() {
           class="sd-mt"
           v-model="noteForm.note"
           :logs="ticketLogs"
+          :current-user-names="currentUserNames"
           @send="saveNote"
           @draft="saveNoteDraft"
         />
@@ -1229,6 +1275,7 @@ function confirmOrgTree() {
             <ServiceConversationCard
               v-model="noteForm.note"
               :logs="ticketLogs"
+              :current-user-names="currentUserNames"
               @send="saveNote"
               @draft="saveNoteDraft"
             />
@@ -1710,6 +1757,12 @@ function confirmOrgTree() {
           </a-input>
         </a-form-item>
         <a-form-item label="转派原因"><a-textarea v-model:value="reassignForm.note" :rows="3" placeholder="选填" /></a-form-item>
+      </a-form>
+    </a-modal>
+    <a-modal centered v-model:open="reopenOpen" title="打回工单" ok-text="打回处理中" @ok="doReopen">
+      <a-alert type="warning" show-icon message="打回后工单将退回处理中，由原坐席继续处理。" style="margin-bottom: 12px" />
+      <a-form layout="vertical">
+        <a-form-item label="打回原因"><a-textarea v-model:value="reopenForm.note" :rows="3" placeholder="请说明未解决的原因，便于坐席继续处理（选填）" /></a-form-item>
       </a-form>
     </a-modal>
     <a-modal centered v-model:open="ratingOpen" title="评价工单" ok-text="提交评价" @ok="saveRating">

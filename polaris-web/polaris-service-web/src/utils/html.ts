@@ -2,8 +2,10 @@
 const ALLOWED_TAGS = new Set([
   'P', 'BR', 'DIV', 'SPAN', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL',
   'H1', 'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE',
-  'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD'
+  'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'IMG'
 ])
+// 正文插图允许的相对直链前缀（service inline-upload 注册到 forum legacy 稳定路径）
+const ALLOWED_IMG_PATH = /^\/api\/forum\/media\/file\//i
 const ALLOWED_ATTR = new Set(['href', 'src', 'alt', 'title', 'target', 'rel', 'style'])
 const DANGEROUS_STYLE = /expression|javascript|url\s*\(|@import/i
 
@@ -24,7 +26,11 @@ function cleanNode(node: Node): void {
       return
     }
     if (name === 'href' && /^\s*javascript:/i.test(value)) el.removeAttribute(attr.name)
-    if (name === 'src' && !/^(https?:|\/|data:image\/)/i.test(value)) el.removeAttribute(attr.name)
+    // src 仅允许：http(s)、data:image、以及服务台插图注册出的 forum 稳定别名路径。
+    // 通用 "/" 相对路径不放行，避免把任意站内地址当图片源。
+    if (name === 'src' && !/^(https?:|data:image\/)/i.test(value) && !ALLOWED_IMG_PATH.test(value)) {
+      el.removeAttribute(attr.name)
+    }
   })
   if (el.tagName === 'A' && el.getAttribute('href')) {
     el.setAttribute('target', '_blank')
@@ -50,7 +56,7 @@ export function legacyTextToHtml(value: string): string {
   return escapeHtml(value || '').replace(/\r\n?/g, '\n').replace(/\n/g, '<br>')
 }
 
-const RICH_TEXT_START = /^<(?:p|div|h[1-6]|ul|ol|li|blockquote|br|span|strong|b|em|i|u|s|a|table|pre)(?:\s[^>]*)?>/i
+const RICH_TEXT_START = /^<(?:p|div|h[1-6]|ul|ol|li|blockquote|br|span|strong|b|em|i|u|s|a|table|pre|img)(?:\s[^>]*)?>/i
 
 /** 富文本原样清洗展示；历史纯文本按换行转 <br>，不造富文本标签。 */
 export function richTextDisplayHtml(value: string): string {

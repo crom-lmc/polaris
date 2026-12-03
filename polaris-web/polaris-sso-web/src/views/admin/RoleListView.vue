@@ -10,9 +10,6 @@
       />
       <a-button @click="load">刷新</a-button>
       <a-button v-if="store.can('role:create')" type="primary" @click="openCreate">新建角色</a-button>
-      <span class="hint">
-        角色可跨应用授权权限点；改完授权后，用户需重新登录或刷新令牌才生效。
-      </span>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
