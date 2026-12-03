@@ -28,9 +28,20 @@ const isRated = (row?: any) => {
     (!!no && r.ticket === no) || (!!rawId && r.rawId === rawId)
   )
 }
-// 评价只在「已完成且未评价」的工单上出现；待确认阶段只做确认，不催单。
-const canRateRow = (row?: any) => row?.status === 'done' && !isRated(row)
+// 发起人（申请人）判断：优先按 applicantId 精确匹配当前账号 ID，兜底按姓名/登录名；一个工单只有发起人有资格评价。
+const isApplicant = (row?: any): boolean => {
+  const aid = String(row?.applicantId || '').trim()
+  const cid = String(store.accountId || '').trim()
+  if (aid && cid && aid === cid) return true
+  // 无账号 ID 时退回姓名匹配（老数据 / 无账号场景），但仍要求有姓名避免空值误命中。
+  const who = String(row?.applicant || '').trim().toLowerCase()
+  return !!who && currentUserNames.value.includes(who)
+}
+// 评价只在「发起人 + 已完成且未评价」的工单上出现；评价统一在「我的工单」列表里操作，详情页不再放评价按钮。
+const canRateRow = (row?: any) => row?.status === 'done' && !isRated(row) && isApplicant(row)
 const canUrge = (status?: string) => !['done', 'closed', 'pending'].includes(String(status || ''))
+// 终态工单（已完成/已关闭/已驳回）只读，不再允许发消息。
+const isTicketFinished = (status?: string) => ['done', 'closed'].includes(String(status || ''))
 
 const lifeSteps = ['提交', '受理', '处理中', '待确认', '待评价', '已完成']
 const lifeColors = ['#2f54eb', '#e8a33d', '#2f54eb', '#e8a33d', '#7c5cff', '#2eb872']
@@ -161,7 +172,19 @@ const todoList = clientList(() => todos, r => [r.id, r.title, r.type, r.from, r.
 const slaEnabled = reactive<Record<string, boolean>>(Object.fromEntries(slaRules.map((r) => [r.id, r.enabled])))
 const catalogCfgEnabled = reactive<Record<string, boolean>>(Object.fromEntries(services.map((s) => [s.id, true])))
 const faqKeyword = ref('')
-const filteredFaqs = computed(() => faqs.filter((f) => !faqKeyword.value || f.q.includes(faqKeyword.value) || f.a.includes(faqKeyword.value)))
+// 按浏览量降序（模板标注「按浏览量排序」必须名副其实）；关键词过滤在排序前完成。
+const filteredFaqs = computed(() => faqs
+  .filter((f) => !faqKeyword.value || f.q.includes(faqKeyword.value) || f.a.includes(faqKeyword.value))
+  .slice()
+  .sort((a, b) => Number(b.hits || 0) - Number(a.hits || 0)))
+// 热门搜索 = 浏览量 Top5 的真实 FAQ；无数据时自然空态。
+const hotSearch = computed<Array<[string, number]>>(() => [...faqs]
+  .filter((f) => Number(f.hits || 0) > 0)
+  .sort((a, b) => Number(b.hits || 0) - Number(a.hits || 0))
+  .slice(0, 5)
+  .map((f) => [String(f.q || ''), Number(f.hits || 0)]))
+// 自助成效 = 全部 FAQ 的「有帮助」累计数，来自真实反馈。
+const selfServeHits = computed(() => faqs.reduce((sum, f) => sum + Number(f.hits || 0), 0))
 
 const catOptions = ['IT 服务', '行政服务', 'HR 服务'].map((v) => ({ value: v, label: v }))
 const prOptions = ['紧急', '高', '中', '低'].map((v) => ({ value: v, label: v }))
@@ -205,7 +228,6 @@ function recalcExpect() {
 watch(() => submitForm.priority, () => { if (!expectTouched.value) recalcExpect() })
 recalcExpect()
 const noticeList: string[][] = []
-const hotSearch: Array<[string, number]> = []
 // 评分分布 / 各服务组满意度：全部由真实评价与工单数据派生，没有评价时保持空态。
 const scoreDist = computed<Array<[number, number, string]>>(() => {
   if (!ratings.length) return []
@@ -1065,8 +1087,7 @@ function confirmOrgTree() {
                 </a-form-item>
                 <a-form-item label="所属组织"><a-input v-model:value="submitForm.org" readonly placeholder="选择申请人后自动带出，不可修改" /></a-form-item>
                 <a-form-item label="问题描述" required class="sd-full">
-                  <ServiceRichEditor v-model="submitForm.desc"
-                                     placeholder="请写明发生时间、错误码、已尝试的操作及影响范围，便于坐席快速定位" />
+                  <ServiceRichEditor v-model="submitForm.desc" placeholder="" />
                 </a-form-item>
                 <AttachmentUpload v-model="submitForm.fileIds" class="sd-full" label="附件" button-text="上传截图 / 日志"
                                   hint="png、jpg、pdf、zip，单文件 ≤ 20MB" :max-count="9" :max-size-mb="20"
@@ -1143,7 +1164,6 @@ function confirmOrgTree() {
       <section class="ft-head sd-page-head">
         <span class="grow" />
         <a-button v-if="canUrge(currentTicket.status)" @click="urgeTicket(currentTicket)">催单</a-button>
-        <a-button v-if="canRateRow(currentTicket)" @click="openRating(currentTicket.id)">评价</a-button>
       </section>
       <section class="ft-scroll">
         <a-card size="small" class="sd-mt">
@@ -1168,6 +1188,7 @@ function confirmOrgTree() {
           v-model="noteForm.note"
           :logs="ticketLogs"
           :current-user-names="currentUserNames"
+          :readonly="isTicketFinished(currentTicket.status)"
           @send="saveNote"
           @draft="saveNoteDraft"
         />
@@ -1276,6 +1297,7 @@ function confirmOrgTree() {
               v-model="noteForm.note"
               :logs="ticketLogs"
               :current-user-names="currentUserNames"
+              :readonly="isTicketFinished(currentTicket.status)"
               @send="saveNote"
               @draft="saveNoteDraft"
             />
@@ -1307,9 +1329,6 @@ function confirmOrgTree() {
 
     <!-- ============ 基础统计 ============ -->
     <template v-else-if="props.section === 'basic-stats'">
-      <section class="ft-head sd-page-head">
-        <span class="grow" /><a-button @click="exportCsv('工单明细.csv', tickets, ticketCols)">导出报表</a-button>
-      </section>
       <section class="ft-scroll sd-fill">
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">近 7 日工单</span><strong class="sd-stat-value">{{ real.weeklyTotal }}<span>单</span></strong><span class="sd-stat-foot">近 7 日工单量</span></div>
@@ -1620,7 +1639,7 @@ function confirmOrgTree() {
         <div class="sd-faq-hero">
           <div class="sd-eyebrow">SELF SERVICE</div>
           <div class="sd-faq-hero-title">遇到问题？先在这里找答案</div>
-          <div class="sd-desc">已沉淀 {{ faqs.length * 24 }} 条知识，覆盖 IT / 行政 / HR 高频问题</div>
+          <div class="sd-desc">已沉淀 {{ faqs.length }} 条知识，覆盖 IT / 行政 / HR 高频问题</div>
           <a-input v-model:value="faqKeyword" placeholder="输入问题关键词，如「VPN 连不上」「怎么补卡」" style="max-width:620px;margin:16px auto 0;display:block" size="large" allow-clear />
         </div>
         <div class="sd-grid-2-1 sd-mt">
@@ -1641,7 +1660,7 @@ function confirmOrgTree() {
               </div></div>
             </a-card>
             <a-card title="自助成效" size="small">
-              <div class="sd-stat" style="border:0;padding:0"><span class="sd-stat-label">本月自助解决</span><strong class="sd-stat-value">{{ real.none }}<span>次</span></strong><span class="sd-stat-foot">暂无自助解决统计</span></div>
+              <div class="sd-stat" style="border:0;padding:0"><span class="sd-stat-label">累计自助解决</span><strong class="sd-stat-value">{{ selfServeHits }}<span>次</span></strong><span class="sd-stat-foot">{{ faqs.length ? `基于 ${faqs.length} 条知识的有帮助反馈` : '暂无自助解决统计' }}</span></div>
             </a-card>
             <a-card title="没找到答案？" size="small">
               <div class="sd-desc">直接提交工单，坐席会在 SLA 时限内响应；高频问题会被沉淀为新知识。</div>

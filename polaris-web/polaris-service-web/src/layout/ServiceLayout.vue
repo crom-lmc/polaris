@@ -66,6 +66,7 @@ import AppCenterNav from '@shared/AppCenterNav.vue'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
+import { SERVICE_MENU_PATH } from '@/config/appMenus'
 import { gotoAuthorize, logoutSso } from '@/api/app'
 import { getRefreshToken } from '@/utils/token'
 import { useResponsiveCollapsed } from '@shared/useResponsiveCollapsed'
@@ -81,24 +82,22 @@ function toggleCollapse() {
   collapsed.value = !collapsed.value
 }
 
-const menuRoutes: Record<string, { path: string; icon: any }> = {
-  'service:dashboard:view': { path: '/dashboard', icon: DashboardOutlined },
-  'service:catalog:list': { path: '/catalog', icon: AppstoreOutlined },
-  // 工单列表 / 新增 / 详情是同一功能：只显示「我的工单」菜单，新增和详情通过列表按钮进入。
-  'service:ticket:list': { path: '/tickets', icon: UnorderedListOutlined },
-  // 工单池 / 接单处理是同一工单的列表与处理详情视图：只显示「工单池」菜单，处理视图由列表按钮进入。
-  'service:pool:list': { path: '/pool', icon: SolutionOutlined },
-  'service:stats:list': { path: '/stats', icon: BarChartOutlined },
-  'service:rule:list': { path: '/rules', icon: DeploymentUnitOutlined },
-  'service:satisfaction:list': { path: '/satisfaction', icon: StarOutlined },
-  'service:faq:list': { path: '/faqs', icon: QuestionCircleOutlined },
-  'service:todo:list': { path: '/todos', icon: CheckSquareOutlined }
+const menuIcons: Record<string, any> = {
+  'service:dashboard:view': DashboardOutlined,
+  'service:catalog:list': AppstoreOutlined,
+  'service:ticket:list': UnorderedListOutlined,
+  'service:pool:list': SolutionOutlined,
+  'service:stats:list': BarChartOutlined,
+  'service:rule:list': DeploymentUnitOutlined,
+  'service:satisfaction:list': StarOutlined,
+  'service:faq:list': QuestionCircleOutlined,
+  'service:todo:list': CheckSquareOutlined
 }
 const menus = computed(() => store.menus
-  .filter((m) => menuRoutes[m.code] && store.can(m.code))
+  .filter((m) => SERVICE_MENU_PATH[m.code] && store.can(m.code))
   .sort((a, b) => a.sort - b.sort)
   .map((m) => ({
-    ...menuRoutes[m.code], perm: m.code, title: m.name
+    path: SERVICE_MENU_PATH[m.code], icon: menuIcons[m.code], perm: m.code, title: m.name
   })))
 
 function logout() {

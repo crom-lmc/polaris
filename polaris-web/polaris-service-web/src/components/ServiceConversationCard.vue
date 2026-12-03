@@ -9,7 +9,8 @@ const props = withDefaults(defineProps<{
   title?: string
   extra?: string
   currentUserNames?: string[]
-}>(), { title: '处理记录（对话）', extra: '公开记录申请人可见', currentUserNames: () => [] })
+  readonly?: boolean
+}>(), { title: '处理记录（对话）', extra: '公开记录申请人可见', currentUserNames: () => [], readonly: false })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -42,7 +43,8 @@ function isSelf(log: any): boolean {
       </template>
       <div v-if="!props.logs.length" class="sd-cell-sub">暂无处理记录，可在下方与对方对话</div>
     </div>
-    <div class="svc-chat-editor">
+    <div v-if="props.readonly" class="svc-chat-finished">工单已完成，不能再发送消息</div>
+    <div v-else class="svc-chat-editor">
       <ServiceRichEditor
         :model-value="props.modelValue"
         placeholder=""
@@ -94,4 +96,5 @@ function isSelf(log: any): boolean {
 .svc-chat-bubble :deep(ol) { margin: 4px 0; padding-left: 20px; }
 .svc-chat-editor { margin-top: 12px; }
 .svc-chat-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.svc-chat-finished { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--border-subtle, #eef0f4); border-radius: 6px; color: var(--muted, #8c8c8c); font-size: 13px; text-align: center; }
 </style>

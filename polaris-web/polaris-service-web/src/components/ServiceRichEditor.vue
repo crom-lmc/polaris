@@ -70,6 +70,14 @@ function handleCreated(editor: IDomEditor) {
   editorRef.value = editor
   try { editor.focus() } catch { /* 极端时序下聚焦失败可忽略 */ }
 }
+/** 点击编辑区任意位置（含文字下方空白）都聚焦到编辑器，避免出现「点了没反应、不能输入」的错觉。 */
+function focusEditor() {
+  const editor = editorRef.value
+  if (!editor) return
+  try {
+    if (!editor.isFocused()) editor.focus()
+  } catch { /* 忽略极端时序下的聚焦失败 */ }
+}
 function handleChange(editor: IDomEditor) {
   emit('update:modelValue', editor.getHtml())
 }
@@ -97,14 +105,16 @@ onBeforeUnmount(() => {
       />
       <button type="button" class="svc-rich-clear" @click="clear">清空</button>
     </div>
-    <Editor
-      v-model="editorHtml"
-      class="svc-rich-content"
-      :default-config="editorConfig"
-      mode="default"
-      @onCreated="handleCreated"
-      @onChange="handleChange"
-    />
+    <div class="svc-rich-content-wrap" @click="focusEditor">
+      <Editor
+        v-model="editorHtml"
+        class="svc-rich-content"
+        :default-config="editorConfig"
+        mode="default"
+        @onCreated="handleCreated"
+        @onChange="handleChange"
+      />
+    </div>
     <div v-if="uploadError" class="svc-rich-upload-error">{{ uploadError }}</div>
   </div>
 </template>
@@ -140,10 +150,14 @@ onBeforeUnmount(() => {
 .svc-rich-upload-error { padding: 4px 10px 8px; color: #ff4d4f; font-size: 12px; }
 /* 正文插图：限制最大宽度，避免撑破布局 */
 .svc-rich-content :deep(img) { max-width: 100%; height: auto; }
-/* 编辑区必须有可见高度，否则 wangEditor(slate) 无法建立选区 */
-.svc-rich-content { display: block; min-height: 132px; }
+/* 编辑区必须有可见高度，否则 wangEditor(slate) 无法建立选区；
+   收紧到贴合内容，避免大片空白让人以为不能输入 */
+.svc-rich-content { display: block; min-height: 72px; }
 .svc-rich-content :deep(.w-e-text-container),
-.svc-rich-content :deep(.w-e-text) { min-height: 132px; border: 0; }
+.svc-rich-content :deep(.w-e-text) { min-height: 72px; border: 0; }
+/* 点击/聚焦时整框高亮，明确告诉用户这里是输入框、可以输入 */
+.svc-rich-content-wrap { cursor: text; }
+.svc-rich-editor:focus-within { border-color: var(--primary, #2f54eb); box-shadow: 0 0 0 2px rgba(47,84,235,.12); }
 .svc-rich-editor :deep(.w-e-toolbar),
 .svc-rich-editor :deep(.w-e-text-container),
 .svc-rich-editor :deep(.w-e-text),

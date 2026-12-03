@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { gotoAuthorize } from '@/api/app'
 import { renderAppTitle, resolveAppName } from '@/utils/appTitle'
+import { firstAllowedMenuPath } from '@/config/appMenus'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -37,7 +38,15 @@ router.beforeEach(async (to) => {
   const store = useUserStore()
   if (!(await store.bootstrap())) { gotoAuthorize(to.fullPath); return false }
   void resolveAppName('service').then(() => renderAppTitle(to.meta.title as string | undefined))
-  if (to.meta.perm && !store.can(to.meta.perm as string)) return '/no-access'
+  if (to.meta.perm && !store.can(to.meta.perm as string)) {
+    // 根路径 / 重定向到的默认页（工作台）无权限时，自动落到第一个有权限的菜单界面，
+    // 而不是直接甩 403。用户主动点击其它无权限菜单仍走 403，保留明确的权限提示。
+    if (to.path === '/dashboard') {
+      const fallback = firstAllowedMenuPath(store.menus, (code) => store.can(code))
+      if (fallback) return fallback
+    }
+    return '/no-access'
+  }
   return true
 })
 
