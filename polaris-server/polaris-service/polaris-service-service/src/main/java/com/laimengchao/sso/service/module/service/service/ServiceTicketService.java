@@ -5,6 +5,8 @@ import com.laimengchao.sso.service.module.service.dto.ServiceRequests;
 import com.laimengchao.sso.service.module.service.dto.ServiceResponses;
 import com.laimengchao.sso.service.module.service.entity.ServiceTicket;
 
+import java.util.List;
+
 /** 服务台一期：服务目录只读、工单提交/我的工单/工单池/接单处理与基础统计。 */
 public interface ServiceTicketService {
 
@@ -37,8 +39,11 @@ public interface ServiceTicketService {
     /** 转派：处理中工单改派给其他坐席。 */
     void reassign(String id, ServiceRequests.TicketActionRequest req);
 
-    /** 追加处理记录：只写流转日志，不改变工单状态。 */
+    /** 追加处理记录：申请人/接单人均可发言，只写流转日志，不改变工单状态。 */
     void note(String id, ServiceRequests.TicketNoteRequest req);
+
+    /** 工单处理记录列表：申请人与接单人均可查看，含系统流转留痕。 */
+    List<ServiceResponses.TicketLogResponse> logs(String id);
 
     /** 催单：通知当前处理人/服务组，并记录催办日志。 */
     void urge(String id, ServiceRequests.TicketNoteRequest req);

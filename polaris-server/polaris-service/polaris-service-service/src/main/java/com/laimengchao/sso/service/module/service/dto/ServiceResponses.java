@@ -6,11 +6,13 @@ import com.laimengchao.sso.service.module.service.entity.ServiceAssignmentRule;
 import com.laimengchao.sso.service.module.service.entity.ServiceFaq;
 import com.laimengchao.sso.service.module.service.entity.ServiceSatisfaction;
 import com.laimengchao.sso.service.module.service.entity.ServiceTicket;
+import com.laimengchao.sso.service.module.service.entity.ServiceTicketLog;
 import com.laimengchao.sso.service.module.service.entity.ServiceTodo;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
@@ -55,6 +57,29 @@ public final class ServiceResponses {
             TicketResponse r = new TicketResponse();
             BeanUtils.copyProperties(e, r, "id");
             r.setId(id(e.getId()));
+            return r;
+        }
+    }
+
+    /** 工单处理记录：NOTE 为富文本 HTML，其余为系统流转留痕。 */
+    @Data
+    public static class TicketLogResponse {
+        private String id;
+        private String action;
+        private String operatorName;
+        /** APPLICANT / AGENT / SYSTEM，前端据此排左右对话气泡。 */
+        private String role;
+        private String note;
+        private LocalDateTime createdAt;
+
+        public static TicketLogResponse from(ServiceTicketLog e, String role) {
+            TicketLogResponse r = new TicketLogResponse();
+            r.setId(id(e.getId()));
+            r.setAction(e.getAction());
+            r.setOperatorName(e.getOperatorName());
+            r.setRole(role);
+            r.setNote(e.getNote());
+            r.setCreatedAt(e.getCreatedAt());
             return r;
         }
     }

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /** 工单主接口：我的工单、工单池、接单处理共用一套状态机，前端按钮只作可见入口。 */
 @RestController
 @RequestMapping("/api/service/tickets")
@@ -102,10 +104,18 @@ public class ServiceTicketController {
     }
 
     @PostMapping("/{id}/notes")
-    @Permit(value = {PermissionCodes.SERVICE_TICKET_CLAIM, PermissionCodes.SERVICE_TICKET_RESOLVE})
+    @Permit(value = {PermissionCodes.SERVICE_TICKET_LIST, PermissionCodes.SERVICE_TICKET_CLAIM,
+            PermissionCodes.SERVICE_TICKET_RESOLVE})
     public R<Void> note(@PathVariable("id") String id, @RequestBody ServiceRequests.TicketNoteRequest req) {
         ticketService.note(id, req);
         return R.ok();
+    }
+
+    @GetMapping("/{id}/logs")
+    @Permit(value = {PermissionCodes.SERVICE_TICKET_LIST, PermissionCodes.SERVICE_POOL_LIST,
+            PermissionCodes.SERVICE_HANDLE_LIST, PermissionCodes.SERVICE_DETAIL_LIST})
+    public R<List<ServiceResponses.TicketLogResponse>> logs(@PathVariable("id") String id) {
+        return R.ok(ticketService.logs(id));
     }
 
     @PostMapping("/{id}/urge")

@@ -53,6 +53,8 @@ public final class ServiceRequests {
     @Data
     public static class TicketNoteRequest {
         private String note;
+        /** 展示用发言人名（中文昵称）；为空时服务端回退登录名。 */
+        private String operatorName;
     }
 
     @Data
@@ -71,7 +73,8 @@ public final class ServiceRequests {
 
     @Data
     public static class SatisfactionSaveRequest {
-        private Long ticketId;
+        /** 雪花 ID 必须以字符串接收，避免前端 number 转换丢精度。 */
+        private String ticketId;
         private Integer score;
         private String comment;
         private String raterName;

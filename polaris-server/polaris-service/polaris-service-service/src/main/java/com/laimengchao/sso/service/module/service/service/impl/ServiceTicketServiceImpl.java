@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.PageResult;
+import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.service.common.EmbedPointService;
 import com.laimengchao.sso.service.common.ServiceErrorCode;
 import com.laimengchao.sso.service.common.impl.BizNoServiceImpl;
@@ -326,8 +327,30 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     public void note(String id, ServiceRequests.TicketNoteRequest req) {
         ServiceTicket row = require(id);
         dataScopeService.assertCanAccessOrg(row.getOrgCode());
-        log(row.getId(), "NOTE", req == null || req.getNote() == null || req.getNote().isBlank()
-                ? "追加处理记录" : req.getNote());
+        String content = req == null || req.getNote() == null ? "" : req.getNote().trim();
+        if (content.isEmpty()) throw new BizException(ErrorCode.PARAM_ERROR, "请输入处理记录");
+        // 申请人只能给自己的工单发言；坐席/管理员按组织数据范围可给范围内工单发言。
+        if (!isCurrentApplicant(row) && !isServiceAgent()) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能给自己的工单追加处理记录");
+        }
+        String operator = req == null || req.getOperatorName() == null ? "" : req.getOperatorName().trim();
+        if (operator.isEmpty()) {
+            operator = AccountContext.getUsername() == null ? "" : AccountContext.getUsername();
+        }
+        log(row.getId(), "NOTE", content, operator);
+    }
+
+    @Override
+    public List<ServiceResponses.TicketLogResponse> logs(String id) {
+        ServiceTicket row = require(id);
+        dataScopeService.assertCanAccessOrg(row.getOrgCode());
+        return logMapper.selectList(new LambdaQueryWrapper<ServiceTicketLog>()
+                        .eq(ServiceTicketLog::getTicketId, row.getId())
+                        .orderByAsc(ServiceTicketLog::getCreatedAt)
+                        .orderByAsc(ServiceTicketLog::getId))
+                .stream()
+                .map(e -> ServiceResponses.TicketLogResponse.from(e, logRole(row, e)))
+                .toList();
     }
 
     @Override
@@ -510,13 +533,41 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     }
 
     private void log(Long ticketId, String action, String note) {
+        log(ticketId, action, note, AccountContext.getUsername() == null ? "" : AccountContext.getUsername());
+    }
+
+    private void log(Long ticketId, String action, String note, String operatorName) {
         ServiceTicketLog row = new ServiceTicketLog();
         row.setTicketId(ticketId);
         row.setAction(action);
-        row.setOperatorName(AccountContext.getUsername() == null ? "" : AccountContext.getUsername());
-        row.setNote(note);
+        row.setOperatorName(operatorName == null || operatorName.isBlank() ? "" : operatorName.trim());
+        row.setNote(note == null ? "" : note);
         row.setOrgCode(scopeRoot());
         logMapper.insert(row);
+    }
+
+    private boolean isCurrentApplicant(ServiceTicket row) {
+        String accountId = currentAccountId();
+        return !accountId.isEmpty() && accountId.equals(row.getApplicantId() == null ? "" : row.getApplicantId().trim());
+    }
+
+    private boolean isServiceAgent() {
+        return dataScopeService.hasPermission(PermissionCodes.SERVICE_TICKET_CLAIM)
+                || dataScopeService.hasPermission(PermissionCodes.SERVICE_TICKET_RESOLVE);
+    }
+
+    /** 对话左右归属：优先按姓名命中申请人/处理人，存量按动作兜底。 */
+    private String logRole(ServiceTicket row, ServiceTicketLog log) {
+        String operator = log.getOperatorName() == null ? "" : log.getOperatorName().trim();
+        if (sameName(operator, row.getApplicantName())) return "APPLICANT";
+        if (sameName(operator, row.getHandlerName())) return "AGENT";
+        return "URGE".equals(log.getAction()) ? "APPLICANT" : "NOTE".equals(log.getAction()) ? "AGENT" : "SYSTEM";
+    }
+
+    private boolean sameName(String a, String b) {
+        String left = a == null ? "" : a.trim().toLowerCase();
+        String right = b == null ? "" : b.trim().toLowerCase();
+        return !left.isEmpty() && left.equals(right);
     }
 
     private String actionHandler(ServiceRequests.TicketActionRequest req) {

@@ -44,6 +44,10 @@ public class ServiceSatisfactionServiceImpl implements ServiceSatisfactionServic
     public ServiceSatisfaction create(SatisfactionSaveRequest request) {
         ServiceSatisfaction e = new ServiceSatisfaction();
         BeanUtils.copyProperties(request, e);
+        // 请求用 String 接收雪花 ID 防前端精度丢失，此处手动转 Long 落库
+        if (request.getTicketId() != null && !request.getTicketId().isBlank()) {
+            e.setTicketId(Long.valueOf(request.getTicketId()));
+        }
         e.setId(null);
         e.setOrgCode(support.resolveOrg(e.getOrgCode()));
         mapper.insert(e);
