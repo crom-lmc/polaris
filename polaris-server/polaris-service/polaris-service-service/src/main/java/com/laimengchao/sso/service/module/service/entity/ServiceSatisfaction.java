@@ -21,6 +21,10 @@ public class ServiceSatisfaction extends BaseEntity {
     @TableField(exist = false)
     private String ticketNo;
 
+    /** 处理坐席：前端评价明细展示用，由 Service 按 ticketId 反查填充，不落库。 */
+    @TableField(exist = false)
+    private String handlerName;
+
     private Integer score;  // 1-5
 
     private String comment;

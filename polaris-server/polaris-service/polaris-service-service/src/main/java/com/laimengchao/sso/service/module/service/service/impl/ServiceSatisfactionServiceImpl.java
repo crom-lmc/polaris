@@ -35,7 +35,7 @@ public class ServiceSatisfactionServiceImpl implements ServiceSatisfactionServic
         }
         w.orderByDesc(ServiceSatisfaction::getCreatedAt);
         PageResult<ServiceSatisfaction> page = support.doList(mapper, w, current, size);
-        page.getRecords().forEach(this::fillTicketNo);
+        page.getRecords().forEach(this::fillTicketInfo);
         return page;
     }
 
@@ -51,16 +51,17 @@ public class ServiceSatisfactionServiceImpl implements ServiceSatisfactionServic
         e.setId(null);
         e.setOrgCode(support.resolveOrg(e.getOrgCode()));
         mapper.insert(e);
-        fillTicketNo(e);
+        fillTicketInfo(e);
         return e;
     }
 
-    /** 前端展示 ticketNo，库里只有 ticketId，按工单反查填充，不落库。 */
-    private void fillTicketNo(ServiceSatisfaction row) {
+    /** 前端展示 ticketNo / handlerName，库里只有 ticketId，按工单反查填充，不落库。 */
+    private void fillTicketInfo(ServiceSatisfaction row) {
         if (row == null || row.getTicketId() == null) {
             return;
         }
         ServiceTicket ticket = ticketMapper.selectById(row.getTicketId());
         row.setTicketNo(ticket == null ? "" : ticket.getNo());
+        row.setHandlerName(ticket == null ? "" : ticket.getHandlerName());
     }
 }

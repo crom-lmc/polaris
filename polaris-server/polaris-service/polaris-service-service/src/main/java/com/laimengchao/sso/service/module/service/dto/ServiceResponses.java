@@ -52,6 +52,9 @@ public final class ServiceResponses {
         private String status;
         private String sourceNo;
         private LocalDate expectDate;
+        /** 创建/更新时间：工作台「今日新增」、近 7 日工单量按创建时间派生，不能让前端猜。 */
+        private LocalDateTime createdAt;
+        private LocalDateTime updatedAt;
 
         public static TicketResponse from(ServiceTicket e) {
             TicketResponse r = new TicketResponse();
@@ -124,6 +127,9 @@ public final class ServiceResponses {
         private String comment;
         private String raterName;
         private String orgCode;
+        /** 处理坐席与评价时间：按工单反查填充，评价明细表直接展示。 */
+        private String handlerName;
+        private LocalDateTime createdAt;
 
         public static SatisfactionResponse from(ServiceSatisfaction e) {
             SatisfactionResponse r = new SatisfactionResponse();
@@ -191,6 +197,15 @@ public final class ServiceResponses {
         private long processing;
         private long resolved;
         private long mine;
+        /** 平均首次受理时长（分钟）：创建 → 首次派单/认领/发言，无样本返回 null。 */
+        private Double avgResponseMinutes;
+        /** 平均解决时长（小时）：创建 → 首次 RESOLVE，无样本返回 null。 */
+        private Double avgResolveHours;
+        /** 一次解决率（%）：已解决工单中解决后无催办/补充沟通/重开的比例。 */
+        private Double firstSolveRate;
+        private long responseSample;
+        private long resolveSample;
+        private long firstSolveSample;
     }
 
     @Data

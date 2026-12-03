@@ -30,13 +30,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** 服务台一期实现：数据范围统一 org_code 前缀，服务事项只取 settings 字典。 */
@@ -49,6 +52,10 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     private static final String DICT_ITEM = "service.item";
     private static final Set<String> EDITABLE = Set.of("DRAFT", "WAITING", "PROCESSING");
     private static final Set<String> TERMINAL = Set.of("RESOLVED", "CLOSED", "REJECTED", "CANCELLED");
+    /** 首次受理响应：派单/认领/公开沟通，自动派单也算受理起点，但不把系统建单/提交算作响应。 */
+    private static final Set<String> RESPONSE_ACTIONS = Set.of("ASSIGN", "AUTO_ASSIGN", "CLAIM", "NOTE");
+    /** 解决后再次出现这些动作，说明不是一次性解决。 */
+    private static final Set<String> REOPEN_ACTIONS = Set.of("NOTE", "URGE", "REOPEN", "TRANSFER", "REASSIGN");
 
     private final ServiceTicketMapper ticketMapper;
     private final ServiceTicketLogMapper logMapper;
@@ -392,7 +399,67 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         out.setProcessing(all.stream().filter(r -> "PROCESSING".equals(r.getStatus())).count());
         out.setResolved(all.stream().filter(r -> TERMINAL.contains(r.getStatus())).count());
         out.setMine(all.stream().filter(r -> currentAccountId().equals(r.getApplicantId())).count());
+        fillQualityMetrics(out, all);
         return out;
+    }
+
+    /**
+     * 服务质量指标只从工单流转日志派生，先按数据范围过滤工单再拉日志，不读无来源的配置。
+     * 首次受理=创建到首次派单/认领/沟通；解决=创建到首次 RESOLVE；一次解决=解决后无催办/补充沟通/转办。
+     */
+    private void fillQualityMetrics(ServiceResponses.DashboardResponse out, List<ServiceTicket> tickets) {
+        List<Long> ticketIds = tickets.stream().map(ServiceTicket::getId).filter(Objects::nonNull).toList();
+        Map<Long, List<ServiceTicketLog>> logsByTicket = new HashMap<>();
+        if (!ticketIds.isEmpty()) {
+            logMapper.selectList(new LambdaQueryWrapper<ServiceTicketLog>()
+                    .in(ServiceTicketLog::getTicketId, ticketIds))
+                    .forEach(row -> logsByTicket.computeIfAbsent(row.getTicketId(), k -> new ArrayList<>()).add(row));
+        }
+        long responseMinutes = 0;
+        long resolveMinutes = 0;
+        long firstSolve = 0;
+        int responseCount = 0;
+        int resolveCount = 0;
+        for (ServiceTicket ticket : tickets) {
+            LocalDateTime created = ticket.getCreatedAt();
+            if (created == null) continue;
+            List<ServiceTicketLog> logs = logsByTicket.getOrDefault(ticket.getId(), List.of());
+            LocalDateTime responded = logs.stream()
+                    .filter(row -> RESPONSE_ACTIONS.contains(row.getAction()))
+                    .map(ServiceTicketLog::getCreatedAt)
+                    .filter(Objects::nonNull)
+                    .filter(ts -> !ts.isBefore(created))
+                    .min(Comparator.naturalOrder()).orElse(null);
+            if (responded != null) {
+                responseMinutes += Duration.between(created, responded).toMinutes();
+                responseCount++;
+            }
+            LocalDateTime resolved = logs.stream()
+                    .filter(row -> "RESOLVE".equals(row.getAction()))
+                    .map(ServiceTicketLog::getCreatedAt)
+                    .filter(Objects::nonNull)
+                    .filter(ts -> !ts.isBefore(created))
+                    .min(Comparator.naturalOrder()).orElse(null);
+            if (resolved == null) continue;
+            resolveMinutes += Duration.between(created, resolved).toMinutes();
+            resolveCount++;
+            boolean reopened = logs.stream().anyMatch(row ->
+                    REOPEN_ACTIONS.contains(row.getAction())
+                            && row.getCreatedAt() != null && row.getCreatedAt().isAfter(resolved));
+            if (!reopened) firstSolve++;
+        }
+        out.setResponseSample(responseCount);
+        out.setResolveSample(resolveCount);
+        out.setFirstSolveSample(firstSolve);
+        if (responseCount > 0) out.setAvgResponseMinutes(round1(responseMinutes / 60.0 / responseCount));
+        if (resolveCount > 0) {
+            out.setAvgResolveHours(round1(resolveMinutes / 60.0 / resolveCount));
+            out.setFirstSolveRate(round1(firstSolve * 100.0 / resolveCount));
+        }
+    }
+
+    private double round1(double value) {
+        return Math.round(value * 10) / 10.0;
     }
 
     @Override
