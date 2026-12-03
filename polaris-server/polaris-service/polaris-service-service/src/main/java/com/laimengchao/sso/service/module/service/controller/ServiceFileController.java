@@ -41,6 +41,23 @@ public class ServiceFileController {
         return R.ok(vo);
     }
 
+    /**
+     * 富文本正文插图上传：返回稳定别名直链（非签名 URL），写进问题描述/处理记录 HTML 后长期可读。
+     * 权限覆盖建单、编辑与对话发言场景；图片本身 PUBLIC，敏感截图请走工单附件入口。
+     */
+    @PostMapping("/files/inline-upload")
+    @Permit(value = {PermissionCodes.SERVICE_TICKET_CREATE, PermissionCodes.SERVICE_TICKET_EDIT,
+            PermissionCodes.SERVICE_TICKET_LIST, PermissionCodes.SERVICE_TICKET_CLAIM,
+            PermissionCodes.SERVICE_TICKET_RESOLVE})
+    public R<ServiceResponses.AttachmentVO> inlineUpload(@RequestBody ServiceRequests.UploadBodyRequest body) {
+        String url = attachments.uploadInline(body);
+        ServiceResponses.AttachmentVO vo = new ServiceResponses.AttachmentVO();
+        vo.setFileId("");
+        vo.setName(body == null ? "" : body.getOriginalName());
+        vo.setUrl(url);
+        return R.ok(vo);
+    }
+
     /** 工单附件预览：按工单持有 file_ids 签发临时 URL，受数据权限约束。 */
     @GetMapping("/tickets/{id}/attachments")
     @Permit(value = {PermissionCodes.SERVICE_TICKET_LIST, PermissionCodes.SERVICE_POOL_LIST,

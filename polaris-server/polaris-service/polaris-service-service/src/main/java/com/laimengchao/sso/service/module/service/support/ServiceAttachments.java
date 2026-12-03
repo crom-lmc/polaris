@@ -3,6 +3,7 @@ package com.laimengchao.sso.service.module.service.support;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.file.client.api.FileApi;
+import com.laimengchao.sso.file.client.dto.FileAliasRequest;
 import com.laimengchao.sso.file.client.dto.FileMeta;
 import com.laimengchao.sso.file.client.dto.FileUploadRequest;
 import com.laimengchao.sso.file.client.dto.SignUrlRequest;
@@ -27,6 +28,11 @@ public class ServiceAttachments {
     /** 复用 SQL146 已落地的服务台存储策略，避免新增未配置的 biz_type 被文件服务 8102 拒绝。 */
     public static final String BIZ_TYPE = "service_attachment";
     public static final String OWNER_TYPE = "SERVICE_TICKET";
+    /** 富文本正文插图：SQL181 的 PUBLIC 策略，注册稳定别名后长期匿名可读。 */
+    public static final String INLINE_BIZ_TYPE = "service_inline_image";
+    /** 复用论坛 legacy 稳定直链路：网关 forum-file-legacy 路由 + file-service 端点均已生产验证。 */
+    public static final String INLINE_URL_PREFIX = "/api/forum/media/file";
+    private static final String INLINE_SOURCE_APP = "service";
 
     private final FileApi fileApi;
 
@@ -50,6 +56,60 @@ public class ServiceAttachments {
             throw new BizException(ServiceErrorCode.ATTACHMENT_UPLOAD_FAILED);
         }
         return id;
+    }
+
+    /**
+     * 富文本正文插图上传：以 PUBLIC 策略落文件服务，再注册稳定别名，
+     * 返回不依赖登录/过期时间的长期直链（写入 HTML 后编辑期与展示期都可匿名加载）。
+     */
+    public String uploadInline(ServiceRequests.UploadBodyRequest body) {
+        if (body == null || body.getContent() == null || body.getContent().isBlank()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "图片内容不能为空");
+        }
+        FileUploadRequest req = new FileUploadRequest();
+        req.setBizType(INLINE_BIZ_TYPE);
+        req.setVisibility("PUBLIC");
+        req.setOriginalName(body.getOriginalName());
+        req.setContentType(body.getContentType());
+        req.setContent(body.getContent());
+        req.setOwnerType(OWNER_TYPE);
+        Long accountId = AccountContext.getAccountId();
+        req.setUploaderId(accountId == null ? 0L : accountId);
+        var resp = fileApi.upload(req);
+        String id = resp != null && resp.getData() != null ? resp.getData().getId() : null;
+        if (id == null || id.isBlank()) {
+            throw new BizException(ServiceErrorCode.ATTACHMENT_UPLOAD_FAILED);
+        }
+        // 稳定路径由 fileId 确定性生成，注册别名与返回给前端的 URL 必须是同一串。
+        String url = inlineUrl(id, body.getOriginalName());
+        try {
+            FileAliasRequest alias = new FileAliasRequest();
+            alias.setOldPath(url);
+            alias.setFileId(id);
+            alias.setSourceApp(INLINE_SOURCE_APP);
+            var aliasResp = fileApi.registerAlias(alias);
+            if (aliasResp == null || !aliasResp.ok()) {
+                throw new IllegalStateException(aliasResp == null ? "别名无响应" : aliasResp.getMessage());
+            }
+        } catch (Exception e) {
+            // 插图注册失败会变成裂图：清理刚上传的文件，不降级返回签名 URL。
+            try { fileApi.delete(id); } catch (Exception ignore) { log.warn("清理插图孤儿文件失败 fileId={}", id); }
+            throw new BizException(ServiceErrorCode.ATTACHMENT_UPLOAD_FAILED);
+        }
+        return url;
+    }
+
+    /** 由 fileId 确定性生成正文插图稳定路径，与 file-service 别名解析逐字一致。 */
+    private String inlineUrl(String fileId, String originalName) {
+        String ext = "";
+        if (originalName != null) {
+            int dot = originalName.lastIndexOf('.');
+            if (dot > 0 && dot < originalName.length() - 1) {
+                ext = originalName.substring(dot + 1).toLowerCase(java.util.Locale.ROOT)
+                        .replaceAll("[^a-z0-9]", "");
+            }
+        }
+        return INLINE_URL_PREFIX + "/" + fileId + (ext.isEmpty() ? "" : "." + ext);
     }
 
     /** 逗号分隔 file_ids → 签名预览列表；单个签名失败只跳过，不拖垮整张工单。 */

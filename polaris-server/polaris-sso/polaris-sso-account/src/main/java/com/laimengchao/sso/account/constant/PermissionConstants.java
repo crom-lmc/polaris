@@ -578,7 +578,7 @@ public final class PermissionConstants {
             new PermDef("删除工单", SERVICE_TICKET_DELETE, PermissionType.BUTTON, SERVICE_TICKET_LIST, 3),
             new PermDef("认领工单", SERVICE_TICKET_CLAIM, PermissionType.BUTTON, SERVICE_POOL_LIST, 1),
             new PermDef("处理完成", SERVICE_TICKET_RESOLVE, PermissionType.BUTTON, SERVICE_HANDLE_LIST, 1),
-            new PermDef("关闭工单", SERVICE_TICKET_CLOSE, PermissionType.BUTTON, SERVICE_HANDLE_LIST, 2),
+            new PermDef("关闭工单", SERVICE_TICKET_CLOSE, PermissionType.BUTTON, SERVICE_TICKET_LIST, 4),
             new PermDef("维护服务目录", SERVICE_CATALOG_EDIT, PermissionType.BUTTON, SERVICE_CATALOG_LIST, 1),
             new PermDef("维护分派规则", SERVICE_RULE_EDIT, PermissionType.BUTTON, SERVICE_RULE_LIST, 1),
             new PermDef("维护值班", SERVICE_SCHEDULE_EDIT, PermissionType.BUTTON, SERVICE_SCHEDULE_LIST, 1),
