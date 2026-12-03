@@ -196,6 +196,50 @@ body {
 }
 
 
+/* ===== 表格空态铺满（与 service-web / asset-web 的 .tbl-empty-mode 同范式） =====
+   数据为空时给 a-table 加 .tbl-empty-mode，并用 #emptyText 渲染 .tbl-empty；
+   让表格容器链撑满 .panel-body.table-body 的高度，空态图标垂直居中于整个内容区，
+   不再挤在表头下一小块、下方留大片空白。 */
+.tbl-empty-mode .ant-table-container,
+.tbl-empty-mode .ant-table-content,
+.tbl-empty-mode .ant-table-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tbl-empty-mode .ant-table-content > table {
+  height: 100%;
+}
+.tbl-empty-mode .ant-table-placeholder,
+.tbl-empty-mode .ant-table-placeholder > td {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border-bottom: none;
+}
+.tbl-empty {
+  height: 100%;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 空数据时给 .panel-body.table-body 加 .empty-fill：让表格容器链撑满卡片内容区，
+   否则上面各层 100% 没有高度基准，空态仍挤在表头下。 */
+.panel-body.table-body.empty-fill {
+  display: flex;
+  flex-direction: column;
+}
+.panel-body.table-body.empty-fill > .ant-table-wrapper,
+.panel-body.table-body.empty-fill > .ant-table-wrapper > .ant-spin-nested-loading,
+.panel-body.table-body.empty-fill > .ant-table-wrapper > .ant-spin-nested-loading > .ant-spin-container,
+.panel-body.table-body.empty-fill .ant-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
 /* ===== 列表页统一固定方案（与统一账号中心 ft-* 保持一致） =====
    ft-page   整页受控高度（顶栏 64 + 内容区上下 padding 32 = 96），禁止整页滚动；
    ft-grow   在已有受控高度的 .page-root 里，让列表面板撑满剩余空间；

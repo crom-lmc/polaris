@@ -31,6 +31,8 @@ level: L2
 
 ## 表格与交互
 
+**a-tree 非严格勾选必须归一化 checkedKeys（2026-12-03 bug，MUST）**：AntDV 4 的 `a-tree` 在 `checkable` 且未加 `check-strictly` 时，`onCheck`/`update:checkedKeys` 实际可能回传 `{ checked, halfChecked }` 对象（实现直接透传 check 首参，虽类型声明为 `Key[]`）。MUST NOT 直接 `v-model:checked-keys` 后把值当数组 `.map()`；MUST 用受控 `:checked-keys` + `@check`，把数组/对象统一归一为字符串数组，只取 `checked`（半选父节点不计入业务值）。部门/组织范围选择应保持非严格联动以自动勾子节点，只有需要精确单选节点时才用 `check-strictly`。
+
 **列表页骨架**：MUST 用 `<section class="ft-page"><section class="ft-head">…<section class="ft-scroll ft-bottom">`；`ft-scroll` 是唯一滚动容器，`ft-bottom` 让分页 margin:auto 贴底 + sticky bottom:0（z-index 5）。
 
 **页面留白（header 搜索栏与卡片间距）**：全局 `.ft-head` 仅 `flex:0 0 auto`、无间距，header 内的标题/筛选控件之间及 header 与下方卡片之间 MUST 显式留间距（约 12px）。统一给 `ft-head` 加 `.toolbar` 类并定义 `.toolbar { display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap; }`，标题与筛选组之间用 1px 竖线分隔条或 `margin-left`。MUST NOT 把标题与 `a-space` 控件直接塞进无样式 `ft-head` 导致全部贴在一起（meeting 使用率页曾返工）。图表页同样适用。

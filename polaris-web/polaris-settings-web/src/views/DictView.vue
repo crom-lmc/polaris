@@ -326,9 +326,6 @@
           <a-form-item label="负责组">
             <a-input v-model:value="itemModal.form.svcOwner" placeholder="例如：IT 服务组" />
           </a-form-item>
-          <a-form-item label="月均单量">
-            <a-input-number v-model:value="itemModal.form.svcHot" :min="0" style="width: 160px" />
-          </a-form-item>
         </template>
         <a-form-item v-else label="备注">
           <a-input v-model:value="itemModal.form.remark" />
@@ -419,9 +416,6 @@
           <a-form-item label="负责组">
             <a-input v-model:value="allItemModal.form.svcOwner" placeholder="例如：IT 服务组" />
           </a-form-item>
-          <a-form-item label="月均单量">
-            <a-input-number v-model:value="allItemModal.form.svcHot" :min="0" style="width: 160px" />
-          </a-form-item>
         </template>
         <a-form-item v-else label="备注">
           <a-input v-model:value="allItemModal.form.remark" />
@@ -507,7 +501,7 @@ function formatRemark(remark?: string): string {
 function buildRemark(
   f: {
     remark: string; svcCategory?: string; svcKind?: string
-    svcDesc?: string; svcSla?: string; svcOwner?: string; svcHot?: number
+    svcDesc?: string; svcSla?: string; svcOwner?: string
   },
   typeCode?: string
 ): string {
@@ -518,7 +512,8 @@ function buildRemark(
   meta.desc = f.svcDesc || ''
   meta.sla = f.svcSla || ''
   meta.owner = f.svcOwner || ''
-  meta.hot = Number(f.svcHot || 0)
+  // 月均单量为演示期写死的假数据，已停止维护并从 remark 中移除。
+  delete meta.hot
   return JSON.stringify(meta)
 }
 
@@ -548,6 +543,16 @@ async function loadTypes() {
     if (selected.value) {
       const hit = types.value.find((t) => t.id === selected.value!.id)
       selected.value = hit || null
+    }
+    // 首次进入 / 当前选中项被搜索过滤或删除后，默认选中第一项并展示其字典项，
+    // 避免右侧停留在「请选择一个字典类型」空态。
+    if (!selected.value && types.value.length) {
+      selected.value = types.value[0]
+      await loadItems()
+    }
+    if (!types.value.length) {
+      selected.value = null
+      items.value = []
     }
   } catch (e: any) {
     message.error(e?.message || '加载字典类型失败')
@@ -692,7 +697,7 @@ const itemModal = reactive({
   form: {
     typeCode: '', value: '', label: '', sort: 0, remark: '', status: 1,
     autoCode: false, prefix: '', nextValue: '', svcCategory: '', svcKind: '',
-    svcDesc: '', svcSla: '', svcOwner: '', svcHot: 0
+    svcDesc: '', svcSla: '', svcOwner: ''
   }
 })
 
@@ -714,8 +719,7 @@ function openItemModal(i?: DictItem) {
     svcKind: String(meta?.kind || ''),
     svcDesc: String(meta?.desc || ''),
     svcSla: String(meta?.sla || ''),
-    svcOwner: String(meta?.owner || ''),
-    svcHot: Number(meta?.hot || 0)
+    svcOwner: String(meta?.owner || '')
   }
   itemModal.open = true
 }
@@ -850,7 +854,7 @@ const allItemModal = reactive({
     typeCode: '' as string | undefined,
     value: '', label: '', sort: 0, remark: '', status: 1,
     autoCode: true, prefix: '', nextValue: '', svcCategory: '', svcKind: '',
-    svcDesc: '', svcSla: '', svcOwner: '', svcHot: 0
+    svcDesc: '', svcSla: '', svcOwner: ''
   }
 })
 
@@ -871,8 +875,7 @@ function openAllItemModal(row?: DictItem) {
     svcKind: String(meta?.kind || ''),
     svcDesc: String(meta?.desc || ''),
     svcSla: String(meta?.sla || ''),
-    svcOwner: String(meta?.owner || ''),
-    svcHot: Number(meta?.hot || 0)
+    svcOwner: String(meta?.owner || '')
   }
   allItemModal.open = true
 }

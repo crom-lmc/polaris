@@ -3,8 +3,9 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
+import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
 import {
-  services, tickets, timeline, agents, slaRules, dispatchRules,
+  services, tickets, myTickets, timeline, slaRules, dispatchRules,
   ratings, faqs, crossOrg, todos, statusText, statusColor, priorityColor,
   CATEGORY_CODE, bootstrapServiceData, type ServiceCategory
 } from '@/data/serviceRuntime'
@@ -16,6 +17,9 @@ const props = defineProps<{ section: string }>()
 const emit = defineEmits<{ (e: 'navigate', section: string): void }>()
 
 const go = (s: string) => emit('navigate', s)
+// 评价只在工单已完成（CLOSED→done）后出现；已完成 / 已关闭不再允许催单。
+const canRate = (status?: string) => status === 'done'
+const canUrge = (status?: string) => !['done', 'closed'].includes(String(status || ''))
 
 const lifeSteps = ['提交', '受理', '处理中', '待确认', '待评价', '已完成']
 const lifeColors = ['#2f54eb', '#e8a33d', '#2f54eb', '#e8a33d', '#7c5cff', '#2eb872']
@@ -30,10 +34,17 @@ const filteredServices = computed(() => services.filter((s) =>
   (catalogCat.value === '全部服务' || s.cat === catalogCat.value) &&
   (!catalogKeyword.value || s.name.includes(catalogKeyword.value) || s.id.includes(catalogKeyword.value))
 ))
+// 分类计数只按真实事项统计，不写死数量。
+const catalogCatCount = computed(() => ({
+  all: services.length,
+  it: services.filter((s) => s.cat === 'IT 服务').length,
+  ad: services.filter((s) => s.cat === '行政服务').length,
+  hr: services.filter((s) => s.cat === 'HR 服务').length
+}))
 const submitForm = reactive({
   cat: 'IT 服务' as ServiceCategory, service: 'IT-04',
   title: '', priority: '高', expect: '',
-  applicant: '', org: '', desc: ''
+  applicant: '', org: '', desc: '', fileIds: [] as string[]
 })
 // 服务分类 → 服务事项联动：按所选分类的字典编码前缀过滤事项
 const serviceOptionsByCat = computed(() => {
@@ -74,11 +85,18 @@ function submitFromCatalog() {
 }
 const myTab = ref('all')
 const poolTab = ref('open')
+// 「我的工单」tab 计数按本人申请的工单算，和列表数据源 myTickets 保持一致。
+const myStat = computed(() => ({
+  all: myTickets.length,
+  progress: myTickets.filter((t) => t.status === 'progress').length,
+  pending: myTickets.filter((t) => t.status === 'pending').length,
+  done: myTickets.filter((t) => t.status === 'done').length
+}))
 const myTabs = computed(() => [
-  { key: 'all', label: `全部 ${real.value.all}` },
-  { key: 'progress', label: `处理中 ${real.value.progress}` },
-  { key: 'pending', label: `待确认 ${real.value.pending}` },
-  { key: 'done', label: `已完成 ${real.value.done}` }
+  { key: 'all', label: `全部 ${myStat.value.all}` },
+  { key: 'progress', label: `处理中 ${myStat.value.progress}` },
+  { key: 'pending', label: `待确认 ${myStat.value.pending}` },
+  { key: 'done', label: `已完成 ${myStat.value.done}` }
 ])
 const poolTabs = computed(() => [
   { key: 'open', label: `待认领 ${real.value.open}` },
@@ -87,7 +105,7 @@ const poolTabs = computed(() => [
   { key: 'urgent', label: `超时预警 ${real.value.urgent}` }
 ])
 // ---------- 各列表：客户端搜索 + 分页（与线上管理列表同口径）----------
-const myTicketList = clientList(() => tickets, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.status])
+const myTicketList = clientList(() => myTickets, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.status])
 const poolList = clientList(() => tickets, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.priority])
 const slaList = clientList(() => slaRules, r => [r.id, r.service, r.level, r.escalate, r.enabled ? '已启用' : '已停用'])
 const catalogCfgList = clientList(() => services, r => [r.id, r.name, r.cat, r.sla, r.owner])
@@ -234,6 +252,67 @@ const real = computed(() => {
   }
 })
 
+// 热门服务事项：只按真实工单的服务事项聚合，不使用字典 remark 的月均单量配置。
+const hotServices = computed(() => {
+  const counts = new Map<string, { id: string; name: string; count: number; color: string }>()
+  tickets.forEach((t) => {
+    const serviceName = String(t.service || '').trim()
+    if (!serviceName || serviceName === '—') return
+    const matched = services.find((s) => s.id === serviceName || s.name === serviceName)
+    const key = matched?.id || serviceName
+    const current = counts.get(key) || {
+      id: key,
+      name: matched?.name || serviceName,
+      count: 0,
+      color: matched?.color || '#2f54eb'
+    }
+    current.count += 1
+    counts.set(key, current)
+  })
+  const rows = Array.from(counts.values()).sort((a, b) => b.count - a.count).slice(0, 5)
+  const max = Math.max(1, ...rows.map((r) => r.count))
+  return rows.map((r) => ({ ...r, percent: r.count / max * 100 }))
+})
+
+// 坐席工作量：只按真实工单处理人聚合，无工单 / 无处理人时保持空态。
+const agentWorkload = computed(() => {
+  const counts = new Map<string, number>()
+  tickets.forEach((t) => {
+    const name = String(t.agent || '').trim()
+    if (!name || name === '—') return
+    counts.set(name, (counts.get(name) || 0) + 1)
+  })
+  const rows = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  const max = Math.max(1, ...rows.map((r) => r[1]))
+  return rows.map(([name, count]) => ({
+    name, count, percent: count / max * 100, color: count >= 7 ? '#e8a33d' : '#2f54eb'
+  }))
+})
+
+// 近 7 周工单趋势：真实工单 created 按自然周聚合；无工单时只是空柱，不画历史演示数字。
+const weeklyTrend = computed(() => {
+  const now = new Date()
+  now.setHours(23, 59, 59, 999)
+  const buckets = Array.from({ length: 7 }, (_, i) => {
+    const end = new Date(now.getTime())
+    end.setDate(end.getDate() - (6 - i) * 7)
+    const start = new Date(end)
+    start.setDate(start.getDate() - 6)
+    start.setHours(0, 0, 0, 0)
+    return { label: `${pad2(start.getMonth() + 1)}/${pad2(start.getDate())}`, start, end, value: 0 }
+  })
+  tickets.forEach((t) => {
+    const created = String(t.created || '').replace(' ', 'T')
+    if (!created) return
+    const d = new Date(created)
+    if (Number.isNaN(d.getTime())) return
+    const hit = buckets.find((b) => d >= b.start && d <= b.end)
+    if (hit) hit.value += 1
+  })
+  const max = Math.max(1, ...buckets.map((b) => b.value))
+  return buckets.map((b) => ({ label: b.label, value: b.value, percent: b.value / max * 100 }))
+})
+
 // ---------- 设计视图按钮接真实后端 ----------
 const store = useUserStore()
 const currentTicketId = ref('')
@@ -257,12 +336,12 @@ const personColumns: PickerColumn[] = [
   { title: '工号', dataIndex: 'empNo', width: 130 },
   { title: '所在部门', dataIndex: 'orgName', ellipsis: true }
 ]
-const orgNodes = ref<Array<{ id: string; name: string; code?: string }>>([])
+const orgNodes = ref<Array<{ id: string; parentId?: string | null; name: string; code?: string; typeName?: string; employeeCount?: number }>>([])
 const orgNameOf = (orgId?: string) => orgId ? (orgNodes.value.find((n) => n.id === orgId)?.name || '') : ''
 async function ensureOrgNodes() {
   if (orgNodes.value.length) return
   try {
-    orgNodes.value = await get<Array<{ id: string; name: string; code?: string }>>('/api/contract/orgs/tree') || []
+    orgNodes.value = await get<Array<{ id: string; parentId?: string | null; name: string; code?: string; typeName?: string; employeeCount?: number }>>('/api/contract/orgs/tree') || []
   } catch { orgNodes.value = [] }
 }
 async function loadPersonPicker(params: PickerLoadParams): Promise<PickerResult> {
@@ -304,9 +383,14 @@ async function initApplicantDefault() {
   submitForm.applicant = store.displayName || ''
   try {
     await ensureOrgNodes()
-    const all = await get<Array<{ name: string; empNo: string; orgId: string }>>('/api/contract/orgs/employees/active') || []
-    const me = all.find((e) => e.name === store.displayName || e.empNo === store.username)
-    if (me) submitForm.org = orgNameOf(me.orgId)
+    const all = await get<Array<{ id: string; name: string; empNo: string; orgId: string }>>('/api/contract/orgs/employees/active') || []
+    // 用账号 ID 命中 EHR 中文姓名；老账号 / 无账号 ID 时再退回工号、昵称。
+    const me = all.find((e) => String(e.id) === String(store.accountId)) ||
+      all.find((e) => e.empNo === store.username || e.name === store.displayName)
+    if (me) {
+      submitForm.applicant = me.name
+      submitForm.org = orgNameOf(me.orgId)
+    }
   } catch { submitForm.org = '' }
 }
 onMounted(() => { void initApplicantDefault() })
@@ -315,6 +399,38 @@ function openTicket(id: string, section: string) {
   currentTicketId.value = id
   go(section)
 }
+
+// ---------- 工单附件：base64 走服务台上传代理，业务表只存 file_id ----------
+interface AttachmentVO { fileId: string; name: string; url?: string }
+const currentAttachments = ref<AttachmentVO[]>([])
+function uploadAttachment(file: File): Promise<{ fileId: string; name: string; url: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const content = String(reader.result || '').split(',')[1] || ''
+      post<AttachmentVO>('/api/service/files/upload', {
+        originalName: file.name,
+        contentType: file.type || 'application/octet-stream',
+        content
+      }).then((res) => resolve({
+        fileId: res.fileId, name: res.name || file.name, url: res.url || ''
+      })).catch(reject)
+    }
+    reader.onerror = () => reject(new Error('读取附件文件失败'))
+    reader.readAsDataURL(file)
+  })
+}
+async function loadTicketAttachments() {
+  const id = ticketIdOf(currentTicket.value)
+  if (!id) { currentAttachments.value = []; return }
+  try {
+    currentAttachments.value = await get<AttachmentVO[]>(`/api/service/tickets/${id}/attachments`) || []
+  } catch { currentAttachments.value = [] }
+}
+watch([() => props.section, () => ticketIdOf(currentTicket.value)], ([section, id]) => {
+  if ((section === 'ticket-detail' || section === 'handle') && id) void loadTicketAttachments()
+  else currentAttachments.value = []
+}, { immediate: true })
 
 async function run(action: () => Promise<unknown>, ok: string, shouldRefresh = true): Promise<boolean> {
   try {
@@ -360,7 +476,8 @@ function ticketPayload() {
     deptName: submitForm.org,
     orgCode: '',
     expectDate: submitForm.expect ? submitForm.expect.slice(0, 10) : undefined,
-    sourceNo: ''
+    sourceNo: '',
+    fileIds: submitForm.fileIds.join(',')
   }
 }
 
@@ -375,6 +492,7 @@ async function submitTicket() {
   }, '', false)
   if (!ok) return
   message.success('工单已提交并进入后续流程')
+  submitForm.fileIds = []
   await bootstrapServiceData()
   go('my-tickets')
 }
@@ -569,24 +687,70 @@ const personPickerValue = computed<string | null>(() => ({
 }[personPickerField.value]))
 
 const orgPickerOpen = ref(false)
-const orgPickerColumns: PickerColumn[] = [
-  { title: '部门名称', dataIndex: 'name', ellipsis: true },
-  { title: '组织编码', dataIndex: 'code', width: 160 }
-]
-const orgPickerValue = computed<string[]>(() => csvOf(ruleForm.deptNames))
-async function loadOrgPicker(params: PickerLoadParams): Promise<PickerResult> {
-  try {
-    await ensureOrgNodes()
-    const kw = params.keyword.trim().toLowerCase()
-    const all = orgNodes.value
-      .filter((n) => !kw || n.name.toLowerCase().includes(kw) || String(n.code || '').toLowerCase().includes(kw))
-      .map((n) => ({ code: n.code || n.id, name: n.name }))
-    const start = (params.page - 1) * params.size
-    return { records: all.slice(start, start + params.size), total: all.length }
-  } catch { return { records: [], total: 0 } }
+const orgTreeKeyword = ref('')
+const orgTreeChecked = ref<string[]>([])
+type OrgTreeNode = { key: string; title: string; raw: any; children?: OrgTreeNode[] }
+type OrgCheckedKeys = string[] | { checked?: (string | number)[]; halfChecked?: (string | number)[] }
+
+// AntDV 非严格勾选时 a-tree 可能回传 { checked, halfChecked }，统一收敛成已勾选 key 数组。
+function normalizeOrgCheckedKeys(keys?: OrgCheckedKeys): string[] {
+  if (Array.isArray(keys)) return keys.map(String)
+  return (keys?.checked || []).map(String)
 }
-function onOrgsPicked(rows: PickerRow[]) {
-  ruleForm.deptNames = rows.map((r) => String(r.name || '')).filter(Boolean).join(',')
+function onOrgTreeCheck(keys: OrgCheckedKeys) {
+  orgTreeChecked.value = normalizeOrgCheckedKeys(keys)
+}
+
+// /api/contract/orgs/tree 返回扁平组织（id/parentId 均为字符串），前端自行组树。
+function buildOrgTreeData(list: Array<any>): OrgTreeNode[] {
+  const idToKey = new Map<string, string>()
+  const map = new Map<string, OrgTreeNode>()
+  list.forEach((n) => idToKey.set(String(n.id), String(n.code || n.id)))
+  list.forEach((n) => {
+    const key = String(n.code || n.id)
+    map.set(key, { key, title: String(n.name || ''), raw: n, children: [] })
+  })
+  const roots: OrgTreeNode[] = []
+  list.forEach((n) => {
+    const node = map.get(String(n.code || n.id))!
+    const parentKey = n.parentId ? idToKey.get(String(n.parentId)) : null
+    const parent = parentKey ? map.get(parentKey) : null
+    if (parent) parent.children!.push(node)
+    else roots.push(node)
+  })
+  const trim = (n: OrgTreeNode): OrgTreeNode => n.children?.length
+    ? { ...n, children: n.children.map(trim) }
+    : { ...n, children: undefined }
+  return roots.map(trim)
+}
+function filterOrgTree(nodes: OrgTreeNode[], kw: string): OrgTreeNode[] {
+  return nodes.map((n) => {
+    const children = filterOrgTree(n.children || [], kw)
+    const hit = n.title.toLowerCase().includes(kw) || String(n.raw?.code || '').toLowerCase().includes(kw)
+    if (!hit && !children.length) return null
+    return { ...n, children }
+  }).filter(Boolean) as OrgTreeNode[]
+}
+const orgTreeFull = computed(() => buildOrgTreeData(orgNodes.value))
+const orgTreeData = computed(() => {
+  const kw = orgTreeKeyword.value.trim().toLowerCase()
+  return kw ? filterOrgTree(orgTreeFull.value, kw) : orgTreeFull.value
+})
+async function openOrgPicker() {
+  orgTreeKeyword.value = ''
+  await ensureOrgNodes()
+  const selected = new Set(csvOf(ruleForm.deptNames))
+  orgTreeChecked.value = orgNodes.value
+    .filter((n) => selected.has(n.name))
+    .map((n) => String(n.code || n.id))
+  orgPickerOpen.value = true
+}
+function confirmOrgTree() {
+  const keyToName = new Map(orgNodes.value.map((n) => [String(n.code || n.id), String(n.name || '')]))
+  ruleForm.deptNames = normalizeOrgCheckedKeys(orgTreeChecked.value)
+    .map((key) => keyToName.get(key))
+    .filter(Boolean)
+    .join(',')
   orgPickerOpen.value = false
 }
 </script>
@@ -669,7 +833,7 @@ function onOrgsPicked(rows: PickerRow[]) {
               <div class="sd-cat-ico" :style="{ color: s.color, background: s.soft }">{{ s.icon }}</div>
               <div class="sd-cat-name">{{ s.name }}</div>
               <div class="sd-cat-desc">{{ s.desc }}</div>
-              <div class="sd-cat-meta"><a-tag>{{ s.id }}</a-tag><span>月均 <b>{{ s.hot }}</b> 单</span></div>
+              <div class="sd-cat-meta"><a-tag>{{ s.id }}</a-tag><span>{{ s.sla }}</span></div>
               <div class="sd-cat-meta" style="border:0">
                 <a-tag :color="s.cat === 'IT 服务' ? 'blue' : s.cat === '行政服务' ? 'cyan' : 'green'">{{ s.cat }}</a-tag><span style="color:var(--muted)">→</span>
               </div>
@@ -681,9 +845,6 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 提交工单 ============ -->
     <template v-else-if="props.section === 'submit'">
-      <section class="ft-head sd-page-head">
-        <span class="grow" /><a-button @click="go('catalog')">← 返回服务目录</a-button>
-      </section>
       <section class="ft-scroll">
         <a-steps :current="1" size="small" class="sd-mt"><a-step title="选择服务" /><a-step title="填写详情" /><a-step title="确认提交" /></a-steps>
         <div class="sd-grid-2-1 sd-mt">
@@ -717,9 +878,9 @@ function onOrgsPicked(rows: PickerRow[]) {
                   <a-textarea v-model:value="submitForm.desc" :rows="4"
                               placeholder="请写明发生时间、错误码、已尝试的操作及影响范围，便于坐席快速定位" />
                 </a-form-item>
-                <a-form-item label="附件" class="sd-full">
-                  <a-upload-dragger><p class="sd-upload-hint">＋ 点击或拖拽上传截图 / 日志（png、jpg、pdf、zip，单文件 ≤ 20MB）</p></a-upload-dragger>
-                </a-form-item>
+                <AttachmentUpload v-model="submitForm.fileIds" class="sd-full" label="附件" button-text="上传截图 / 日志"
+                                  hint="png、jpg、pdf、zip，单文件 ≤ 20MB" :max-count="9" :max-size-mb="20"
+                                  :upload="uploadAttachment" @error="message.error" />
               </div>
             </a-form>
             <div class="sd-form-foot">
@@ -750,10 +911,10 @@ function onOrgsPicked(rows: PickerRow[]) {
     <template v-else-if="props.section === 'my-tickets'">
       <section class="ft-scroll sd-fill-list">
         <div class="sd-stats">
-          <div class="sd-stat"><span class="sd-stat-label">全部工单</span><strong class="sd-stat-value">{{ real.all }}<span>单</span></strong><span class="sd-stat-foot">全部工单</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">处理中</span><strong class="sd-stat-value">{{ real.progress }}<span>单</span></strong><span class="sd-stat-foot">处理中工单</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">待我评价</span><strong class="sd-stat-value">{{ real.pending }}<span>单</span></strong><span class="sd-stat-foot">待确认工单</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">已完成</span><strong class="sd-stat-value">{{ real.done }}<span>单</span></strong><span class="sd-stat-foot">已完成工单</span></div>
+          <div class="sd-stat"><span class="sd-stat-label">全部工单</span><strong class="sd-stat-value">{{ myStat.all }}<span>单</span></strong><span class="sd-stat-foot">全部工单</span></div>
+          <div class="sd-stat"><span class="sd-stat-label">处理中</span><strong class="sd-stat-value">{{ myStat.progress }}<span>单</span></strong><span class="sd-stat-foot">处理中工单</span></div>
+          <div class="sd-stat"><span class="sd-stat-label">待我评价</span><strong class="sd-stat-value">{{ myStat.pending }}<span>单</span></strong><span class="sd-stat-foot">待确认工单</span></div>
+          <div class="sd-stat"><span class="sd-stat-label">已完成</span><strong class="sd-stat-value">{{ myStat.done }}<span>单</span></strong><span class="sd-stat-foot">已完成工单</span></div>
         </div>
         <a-card size="small" class="sd-mt">
           <a-tabs class="seg-tabs" v-model:activeKey="myTab"><a-tab-pane v-for="t in myTabs" :key="t.key" :tab="t.label" /></a-tabs>
@@ -772,9 +933,9 @@ function onOrgsPicked(rows: PickerRow[]) {
               <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
                 <a-button type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">详情</a-button>
-                <a-button v-if="record.status === 'rate'" type="link" size="small" @click="openRating(record.id)">评价</a-button>
+                <a-button v-if="canRate(record.status)" type="link" size="small" @click="openRating(record.id)">评价</a-button>
                 <a-button v-if="record.status === 'pending'" type="link" size="small" @click="confirmTicket(record)">确认</a-button>
-                <a-button v-if="['open','progress','urgent'].includes(record.status)" type="link" size="small" @click="urgeTicket(record)">催单</a-button>
+                <a-button v-if="canUrge(record.status)" type="link" size="small" @click="urgeTicket(record)">催单</a-button>
               </a-space></template>
             </template>
           </a-table></div>
@@ -786,18 +947,17 @@ function onOrgsPicked(rows: PickerRow[]) {
     <template v-else-if="props.section === 'ticket-detail'">
       <section class="ft-head sd-page-head">
         <span class="grow" />
-        <a-button @click="urgeTicket(currentTicket)">催单</a-button>
-        <a-button @click="openRating(currentTicket.id)">评价</a-button>
-        <a-button type="primary" @click="openTicket(currentTicket.id, 'handle')">坐席处理视图 →</a-button>
+        <a-button v-if="canUrge(currentTicket.status)" @click="urgeTicket(currentTicket)">催单</a-button>
+        <a-button v-if="canRate(currentTicket.status)" @click="openRating(currentTicket.id)">评价</a-button>
       </section>
       <section class="ft-scroll">
         <a-card size="small" class="sd-mt">
           <div class="sd-detail-head">
-            <div><div class="sd-detail-title">工位电脑频繁蓝屏，无法进入系统</div>
+            <div><div class="sd-detail-title">{{ currentTicket.title || '—' }}</div>
               <div class="sd-row" style="margin-top:8px"><a-tag :color="statusColor[currentTicket.status]">{{ statusText[currentTicket.status] }}</a-tag>
-                <a-tag>{{ currentTicket.cat }}</a-tag><a-tag color="red">{{ currentTicket.priority }}</a-tag><a-tag>SD-20261201-0187</a-tag></div></div>
+                <a-tag>{{ currentTicket.cat || '—' }}</a-tag><a-tag :color="priorityColor[currentTicket.priority]">{{ currentTicket.priority }}</a-tag><a-tag>{{ currentTicket.id || '—' }}</a-tag></div></div>
             <div style="text-align:right"><div style="color:var(--st-progress);font-weight:600">◷ {{ currentTicket.sla }}</div>
-              <div class="sd-cell-sub">SLA 目标：2 小时响应 / 1 工作日解决</div></div>
+              <div class="sd-cell-sub">SLA 目标以服务目录配置为准</div></div>
           </div>
         </a-card>
         <a-card size="small" class="sd-mt">
@@ -819,8 +979,12 @@ function onOrgsPicked(rows: PickerRow[]) {
               </a-timeline-item></a-timeline>
             </a-card>
             <a-card title="问题描述与附件" size="small">
-              <div class="sd-desc">{{ currentTicket.desc }}</div>
-              <div class="sd-row sd-mt"><a-tag>▣ 蓝屏截图_1.png · 1.2MB</a-tag><a-tag>▣ 蓝屏截图_2.png · 980KB</a-tag></div>
+              <div class="sd-desc">{{ currentTicket.desc || '—' }}</div>
+              <div v-if="currentAttachments.length" class="sd-attach-links sd-mt">
+                <a v-for="a in currentAttachments" :key="a.fileId" :href="a.url || undefined"
+                   target="_blank" rel="noopener" :title="a.fileId">▣ {{ a.name }}</a>
+              </div>
+              <div v-else class="sd-cell-sub sd-mt">无附件</div>
             </a-card>
           </div>
           <div class="sd-stack">
@@ -835,26 +999,17 @@ function onOrgsPicked(rows: PickerRow[]) {
               <div class="sd-kv"><span class="sd-muted">最近更新</span><span class="sd-mono">{{ currentTicket.updated }}</span></div>
             </a-card>
             <a-card title="处理坐席" size="small">
-              <div class="sd-row"><a-avatar style="background:#2f54eb">陈</a-avatar>
-                <div><div style="font-weight:600">陈嘉树</div><div class="sd-cell-sub">IT 服务组 · 在线</div></div>
-                <span class="grow" /><a-tag color="processing">处理中</a-tag></div>
-              <div class="sd-callout sd-mt">技能标签：终端 / 邮箱 / 网络 · 当前在处理 7 单</div>
+              <div v-if="currentTicket.agent && currentTicket.agent !== '—'" class="sd-row">
+                <a-avatar style="background:#2f54eb">{{ String(currentTicket.agent).slice(0, 1) }}</a-avatar>
+                <div><div style="font-weight:600">{{ currentTicket.agent }}</div>
+                  <div class="sd-cell-sub">{{ currentTicket.cat || '服务台' }} · 当前处理中</div></div>
+                <span class="grow" /><a-tag color="processing">处理中</a-tag>
+              </div>
+              <div v-else class="sd-cell-sub">暂未分配处理人</div>
+              <div class="sd-callout sd-mt">当前在处理 {{ agentWorkload.find((a) => a.name === currentTicket.agent)?.count || 0 }} 单</div>
             </a-card>
           </div>
         </div>
-        <a-card title="跨域闭环" size="small" class="sd-mt">
-          <div class="sd-callout">服务台只做「申请入口 + 服务体验」，不碰资产台账；资产中心是台账唯一真相源。</div>
-          <div class="sd-chain sd-mt">
-            <div class="sd-chain-node"><b>北极星驿·服务台</b><span>工单</span></div>
-            <span class="sd-chain-arrow">→</span>
-            <div class="sd-chain-node"><b>北极星仓·资产中心</b><span>资产领用 / 维修</span></div>
-            <span class="sd-chain-arrow">→</span>
-            <div class="sd-chain-node"><b>北极星契·合同平台</b><span>采购需求 / 采购合同</span></div>
-            <span class="sd-chain-arrow">→</span>
-            <div class="sd-chain-node"><b>北极星账·财务中心</b><span>验收 / 折旧 / 报废凭证</span></div>
-          </div>
-          <div class="sd-hint sd-mt">服务台不建资产表、不建字典 / 单号 / 审批 / 消息 / 待办，全部复用平台现有能力。</div>
-        </a-card>
       </section>
     </template>
 
@@ -959,19 +1114,6 @@ function onOrgsPicked(rows: PickerRow[]) {
             </a-card>
           </div>
         </div>
-        <a-card title="跨域闭环" size="small" class="sd-mt">
-          <div class="sd-callout">服务台只做「申请入口 + 服务体验」，不碰资产台账；资产中心是台账唯一真相源。</div>
-          <div class="sd-chain sd-mt">
-            <div class="sd-chain-node"><b>北极星驿·服务台</b><span>工单</span></div>
-            <span class="sd-chain-arrow">→</span>
-            <div class="sd-chain-node"><b>北极星仓·资产中心</b><span>资产领用 / 维修</span></div>
-            <span class="sd-chain-arrow">→</span>
-            <div class="sd-chain-node"><b>北极星契·合同平台</b><span>采购需求 / 采购合同</span></div>
-            <span class="sd-chain-arrow">→</span>
-            <div class="sd-chain-node"><b>北极星账·财务中心</b><span>验收 / 折旧 / 报废凭证</span></div>
-          </div>
-          <div class="sd-hint sd-mt">服务台不建资产表、不建字典 / 单号 / 审批 / 消息 / 待办，全部复用平台现有能力。</div>
-        </a-card>
       </section>
     </template>
 
@@ -1005,15 +1147,21 @@ function onOrgsPicked(rows: PickerRow[]) {
         </div>
         <div class="sd-grid-2 sd-mt">
           <a-card title="热门服务事项 TOP 5" size="small">
-            <div v-for="s in [...services].sort((a,b)=>b.hot-a.hot).slice(0,5)" :key="s.id" class="sd-hbar">
-              <span class="sd-hbar-lbl">{{ s.name }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width: (s.hot/5)+'%', background: s.color }" /></div><span class="sd-hbar-val">{{ s.hot }}</span>
-            </div>
+            <template v-if="hotServices.length">
+              <div v-for="s in hotServices" :key="s.id" class="sd-hbar">
+                <span class="sd-hbar-lbl">{{ s.name }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width: s.percent + '%', background: s.color }" /></div><span class="sd-hbar-val">{{ s.count }}</span>
+              </div>
+            </template>
+            <div v-else class="sd-empty-hint">暂无工单统计</div>
           </a-card>
           <a-card title="坐席工作量" size="small">
-            <template #extra><span class="sd-desc">近 7 日</span></template>
-            <div v-for="a in agents" :key="a.name" class="sd-hbar">
-              <span class="sd-hbar-lbl">{{ a.name }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width: (a.load/10*100)+'%', background: a.load>=7?'#e8a33d':'#2f54eb' }" /></div><span class="sd-hbar-val">{{ a.load }} 单</span>
-            </div>
+            <template #extra><span class="sd-desc">按真实工单处理人统计</span></template>
+            <template v-if="agentWorkload.length">
+              <div v-for="a in agentWorkload" :key="a.name" class="sd-hbar">
+                <span class="sd-hbar-lbl">{{ a.name }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width: a.percent + '%', background: a.color }" /></div><span class="sd-hbar-val">{{ a.count }} 单</span>
+              </div>
+            </template>
+            <div v-else class="sd-empty-hint">暂无工单统计</div>
           </a-card>
         </div>
       </section>
@@ -1021,7 +1169,7 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 二期 · SLA 时限管理 ============ -->
     <template v-else-if="props.section === 'sla'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">生效规则</span><strong class="sd-stat-value">{{ real.rules }}<span>条</span></strong><span class="sd-stat-foot">当前分派规则</span></div>
           <div class="sd-stat"><span class="sd-stat-label">本月达标率</span><strong class="sd-stat-value">{{ real.none }}<span>%</span></strong><span class="sd-stat-foot">暂无达标率统计</span></div>
@@ -1057,16 +1205,16 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 二期 · 服务目录配置 ============ -->
     <template v-else-if="props.section === 'catalog-config'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-callout">分类 / 优先级 / 状态等枚举取 settings 字典（<span class="sd-mono">service.*</span>，前端经 <span class="sd-mono">fetchPublicDict</span> 读取），事项编号由 settings 编码规则 <span class="sd-mono">cfg_code_rule</span> 生成，均不在服务台自建字典表或拼号逻辑。</div>
         <div class="sd-grid-side sd-mt">
           <a-card title="服务分类" size="small">
             <template #extra><a-button type="text" size="small" @click="message.info('分类来自 settings 字典，请在配置中心维护')">＋</a-button></template>
             <div class="sd-cat-nav">
-            <div class="sd-cat-nav-item active"><span>▦</span>全部服务<a-tag>15</a-tag></div>
-            <div class="sd-cat-nav-item"><span>▣</span>IT 服务<a-tag>5</a-tag></div>
-            <div class="sd-cat-nav-item"><span>▧</span>行政服务<a-tag>7</a-tag></div>
-            <div class="sd-cat-nav-item"><span>◷</span>HR 服务<a-tag>3</a-tag></div>
+            <div class="sd-cat-nav-item active"><span>▦</span>全部服务<a-tag>{{ catalogCatCount.all }}</a-tag></div>
+            <div class="sd-cat-nav-item"><span>▣</span>IT 服务<a-tag>{{ catalogCatCount.it }}</a-tag></div>
+            <div class="sd-cat-nav-item"><span>▧</span>行政服务<a-tag>{{ catalogCatCount.ad }}</a-tag></div>
+            <div class="sd-cat-nav-item"><span>◷</span>HR 服务<a-tag>{{ catalogCatCount.hr }}</a-tag></div>
             </div>
             <div class="sd-callout sd-mt">分类顺序即前台展示顺序；停用分类后其下所有事项不再出现在提交页。</div>
           </a-card>
@@ -1080,9 +1228,8 @@ function onOrgsPicked(rows: PickerRow[]) {
               { title:'绑定 SLA', dataIndex:'sla', width:200 },
               { title:'负责组', dataIndex:'owner', width:110 },
               { title:'状态', key:'st', width:95 },
-              { title:'月均单量', dataIndex:'hot', width:95 },
               { title:'操作', key:'action', width:120, fixed:'right' }
-            ]" :data-source="catalogCfgList.filtered" :pagination="catalogCfgList.pagination" size="small" row-key="id" :scroll="{x:990}">
+            ]" :data-source="catalogCfgList.filtered" :pagination="catalogCfgList.pagination" size="small" row-key="id" :scroll="{x:895}">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'st'"><a-tag :color="catalogCfgEnabled[record.id] ? 'success' : 'default'">{{ catalogCfgEnabled[record.id] ? '已启用' : '已停用' }}</a-tag></template>
                 <template v-else-if="column.key === 'action'"><a-space :size="4"><a-button type="link" size="small" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">编辑</a-button><a-button type="link" size="small" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">{{ catalogCfgEnabled[record.id] ? '停用' : '启用' }}</a-button></a-space></template>
@@ -1095,7 +1242,7 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 二期 · 分派规则 ============ -->
     <template v-else-if="props.section === 'dispatch'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <a-card title="分派规则" size="small">
           <template #extra><span class="sd-desc">命中第一条即停止匹配</span></template>
           <div class="sd-toolbar">
@@ -1172,7 +1319,7 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 二期 · 工单转知识 ============ -->
     <template v-else-if="props.section === 'to-knowledge'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-callout sd-mt">系统按「重复提问次数 × 解决质量评分」识别高价值工单。转为知识后自动推送至北极星卷·知识库的 FAQ 分类，并回写工单关联。</div>
         <div class="sd-stats sd-mt">
           <div class="sd-stat"><span class="sd-stat-label">待沉淀候选</span><strong class="sd-stat-value">{{ real.none }}<span>单</span></strong><span class="sd-stat-foot">暂无候选统计</span></div>
@@ -1217,7 +1364,7 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 二期 · 统计报表 ============ -->
     <template v-else-if="props.section === 'reports'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-toolbar">
           <a-select placeholder="时间" style="width:110px" :options="['本月','上月','本季度','自定义'].map(v=>({value:v,label:v}))" />
           <a-select placeholder="组织" style="width:200px" :options="['全部组织', ...orgNodes.map(n => n.name)].map(v=>({value:v,label:v}))" />
@@ -1234,9 +1381,10 @@ function onOrgsPicked(rows: PickerRow[]) {
         <div class="sd-grid-2 sd-mt">
           <a-card title="近 7 周工单趋势" size="small">
             <template #extra><span class="sd-desc">单位：单</span></template>
-            <div class="sd-bars"><div v-for="(v, i) in [42,48,45,56,51,63,58]" :key="i" class="sd-bar-col">
-              <div class="sd-bar" :class="{ hot:i===5 }" :style="{ height:(v/70*100)+'%' }" /><div class="sd-bar-lbl">W{{ i+45 }}</div>
+            <div v-if="weeklyTrend.some((d) => d.value)" class="sd-bars"><div v-for="(d, i) in weeklyTrend" :key="i" class="sd-bar-col">
+              <div class="sd-bar" :class="{ hot: i === 5 }" :style="{ height: d.percent + '%' }" /><div class="sd-bar-lbl">{{ d.label }}</div>
             </div></div>
+            <div v-else class="sd-empty-hint">暂无工单统计</div>
           </a-card>
           <a-card title="组织工单量排行" size="small">
             <template #extra><span class="sd-desc">本月</span></template>
@@ -1312,7 +1460,7 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 三期 · 跨组织协同 ============ -->
     <template v-else-if="props.section === 'cross-org'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">协同中</span><strong class="sd-stat-value">{{ real.cross }}<span>单</span></strong><span class="sd-stat-foot">当前协同工单</span></div>
           <div class="sd-stat"><span class="sd-stat-label">待响应</span><strong class="sd-stat-value">{{ real.none }}<span>单</span></strong><span class="sd-stat-foot">暂无等待统计</span></div>
@@ -1346,7 +1494,7 @@ function onOrgsPicked(rows: PickerRow[]) {
 
     <!-- ============ 三期 · 统一待办（复用门户已有能力） ============ -->
     <template v-else-if="props.section === 'unified-todo'">
-      <section class="ft-scroll">
+      <section class="ft-scroll sd-fill-list">
         <div class="sd-stats sd-mt">
           <div class="sd-stat"><span class="sd-stat-label">待办总数</span><strong class="sd-stat-value">{{ real.todos }}<span>项</span></strong><span class="sd-stat-foot">当前待办</span></div>
           <div class="sd-stat"><span class="sd-stat-label">今日到期</span><strong class="sd-stat-value" style="color:#e8a33d">{{ real.none }}<span>项</span></strong><span class="sd-stat-foot">暂无到期统计</span></div>
@@ -1375,7 +1523,7 @@ function onOrgsPicked(rows: PickerRow[]) {
                   <a-button v-if="record.status === '待处理'" type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">处理</a-button>
                   <a-button v-if="record.status === '待审批'" type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">审批详情</a-button>
                   <a-button v-if="record.status === '待确认'" type="link" size="small" @click="confirmTicket(record)">确认</a-button>
-                  <a-button v-if="record.status === '待评价'" type="link" size="small" @click="openRating(record.id)">评价</a-button>
+                  <a-button v-if="record.status === '已完成'" type="link" size="small" @click="openRating(record.id)">评价</a-button>
                 </a-space></template>
               </template>
             </a-table>
@@ -1449,7 +1597,7 @@ function onOrgsPicked(rows: PickerRow[]) {
           <a-select v-model:value="ruleForm.itemCodes" mode="multiple" :options="serviceTypeOptions" :max-tag-count="2" placeholder="选择该规则负责的服务事项" />
         </a-form-item>
         <a-form-item label="负责部门" required>
-          <a-input v-model:value="ruleForm.deptNames" readonly class="pick-input" placeholder="点击选择负责部门" @click="orgPickerOpen = true">
+          <a-input v-model:value="ruleForm.deptNames" readonly class="pick-input" placeholder="点击选择负责部门" @click="openOrgPicker">
             <template #suffix><UserOutlined class="pick-icon" /></template>
           </a-input>
         </a-form-item>
@@ -1465,9 +1613,14 @@ function onOrgsPicked(rows: PickerRow[]) {
     <EntityPickerModal v-model:open="personPickerOpen" :title="personPickerTitle" :columns="personColumns"
                        row-key="empNo" :initial-value="personPickerValue" initial-match-key="name"
                        placeholder="姓名 / 工号" :load="loadPersonPicker" @confirm="onPersonPicked" />
-    <EntityPickerModal v-model:open="orgPickerOpen" title="选择负责部门" :columns="orgPickerColumns"
-                       multiple row-key="code" :initial-values="orgPickerValue" initial-match-key="name"
-                       placeholder="部门名称 / 编码" :load="loadOrgPicker" @confirm-multi="onOrgsPicked" />
+    <a-modal v-model:open="orgPickerOpen" title="选择负责部门" :width="520" centered @ok="confirmOrgTree">
+      <a-input v-model:value="orgTreeKeyword" placeholder="搜索部门名称 / 组织编码" allow-clear style="margin-bottom:10px" />
+      <div class="org-tree-box">
+        <a-tree v-if="orgTreeData.length" :checked-keys="orgTreeChecked" checkable
+                block-node default-expand-all :height="360" :tree-data="orgTreeData" @check="onOrgTreeCheck" />
+        <a-empty v-else description="暂无组织数据" />
+      </div>
+    </a-modal>
   </div>
 </template>
 
@@ -1543,10 +1696,21 @@ function onOrgsPicked(rows: PickerRow[]) {
 .sd-fill-list :deep(.ant-table) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .sd-fill-list :deep(.ant-table-container) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .sd-fill-list :deep(.ant-table-content) { flex: 1 1 0; min-height: 0; }
-.sd-fill-list :deep(.ant-table-content > table) { height: 100%; }
+/* 有数据时表格按内容自然高度，数据行不被拉伸；仅空态时撑满卡片让「暂无数据」铺满内容区 */
+.sd-fill-list :deep(.ant-table-content > table) { height: auto; }
+.sd-fill-list :deep(.ant-table-content:has(.ant-table-placeholder) > table) { height: 100%; }
 .sd-fill-list :deep(.ant-table-placeholder) { min-height: 0; }
 .sd-fill-list :deep(.ant-table-placeholder > td) { height: 100%; min-height: 200px; padding: 0; vertical-align: middle; }
 .sd-fill-list :deep(.ant-table-pagination.ant-pagination) { flex: 0 0 auto; position: sticky; bottom: 0; z-index: 5; margin: 8px 0 0; padding: 10px 0 0; background: var(--panel-bg); }
+/* 两列分栏列表页（目录配置/工单转知识/统一待办）：表格卡片在 grid 内，
+   上面的 `> :deep(.ant-card)` 只命中 section 直接子卡片，故需单独让分栏容器吃掉剩余高度、
+   栏内卡片 flex 撑满，表格链与分页才能沿用 sd-fill-list 规则贴底。 */
+.sd-fill-list > .sd-grid-2-1,
+.sd-fill-list > .sd-grid-side { flex: 1 1 0; min-height: 0; align-items: stretch; }
+.sd-fill-list :deep(.sd-grid-2-1 > .ant-card),
+.sd-fill-list :deep(.sd-grid-side > .ant-card) { min-height: 0; display: flex; flex-direction: column; }
+.sd-fill-list :deep(.sd-grid-2-1 > .ant-card > .ant-card-body),
+.sd-fill-list :deep(.sd-grid-side > .ant-card > .ant-card-body) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .sd-grid-side { display: grid; grid-template-columns: 280px 1fr; gap: 12px; align-items: start; }
 .sd-cat-nav { display: flex; flex-direction: column; gap: 4px; }
 .sd-cat-nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
@@ -1567,11 +1731,8 @@ function onOrgsPicked(rows: PickerRow[]) {
 .sd-reco-card .sd-list.sd-mt, .sd-reco-card .sd-cell-sub.sd-mt { margin-top: 14px; }
 .sd-reco-card .sd-list { gap: 12px; }
 .sd-reco-card .sd-kb-item { padding: 12px 14px; }
-.sd-chain { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
-.sd-chain-node { flex: 1 1 150px; min-width: 150px; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--panel-bg); }
-.sd-chain-node b { font-size: 12px; color: var(--text-base); }
-.sd-chain-node span { font-size: 11px; color: var(--muted); }
-.sd-chain-arrow { display: flex; align-items: center; color: var(--brand); font-size: 18px; font-weight: 600; }
+.sd-attach-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.sd-attach-links a { color: var(--brand); font-size: 12px; }
 .sd-kv { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 12px; border-bottom: 1px solid var(--border-subtle); }
 .sd-kv:last-child { border-bottom: 0; }
 .sd-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
@@ -1579,11 +1740,16 @@ function onOrgsPicked(rows: PickerRow[]) {
 .sd-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 12px; }
 .sd-table-wrap :deep(.ant-table-wrapper) { width: 100%; max-width: 100%; overflow-x: auto; }
 .sd-toolbar :deep(.ant-btn-link) { padding-inline: 4px; }
+/* 设计视图操作列：按钮统一左对齐、收紧按钮内边距与间距，不用 antd fixed 自带的右对齐观感。 */
+.sd-design :deep(.ant-table-tbody > tr > td:last-child) { text-align: left !important; }
+.sd-design :deep(.ant-table-tbody > tr > td:last-child .ant-btn) { padding-inline: 6px; }
+.sd-design :deep(.ant-table-tbody > tr > td:last-child .ant-btn-link) { padding-inline: 0; margin-inline-end: 6px; }
+.sd-design :deep(.ant-table-tbody > tr > td:last-child .ant-btn-link:last-child) { margin-inline-end: 0; }
+.sd-design :deep(.ant-table-tbody > tr > td:last-child .ant-space) { gap: 4px; }
 .sd-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .sd-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .sd-form-grid .sd-full { grid-column: 1 / -1; }
 .sd-form-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-.sd-upload-hint { margin: 0; font-size: 12px; color: var(--muted); }
 .sd-catalog-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 12px; }
 .sd-catalog-card { padding: 14px; border: 1px solid var(--border-subtle); border-radius: 10px; cursor: pointer; background: var(--panel-bg); display: flex; flex-direction: column; gap: 8px; }
 .sd-catalog-card:hover { border-color: var(--brand); box-shadow: 0 4px 16px rgba(0,0,0,.06); }
@@ -1621,10 +1787,14 @@ function onOrgsPicked(rows: PickerRow[]) {
 .sd-hbar-track { flex: 1 1 auto; height: 9px; border-radius: 5px; background: var(--border-subtle); overflow: hidden; }
 .sd-hbar-fill { height: 100%; border-radius: 5px; }
 .sd-hbar-val { width: 66px; flex: 0 0 66px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+.sd-empty-hint { min-height: 120px; display: flex; align-items: center; justify-content: center; color: var(--muted, #8a9099); font-size: 13px; }
 
 .pick-input { cursor: pointer; }
 .pick-input :deep(input) { cursor: pointer; }
 .pick-icon { color: var(--muted, #8a9099); }
+.org-tree-box { border: 1px solid var(--border-subtle, #eef0f4); border-radius: 8px; padding: 8px 10px; min-height: 380px; background: var(--panel-bg, #fff); }
+.org-tree-box :deep(.ant-tree) { background: transparent; }
+.org-tree-box :deep(.ant-tree-node-content-wrapper) { display: flex; align-items: center; }
 
 /* 空态铺满内容区 + 分页固定右下角（设计视图所有列表统一口径） */
 .sd-design :deep(.ant-table-placeholder) { min-height: calc(100vh - 320px); }

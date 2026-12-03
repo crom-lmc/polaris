@@ -34,7 +34,7 @@
         @collapse="(v: boolean) => (collapsed = v)"
       >
         <a-menu mode="inline" :inline-collapsed="collapsed" :selected-keys="[route.path]">
-          <a-menu-item v-for="m in menus" v-show="store.can(m.perm)" :key="m.path" @click="router.push(m.path)">
+          <a-menu-item v-for="m in menus" :key="m.path" @click="router.push(m.path)">
             <template #icon><component :is="m.icon" /></template>
             {{ m.title }}
           </a-menu-item>
@@ -95,8 +95,10 @@ const menuRoutes: Record<string, { path: string; icon: any }> = {
   'asset:dispose:list': { path: '/disposes', icon: DeleteOutlined },
   'asset:reconcile:list': { path: '/reconcile', icon: CheckCircleOutlined }
 }
+/** 只渲染有权限的菜单：v-show 作用在 a-menu-item 上不可靠（组件重渲染会覆盖 display:none），
+ *  必须在数据层过滤，无权限项不进入 v-for；与路由守卫口径一致，避免菜单可见但点进去 403。 */
 const menus = computed(() => store.menus
-  .filter((m) => menuRoutes[m.code])
+  .filter((m) => menuRoutes[m.code] && store.can(m.code))
   .sort((a, b) => a.sort - b.sort)
   .map((m) => ({
     ...menuRoutes[m.code], perm: m.code, title: m.name

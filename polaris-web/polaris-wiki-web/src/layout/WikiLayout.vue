@@ -42,9 +42,9 @@
             <a-sub-menu v-if="m.children?.length" :key="m.path">
               <template #icon><component :is="m.icon" /></template>
               <template #title>{{ m.title }}</template>
-              <a-menu-item v-for="c in m.children" v-show="store.can(c.perm)" :key="c.path">{{ c.title }}</a-menu-item>
+              <a-menu-item v-for="c in m.children" :key="c.path">{{ c.title }}</a-menu-item>
             </a-sub-menu>
-            <a-menu-item v-else v-show="store.can(m.perm)" :key="m.path">
+            <a-menu-item v-else :key="m.path">
               <template #icon><component :is="m.icon" /></template>
               {{ m.title }}
             </a-menu-item>

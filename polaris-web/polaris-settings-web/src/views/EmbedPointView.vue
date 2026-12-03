@@ -41,7 +41,7 @@
           </a-space>
         </div>
 
-        <div class="panel-body table-body">
+        <div class="panel-body table-body" :class="{ 'empty-fill': !loading && !filteredRows.length }">
           <a-table
             :columns="columns"
             :data-source="filteredRows"
@@ -49,7 +49,9 @@
             row-key="id"
             size="small"
             :pagination="false"
+            :class="{ 'tbl-empty-mode': !loading && !filteredRows.length }"
           >
+            <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无数据" /></div></template>
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'code'">
                 <span class="mono">{{ record.code }}</span>

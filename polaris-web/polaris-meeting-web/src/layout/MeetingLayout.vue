@@ -51,7 +51,7 @@
         @collapse="(v: boolean) => (collapsed = v)"
       >
         <a-menu mode="inline" :selected-keys="selectedKeys" @click="handleMenuClick">
-          <a-menu-item v-for="m in menus" v-show="store.can(m.perm)" :key="m.path">
+          <a-menu-item v-for="m in visibleMenus" :key="m.path">
             <template #icon><component :is="m.icon" /></template>
             {{ m.title }}
           </a-menu-item>
@@ -62,7 +62,7 @@
       </a-layout-content>
     </a-layout>
     <nav v-if="mobile" class="mobile-tabs">
-      <a v-for="m in mobileMenus" v-show="store.can(m.perm)" :key="m.path"
+      <a v-for="m in visibleMobileMenus" :key="m.path"
          :class="{ active: route.path === m.path }" @click="router.push(m.path)">
         <component :is="m.icon" />
         <span>{{ m.tabLabel || m.short }}</span>
@@ -115,11 +115,15 @@ onMounted(() => {
   mq.addEventListener('change', syncMobile)
 })
 onBeforeUnmount(() => mq.removeEventListener('change', syncMobile))
+/** 只渲染有权限的菜单：v-show 作用在 a-menu-item 组件上不可靠（组件重渲染会覆盖内联 display:none），
+ *  必须在数据层过滤，无权限项根本不进入 v-for。前后端口径一致，避免菜单可见但点进去 403。 */
+const visibleMenus = computed(() => menus.filter(m => store.can(m.perm)))
 /** 手机端只保留预定主流程两个入口：概览、维护、爽约记录、使用率一律不在手机端出现 */
 const mobileMenus = computed(() => menus.filter(m => ['/booking', '/my-bookings'].includes(m.path)))
+const visibleMobileMenus = computed(() => mobileMenus.value.filter(m => store.can(m.perm)))
 const MOBILE_HIDDEN_PATHS = ['/overview', '/location', '/rooms', '/no-shows', '/usage']
-const moreMenus = computed(() => menus.filter(m =>
-  !mobileMenus.value.includes(m) && !MOBILE_HIDDEN_PATHS.includes(m.path) && store.can(m.perm)))
+const moreMenus = computed(() => visibleMenus.value.filter(m =>
+  !mobileMenus.value.includes(m) && !MOBILE_HIDDEN_PATHS.includes(m.path)))
 const pageTitle = computed(() => (route.meta.title as string) || appName)
 
 function toggleCollapse() {

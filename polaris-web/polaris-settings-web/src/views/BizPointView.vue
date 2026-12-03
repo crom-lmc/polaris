@@ -35,6 +35,7 @@
       </div>
 
       <a-table
+        v-if="filteredPoints.length"
         :columns="columns"
         :data-source="filteredPoints"
         :row-key="(r: any) => `${r.bizType}::${r.code}`"
@@ -91,7 +92,8 @@
       </a-table>
 
       <a-empty
-        v-if="filteredPoints.length === 0"
+        v-else
+        class="bp-empty"
         :description="search ? '没有匹配的业务点' : '暂无业务点，点击右上角新增'"
       />
     </a-layout-content>
@@ -779,12 +781,25 @@ async function fetchAppsSafe(): Promise<AppBrief[]> {
 .bp-content {
   padding: 16px;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .bp-head {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+  flex: 0 0 auto;
+}
+/* 无数据时只保留一个空态并铺满内容区，避免表格自带空态 + 独立空态重复出现 */
+.bp-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
 }
 .bp-crumb {
   font-weight: 500;

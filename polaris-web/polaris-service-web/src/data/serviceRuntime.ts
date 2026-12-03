@@ -27,7 +27,10 @@ export const priorityColor: Record<string, string> = {
 }
 
 export const services = reactive<any[]>([])
+/** 工单池 / 统计 / 详情用：当前账号数据范围内的全部工单（view=all）。 */
 export const tickets = reactive<any[]>([])
+/** 「我的工单」用：仅当前账号作为申请人的工单（view=mine）。 */
+export const myTickets = reactive<any[]>([])
 export const timeline = reactive<any[]>([])
 export const agents = reactive<any[]>([])
 export const slaRules = reactive<any[]>([])
@@ -76,14 +79,38 @@ async function safeGet<T>(path: string, params?: Record<string, unknown>): Promi
  * 没有后端的区块（SLA 规则、跨组织协同等）保持空态，不填充演示数据。
  */
 export async function bootstrapServiceData(): Promise<void> {
-  const [catalog, ticketPage, rules, ratingPage, faqPage, todoPage] = await Promise.all([
+  // 工单接口必须显式传 view：后端默认值为 mine（只返回本人申请的工单），
+  // 工单池 / 统计 / 详情需要组织范围内全量（view=all），我的工单才是 view=mine。
+  const [catalog, ticketPage, minePage, rulePage, ratingPage, faqPage, todoPage, employees] = await Promise.all([
     safeGet<any>('/api/service/catalog'),
-    safeGet<any>('/api/service/tickets', { current: 1, size: 200 }),
-    safeGet<any[]>('/api/service/assignment-rules'),
+    safeGet<any>('/api/service/tickets', { view: 'all', current: 1, size: 200 }),
+    safeGet<any>('/api/service/tickets', { view: 'mine', current: 1, size: 200 }),
+    safeGet<any>('/api/service/assignment-rules', { current: 1, size: 200 }),
     safeGet<any>('/api/service/satisfactions', { current: 1, size: 200 }),
     safeGet<any>('/api/service/faqs', { current: 1, size: 200 }),
-    safeGet<any>('/api/service/todos', { current: 1, size: 200 })
+    safeGet<any>('/api/service/todos', { current: 1, size: 200 }),
+    safeGet<any[]>('/api/contract/orgs/employees/active')
   ])
+
+  // 工单 applicantName 历史上存的是拼音账号（AccountContext.getUsername()），
+  // 这里按 EHR 真相源的 accountId 反查中文姓名；查不到时保留原值，禁止展示假姓名。
+  const nameByAccount = new Map<string, string>()
+  const nameByEmpNo = new Map<string, string>()
+  ;(employees || []).forEach((e: any) => {
+    const name = String(e?.name || '').trim()
+    if (!name) return
+    const accountId = String(e?.id || '').trim()
+    if (accountId) nameByAccount.set(accountId, name)
+    const empNo = String(e?.empNo || '').trim()
+    if (empNo) nameByEmpNo.set(empNo.toLowerCase(), name)
+  })
+  const applicantNameOf = (row: any): string => {
+    const accountId = String(row?.applicantId || '').trim()
+    const stored = String(row?.applicantName || '').trim()
+    return (accountId && nameByAccount.get(accountId)) ||
+      (stored && nameByEmpNo.get(stored.toLowerCase())) ||
+      stored || '—'
+  }
 
   if (catalog?.items) {
     const rows = (catalog.items as any[]).map((item) => {
@@ -100,39 +127,40 @@ export async function bootstrapServiceData(): Promise<void> {
         desc: meta.desc || meta.description || `${item.label} · ${cat}`,
         sla: meta.sla || '按服务台 SLA 执行',
         owner: meta.owner || `${cat}组`,
-        hot: Number(meta.hot || 0),
         kind: meta.kind || 'service'
       }
     })
     replace(services, rows)
   }
 
-  if (ticketPage?.records) {
-    const rows = (ticketPage.records as any[]).map((row) => ({
-      id: row.no,
-      rawId: row.id,
-      title: row.title,
-      service: row.itemName || row.itemCode || '—',
-      cat: catOf(row.category || row.itemCode),
-      status: TICKET_STATUS[row.status] || 'open',
-      priority: URGENCY[row.urgency] || '普通',
-      applicant: row.applicantName || '—',
-      dept: row.deptName || '—',
-      org: row.orgName || row.deptName || '—',
-      agent: row.handlerName || '—',
-      created: row.createdAt || '',
-      updated: row.updatedAt || row.createdAt || '',
-      sla: row.slaText || '—',
-      pct: Number(row.progress || 0),
-      overdue: !!row.overdue,
-      desc: row.description || '',
-      kind: row.kind || 'service'
-    }))
-    replace(tickets, rows)
-  }
+  const mapTicket = (row: any) => ({
+    id: row.no,
+    rawId: row.id,
+    title: row.title,
+    service: row.itemName || row.itemCode || '—',
+    cat: catOf(row.category || row.itemCode),
+    status: TICKET_STATUS[row.status] || 'open',
+    priority: URGENCY[row.urgency] || '普通',
+    applicantId: String(row.applicantId || ''),
+    applicant: applicantNameOf(row),
+    dept: row.deptName || '—',
+    org: row.orgName || row.deptName || '—',
+    agent: row.handlerName || '—',
+    created: row.createdAt || '',
+    updated: row.updatedAt || row.createdAt || '',
+    sla: row.slaText || '—',
+    pct: Number(row.progress || 0),
+    overdue: !!row.overdue,
+    desc: row.description || '',
+    kind: row.kind || 'service'
+  })
+  if (ticketPage?.records) replace(tickets, (ticketPage.records as any[]).map(mapTicket))
+  if (minePage?.records) replace(myTickets, (minePage.records as any[]).map(mapTicket))
 
-  if (Array.isArray(rules)) {
-    replace(dispatchRules, rules.map((row) => {
+  // 后端 list 返回分页对象 PageResult（records），不是裸数组；取 records 再映射，
+  // 否则 Array.isArray 恒 false，分派规则永远空态（新增成功也看不到）。
+  if (Array.isArray(rulePage?.records)) {
+    replace(dispatchRules, rulePage.records.map((row: any) => {
       const itemCodes = csv(row.itemCodes)
       const deptNames = csv(row.deptNames)
       const itemText = itemCodes.length

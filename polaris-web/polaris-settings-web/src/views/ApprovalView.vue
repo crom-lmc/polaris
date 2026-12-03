@@ -31,7 +31,7 @@
                 </a-button>
               </a-space>
             </div>
-            <div class="panel-body table-body">
+            <div class="panel-body table-body" :class="{ 'empty-fill': !loading && !filteredTemplates.length }">
               <a-table
                 :columns="tplColumns"
                 :data-source="filteredTemplates"
@@ -39,8 +39,10 @@
                 row-key="id"
                 size="small"
                 :pagination="false"
-                :scroll="{ x: 980 }"
+                :scroll="filteredTemplates.length ? { x: 980 } : undefined"
+                :class="{ 'tbl-empty-mode': !loading && !filteredTemplates.length }"
               >
+                <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无数据" /></div></template>
                 <template #bodyCell="{ column, record }">
                   <template v-if="column.key === 'code'">
                     <a-tooltip :title="record.code" placement="topLeft">
@@ -1047,6 +1049,14 @@ onMounted(async () => {
 .at-content {
   padding: 16px;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* 空数据时让面板撑满内容区，配合 global.css 的 .empty-fill 让空态铺满 */
+.at-content > .panel {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .muted {

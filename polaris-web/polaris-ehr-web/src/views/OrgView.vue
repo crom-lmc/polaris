@@ -54,7 +54,9 @@
                 <span class="node-title">
                   <a-tag :color="typeColor(data.raw.type)" class="node-tag">{{ data.raw.typeName }}</a-tag>
                   <span class="node-name" :class="{ 'is-off': data.raw.status === 2 }">{{ data.raw.name }}</span>
-                  <span v-if="data.raw.employeeCount" class="node-count">{{ data.raw.employeeCount }}人</span>
+                  <!-- 树角标与人员管理页同一口径：含下级的在职人数（totalEmployeeCount）；
+                       employeeCount 只是直属，子公司/部门节点会明显偏小，两页对不上。 -->
+                  <span v-if="data.raw.totalEmployeeCount" class="node-count">{{ data.raw.totalEmployeeCount }}人</span>
                 </span>
               </template>
             </a-tree>
@@ -86,7 +88,7 @@
             </a-tooltip>
           </span>
         </div>
-        <div class="panel-body table-body">
+        <div class="panel-body table-body ft-scroll ft-bottom">
           <a-spin :spinning="loading">
             <a-empty v-if="!listRows.length && !loading" description="还没有组织节点">
               <a-button v-if="canManage" type="primary" @click="openCreate(null)">
@@ -96,13 +98,14 @@
             </a-empty>
             <a-table
               v-else
-              class="org-table"
+              class="org-table ft-table"
               :columns="columns"
               :data-source="listRows"
               row-key="id"
               size="middle"
-              :pagination="false"
+              :pagination="pagination"
               :row-class-name="rowClassName"
+              @change="onListTableChange"
             >
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
@@ -638,6 +641,23 @@ const listRows = computed<OrgNode[]>(() => {
   walk(root)
   return rows
 })
+
+/* 右侧列表分页：listRows 已平铺，交给 a-table 前端分页；分页条由 ft-bottom 固定到右下角 */
+const listPage = ref(1)
+const listPageSize = ref(20)
+const pagination = computed(() => ({
+  current: listPage.value,
+  pageSize: listPageSize.value,
+  total: listRows.value.length,
+  showSizeChanger: true,
+  showTotal: (t: number) => `共 ${t} 个节点`
+}))
+/** 切换左侧选中节点后，列表内容变了，回到第一页 */
+watch(selectedRoot, () => { listPage.value = 1 })
+function onListTableChange(p: { current?: number; pageSize?: number }) {
+  if (p.current) listPage.value = p.current
+  if (p.pageSize) listPageSize.value = p.pageSize
+}
 
 function toTree(list: OrgNode[]): TreeItem[] {
   return list.map((n) => ({
