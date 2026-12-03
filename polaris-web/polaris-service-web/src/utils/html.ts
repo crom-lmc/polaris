@@ -35,7 +35,9 @@ function cleanNode(node: Node): void {
 export function sanitizeRichText(value: string): string {
   if (!value) return ''
   const doc = new DOMParser().parseFromString(value, 'text/html')
-  cleanNode(doc.body)
+  // 只清洗 body 的子节点：body 自身不在 ALLOWED_TAGS 内，若把它传给 cleanNode
+  // 会被 el.replaceWith(children) 替换掉，导致 doc.body 变 null，下面读 innerHTML 抛错。
+  Array.from(doc.body.childNodes).forEach((child) => cleanNode(child))
   return doc.body.innerHTML.trim()
 }
 

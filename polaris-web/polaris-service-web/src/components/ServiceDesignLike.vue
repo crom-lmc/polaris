@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import { UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
@@ -243,8 +243,8 @@ const ticketCols = [
   { title: 'SLA', dataIndex: 'sla', width: 140 }
 ]
 const poolCols = [...ticketCols, { title: '操作', key: 'action', width: 220, fixed: 'right' as const }]
-const myCols = [...ticketCols, { title: '操作', key: 'action', width: 90, fixed: 'right' as const }]
-const scrollCfg = { x: 1420 }
+const myCols = [...ticketCols, { title: '操作', key: 'action', width: 150, fixed: 'right' as const }]
+const scrollCfg = { x: 1480 }
 
 /** 按真实状态分布生成环形图 conic-gradient；全为 0 时返回空环。 */
 function donutGradient(dist: { label: string; value: number; color: string }[]) {
@@ -628,6 +628,17 @@ async function claimTicket(row: any) {
 
 async function confirmTicket(row: any) {
   await run(() => post(`/api/service/tickets/${ticketIdOf(row)}/close`, { note: '申请人确认完成' }), '工单已确认完成')
+}
+
+function reopenTicket(row: any) {
+  Modal.confirm({
+    title: '打回工单',
+    content: `确认工单 ${row.id} 尚未解决？打回后将退回处理中，由坐席继续处理。`,
+    okText: '打回处理中',
+    cancelText: '取消',
+    onOk: () => run(() => post(`/api/service/tickets/${ticketIdOf(row)}/reopen`, { note: '申请人确认未解决，退回处理中' }),
+      '工单已打回，退回处理中')
+  })
 }
 
 async function urgeTicket(row: any) {
@@ -1069,6 +1080,7 @@ function confirmOrgTree() {
                 <a-button type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">详情</a-button>
                 <template v-if="record.status === 'pending'">
                   <a-button type="link" size="small" @click="confirmTicket(record)">确认</a-button>
+                  <a-button type="link" size="small" @click="reopenTicket(record)">打回</a-button>
                 </template>
                 <template v-else-if="canRateRow(record)">
                   <a-button type="link" size="small" @click="openRating(record.id)">评价</a-button>
@@ -1650,14 +1662,15 @@ function confirmOrgTree() {
               { title:'来源系统', dataIndex:'from', width:120 },
               { title:'状态', dataIndex:'status', width:100 },
               { title:'截止时间', dataIndex:'due', width:100 },
-              { title:'操作', key:'action', width:80, fixed:'right' }
-            ]" :data-source="todoList.filtered" :pagination="todoList.pagination" size="small" row-key="id" :scroll="{x:915}">
+              { title:'操作', key:'action', width:150, fixed:'right' }
+            ]" :data-source="todoList.filtered" :pagination="todoList.pagination" size="small" row-key="id" :scroll="{x:985}">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.dataIndex === 'status'"><a-tag :color="record.color=== '#e05252'?'error':record.color==='#e8a33d'?'orange':record.color==='#7c5cff'?'purple':'blue'">{{ record.status }}</a-tag></template>
                 <template v-else-if="column.key === 'action'"><a-space :size="4">
                   <a-button v-if="record.status === '待处理'" type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">处理</a-button>
                   <a-button v-if="record.status === '待审批'" type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">审批详情</a-button>
                   <a-button v-if="record.status === '待确认'" type="link" size="small" @click="confirmTicket(record)">确认</a-button>
+                  <a-button v-if="record.status === '待确认'" type="link" size="small" @click="reopenTicket(record)">打回</a-button>
                   <a-button v-if="record.status === '已完成'" type="link" size="small" @click="openRating(record.id)">评价</a-button>
                 </a-space></template>
               </template>

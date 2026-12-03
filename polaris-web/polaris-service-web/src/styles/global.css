@@ -20,6 +20,8 @@ html, body, #app { height: 100%; margin: 0; }
   --color-text-primary: #1f2329;
   --color-text-secondary: #8a9099;
   --primary: #2f54eb;
+  /* --brand 为设计视图组件使用的品牌色别名，必须指向主题主色，否则 var(--brand) 解析失败导致柱子/链接等样式失效 */
+  --brand: var(--primary);
 }
 
 :root[data-theme='dark'] {
@@ -40,6 +42,7 @@ html, body, #app { height: 100%; margin: 0; }
   --color-text-primary: rgba(255, 255, 255, 0.85);
   --color-text-secondary: #9aa6b2;
   --primary: #2f54eb;
+  --brand: var(--primary);
 }
 
 /* 深色模式：统一所有页面的容器底色（AntDV 生成的表格/分页/卡片/抽屉默认底色偏浅，需覆盖） */
