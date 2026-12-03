@@ -537,16 +537,32 @@ async function saveRating() {
 const assignOpen = ref(false)
 const assignForm = reactive({ ids: [] as string[], handlerName: '', note: '' })
 function openAssign(ids: string[]) {
-  assignForm.ids = ids.map(ticketIdOf).filter(Boolean)
+  // 调用方已传工单 ID 字符串，此处不能再按工单行二次映射，否则 ID 会全部变成空串
+  assignForm.ids = ids.map((id) => String(id ?? '')).filter(Boolean)
+  if (!assignForm.ids.length) {
+    message.error('请先选择需要派单的工单')
+    return
+  }
   assignForm.handlerName = ''
   assignForm.note = ''
   assignOpen.value = true
 }
 async function doAssign() {
+  if (!assignForm.ids.length) {
+    message.error('请先选择需要派单的工单')
+    return
+  }
+  if (!assignForm.handlerName.trim()) {
+    message.error('请选择处理人')
+    return
+  }
   const ok = await run(() => post('/api/service/tickets/batch-assign', {
-    ticketIds: assignForm.ids, handlerName: assignForm.handlerName, note: assignForm.note
+    ticketIds: assignForm.ids, handlerName: assignForm.handlerName.trim(), note: assignForm.note
   }), '派单成功')
-  if (ok) assignOpen.value = false
+  if (ok) {
+    assignOpen.value = false
+    await bootstrapServiceData()
+  }
 }
 
 const reassignOpen = ref(false)
