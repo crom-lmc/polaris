@@ -1,0 +1,122 @@
+<script setup lang="ts">
+/**
+ * 服务台处理记录富文本编辑器：与知识库正文编辑器同款（wangEditor 5），
+ * 只保留对话需要的常用格式；附件仍走工单附件入口，不在正文里自造上传。
+ */
+import '@wangeditor/editor/dist/css/style.css'
+import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
+import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor/editor'
+import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+
+const props = withDefaults(defineProps<{
+  modelValue?: string
+  placeholder?: string
+}>(), { placeholder: '请输入处理记录' })
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const editorRef = shallowRef<IDomEditor>()
+const editorHtml = ref(props.modelValue || '')
+
+const toolbarConfig: Partial<IToolbarConfig> = {
+  toolbarKeys: [
+    'bold', 'italic', 'underline', 'through', 'code', '|',
+    'bulletedList', 'numberedList', '|',
+    'blockquote', 'insertLink', 'divider', '|',
+    'undo', 'redo', 'clearStyle'
+  ]
+}
+const editorConfig: Partial<IEditorConfig> = {
+  placeholder: props.placeholder
+}
+
+watch(() => props.modelValue, (value) => {
+  if (value !== editorHtml.value) editorHtml.value = value || ''
+})
+
+function handleCreated(editor: IDomEditor) {
+  editorRef.value = editor
+  try { editor.focus() } catch { /* 极端时序下聚焦失败可忽略 */ }
+}
+function handleChange(editor: IDomEditor) {
+  emit('update:modelValue', editor.getHtml())
+}
+function clear() {
+  editorHtml.value = ''
+  editorRef.value?.setHtml('')
+  emit('update:modelValue', '')
+}
+defineExpose({ clear })
+
+onBeforeUnmount(() => {
+  editorRef.value?.destroy()
+  editorRef.value = undefined
+})
+</script>
+
+<template>
+  <div class="svc-rich-editor">
+    <div class="svc-rich-toolbar">
+      <Toolbar
+        class="svc-rich-toolbar-buttons"
+        :editor="editorRef"
+        :default-config="toolbarConfig"
+        mode="default"
+      />
+      <button type="button" class="svc-rich-clear" @click="clear">清空</button>
+    </div>
+    <Editor
+      v-model="editorHtml"
+      class="svc-rich-content"
+      :default-config="editorConfig"
+      mode="default"
+      @onCreated="handleCreated"
+      @onChange="handleChange"
+    />
+  </div>
+</template>
+
+<style scoped>
+.svc-rich-editor {
+  border: 1px solid var(--border-subtle, #eef0f4);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--panel-bg, #fff);
+}
+.svc-rich-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  background: var(--bg-page, #f5f6f8);
+  border-bottom: 1px solid var(--border-subtle, #eef0f4);
+}
+.svc-rich-toolbar-buttons { flex: 1 1 auto; min-width: 0; }
+.svc-rich-clear {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border-subtle, #eef0f4);
+  border-radius: 4px;
+  background: var(--panel-bg, #fff);
+  color: var(--text-base, #1f2329);
+  font-size: 12px;
+  cursor: pointer;
+}
+.svc-rich-clear:hover { border-color: var(--primary, #2f54eb); color: var(--primary, #2f54eb); }
+/* 编辑区必须有可见高度，否则 wangEditor(slate) 无法建立选区 */
+.svc-rich-content { display: block; min-height: 132px; }
+.svc-rich-content :deep(.w-e-text-container),
+.svc-rich-content :deep(.w-e-text) { min-height: 132px; border: 0; }
+.svc-rich-editor :deep(.w-e-toolbar),
+.svc-rich-editor :deep(.w-e-text-container),
+.svc-rich-editor :deep(.w-e-text),
+.svc-rich-editor :deep(.w-e-text-placeholder) {
+  background: var(--panel-bg, #fff) !important;
+  color: var(--text-base, #1f2329) !important;
+  border-color: var(--border-subtle, #eef0f4) !important;
+}
+.svc-rich-editor :deep(.w-e-bar-item button),
+.svc-rich-editor :deep(.w-e-bar-item .w-e-bar-item-title) {
+  color: var(--text-base, #1f2329) !important;
+}
+</style>

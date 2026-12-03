@@ -188,6 +188,7 @@ export async function bootstrapServiceData(): Promise<void> {
   if (ratingPage?.records) {
     replace(ratings, (ratingPage.records as any[]).map((row) => ({
       ticket: row.ticketNo || '',
+      rawId: String(row.ticketId || ''),
       title: row.ticketTitle || row.ticketNo || '',
       by: row.raterName || '—',
       stars: Number(row.score || 0),

@@ -4,6 +4,7 @@ import { message } from 'ant-design-vue'
 import { UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
+import ServiceConversationCard from './ServiceConversationCard.vue'
 import {
   services, tickets, myTickets, timeline, slaRules, dispatchRules,
   ratings, faqs, crossOrg, todos, statusText, statusColor, priorityColor,
@@ -12,21 +13,35 @@ import {
 import { get, post, put } from '@/api/app'
 import { useUserStore } from '@/stores/user'
 import { clientList } from '@/utils/table'
+import { richTextForSave } from '@/utils/html'
 
 const props = defineProps<{ section: string }>()
 const emit = defineEmits<{ (e: 'navigate', section: string): void }>()
 
 const go = (s: string) => emit('navigate', s)
-// 评价只在工单已完成（CLOSED→done）后出现；已完成 / 已关闭不再允许催单。
-const canRate = (status?: string) => status === 'done'
-const canUrge = (status?: string) => !['done', 'closed'].includes(String(status || ''))
+// 已评价：评价明细按工单号匹配（ratings.ticket = ticketNo = ticket.id）
+const isRated = (row?: any) => {
+  const no = String(row?.id || '')
+  const rawId = String(row?.rawId || '')
+  return ratings.some((r: any) =>
+    (!!no && r.ticket === no) || (!!rawId && r.rawId === rawId)
+  )
+}
+// 评价只在「已完成且未评价」的工单上出现；待确认阶段只做确认，不催单。
+const canRateRow = (row?: any) => row?.status === 'done' && !isRated(row)
+const canUrge = (status?: string) => !['done', 'closed', 'pending'].includes(String(status || ''))
 
 const lifeSteps = ['提交', '受理', '处理中', '待确认', '待评价', '已完成']
 const lifeColors = ['#2f54eb', '#e8a33d', '#2f54eb', '#e8a33d', '#7c5cff', '#2eb872']
 const lifeOf = (current: number) => lifeSteps.map((label, i) => ({
   label, done: i < current, active: i === current, color: lifeColors[i]
 }))
+// 工单生命周期示意（工作台用固定展示）
 const lifecycle = lifeOf(2)
+// 状态 → 生命周期步骤：open=受理(1)、progress=处理中(2)、pending=待确认(3)、rate=待评价(4)、done/closed=已完成(5)
+const STATUS_LIFE_STEP: Record<string, number> = {
+  open: 1, progress: 2, urgent: 2, pending: 3, rate: 4, done: 5, closed: 5
+}
 
 const catalogCat = ref('全部服务')
 const catalogKeyword = ref('')
@@ -100,13 +115,33 @@ const myTabs = computed(() => [
 ])
 const poolTabs = computed(() => [
   { key: 'open', label: `待认领 ${real.value.open}` },
-  { key: 'progress', label: `我处理中 ${real.value.progress}` },
+  { key: 'progress', label: `我处理中 ${tickets.filter((t) => isCurrentAgent(t) && t.status === 'progress').length}` },
   { key: 'all', label: `全部工单 ${real.value.all}` },
   { key: 'urgent', label: `超时预警 ${real.value.urgent}` }
 ])
 // ---------- 各列表：客户端搜索 + 分页（与线上管理列表同口径）----------
-const myTicketList = clientList(() => myTickets, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.status])
-const poolList = clientList(() => tickets, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.priority])
+// tab 必须先过滤数据源，否则只切高亮、表格数据不变。
+const filteredMyTickets = computed(() => myTickets.filter((t) =>
+  myTab.value === 'all' || t.status === myTab.value
+))
+const filteredPoolTickets = computed(() => tickets.filter((t) => {
+  if (poolTab.value === 'open') return t.status === 'open'
+  if (poolTab.value === 'progress') return isCurrentAgent(t) && t.status === 'progress'
+  if (poolTab.value === 'urgent') return t.status === 'urgent' || !!t.overdue
+  return true
+}))
+const myTicketList = clientList(() => filteredMyTickets.value, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.status])
+const poolList = clientList(() => filteredPoolTickets.value, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.priority])
+// 工单池勾选（仅待受理行可派单）
+const poolSelected = ref<string[]>([])
+// 切换工单池页签后清掉跨页签勾选，避免批量派单带上不可见工单。
+watch(poolTab, () => { poolSelected.value = [] })
+const onPoolSelect = (keys: (string | number)[]) => { poolSelected.value = keys.map(String) }
+const poolCheckboxProps = (row: any) => ({ disabled: row.status !== 'open' })
+// 批量派单用勾选行的真实 ID（rawId），不是工单号
+const assignSelected = () => openAssign(
+  poolList.filtered.filter((t) => poolSelected.value.includes(t.id)).map(ticketIdOf)
+)
 const slaList = clientList(() => slaRules, r => [r.id, r.service, r.level, r.escalate, r.enabled ? '已启用' : '已停用'])
 const catalogCfgList = clientList(() => services, r => [r.id, r.name, r.cat, r.sla, r.owner])
 const dispatchList = clientList(() => dispatchRules, r => [r.name, r.itemText, r.deptText, r.then, r.enabled ? '生效中' : '停用'])
@@ -315,6 +350,20 @@ const weeklyTrend = computed(() => {
 
 // ---------- 设计视图按钮接真实后端 ----------
 const store = useUserStore()
+// 当前登录人的姓名/登录名，统一用于判断工单是否派给自己。
+// handlerName 存的是 EHR 中文姓名；登录名仅作兼容兜底。
+const currentUserNames = computed(() => [store.displayName, store.username]
+  .map((v) => String(v || '').trim().toLowerCase())
+  .filter(Boolean))
+const isCurrentAgent = (row?: any): boolean => {
+  const agent = String(row?.agent || '').trim().toLowerCase()
+  return !!agent && currentUserNames.value.includes(agent)
+}
+// 工作台「我的待办」只展示派给当前接单人的未完结工单。
+// 工单池仍按数据权限展示组织内全部工单，不能用全局 tickets 直接当个人待办。
+const myTodoTickets = computed(() => tickets.filter((t) =>
+  isCurrentAgent(t) && !['done', 'closed'].includes(String(t.status || ''))
+))
 const currentTicketId = ref('')
 const EMPTY_TICKET = {
   id: '', rawId: '', title: '', status: 'open', priority: '普通', applicant: '', dept: '', org: '',
@@ -322,6 +371,8 @@ const EMPTY_TICKET = {
 }
 const currentTicket = computed(() => tickets.find((t) => t.id === currentTicketId.value) || tickets[0] || EMPTY_TICKET)
 const ticketIdOf = (row: any) => String(row?.rawId || row?.id || '')
+// 详情/接单处理页的进度条跟随当前工单状态
+const currentLifecycle = computed(() => lifeOf(STATUS_LIFE_STEP[currentTicket.value.status] ?? 1))
 
 // 人员字段只存姓名；所属组织由所选人员的 EHR 部门自动带出、只读不可改
 type PersonPickerField = 'applicant' | 'assign' | 'reassign' | 'rule'
@@ -403,6 +454,7 @@ function openTicket(id: string, section: string) {
 // ---------- 工单附件：base64 走服务台上传代理，业务表只存 file_id ----------
 interface AttachmentVO { fileId: string; name: string; url?: string }
 const currentAttachments = ref<AttachmentVO[]>([])
+const ticketLogs = ref<any[]>([])
 function uploadAttachment(file: File): Promise<{ fileId: string; name: string; url: string }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -427,9 +479,21 @@ async function loadTicketAttachments() {
     currentAttachments.value = await get<AttachmentVO[]>(`/api/service/tickets/${id}/attachments`) || []
   } catch { currentAttachments.value = [] }
 }
+async function loadTicketLogs() {
+  const id = ticketIdOf(currentTicket.value)
+  if (!id) { ticketLogs.value = []; return }
+  try {
+    ticketLogs.value = await get<any[]>(`/api/service/tickets/${id}/logs`) || []
+  } catch { ticketLogs.value = [] }
+}
 watch([() => props.section, () => ticketIdOf(currentTicket.value)], ([section, id]) => {
-  if ((section === 'ticket-detail' || section === 'handle') && id) void loadTicketAttachments()
-  else currentAttachments.value = []
+  if ((section === 'ticket-detail' || section === 'handle') && id) {
+    void loadTicketAttachments()
+    void loadTicketLogs()
+  } else {
+    currentAttachments.value = []
+    ticketLogs.value = []
+  }
 }, { immediate: true })
 
 async function run(action: () => Promise<unknown>, ok: string, shouldRefresh = true): Promise<boolean> {
@@ -526,7 +590,8 @@ function openRating(ticketNo?: string) {
 }
 async function saveRating() {
   const row = tickets.find((t) => t.id === ratingForm.ticket) || currentTicket.value
-  const ticketId = Number(ticketIdOf(row))
+  // 雪花 ID 必须按字符串传，Number() 会丢精度导致 ticket_id 存错
+  const ticketId = ticketIdOf(row)
   if (!ticketId) { message.error('未找到对应工单'); return }
   const ok = await run(() => post('/api/service/satisfactions', {
     ticketId, score: ratingForm.score, comment: ratingForm.comment, raterName: store.displayName || ''
@@ -580,16 +645,24 @@ async function doReassign() {
   if (ok) reassignOpen.value = false
 }
 
-const noteOpen = ref(false)
 const noteForm = reactive({ id: '', note: '', internalNote: '' })
-function openNote(row?: any) {
-  noteForm.id = ticketIdOf(row || currentTicket.value)
-  noteForm.note = ''
-  noteOpen.value = true
+function saveNoteDraft() {
+  // 草稿直接留在富文本编辑器里，不写库、不弹窗，可继续编辑后再发送。
+  message.success('草稿已保留，可继续编辑后再发送')
 }
 async function saveNote() {
-  const ok = await run(() => post(`/api/service/tickets/${noteForm.id}/notes`, { note: noteForm.note }), '处理记录已追加')
-  if (ok) noteOpen.value = false
+  const id = String(noteForm.id || ticketIdOf(currentTicket.value) || '')
+  if (!id) { message.error('未找到对应工单'); return }
+  const note = richTextForSave(noteForm.note)
+  if (!note || ['<p></p>', '<p><br></p>'].includes(note)) { message.warning('请输入处理记录'); return }
+  const ok = await run(() => post(`/api/service/tickets/${id}/notes`, {
+    note,
+    operatorName: store.displayName || store.username || ''
+  }), '处理记录已发送')
+  if (ok) {
+    noteForm.note = ''
+    await loadTicketLogs()
+  }
 }
 
 const collabOpen = ref(false)
@@ -798,7 +871,7 @@ function confirmOrgTree() {
         <div class="sd-grid-2-1 sd-mt">
           <a-card title="我的待办" size="small" class="sd-todo-card">
             <template #extra><a-space :size="4"><a-button type="link" size="small" @click="bootstrapServiceData">刷新</a-button><a-button type="link" size="small" @click="go('ticket-pool')">进入工单池 →</a-button></a-space></template>
-            <a-table :columns="ticketCols.slice(0, 5)" :data-source="tickets.slice(0, 3)" :pagination="false" size="small" row-key="id">
+            <a-table :columns="ticketCols.slice(0, 5)" :data-source="myTodoTickets.slice(0, 3)" :pagination="false" size="small" row-key="id">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(record.id, 'ticket-detail')">{{ record.id }}</a></template>
                 <template v-else-if="column.dataIndex === 'title'"><span class="cell-ellipsis">{{ record.title }}</span></template>
@@ -949,9 +1022,13 @@ function confirmOrgTree() {
               <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
                 <a-button type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">详情</a-button>
-                <a-button v-if="canRate(record.status)" type="link" size="small" @click="openRating(record.id)">评价</a-button>
-                <a-button v-if="record.status === 'pending'" type="link" size="small" @click="confirmTicket(record)">确认</a-button>
-                <a-button v-if="canUrge(record.status)" type="link" size="small" @click="urgeTicket(record)">催单</a-button>
+                <template v-if="record.status === 'pending'">
+                  <a-button type="link" size="small" @click="confirmTicket(record)">确认</a-button>
+                </template>
+                <template v-else-if="canRateRow(record)">
+                  <a-button type="link" size="small" @click="openRating(record.id)">评价</a-button>
+                </template>
+                <a-button v-else-if="canUrge(record.status)" type="link" size="small" @click="urgeTicket(record)">催单</a-button>
               </a-space></template>
             </template>
           </a-table></div>
@@ -964,7 +1041,7 @@ function confirmOrgTree() {
       <section class="ft-head sd-page-head">
         <span class="grow" />
         <a-button v-if="canUrge(currentTicket.status)" @click="urgeTicket(currentTicket)">催单</a-button>
-        <a-button v-if="canRate(currentTicket.status)" @click="openRating(currentTicket.id)">评价</a-button>
+        <a-button v-if="canRateRow(currentTicket)" @click="openRating(currentTicket.id)">评价</a-button>
       </section>
       <section class="ft-scroll">
         <a-card size="small" class="sd-mt">
@@ -977,13 +1054,20 @@ function confirmOrgTree() {
           </div>
         </a-card>
         <a-card size="small" class="sd-mt">
-          <div class="sd-lifecycle"><template v-for="(s, i) in lifecycle" :key="s.label">
+          <div class="sd-lifecycle"><template v-for="(s, i) in currentLifecycle" :key="s.label">
             <div class="sd-life-step" :class="{ done: s.done, active: s.active }">
               <span class="sd-life-dot" :style="{ background: s.done || s.active ? s.color : 'var(--border)' }">{{ s.done ? '✓' : i + 1 }}</span>
               <span class="sd-life-label">{{ s.label }}</span></div>
             <div v-if="i < lifeSteps.length - 1" class="sd-life-line" :style="{ background: s.done ? '#2f54eb' : 'var(--border)' }" />
           </template></div>
         </a-card>
+        <ServiceConversationCard
+          class="sd-mt"
+          v-model="noteForm.note"
+          :logs="ticketLogs"
+          @send="saveNote"
+          @draft="saveNoteDraft"
+        />
         <div class="sd-grid-2-1 sd-mt">
           <div class="sd-stack">
             <a-card title="处理进度" size="small">
@@ -1044,9 +1128,9 @@ function confirmOrgTree() {
             <a-input v-model:value="poolList.keyword" placeholder="工单号 / 标题 / 申请人 / 组织" style="width:260px" allow-clear />
             <a-select placeholder="服务分类" style="width:130px" :options="catOptions" />
             <a-select placeholder="优先级" style="width:110px" :options="prOptions" />
-            <span class="grow" /><a-button @click="bootstrapServiceData">刷新</a-button><a-button type="primary" @click="openAssign(poolList.filtered.filter(t => t.status === 'open').map(ticketIdOf))">批量派单</a-button>
+            <span class="grow" /><a-button @click="bootstrapServiceData">刷新</a-button><a-button type="primary" @click="assignSelected">批量派单</a-button>
           </div>
-          <div class="sd-table-wrap"><a-table :columns="poolCols" :data-source="poolList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="poolList.pagination">
+          <div class="sd-table-wrap"><a-table :columns="poolCols" :data-source="poolList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="poolList.pagination" :row-selection="{ selectedRowKeys: poolSelected, onChange: onPoolSelect, getCheckboxProps: poolCheckboxProps }">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(record.id, 'ticket-detail')">{{ record.id }}</a></template>
               <template v-else-if="column.dataIndex === 'title'"><span class="cell-ellipsis">{{ record.title }}</span></template>
@@ -1055,9 +1139,9 @@ function confirmOrgTree() {
               <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
                 <a-button type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">详情</a-button>
-                <a-button v-if="['open','progress','urgent'].includes(record.status)" type="link" size="small" @click="openTicket(record.id, 'handle')">处理</a-button>
+                <a-button v-if="['open','progress','urgent'].includes(record.status) && isCurrentAgent(record)" type="link" size="small" @click="openTicket(record.id, 'handle')">处理</a-button>
                 <a-button v-if="record.status === 'open'" type="primary" size="small" @click="claimTicket(record)">认领</a-button>
-                <a-button v-if="['open','progress','urgent'].includes(record.status)" size="small" @click="openAssign([ticketIdOf(record)])">派单</a-button>
+                <a-button v-if="record.status === 'open'" size="small" @click="openAssign([ticketIdOf(record)])">派单</a-button>
               </a-space></template>
             </template>
           </a-table></div>
@@ -1084,7 +1168,7 @@ function confirmOrgTree() {
           </div>
         </a-card>
         <a-card size="small" class="sd-mt">
-          <div class="sd-lifecycle"><template v-for="(s, i) in lifecycle" :key="s.label">
+          <div class="sd-lifecycle"><template v-for="(s, i) in currentLifecycle" :key="s.label">
             <div class="sd-life-step" :class="{ done: s.done, active: s.active }">
               <span class="sd-life-dot" :style="{ background: s.done || s.active ? s.color : 'var(--border)' }">{{ s.done ? '✓' : i + 1 }}</span>
               <span class="sd-life-label">{{ s.label }}</span></div>
@@ -1093,14 +1177,12 @@ function confirmOrgTree() {
         </a-card>
         <div class="sd-grid-2-1 sd-mt">
           <div class="sd-stack">
-            <a-card title="处理记录" size="small">
-              <template #extra><span class="sd-desc">公开记录申请人可见</span></template>
-              <a-textarea v-model:value="noteForm.note" :rows="3" placeholder="请输入处理记录" />
-              <div class="sd-row" style="justify-content:flex-end;margin-top:12px">
-                <a-button size="small" @click="openNote">存草稿</a-button>
-                <a-button size="small" type="primary" @click="saveNote">追加记录</a-button>
-              </div>
-            </a-card>
+            <ServiceConversationCard
+              v-model="noteForm.note"
+              :logs="ticketLogs"
+              @send="saveNote"
+              @draft="saveNoteDraft"
+            />
             <a-card title="沟通时间线" size="small">
               <a-timeline><a-timeline-item v-for="(x, i) in timeline" :key="i" :color="x.color">
                 <div class="sd-cell-main">{{ x.title }} <a-tag class="sd-mono">{{ x.who }}</a-tag> <span class="sd-mono sd-muted">{{ x.t }}</span></div>
@@ -1260,7 +1342,7 @@ function confirmOrgTree() {
     <template v-else-if="props.section === 'dispatch'">
       <section class="ft-scroll sd-fill-list">
         <a-card title="分派规则" size="small">
-          <template #extra><span class="sd-desc">命中第一条即停止匹配</span></template>
+          <template #extra><span class="sd-desc">命中多条按负载派单：在手工单数少者优先 → 优先级高者优先</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="dispatchList.keyword" placeholder="规则号 / 规则名称 / 匹配条件 / 分派目标" style="width:320px" allow-clear />
             <span class="grow" /><a-button @click="bootstrapServiceData">刷新</a-button><a-button type="primary" @click="openRule()">＋ 新建规则</a-button>
@@ -1578,11 +1660,6 @@ function confirmOrgTree() {
           </a-input>
         </a-form-item>
         <a-form-item label="转派原因"><a-textarea v-model:value="reassignForm.note" :rows="3" placeholder="选填" /></a-form-item>
-      </a-form>
-    </a-modal>
-    <a-modal centered v-model:open="noteOpen" title="追加处理记录" ok-text="保存记录" @ok="saveNote">
-      <a-form layout="vertical">
-        <a-form-item label="处理记录" required><a-textarea v-model:value="noteForm.note" :rows="4" placeholder="请输入处理记录" /></a-form-item>
       </a-form>
     </a-modal>
     <a-modal centered v-model:open="collabOpen" title="发起跨组织协同" ok-text="创建协同工单" @ok="doCollab">

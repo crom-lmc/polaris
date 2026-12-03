@@ -1,0 +1,89 @@
+<script setup lang="ts">
+/** 工单处理记录：申请人与接单人双向对话，正文为富文本 HTML。 */
+import ServiceRichEditor from './ServiceRichEditor.vue'
+import { richTextDisplayHtml } from '@/utils/html'
+
+const props = withDefaults(defineProps<{
+  logs: any[]
+  modelValue: string
+  title?: string
+  extra?: string
+}>(), { title: '处理记录（对话）', extra: '公开记录申请人可见' })
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  send: []
+  draft: []
+}>()
+
+function timeOf(value?: string): string {
+  return String(value || '').replace('T', ' ').slice(0, 16)
+}
+</script>
+
+<template>
+  <a-card :title="props.title" size="small" class="svc-conversation-card">
+    <template #extra><span class="sd-desc">{{ props.extra }}</span></template>
+    <div class="svc-chat">
+      <template v-for="log in props.logs" :key="log.id || log.createdAt">
+        <div v-if="log.role === 'SYSTEM'" class="svc-chat-system">
+          {{ log.operatorName || '系统' }} · {{ timeOf(log.createdAt) }} · {{ log.note }}
+        </div>
+        <div v-else class="svc-chat-row" :class="log.role === 'AGENT' ? 'agent' : 'applicant'">
+          <div class="svc-chat-meta">{{ log.operatorName || '—' }} · {{ timeOf(log.createdAt) }}</div>
+          <div class="svc-chat-bubble" v-html="richTextDisplayHtml(String(log.note || ''))" />
+        </div>
+      </template>
+      <div v-if="!props.logs.length" class="sd-cell-sub">暂无处理记录，可在下方与对方对话</div>
+    </div>
+    <div class="svc-chat-editor">
+      <ServiceRichEditor
+        :model-value="props.modelValue"
+        placeholder="请输入处理记录，支持加粗、列表、链接等富文本格式"
+        @update:model-value="emit('update:modelValue', $event)"
+      />
+      <div class="svc-chat-actions">
+        <a-button size="small" @click="emit('draft')">存草稿</a-button>
+        <a-button size="small" type="primary" @click="emit('send')">发送记录</a-button>
+      </div>
+    </div>
+  </a-card>
+</template>
+
+<style scoped>
+.svc-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px 2px 8px;
+}
+.svc-chat-system {
+  align-self: center;
+  max-width: 90%;
+  color: var(--muted, #8c8c8c);
+  font-size: 12px;
+  text-align: center;
+}
+.svc-chat-row { display: flex; flex-direction: column; gap: 4px; max-width: 78%; }
+.svc-chat-row.applicant { align-self: flex-start; align-items: flex-start; }
+.svc-chat-row.agent { align-self: flex-end; align-items: flex-end; }
+.svc-chat-meta { color: var(--muted, #8c8c8c); font-size: 12px; }
+.svc-chat-bubble {
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle, #eef0f4);
+  border-radius: 8px;
+  background: var(--bg-page, #f5f6f8);
+  color: var(--text-base, #1f2329);
+  line-height: 1.6;
+  word-break: break-word;
+}
+.svc-chat-row.agent .svc-chat-bubble { background: rgba(47, 84, 235, .10); border-color: rgba(47, 84, 235, .24); }
+.svc-chat-bubble :deep(p) { margin: 0 0 6px; }
+.svc-chat-bubble :deep(p:last-child) { margin-bottom: 0; }
+.svc-chat-bubble :deep(ul),
+.svc-chat-bubble :deep(ol) { margin: 4px 0; padding-left: 20px; }
+.svc-chat-editor { margin-top: 12px; }
+.svc-chat-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+</style>

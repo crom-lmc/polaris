@@ -1,0 +1,63 @@
+/** 服务台富文本展示清洗：不引入新依赖，按白名单保留常用排版标签与内联样式。 */
+const ALLOWED_TAGS = new Set([
+  'P', 'BR', 'DIV', 'SPAN', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL',
+  'H1', 'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE',
+  'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD'
+])
+const ALLOWED_ATTR = new Set(['href', 'src', 'alt', 'title', 'target', 'rel', 'style'])
+const DANGEROUS_STYLE = /expression|javascript|url\s*\(|@import/i
+
+function cleanNode(node: Node): void {
+  const children = Array.from(node.childNodes)
+  children.forEach((child) => cleanNode(child))
+  if (node.nodeType !== Node.ELEMENT_NODE) return
+  const el = node as HTMLElement
+  if (!ALLOWED_TAGS.has(el.tagName)) {
+    el.replaceWith(...Array.from(el.childNodes))
+    return
+  }
+  Array.from(el.attributes).forEach((attr) => {
+    const name = attr.name.toLowerCase()
+    const value = attr.value || ''
+    if (!ALLOWED_ATTR.has(name) || name.startsWith('on') || DANGEROUS_STYLE.test(value)) {
+      el.removeAttribute(attr.name)
+      return
+    }
+    if (name === 'href' && /^\s*javascript:/i.test(value)) el.removeAttribute(attr.name)
+    if (name === 'src' && !/^(https?:|\/|data:image\/)/i.test(value)) el.removeAttribute(attr.name)
+  })
+  if (el.tagName === 'A' && el.getAttribute('href')) {
+    el.setAttribute('target', '_blank')
+    el.setAttribute('rel', 'noopener noreferrer')
+  }
+}
+
+export function sanitizeRichText(value: string): string {
+  if (!value) return ''
+  const doc = new DOMParser().parseFromString(value, 'text/html')
+  cleanNode(doc.body)
+  return doc.body.innerHTML.trim()
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+export function legacyTextToHtml(value: string): string {
+  return escapeHtml(value || '').replace(/\r\n?/g, '\n').replace(/\n/g, '<br>')
+}
+
+const RICH_TEXT_START = /^<(?:p|div|h[1-6]|ul|ol|li|blockquote|br|span|strong|b|em|i|u|s|a|table|pre)(?:\s[^>]*)?>/i
+
+/** 富文本原样清洗展示；历史纯文本按换行转 <br>，不造富文本标签。 */
+export function richTextDisplayHtml(value: string): string {
+  const raw = String(value || '')
+  if (!raw) return ''
+  return RICH_TEXT_START.test(raw.trim()) ? sanitizeRichText(raw) : legacyTextToHtml(raw)
+}
+
+/** 发送前同样清洗一次，避免脚本类内容落库。 */
+export function richTextForSave(value: string): string {
+  return sanitizeRichText(String(value || ''))
+}
