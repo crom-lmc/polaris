@@ -451,7 +451,7 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         out.setResponseSample(responseCount);
         out.setResolveSample(resolveCount);
         out.setFirstSolveSample(firstSolve);
-        if (responseCount > 0) out.setAvgResponseMinutes(round1(responseMinutes / 60.0 / responseCount));
+        if (responseCount > 0) out.setAvgResponseMinutes(round1(responseMinutes / (double) responseCount));
         if (resolveCount > 0) {
             out.setAvgResolveHours(round1(resolveMinutes / 60.0 / resolveCount));
             out.setFirstSolveRate(round1(firstSolve * 100.0 / resolveCount));
