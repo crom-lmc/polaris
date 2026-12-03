@@ -52,6 +52,8 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     private static final String DICT_ITEM = "service.item";
     private static final Set<String> EDITABLE = Set.of("DRAFT", "WAITING", "PROCESSING");
     private static final Set<String> TERMINAL = Set.of("RESOLVED", "CLOSED", "REJECTED", "CANCELLED");
+    /** 完成态工单禁止再追加处理记录；RESOLVED（待确认）允许申请人继续沟通/打回，故不含。 */
+    private static final Set<String> FINISHED_FOR_NOTE = Set.of("CLOSED", "REJECTED", "CANCELLED");
     /** 首次受理响应：派单/认领/公开沟通，自动派单也算受理起点，但不把系统建单/提交算作响应。 */
     private static final Set<String> RESPONSE_ACTIONS = Set.of("ASSIGN", "AUTO_ASSIGN", "CLAIM", "NOTE");
     /** 解决后再次出现这些动作，说明不是一次性解决。 */
@@ -356,6 +358,10 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     public void note(String id, ServiceRequests.TicketNoteRequest req) {
         ServiceTicket row = require(id);
         dataScopeService.assertCanAccessOrg(row.getOrgCode());
+        // 已完成/已关闭/已驳回的工单不能再追加消息（RESOLVED 待确认阶段仍需沟通，故不在此列）。
+        if (FINISHED_FOR_NOTE.contains(row.getStatus())) {
+            throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
+        }
         String content = req == null || req.getNote() == null ? "" : req.getNote().trim();
         if (content.isEmpty()) throw new BizException(ErrorCode.PARAM_ERROR, "请输入处理记录");
         // 申请人只能给自己的工单发言；坐席/管理员按组织数据范围可给范围内工单发言。
