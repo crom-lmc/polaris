@@ -22,7 +22,6 @@
         </a-form-item>
         <a-form-item label="问题描述" required><a-input v-model:value="form.description" type="textarea" :rows="4" /></a-form-item>
       </a-form>
-      <a-alert v-if="kindTip" :message="kindTip.title" :description="kindTip.desc" type="info" show-icon class="kind-tip" />
       <div class="actions">
         <a-button type="primary" :loading="saving" @click="save(false)">保存草稿</a-button>
         <a-button :loading="saving" @click="save(true)">保存并提交</a-button>
@@ -78,20 +77,6 @@ const items = computed(() => {
   return catalog.items.filter((i) => String(i.value).startsWith(prefix)).map((i) => ({ value: i.value, label: i.label }))
 })
 const urgencyOptions = [{ value: 'LOW', label: '低' }, { value: 'NORMAL', label: '普通' }, { value: 'HIGH', label: '紧急' }]
-const kindTip = computed(() => {
-  const item = catalog.items.find((i) => i.value === form.itemCode)
-  if (!item?.remark) return null
-  try {
-    const remark = JSON.parse(item.remark)
-    const map: Record<string, { title: string; desc: string }> = {
-      consumable: { title: '该申请将走低值易耗品领用（费用）', desc: '审批通过后由北极星仓·资产中心扣减库存并推费用单/费用凭证，不生成固定资产卡片；服务台不建资产台账。' },
-      'asset-use': { title: '该申请将走资产领用', desc: '审批通过后由北极星仓·资产中心分配闲置资产卡片，服务台只保留工单入口与来源单号。' },
-      'asset-repair': { title: '该申请将生成资产维修单', desc: '审批通过后流转到北极星仓·资产中心维修管理，服务台通过来源工单号追溯。' },
-      purchase: { title: '该申请将转入采购流程', desc: '审批通过后由合同平台发起采购计划/合同，服务台只保留来源单号。' }
-    }
-    return map[remark.kind] || null
-  } catch { return null }
-})
 
 function onCategoryChange() { form.itemCode = ''; form.itemName = ''; form.kind = 'service' }
 function onItemChange() {
@@ -118,7 +103,6 @@ onMounted(async () => {
 .submit-page { display: flex; justify-content: center; }
 .panel-card { width: 100%; max-width: 760px; padding: 20px; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 8px; }
 .form { max-width: 620px; }
-.kind-tip { margin-top: 8px; }
 .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .pick-input { cursor: pointer; }
 .pick-input :deep(input) { cursor: pointer; }

@@ -5,7 +5,7 @@ import { get } from '@/api/app'
 
 export const DESIGN_DEMO = false
 
-export type AssetStatus = '在库' | '在用' | '维修中' | '待报废' | '已报废'
+export type AssetStatus = '在库' | '在用' | '维修中' | '已报废'
 export type AssetCategory = '电子设备' | '办公设备' | '网络设备' | '专用设备'
 export type SourceType = '采购入库' | '历史迁移'
 
@@ -38,14 +38,14 @@ export interface AssetCard {
   apNo?: string
   voucherNo?: string
   depVoucherNo?: string
-  ticketNo?: string
+  approvalInstanceId?: string
   budgetOccupied?: number
   budgetReleased?: number
   fileIds?: string
 }
 
 export const statusColor: Record<string, string> = {
-  '在库': 'blue', '在用': 'green', '维修中': 'orange', '待报废': 'red', '已报废': 'default'
+  '在库': 'blue', '在用': 'green', '维修中': 'orange', '已报废': 'default'
 }
 export const categoryColor: Record<string, string> = {
   '电子设备': '#2f54eb', '办公设备': '#13a8a8', '网络设备': '#7c5cff', '专用设备': '#e8a33d'
@@ -74,22 +74,24 @@ export const closedLoopSteps = [
   { key: 'inbound', title: '资产入库', owner: '北极星仓·资产中心', detail: '验收单生成入库单与资产卡片', to: 'asset-inbound' },
   { key: 'dep', title: '折旧凭证', owner: '北极星账·财务中心', detail: '资产中心计算折旧明细，财务生成凭证', to: 'asset-depreciation' },
   { key: 'dispose', title: '报废清理', owner: '北极星仓·资产中心', detail: '报废审批通过后转清理并释放预算', to: 'asset-dispose' },
-  { key: 'reconcile', title: '账实核对', owner: '北极星账·财务中心', detail: '财务科目与台账原值逐项核对', to: 'asset-reconcile' }
+  { key: 'reconcile', title: '账实核对', owner: '北极星账·财务中心', detail: '在账原值对核销后固定资产科目，容差 0.01 元、不阻断结账', to: 'asset-reconcile' }
 ]
 
 export const assetStats = reactive({
-  total: 0, originalValue: 0, netValue: 0, inUse: 0, inStock: 0,
-  repairing: 0, toDispose: 0, lowStock: 0, linkedTickets: 0
+  total: 0, originalValue: 0, inBookOriginalValue: 0, netValue: 0, inUse: 0, inStock: 0,
+  repairing: 0, toDispose: 0, lowStock: 0
 })
-export let financeFixedAssetGross = 0
-export let financeClearingAmount = 0
+export const reconcileStats = reactive({
+  period: '', ledgerGross: 0, financeGross: 0, financeWriteOff: 0,
+  clearingNet: 0, diffAmount: 0, status: '', remark: '', hasData: false
+})
 
 const CATEGORY: Record<string, AssetCategory> = {
   IT_EQUIPMENT: '电子设备', OFFICE: '办公设备', FURNITURE: '办公设备',
   NETWORK: '网络设备', NETWORK_EQUIPMENT: '网络设备', SPECIAL: '专用设备'
 }
 const STATUS: Record<string, AssetStatus> = {
-  IDLE: '在库', IN_USE: '在用', REPAIR: '维修中', DISPOSED: '已报废', TO_DISPOSE: '待报废'
+  IDLE: '在库', IN_USE: '在用', REPAIR: '维修中', DISPOSED: '已报废'
 }
 const DOC_STATUS: Record<string, string> = {
   INBOUNDED: '已入库', IN_USE: '领用中', RETURNED: '已归还', DONE: '完成',
@@ -118,7 +120,7 @@ function yuanNumber(v: unknown): number {
 
 /** 拉取真实台账数据并写入设计稿同款视图的数据源。 */
 export async function bootstrapAssetData(): Promise<void> {
-  const [cardPage, inboundPage, usePage, transferPage, repairPage, checkPage, depPage, disposePage, consumablePage] = await Promise.all([
+  const [cardPage, inboundPage, usePage, transferPage, repairPage, checkPage, depPage, disposePage, consumablePage, reconcilePage] = await Promise.all([
     safeGet<any>('/api/asset/cards', { current: 1, size: 200 }),
     safeGet<any>('/api/asset/inbounds', { current: 1, size: 200 }),
     safeGet<any>('/api/asset/uses', { current: 1, size: 200 }),
@@ -127,7 +129,8 @@ export async function bootstrapAssetData(): Promise<void> {
     safeGet<any>('/api/asset/checks', { current: 1, size: 200 }),
     safeGet<any>('/api/asset/depreciations', { current: 1, size: 200 }),
     safeGet<any>('/api/asset/disposes', { current: 1, size: 200 }),
-    safeGet<any>('/api/asset/consumables', { current: 1, size: 200 })
+    safeGet<any>('/api/asset/consumables', { current: 1, size: 200 }),
+    safeGet<any>('/api/asset/reconcile', { current: 1, size: 1 })
   ])
 
   if (cardPage?.records) {
@@ -147,7 +150,7 @@ export async function bootstrapAssetData(): Promise<void> {
         unit: row.unit || '台',
         originalValue: original,
         residualRate: Number(row.residualRate || 5),
-        depMonths: Number(row.depMonths || 36),
+        depMonths: Number(row.depMonths || 60),
         depMethod: '年限平均法',
         useStartDate: row.useStartDate || '',
         depTaken: Number(row.depTaken || 0),
@@ -163,7 +166,7 @@ export async function bootstrapAssetData(): Promise<void> {
         apNo: row.apNo,
         voucherNo: row.voucherNo,
         depVoucherNo: row.depVoucherNo,
-        ticketNo: row.ticketNo,
+        approvalInstanceId: row.approvalInstanceId,
         budgetOccupied: original,
         budgetReleased: yuanNumber(row.releasedBudget)
       }
@@ -178,12 +181,18 @@ export async function bootstrapAssetData(): Promise<void> {
     Object.assign(assetStats, {
       total: rows.length,
       originalValue: rows.reduce((s, r) => s + r.originalValue, 0),
-      netValue: rows.filter((r) => r.status !== '已报废').reduce((s, r) => s + r.originalValue, 0),
+      inBookOriginalValue: rows.filter((r) => r.status !== '已报废').reduce((s, r) => s + r.originalValue, 0),
+      netValue: rows.filter((r) => r.status !== '已报废').reduce((s, r) => {
+        const months = r.depMonths > 0 ? r.depMonths : 60
+        const net = r.originalValue - r.originalValue * (1 - r.residualRate / 100) / months * r.depTaken
+        return s + Math.max(0, Math.round(net * 100) / 100)
+      }, 0),
       inUse: rows.filter((r) => r.status === '在用').length,
       inStock: rows.filter((r) => r.status === '在库').length,
       repairing: rows.filter((r) => r.status === '维修中').length,
-      toDispose: rows.filter((r) => r.status === '待报废').length,
-      linkedTickets: rows.filter((r) => r.ticketNo).length
+      toDispose: ((disposePage?.records as any[]) || []).filter(
+        (r) => ['WAITING', 'PENDING', 'APPROVING'].includes(String(r.status || ''))
+      ).length
     })
     replace(categoryStats, assetCategories.map((cat) => ({
       category: cat,
@@ -225,7 +234,7 @@ export async function bootstrapAssetData(): Promise<void> {
       org: row.orgName || row.deptName || '',
       useDate: row.useDate || '',
       expectReturn: row.expectReturn || '',
-      ticketNo: row.ticketNo || '',
+      approvalInstanceId: row.approvalInstanceId || '',
       purpose: row.purpose || '',
       status: docStatusOf(row.status)
     })))
@@ -253,7 +262,7 @@ export async function bootstrapAssetData(): Promise<void> {
       repairNo: row.no || '',
       cardNo: row.cardNo || '',
       assetName: row.assetName || '',
-      ticketNo: row.ticketNo || '',
+      approvalInstanceId: row.approvalInstanceId || '',
       fault: row.fault || '',
       vendor: row.vendor || '',
       sendDate: row.sendDate || row.createdAt || '',
@@ -288,7 +297,7 @@ export async function bootstrapAssetData(): Promise<void> {
       period: row.period || '',
       originalValue: yuanNumber(row.originalValue),
       residualRate: Number(row.residualRate || 5),
-      depMonths: Number(row.depMonths || 36),
+      depMonths: Number(row.depMonths || 60),
       monthDep: yuanNumber(row.amount),
       accumDep: yuanNumber(row.accumDep),
       netValue: yuanNumber(row.netValue),
@@ -305,6 +314,7 @@ export async function bootstrapAssetData(): Promise<void> {
       cardNo: row.cardNo || '',
       assetName: row.assetName || '',
       originalValue: yuanNumber(row.originalValue),
+      writeOffAmount: yuanNumber(row.writeOffAmount ?? row.releasedBudget),
       netValue: yuanNumber(row.netValue),
       method: row.method || '',
       reason: row.reason || '',
@@ -331,4 +341,20 @@ export async function bootstrapAssetData(): Promise<void> {
       (row) => Number(row.stock || 0) < Number(row.threshold || 0)
     ).length
   }
+
+  const rec = (reconcilePage?.records as any[] | undefined)?.[0]
+  Object.assign(reconcileStats, rec ? {
+    period: rec.period || '',
+    ledgerGross: yuanNumber(rec.ledgerGross ?? rec.ledgerTotal),
+    financeGross: yuanNumber(rec.financeGross),
+    financeWriteOff: yuanNumber(rec.financeWriteOff),
+    clearingNet: yuanNumber(rec.clearingNet),
+    diffAmount: yuanNumber(rec.diffAmount),
+    status: rec.status || '',
+    remark: rec.remark || '',
+    hasData: true
+  } : {
+    period: '', ledgerGross: 0, financeGross: 0, financeWriteOff: 0,
+    clearingNet: 0, diffAmount: 0, status: '', remark: '', hasData: false
+  })
 }

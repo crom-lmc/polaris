@@ -132,14 +132,14 @@ export const assetPages: Record<string, PageConfig> = {
     createPerm: 'asset:transfer:edit', editPerm: 'asset:transfer:edit', minWidth: 850
   },
   repairs: {
-    key: 'repairs', path: 'repairs', title: '维修管理', appCode: 'asset', searchPlaceholder: '维修单/资产编号/工单号',
+    key: 'repairs', path: 'repairs', title: '维修管理', appCode: 'asset', searchPlaceholder: '维修单/资产编号/审批实例',
     columns: [
       { title: '维修单号', dataIndex: 'no', width: 190 }, { title: '资产编号', dataIndex: 'cardNo', width: 190 },
-      { title: '来源工单', dataIndex: 'ticketNo', width: 190 }, { title: '故障描述', dataIndex: 'fault', width: 240, ellipsis: true },
+      { title: '审批实例', dataIndex: 'approvalInstanceId', width: 190 }, { title: '故障描述', dataIndex: 'fault', width: 240, ellipsis: true },
       { title: '维修方', dataIndex: 'vendor', width: 140 }, { title: '金额', dataIndex: 'amount', width: 110 },
       { title: '状态', dataIndex: 'status', width: 100, labels: docStatus }
     ],
-    fields: [{ key: 'cardNo', label: '资产编号', type: 'asset' as const, required: true, placeholder: '点击选择资产编号' }, { key: 'ticketNo', label: '来源工单号' }, { key: 'fault', label: '故障描述', type: 'textarea' as const, required: true }, { key: 'vendor', label: '维修方' }, { key: 'amount', label: '金额', type: 'number' as const, required: true }],
+    fields: [{ key: 'cardNo', label: '资产编号', type: 'asset' as const, required: true, placeholder: '点击选择资产编号' }, { key: 'approvalInstanceId', label: '审批实例号' }, { key: 'fault', label: '故障描述', type: 'textarea' as const, required: true }, { key: 'vendor', label: '维修方' }, { key: 'amount', label: '金额', type: 'number' as const, required: true }],
     createPerm: 'asset:repair:edit', editPerm: 'asset:repair:edit', minWidth: 1060
   },
   checks: {

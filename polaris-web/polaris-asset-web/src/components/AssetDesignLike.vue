@@ -7,7 +7,7 @@ import { bootstrapAssetData } from '@/data/assetRuntime'
 import {
   assetCards, acceptanceRows, inboundRows, useRows, transferRows, repairRows, checkRows, depRows, disposeRows,
   consumables, assetCategories, categoryStats, statusColor, categoryColor, costCenters, orgs,
-  closedLoopSteps, assetStats, financeFixedAssetGross, financeClearingAmount, DESIGN_DEMO,
+  closedLoopSteps, assetStats, reconcileStats, DESIGN_DEMO,
   type AssetCard, type AssetStatus, type AssetCategory
 } from '@/data/assetRuntime'
 import { scrollXOf, clientList } from '@/utils/table'
@@ -66,13 +66,14 @@ function onAcceptancePicked(row: PickerRow) {
   inboundForm.spec = String(row.spec || '')
   inboundForm.unit = String(row.unit || '')
   if (row.qty != null) inboundForm.qty = Number(row.qty)
+  inboundForm.amount = row.amount == null ? undefined : Number(row.amount)
 }
 async function submitInbound() {
   const required: Array<[string, unknown]> = [
     ['验收单号', inboundForm.acceptNo], ['合同号', inboundForm.contractNo],
     ['入库物品', inboundForm.itemName], ['规格型号', inboundForm.spec],
-    ['单位', inboundForm.unit], ['数量', inboundForm.qty],
-    ['金额', inboundForm.amount], ['供应商', inboundForm.supplierName]
+    ['单位', inboundForm.unit],     ['数量', inboundForm.qty],
+    ['到货金额', inboundForm.amount], ['供应商', inboundForm.supplierName]
   ]
   const missing = required.filter(([, value]) => value === undefined || value === null || value === '')
   if (missing.length) {
@@ -88,8 +89,7 @@ async function submitInbound() {
       itemName: inboundForm.itemName,
       spec: inboundForm.spec,
       unit: inboundForm.unit,
-      qty: inboundForm.qty,
-      amount: inboundForm.amount
+      qty: inboundForm.qty
     })
     message.success('入库单创建成功')
     inboundFormOpen.value = false
@@ -427,7 +427,7 @@ const cardColumns = [
 ]
 const netValueOf = (a: AssetCard) => a.status === '已报废' ? 0
   : Math.round((a.originalValue - a.originalValue * (1 - a.residualRate / 100) / a.depMonths * a.depTaken) * 100) / 100
-const statusOptions = (['在库', '在用', '维修中', '待报废', '已报废'] as AssetStatus[]).map(v => ({ label: v, value: v }))
+const statusOptions = (['在库', '在用', '维修中', '已报废'] as AssetStatus[]).map(v => ({ label: v, value: v }))
 const categoryOptions = assetCategories.map(v => ({ label: v, value: v }))
 const orgOptions = orgs.map(v => ({ label: v, value: v }))
 
@@ -465,7 +465,7 @@ const useColumns = [
   { title: '组织', dataIndex: 'org', width: 140 },
   { title: '领用日期', dataIndex: 'useDate', width: 115 },
   { title: '预计归还', dataIndex: 'expectReturn', width: 115 },
-  { title: '服务台工单', dataIndex: 'ticketNo', width: 165 },
+  { title: '审批实例', dataIndex: 'approvalInstanceId', width: 165 },
   { title: '用途', dataIndex: 'purpose', width: 180 },
   { title: '状态', dataIndex: 'status', width: 110 },
   { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
@@ -490,7 +490,7 @@ const repairColumns = [
   { title: '维修单号', dataIndex: 'repairNo', width: 155 },
   { title: '资产卡片', dataIndex: 'cardNo', width: 155 },
   { title: '资产', dataIndex: 'assetName', width: 175 },
-  { title: '服务台工单', dataIndex: 'ticketNo', width: 165 },
+  { title: '审批实例', dataIndex: 'approvalInstanceId', width: 165 },
   { title: '故障描述', dataIndex: 'fault', width: 240 },
   { title: '维修商', dataIndex: 'vendor', width: 165 },
   { title: '送修日期', dataIndex: 'sendDate', width: 115 },
@@ -530,9 +530,11 @@ const depColumns = [
   { title: '折旧凭证', dataIndex: 'voucherNo', width: 170 }
 ]
 const yuan = (n: number) => `¥ ${n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-/** 账实核对：台账原值 vs 财务固定资产科目（排除预付款），必须为 0 差异 */
-const reconcileDiff = computed(() => Math.round((assetStats.originalValue - financeFixedAssetGross) * 100) / 100)
-const releasedBudget = computed(() => disposeRows.filter((d) => d.status === '已处置').reduce((s, d) => s + (d.releasedBudget || 0), 0))
+/** 账实核对：在账原值对财务核销后固定资产科目，容差 0.01 元，差异非 0 仅告警不阻断结账 */
+const reconcileDiff = computed(() => reconcileStats.hasData
+  ? reconcileStats.diffAmount
+  : Math.round((assetStats.inBookOriginalValue - reconcileStats.financeGross) * 100) / 100)
+const releasedBudget = computed(() => disposeRows.reduce((s, d) => s + (d.releasedBudget || 0), 0))
 
 // ---------- 报废 ----------
 const disposeColumns = [
@@ -540,6 +542,7 @@ const disposeColumns = [
   { title: '资产卡片', dataIndex: 'cardNo', width: 155 },
   { title: '资产', dataIndex: 'assetName', width: 175 },
   { title: '原值', key: 'originalValue', width: 100, align: 'right' as const },
+  { title: '固定资产核销', key: 'writeOffAmount', width: 130, align: 'right' as const },
   { title: '净值', key: 'netValue', width: 100, align: 'right' as const },
   { title: '方式', dataIndex: 'method', width: 80 },
   { title: '原因', dataIndex: 'reason', width: 260 },
@@ -572,9 +575,9 @@ function jumpLoop(to: string) {
 
 // ---------- 各台账列表：客户端搜索 + 分页（与线上管理列表同口径）----------
 const inboundList = clientList(() => inboundRows, r => [r.inboundNo, r.contractNo, r.acceptNo, r.itemName, r.cardNos, r.apNo, r.voucherNo], '单')
-const useList = clientList(() => useFiltered.value, r => [r.useNo, r.cardNo, r.assetName, r.applicant, r.org, r.ticketNo, r.purpose], '单')
+const useList = clientList(() => useFiltered.value, r => [r.useNo, r.cardNo, r.assetName, r.applicant, r.org, r.approvalInstanceId, r.purpose], '单')
 const transferList = clientList(() => transferRows, r => [r.transferNo, r.cardNo, r.assetName, r.fromOrg, r.toOrg, r.fromCustodian, r.toCustodian], '单')
-const repairList = clientList(() => repairRows, r => [r.repairNo, r.cardNo, r.assetName, r.ticketNo, r.fault, r.vendor], '单')
+const repairList = clientList(() => repairRows, r => [r.repairNo, r.cardNo, r.assetName, r.approvalInstanceId, r.fault, r.vendor], '单')
 const checkList = clientList(() => checkRows, r => [r.checkNo, r.scope, r.org, r.checker], '单')
 const depList = clientList(() => depRows, r => [r.cardNo, r.assetName, r.period, r.subject, r.voucherNo], '条')
 const disposeList = clientList(() => disposeRows, r => [r.disposeNo, r.cardNo, r.assetName, r.method, r.reason, r.clearVoucherNo], '单')
@@ -608,12 +611,12 @@ const reuseCards = [
 const docFormOpen = ref(false)
 const docAssetPickerOpen = ref(false)
 const docForm = reactive({
-  kind: 'repair', cardNo: '', ticketNo: '', fault: '', vendor: '',
+  kind: 'repair', cardNo: '', approvalInstanceId: '', fault: '', vendor: '',
   checkName: '', checkDate: '', method: '', amount: undefined as number | undefined
 })
 function openDocCreate(kind: string) {
   Object.assign(docForm, {
-    kind, cardNo: '', ticketNo: '', fault: '', vendor: '',
+    kind, cardNo: '', approvalInstanceId: '', fault: '', vendor: '',
     checkName: '', checkDate: new Date().toISOString().slice(0, 10), method: '', amount: undefined
   })
   docFormOpen.value = true
@@ -626,7 +629,7 @@ async function submitDoc() {
     if (docForm.kind === 'repair') {
       if (!docForm.cardNo || !docForm.fault) { message.warning('请选择资产编号并填写故障描述'); return }
       await post('/api/asset/repairs', {
-        cardNo: docForm.cardNo, ticketNo: docForm.ticketNo, fault: docForm.fault,
+        cardNo: docForm.cardNo, approvalInstanceId: docForm.approvalInstanceId, fault: docForm.fault,
         vendor: docForm.vendor, amount: docForm.amount
       })
     } else if (docForm.kind === 'check') {
@@ -692,11 +695,11 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
           </div>
           <div class="ad-stat clickable" @click="go('asset-use')">
             <span class="ad-stat-label">在用 / 在库</span><strong class="ad-stat-value">{{ assetStats.inUse }}<span>/ {{ assetStats.inStock }}</span></strong>
-            <span class="ad-stat-foot">维修 {{ assetStats.repairing }} · 待报废 {{ assetStats.toDispose }}</span>
+            <span class="ad-stat-foot">维修 {{ assetStats.repairing }} · 处置审批中 {{ assetStats.toDispose }}</span>
           </div>
         </div>
         <a-alert v-if="DESIGN_DEMO" class="ad-alert" type="info" show-icon message="台账边界"
-                 description="只有需要管到报废的实物（电脑、投影、门禁设备）才建资产卡片；办公用品等低值易耗品领用后直接走费用，不进固定资产台账。服务台只做领用/维修申请入口，不建资产表。" />
+                 description="只有需要管到报废的实物（电脑、投影、门禁设备）才建资产卡片；办公用品等低值易耗品领用后直接走费用，不进固定资产台账。领用/维修由资产中心自主发起并走审批中心，不依赖服务台工单。" />
         <div class="ad-grid-2">
           <a-card class="ad-card" size="small" title="资产分类分布">
             <div class="ad-bar-list">
@@ -757,7 +760,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
                 <a v-if="record.status === '在用'" @click="go('asset-repair')">报修</a>
                 <a v-if="record.status === '维修中'" @click="message.info('催修通知已提交处理人')">催修</a>
                 <a v-if="record.status === '在用'" @click="go('asset-dispose')">报废</a>
-                <a v-if="record.status === '待报废'" @click="go('asset-dispose')">查看报废单</a>
+                <a v-if="record.status === '已报废'" @click="go('asset-dispose')">查看处置单</a>
               </a-space>
             </template>
           </template>
@@ -798,14 +801,14 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         </a-tabs>
       </section>
       <section class="ft-head toolbar">
-        <a-input v-model:value="useList.keyword" placeholder="领用单号 / 资产 / 申请人 / 工单" style="width: 280px" allow-clear />
+        <a-input v-model:value="useList.keyword" placeholder="领用单号 / 资产 / 申请人 / 审批实例" style="width: 280px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openUseCreate">＋ 新建领用单</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="useColumns" :data-source="useList.filtered"
                  :pagination="useList.pagination" :scroll="scrollXOf(useColumns)">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'ticketNo'"><a v-if="record.ticketNo" @click="message.info('服务台工单 ' + record.ticketNo)">{{ record.ticketNo }}</a><span v-else class="ad-muted">—</span></template>
+            <template v-if="column.key === 'approvalInstanceId'"><a v-if="record.approvalInstanceId" @click="message.info('审批实例 ' + record.approvalInstanceId)">{{ record.approvalInstanceId }}</a><span v-else class="ad-muted">—</span></template>
             <template v-else-if="column.key === 'status'"><a-tag :color="record.status === '逾期未还' ? 'red' : record.status === '审批中' ? 'processing' : record.status === '已归还' ? 'default' : 'green'">{{ record.status }}</a-tag></template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="8">
@@ -840,14 +843,14 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <!-- ============ 维修管理 ============ -->
     <template v-else-if="props.section === 'asset-repair'">
       <section class="ft-head toolbar">
-        <a-input v-model:value="repairList.keyword" placeholder="维修单号 / 资产卡片 / 故障 / 维修商 / 工单" style="width: 340px" allow-clear />
+        <a-input v-model:value="repairList.keyword" placeholder="维修单号 / 资产卡片 / 故障 / 维修商 / 审批实例" style="width: 340px" allow-clear />
         <span class="grow" /><a-button @click="bootstrapAssetData">刷新</a-button><a-button type="primary" @click="openDocCreate('repair')">＋ 新建维修单</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="repairColumns" :data-source="repairList.filtered"
                  :pagination="repairList.pagination" :scroll="scrollXOf(repairColumns)">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'ticketNo'"><a v-if="record.ticketNo" @click="message.info('服务台工单 ' + record.ticketNo)">{{ record.ticketNo }}</a><span v-else class="ad-muted">—</span></template>
+            <template v-if="column.key === 'approvalInstanceId'"><a v-if="record.approvalInstanceId" @click="message.info('审批实例 ' + record.approvalInstanceId)">{{ record.approvalInstanceId }}</a><span v-else class="ad-muted">—</span></template>
             <template v-else-if="column.key === 'cost'">{{ record.cost ? yuan(record.cost) : '—' }}</template>
             <template v-else-if="column.key === 'status'"><a-tag :color="record.status === '维修中' ? 'processing' : record.status === '已返还' ? 'green' : 'default'">{{ record.status }}</a-tag></template>
           </template>
@@ -911,7 +914,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-table class="ft-table tbl-empty-mode" row-key="id" :columns="disposeColumns" :data-source="disposeList.filtered"
                  :pagination="disposeList.pagination" :scroll="scrollXOf(disposeColumns)">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'originalValue' || column.key === 'netValue'">{{ yuan(record[column.key as keyof typeof record] as number) }}</template>
+            <template v-if="column.key === 'originalValue' || column.key === 'writeOffAmount' || column.key === 'netValue'">{{ yuan(record[column.key as keyof typeof record] as number) }}</template>
             <template v-else-if="column.key === 'clearVoucherNo'"><a v-if="record.clearVoucherNo" @click="message.info('凭证 ' + record.clearVoucherNo)">{{ record.clearVoucherNo }}</a><span v-else class="ad-muted">待生成</span></template>
             <template v-else-if="column.key === 'releasedBudget'">{{ record.releasedBudget ? yuan(record.releasedBudget) : '—' }}</template>
             <template v-else-if="column.key === 'status'"><a-tag :color="record.status === '已处置' ? 'green' : record.status === '审批中' ? 'processing' : 'default'">{{ record.status }}</a-tag></template>
@@ -924,7 +927,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <template v-else-if="props.section === 'asset-consumable'">
       <section v-if="DESIGN_DEMO" class="ft-head ad-alert-wrap">
         <a-alert type="info" show-icon message="台账边界：低值易耗品不建资产卡片"
-                 description="办公用品、鼠标键盘等消耗品领用后直接走费用（财务中心费用报销/其他费用单），不进固定资产台账、不参与折旧。服务台申领入口审批通过后扣减库存并推费用单。" />
+                 description="办公用品、鼠标键盘等消耗品领用后直接走费用（财务中心费用报销/其他费用单），不进固定资产台账、不参与折旧。资产中心领用出库审批通过后扣减库存并推费用单。" />
       </section>
       <section class="ft-head toolbar">
         <a-input v-model:value="consumableList.keyword" placeholder="物品名称 / 单位" style="width: 280px" allow-clear />
@@ -967,7 +970,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <a-descriptions-item label="应付单">YF-20261130-000056 · 到货验收款</a-descriptions-item>
             <a-descriptions-item label="入账凭证">PZ-20261130-000226</a-descriptions-item>
             <a-descriptions-item label="折旧凭证">PZ-20261101-000231（每月汇总）</a-descriptions-item>
-            <a-descriptions-item label="服务台工单">SD-20261106-0031 / SD-20261119-0180</a-descriptions-item>
+            <a-descriptions-item label="审批实例">{{ (useRows.find(r => r.approvalInstanceId) || repairRows.find(r => r.approvalInstanceId))?.approvalInstanceId || '—' }}</a-descriptions-item>
           </a-descriptions>
           <a-table class="ft-table ad-mt" row-key="no" size="small" :pagination="false"
                    :columns="[{ title: '验收单', dataIndex: 'no', width: 170 }, { title: '合同', dataIndex: 'contractNo', width: 170 }, { title: '物料', dataIndex: 'itemName', width: 140 }, { title: '验收数量', dataIndex: 'qty', width: 100, align: 'right' as const }, { title: '金额', key: 'amount', width: 120, align: 'right' as const }, { title: '应付单', dataIndex: 'apNo', width: 170 }, { title: '凭证号', dataIndex: 'voucherNo', width: 170 }]"
@@ -985,15 +988,15 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <template v-else-if="props.section === 'asset-reconcile'">
       <section class="ft-scroll ft-bottom">
         <div class="ad-stats">
-          <div class="ad-stat"><span class="ad-stat-label">台账原值</span><strong class="ad-stat-value">{{ (assetStats.originalValue / 10000).toFixed(1) }}<span>万元</span></strong><span class="ad-stat-foot">资产中心 · {{ assetStats.total }} 张卡片</span></div>
-          <div class="ad-stat"><span class="ad-stat-label">财务固定资产科目</span><strong class="ad-stat-value">{{ (financeFixedAssetGross / 10000).toFixed(1) }}<span>万元</span></strong><span class="ad-stat-foot">财务中心 · 排除预付款</span></div>
-          <div class="ad-stat"><span class="ad-stat-label">差异</span><strong class="ad-stat-value" :class="reconcileDiff ? 'ad-up' : ''">{{ reconcileDiff >= 0 ? '+' : '' }}{{ (reconcileDiff / 10000).toFixed(1) }}<span>万元</span></strong><span class="ad-stat-foot">{{ reconcileDiff ? '需逐卡追溯' : '账实相符' }}</span></div>
-          <div class="ad-stat"><span class="ad-stat-label">已释放预算</span><strong class="ad-stat-value">{{ (releasedBudget / 10000).toFixed(2) }}<span>万元</span></strong><span class="ad-stat-foot">清理凭证合计 {{ (financeClearingAmount / 10000).toFixed(2) }} 万元</span></div>
+          <div class="ad-stat"><span class="ad-stat-label">在账原值</span><strong class="ad-stat-value">{{ (assetStats.inBookOriginalValue / 10000).toFixed(1) }}<span>万元</span></strong><span class="ad-stat-foot">资产中心 · 排除已报废/盘亏核销卡片</span></div>
+          <div class="ad-stat"><span class="ad-stat-label">财务固定资产科目（核销后）</span><strong class="ad-stat-value">{{ reconcileStats.hasData ? (reconcileStats.financeGross / 10000).toFixed(1) : '—' }}<span>万元</span></strong><span class="ad-stat-foot">财务中心 · 原值对原值，折旧单列</span></div>
+          <div class="ad-stat"><span class="ad-stat-label">差异</span><strong class="ad-stat-value" :class="reconcileStats.hasData && Math.abs(reconcileDiff) > 0.01 ? 'ad-up' : ''">{{ reconcileStats.hasData ? ((reconcileDiff >= 0 ? '+' : '') + (reconcileDiff / 10000).toFixed(1)) : '—' }}<span>万元</span></strong><span class="ad-stat-foot">{{ reconcileStats.hasData ? (Math.abs(reconcileDiff) <= 0.01 ? '账实相符（容差 0.01 元）' : '需逐卡追溯，不阻断结账') : '尚未执行核对' }}</span></div>
+          <div class="ad-stat"><span class="ad-stat-label">原值核销 / 预算释放</span><strong class="ad-stat-value">{{ (releasedBudget / 10000).toFixed(2) }}<span>万元</span></strong><span class="ad-stat-foot">固定资产核销 {{ (reconcileStats.financeWriteOff / 10000).toFixed(2) }} 万 · 清理净值 {{ (reconcileStats.clearingNet / 10000).toFixed(2) }} 万</span></div>
         </div>
         <a-card class="ad-card ad-mt" size="small" title="按成本中心对账">
           <a-table class="ft-table tbl-empty-mode" row-key="code" size="small"
-                   :columns="[{ title: '成本中心', dataIndex: 'name', width: 240 }, { title: '编码', dataIndex: 'code', width: 150 }, { title: '台账卡片数', key: 'cards', width: 130, align: 'right' as const }, { title: '台账原值', key: 'value', width: 140, align: 'right' as const }, { title: '状态', key: 'status', width: 110 }]"
-                   :data-source="costCenters.map(c => ({ ...c, cards: assetCards.filter(a => a.costCenter === c.code).length, value: assetCards.filter(a => a.costCenter === c.code).reduce((s, a) => s + a.originalValue, 0), status: '相符' }))"
+                   :columns="[{ title: '成本中心', dataIndex: 'name', width: 240 }, { title: '编码', dataIndex: 'code', width: 150 }, { title: '在账卡片数', key: 'cards', width: 130, align: 'right' as const }, { title: '在账原值', key: 'value', width: 140, align: 'right' as const }, { title: '状态', key: 'status', width: 110 }]"
+                   :data-source="costCenters.map(c => { const inBook = assetCards.filter(a => a.costCenter === c.code && a.status !== '已报废'); return { ...c, cards: inBook.length, value: inBook.reduce((s, a) => s + a.originalValue, 0), status: '相符' } })"
                    :pagination="false">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'value'">{{ yuan(record.value) }}</template>
@@ -1001,7 +1004,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             </template>
           </a-table>
         </a-card>
-        <div class="ad-note">成本中心复用 EHR 公司主体（不单独建 CC 表）。财务回写预算占用与成本中心归属到资产台账，月末结账前按成本中心核对台账原值与财务固定资产科目，差异需逐卡追溯。</div>
+        <div class="ad-note">成本中心复用 EHR 公司主体（不单独建 CC 表）。月末按成本中心核对在账原值与财务核销后固定资产科目，原值对原值、累计折旧单列；容差 0.01 元，差异非 0 仅出待核查清单并告警，不阻断结账。清理凭证按净值单列，固定资产核销与预算释放按原值。</div>
       </section>
     </template>
 
@@ -1041,7 +1044,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
           <a-descriptions-item label="应付单">{{ detailRow.apNo || '—' }}</a-descriptions-item>
           <a-descriptions-item label="入账凭证">{{ detailRow.voucherNo || '—' }}</a-descriptions-item>
           <a-descriptions-item label="最近折旧凭证">{{ detailRow.depVoucherNo || '—' }}</a-descriptions-item>
-          <a-descriptions-item label="服务台工单">{{ detailRow.ticketNo || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="审批实例">{{ detailRow.approvalInstanceId || '—' }}</a-descriptions-item>
           <a-descriptions-item label="预算占用">{{ detailRow.budgetOccupied ? yuan(detailRow.budgetOccupied) : '—' }}</a-descriptions-item>
           <a-descriptions-item label="已释放预算">{{ detailRow.budgetReleased ? yuan(detailRow.budgetReleased) : '—' }}</a-descriptions-item>
         </a-descriptions>
@@ -1072,8 +1075,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-form-item label="数量" required>
           <a-input-number v-model:value="inboundForm.qty" :min="1" class="ad-full" placeholder="选择验收单后自动带出，可修改" />
         </a-form-item>
-        <a-form-item label="金额" required>
-          <a-input-number v-model:value="inboundForm.amount" :min="0" class="ad-full" placeholder="请输入入库金额" />
+        <a-form-item label="到货金额" required>
+          <a-input-number v-model:value="inboundForm.amount" :min="0" class="ad-full" readonly placeholder="选择验收单后自动带出" />
         </a-form-item>
         <a-form-item label="供应商" required>
           <a-input v-model:value="inboundForm.supplierName" placeholder="选择验收单后自动带出，可修改" />
@@ -1272,7 +1275,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <a-input v-model:value="docForm.cardNo" readonly class="pick-input" placeholder="点击选择资产编号" @click="docAssetPickerOpen = true" />
           </a-form-item>
           <template v-if="docForm.kind === 'repair'">
-            <a-form-item label="服务台工单号"><a-input v-model:value="docForm.ticketNo" /></a-form-item>
+            <a-form-item label="审批实例号"><a-input v-model:value="docForm.approvalInstanceId" /></a-form-item>
             <a-form-item label="故障描述" required><a-textarea v-model:value="docForm.fault" :rows="3" /></a-form-item>
             <a-form-item label="维修供应商"><a-input v-model:value="docForm.vendor" /></a-form-item>
           </template>
