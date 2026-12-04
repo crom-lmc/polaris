@@ -233,7 +233,8 @@ public class WikiSupportServiceImpl implements WikiSupportService {
                 .eq("status", STATUS_PUBLISHED)
                 .isNotNull("org_code")
                 .ne("org_code", "");
-        WikiVisibilityScope.applyVisible(q, WikiVisibilityScope.roots(dataScopeService.currentScopeCode()));
+        // 组织树角标只服务「授权知识」页签，必须与列表 applyScoped 同口径：ORG / SPECIFIED，不含 PUBLIC。
+        WikiVisibilityScope.applyScoped(q, WikiVisibilityScope.roots(dataScopeService.currentScopeCode()));
         q.groupBy("org_code");
         for (Map<String, Object> row : articleMapper.selectMaps(q)) {
             String code = text(row.get("org_code"));

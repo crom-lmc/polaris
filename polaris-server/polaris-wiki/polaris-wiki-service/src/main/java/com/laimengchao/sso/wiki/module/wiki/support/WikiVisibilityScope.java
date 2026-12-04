@@ -50,6 +50,16 @@ public final class WikiVisibilityScope {
         });
     }
 
+    /** 聚合查询用普通 QueryWrapper 版本：授权知识 tab 角标同口径，ORG / SPECIFIED，不含 PUBLIC；空范围 fail-closed。 */
+    public static void applyScoped(QueryWrapper<WikiArticle> w, List<String> roots) {
+        w.and(q -> {
+            q.eq("visibility", VIS_ORG);
+            appendOrgRoots(q, roots);
+            q.or(o -> o.eq("visibility", VIS_SPECIFIED)
+                    .and(s -> appendSpecifiedRoots(s, roots)));
+        });
+    }
+
     /** 聚合查询用普通 QueryWrapper 版本，便于 select("org_code, COUNT(*) AS cnt") 后 selectMaps。 */
     public static void applyVisible(QueryWrapper<WikiArticle> w, List<String> roots) {
         if (roots == null || roots.isEmpty()) {
