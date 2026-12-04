@@ -276,13 +276,16 @@ public class NoticeServiceImpl implements NoticeService {
         }
         qw.orderByDesc(NoticeMessage::getCreatedAt).last("LIMIT " + size);
         List<NoticeMessage> list = messageMapper.selectList(qw);
-        // 左侧树按「业务应用 → 业务类型」分组，名称从审批模板取；非审批消息退回模块名
+        // 左侧树按「业务应用 → 业务类型」分组：审批消息从审批模板取；
+        // 非审批消息从消息规则取归属应用（规则的 appCode），不能从 bizType 猜——
+        // 服务台 / 调度中心的 bizType 是 SERVICE_TICKET / job_alarm，推不出应用编码 service / job。
         Map<String, ApprovalTemplate> tplMap = resolveTemplates(list);
+        Map<String, NoticeRule> ruleMap = resolveRules(list);
         Map<Long, List<NoticeAttachmentVO>> attMap = attachmentService.listByNoticeIds(
                 list.stream().map(NoticeMessage::getId).toList());
         return list.stream()
                 .map(m -> toMessageVO(m, m.getBizType() == null ? null : tplMap.get(m.getBizType()),
-                        attMap.getOrDefault(m.getId(), List.of())))
+                        ruleMap.get(m.getRuleCode()), attMap.getOrDefault(m.getId(), List.of())))
                 .toList();
     }
 
@@ -435,7 +438,23 @@ public class NoticeServiceImpl implements NoticeService {
                         ApprovalTemplate::getBizType, t -> t, (a, b) -> a));
     }
 
-    private NoticeMessageVO toMessageVO(NoticeMessage m, ApprovalTemplate tpl, List<NoticeAttachmentVO> attachments) {
+    /** 非审批消息的归属应用从消息规则取（配置中心规则上维护的 appCode），避免在前端猜 bizType。 */
+    private Map<String, NoticeRule> resolveRules(List<NoticeMessage> list) {
+        List<String> codes = list.stream()
+                .map(NoticeMessage::getRuleCode)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+        if (codes.isEmpty()) {
+            return Map.of();
+        }
+        return ruleMapper.selectList(new LambdaQueryWrapper<NoticeRule>().in(NoticeRule::getCode, codes))
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(NoticeRule::getCode, r -> r, (a, b) -> a));
+    }
+
+    private NoticeMessageVO toMessageVO(NoticeMessage m, ApprovalTemplate tpl, NoticeRule rule,
+                                        List<NoticeAttachmentVO> attachments) {
         NoticeMessageVO vo = new NoticeMessageVO();
         vo.setId(m.getId());
         vo.setModule(m.getModule());
@@ -455,8 +474,10 @@ public class NoticeServiceImpl implements NoticeService {
             vo.setGroupApp(tpl.getAppCode());
             vo.setGroupName(tpl.getBizName());
         } else {
-            vo.setGroupApp("");
-            vo.setGroupName(m.getModule());
+            // 规则上配了归属应用就用它（service / job 等），没配才归「通用」
+            vo.setGroupApp(rule == null ? "" : safe(rule.getAppCode()));
+            vo.setGroupName(StringUtils.hasText(m.getModule()) ? m.getModule()
+                    : (rule == null ? "" : safe(rule.getName())));
         }
         return vo;
     }
