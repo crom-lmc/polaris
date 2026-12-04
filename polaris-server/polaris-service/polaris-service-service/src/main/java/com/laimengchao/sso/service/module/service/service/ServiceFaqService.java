@@ -7,7 +7,7 @@ import com.laimengchao.sso.service.module.service.entity.ServiceFaq;
 /** 服务台 FAQ。 */
 public interface ServiceFaqService {
 
-    PageResult<ServiceFaq> list(String keyword, long current, long size);
+    PageResult<ServiceFaq> list(String keyword, Integer featured, long current, long size);
 
     ServiceFaq create(FaqSaveRequest request);
 

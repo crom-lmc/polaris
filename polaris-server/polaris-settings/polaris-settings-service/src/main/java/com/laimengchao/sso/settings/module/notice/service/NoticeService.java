@@ -1,5 +1,6 @@
 package com.laimengchao.sso.settings.module.notice.service;
 
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.settings.module.notice.dto.NoticeSendRequest;
 import com.laimengchao.sso.settings.module.notice.entity.NoticeRule;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeMessageVO;
@@ -40,6 +41,16 @@ public interface NoticeService {
     void deleteRule(Long id);
 
     List<NoticeMessageVO> myMessages(Long accountId, Integer kind, Boolean unreadOnly, Integer limit);
+
+    /**
+     * 我的消息服务端真分页：current/size/total 全由后端给出，不受 myMessages 的 limit 上限截断。
+     * ruleCode 可选，用于只看某一类待办（如 service.ticket.assigned）。
+     */
+    PageResult<NoticeMessageVO> myMessagePage(Long accountId, Integer kind, Boolean unreadOnly,
+                                               String ruleCode, String keyword, long current, long size);
+
+    /** 我的待办真实计数：全部/待处理/已完成/今日生成，按 ruleCode 过滤，供页签与卡片显示。 */
+    Map<String, Long> myMessageStats(Long accountId, String ruleCode);
 
     /** 审批单办结后，把该单下的待办消息一并置为已读，前端待办自然消失 */
     int markBizHandled(String bizType, String bizId);

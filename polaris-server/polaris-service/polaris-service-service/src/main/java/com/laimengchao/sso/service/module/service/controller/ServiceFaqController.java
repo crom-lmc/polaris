@@ -30,9 +30,10 @@ public class ServiceFaqController {
     @Permit(PermissionCodes.SERVICE_FAQ_LIST)
     public R<PageResult<ServiceResponses.FaqResponse>> list(
             @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "featured", required = false) Integer featured,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
             @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(ServiceResponses.page(service.list(keyword, current, size), ServiceResponses.FaqResponse::from));
+        return R.ok(ServiceResponses.page(service.list(keyword, featured, current, size), ServiceResponses.FaqResponse::from));
     }
 
     @PostMapping("/api/service/faqs")

@@ -2,6 +2,7 @@ package com.laimengchao.sso.settings.module.notice.controller;
 
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.settings.module.notice.service.NoticeAttachmentService;
 import com.laimengchao.sso.settings.module.notice.service.NoticeService;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 我的待办/消息：统一账号中心右上角消息铃铛直接调用（登录即可，无按钮权限）。
@@ -45,6 +47,23 @@ public class MeNoticeController {
                                        @RequestParam(required = false) Boolean unreadOnly,
                                        @RequestParam(required = false) Integer limit) {
         return R.ok(noticeService.myMessages(currentAccountId(), kind, unreadOnly, limit));
+    }
+
+    /** 服务端真分页：total 由后端统计，不再受 /my 的 limit 上限截断。 */
+    @GetMapping("/my/page")
+    public R<PageResult<NoticeMessageVO>> myPage(@RequestParam(required = false) Integer kind,
+                                                 @RequestParam(required = false) Boolean unreadOnly,
+                                                 @RequestParam(required = false) String ruleCode,
+                                                 @RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false, defaultValue = "1") long current,
+                                                 @RequestParam(required = false, defaultValue = "20") long size) {
+        return R.ok(noticeService.myMessagePage(currentAccountId(), kind, unreadOnly, ruleCode, keyword, current, size));
+    }
+
+    /** 真实计数：全部/待处理/已完成/今日生成，按 ruleCode 过滤；供页签与统计卡片显示。 */
+    @GetMapping("/my/stats")
+    public R<Map<String, Long>> myStats(@RequestParam(required = false) String ruleCode) {
+        return R.ok(noticeService.myMessageStats(currentAccountId(), ruleCode));
     }
 
     /** kind 不传=全部未读；1=待办未读 2=消息未读（控制台三个数字卡片按 kind 分别取） */

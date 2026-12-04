@@ -24,18 +24,20 @@ public class ServiceFaqServiceImpl implements ServiceFaqService {
     private final ServiceExtensionSupport support;
 
     @Override
-    public PageResult<ServiceFaq> list(String keyword, long current, long size) {
+    public PageResult<ServiceFaq> list(String keyword, Integer featured, long current, long size) {
         String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
         LambdaQueryWrapper<ServiceFaq> w = new LambdaQueryWrapper<>();
         dataScopeService.applyOrgScope(w, ServiceFaq::getOrgCode);
         // 前台只展示启用条目，停用的 FAQ 不再出现在知识自助页。
         w.eq(ServiceFaq::getEnabled, 1);
+        // featured 可选：0/1 时按常见/长尾过滤，null 时返回全部（搜索场景覆盖长尾）。
+        w.eq(featured != null, ServiceFaq::getFeatured, featured);
         if (kw != null) {
             w.and(i -> i.like(ServiceFaq::getQuestion, kw)
                     .or().like(ServiceFaq::getAnswer, kw)
                     .or().like(ServiceFaq::getItemCode, kw));
         }
-        w.orderByDesc(ServiceFaq::getCreatedAt);
+        w.orderByDesc(ServiceFaq::getFeatured).orderByDesc(ServiceFaq::getHelpCount);
         return support.doList(mapper, w, current, size);
     }
 

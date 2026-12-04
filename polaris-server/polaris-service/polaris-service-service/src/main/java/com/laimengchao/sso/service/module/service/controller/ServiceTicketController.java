@@ -35,10 +35,12 @@ public class ServiceTicketController {
             @RequestParam(value = "view", required = false, defaultValue = "mine") String view,
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "statuses", required = false) String statuses,
             @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "urgency", required = false) String urgency,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
             @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(ServiceResponses.page(ticketService.list(view, keyword, status, category, current, size),
+        return R.ok(ServiceResponses.page(ticketService.list(view, keyword, status, statuses, category, urgency, current, size),
                 ServiceResponses.TicketResponse::from));
     }
 
@@ -150,5 +152,11 @@ public class ServiceTicketController {
     @Permit(PermissionCodes.SERVICE_DASHBOARD_VIEW)
     public R<ServiceResponses.DashboardResponse> dashboard() {
         return R.ok(ticketService.dashboard());
+    }
+
+    @GetMapping("/overview")
+    @Permit(PermissionCodes.SERVICE_DASHBOARD_VIEW)
+    public R<ServiceResponses.OverviewResponse> overview() {
+        return R.ok(ticketService.overview());
     }
 }

@@ -21,8 +21,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** 服务台满意度评价实现。 */
@@ -58,7 +61,7 @@ public class ServiceSatisfactionServiceImpl implements ServiceSatisfactionServic
         }
         w.orderByDesc(ServiceSatisfaction::getCreatedAt);
         PageResult<ServiceSatisfaction> page = support.doList(mapper, w, current, size);
-        page.getRecords().forEach(this::fillTicketInfo);
+        fillTicketInfo(page.getRecords());
         return page;
     }
 
@@ -125,19 +128,33 @@ public class ServiceSatisfactionServiceImpl implements ServiceSatisfactionServic
 
     /** 前端展示 ticketNo / handlerName，库里只有 ticketId，按工单反查填充，不落库。 */
     private void fillTicketInfo(ServiceSatisfaction row) {
-        if (row == null || row.getTicketId() == null) {
-            return;
+        fillTicketInfo(java.util.Collections.singletonList(row));
+    }
+
+    /** 一次 IN 批量回填工单号/坐席，替代逐条 selectById 的 N+1（评价列表 200 条原本要 200 次查询）。 */
+    private void fillTicketInfo(List<ServiceSatisfaction> rows) {
+        if (rows == null || rows.isEmpty()) return;
+        List<Long> ids = rows.stream().map(ServiceSatisfaction::getTicketId)
+                .filter(Objects::nonNull).distinct().toList();
+        Map<Long, ServiceTicket> ticketById = new HashMap<>();
+        if (!ids.isEmpty()) {
+            ticketMapper.selectList(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ServiceTicket>()
+                            .in(ServiceTicket::getId, ids))
+                    .forEach(t -> ticketById.put(t.getId(), t));
         }
-        ServiceTicket ticket = ticketMapper.selectById(row.getTicketId());
-        // 历史脏数据可能把评价挂到组织外工单，回显前再做一次数据范围校验，不泄漏工单号/处理人。
-        if (ticket != null) {
-            try {
-                dataScopeService.assertCanAccessOrg(ticket.getOrgCode());
-            } catch (Exception e) {
-                ticket = null;
+        for (ServiceSatisfaction row : rows) {
+            if (row == null) continue;
+            ServiceTicket ticket = row.getTicketId() == null ? null : ticketById.get(row.getTicketId());
+            // 历史脏数据可能把评价挂到组织外工单，回显前再做一次数据范围校验，不泄漏工单号/处理人。
+            if (ticket != null) {
+                try {
+                    dataScopeService.assertCanAccessOrg(ticket.getOrgCode());
+                } catch (Exception e) {
+                    ticket = null;
+                }
             }
+            row.setTicketNo(ticket == null ? "" : ticket.getNo());
+            row.setHandlerName(ticket == null ? "" : ticket.getHandlerName());
         }
-        row.setTicketNo(ticket == null ? "" : ticket.getNo());
-        row.setHandlerName(ticket == null ? "" : ticket.getHandlerName());
     }
 }

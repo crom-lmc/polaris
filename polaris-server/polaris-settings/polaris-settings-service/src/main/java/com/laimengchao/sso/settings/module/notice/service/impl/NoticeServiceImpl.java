@@ -6,8 +6,10 @@ import com.laimengchao.sso.settings.module.notice.service.NoticeMailSender;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.settings.module.approval.entity.ApprovalTemplate;
 import com.laimengchao.sso.settings.module.approval.mapper.ApprovalTemplateMapper;
 import com.laimengchao.sso.settings.module.notice.dto.NoticeSendRequest;
@@ -287,6 +289,73 @@ public class NoticeServiceImpl implements NoticeService {
                 .map(m -> toMessageVO(m, m.getBizType() == null ? null : tplMap.get(m.getBizType()),
                         ruleMap.get(m.getRuleCode()), attMap.getOrDefault(m.getId(), List.of())))
                 .toList();
+    }
+
+    @Override
+    public PageResult<NoticeMessageVO> myMessagePage(Long accountId, Integer kind, Boolean unreadOnly,
+                                                      String ruleCode, String keyword, long current, long size) {
+        long pageNo = Math.max(1, current);
+        long pageSize = Math.min(Math.max(1, size), 500L);
+        LambdaQueryWrapper<NoticeMessage> qw = new LambdaQueryWrapper<NoticeMessage>()
+                .eq(NoticeMessage::getAccountId, accountId);
+        if (kind != null) {
+            qw.eq(NoticeMessage::getKind, kind);
+        }
+        if (Boolean.TRUE.equals(unreadOnly)) {
+            qw.isNull(NoticeMessage::getReadAt);
+        } else if (Boolean.FALSE.equals(unreadOnly)) {
+            qw.isNotNull(NoticeMessage::getReadAt);
+        }
+        if (StringUtils.hasText(ruleCode)) {
+            qw.eq(NoticeMessage::getRuleCode, ruleCode);
+        }
+        String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        if (kw != null) {
+            // 编号/标题/内容/业务号都纳入关键词匹配，与前端列展示口径一致。
+            qw.and(i -> i.like(NoticeMessage::getBizNo, kw)
+                    .or().like(NoticeMessage::getTitle, kw)
+                    .or().like(NoticeMessage::getContent, kw)
+                    .or().like(NoticeMessage::getBizId, kw));
+        }
+        qw.orderByDesc(NoticeMessage::getCreatedAt).orderByDesc(NoticeMessage::getId);
+        Page<NoticeMessage> page = messageMapper.selectPage(new Page<>(pageNo, pageSize), qw);
+        List<NoticeMessage> list = page.getRecords();
+        Map<String, ApprovalTemplate> tplMap = resolveTemplates(list);
+        Map<String, NoticeRule> ruleMap = resolveRules(list);
+        Map<Long, List<NoticeAttachmentVO>> attMap = attachmentService.listByNoticeIds(
+                list.stream().map(NoticeMessage::getId).toList());
+        List<NoticeMessageVO> vos = list.stream()
+                .map(m -> toMessageVO(m, m.getBizType() == null ? null : tplMap.get(m.getBizType()),
+                        ruleMap.get(m.getRuleCode()), attMap.getOrDefault(m.getId(), List.of())))
+                .toList();
+        return PageResult.of(vos, page.getTotal(), pageNo, pageSize);
+    }
+
+    @Override
+    public Map<String, Long> myMessageStats(Long accountId, String ruleCode) {
+        long all = messageMapper.selectCount(statsWrapper(accountId, ruleCode));
+        long waiting = messageMapper.selectCount(
+                statsWrapper(accountId, ruleCode).isNull(NoticeMessage::getReadAt));
+        long done = messageMapper.selectCount(
+                statsWrapper(accountId, ruleCode).isNotNull(NoticeMessage::getReadAt));
+        LocalDateTime today = LocalDateTime.now().toLocalDate().atStartOfDay();
+        long dueToday = messageMapper.selectCount(
+                statsWrapper(accountId, ruleCode).ge(NoticeMessage::getCreatedAt, today));
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("all", all);
+        stats.put("waiting", waiting);
+        stats.put("done", done);
+        stats.put("dueToday", dueToday);
+        return stats;
+    }
+
+    private LambdaQueryWrapper<NoticeMessage> statsWrapper(Long accountId, String ruleCode) {
+        LambdaQueryWrapper<NoticeMessage> qw = new LambdaQueryWrapper<NoticeMessage>()
+                .eq(NoticeMessage::getAccountId, accountId);
+        if (StringUtils.hasText(ruleCode)) {
+            qw.eq(NoticeMessage::getRuleCode, ruleCode);
+        }
+        return qw;
     }
 
     /** 审批单办结后，把该单下的待办消息一并置为已读，前端待办自然消失 */

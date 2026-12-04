@@ -19,6 +19,9 @@ public class ServiceFaq extends BaseEntity {
 
     private Integer helpCount;
 
+    /** 1=常见问题（默认展示），0=长尾问题（仅搜索可见）。 */
+    private Integer featured;
+
     private Integer enabled;
 
     private String orgCode;

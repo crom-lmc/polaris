@@ -157,6 +157,7 @@ public final class ServiceResponses {
         private String answer;
         private String itemCode;
         private Integer helpCount;
+        private Integer featured;
         private Integer enabled;
         private String orgCode;
 
@@ -226,6 +227,69 @@ public final class ServiceResponses {
         private Double slaMonthRate;
         private long slaMonthSample;
         private long slaMonthMet;
+    }
+
+    /** 概览聚合：状态分布/趋势/热门事项/坐席工作量/满意度，由 SQL 全量聚合，供真分页页面统计卡片使用。 */
+    @Data
+    public static class OverviewResponse {
+        private long total;
+        private long waiting;
+        private long processing;
+        private long pending;
+        private long done;
+        private long closed;
+        private long urgent;
+        private long today;
+        /** 当前账号作为申请人的状态计数（我的工单页签）。 */
+        private long mineAll;
+        private long mineProgress;
+        private long minePending;
+        private long mineDone;
+        /** 当前账号作为接单人的在处理数（工单池「我处理中」页签）。 */
+        private long myHandle;
+        /** 最近 7 天 [{date:'MM/dd', count:n}]，日期由 Java 补齐 0 值。 */
+        private List<LabelCount> weeklyBars;
+        /** 最近 7 个自然周 [{date:'MM/dd', count:n}]，date 为周起始日。 */
+        private List<LabelCount> weeklyTrend;
+        /** 热门事项全量 [{name,count}]，按工单数倒序，卡片展示 Top5、弹窗展示全部。 */
+        private List<NameCount> hotServices;
+        /** 坐席工作量全量 [{name,count,active}]，按总量倒序，卡片展示 Top5、弹窗展示全部。 */
+        private List<HandlerLoad> agentWorkload;
+        private long ratings;
+        private String score;
+        private long ratedTickets;
+        private String coverage;
+        private long fiveCount;
+        private String fiveRate;
+        private long badCount;
+        /** 评分分布 [[star,percent]]，只保留有样本项。 */
+        private List<List<Object>> scoreDist;
+        /** 各大类平均分 [[group,avg]]。 */
+        private List<List<Object>> groupScore;
+    }
+
+    @Data
+    public static class LabelCount {
+        private String date;
+        private long count;
+        public LabelCount(String date, long count) { this.date = date; this.count = count; }
+    }
+
+    @Data
+    public static class NameCount {
+        private String name;
+        private long count;
+        public NameCount(String name, long count) { this.name = name; this.count = count; }
+    }
+
+    @Data
+    public static class HandlerLoad {
+        private String name;
+        private long count;
+        private long active;
+        public HandlerLoad(String name, long count, long active) {
+            this.name = name; this.count = count; this.active = active;
+        }
     }
 
     @Data

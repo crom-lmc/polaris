@@ -18,7 +18,8 @@ public class MybatisPlusConfig {
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
         PaginationInnerInterceptor pagination = new PaginationInnerInterceptor(DbType.MYSQL);
-        pagination.setMaxLimit(200L);
+        // 不限单页条数：列表是真分页（current/size 由调用方按 total 翻页），
+        // 固定 200 上限会让前端误把第一页当全量做客户端假分页，5w+ 数据只看得到 200 条。
         interceptor.addInnerInterceptor(pagination);
         return interceptor;
     }

@@ -13,8 +13,11 @@ public interface ServiceTicketService {
     /** 分类与服务事项均来自 settings 字典，不在服务台本地维护。 */
     ServiceResponses.CatalogResponse catalog(String category);
 
-    PageResult<ServiceTicket> list(String view, String keyword, String status, String category,
-                                   long current, long size);
+    PageResult<ServiceTicket> list(String view, String keyword, String status, String statuses,
+                                   String category, String urgency, long current, long size);
+
+    /** 概览聚合统计（全量 SQL 聚合 + 短缓存），供真分页页面统计卡片使用。 */
+    ServiceResponses.OverviewResponse overview();
 
     ServiceTicket detail(String id);
 

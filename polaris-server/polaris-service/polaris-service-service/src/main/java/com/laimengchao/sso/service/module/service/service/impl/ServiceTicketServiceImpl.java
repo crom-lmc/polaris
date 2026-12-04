@@ -86,6 +86,20 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     @Value("${service.web-base-url:http://localhost:5192}")
     private String webBaseUrl;
 
+    /** dashboard 指标缓存：聚合 SQL 扫全量日志约 1~2s，页面高频读取，按数据范围+账号短 TTL 缓存。 */
+    private final java.util.concurrent.ConcurrentHashMap<String, DashboardCacheEntry> dashboardCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long DASHBOARD_CACHE_TTL_MS = 30_000L;
+
+    private static final class DashboardCacheEntry {
+        private final long at;
+        private final Object value;
+        private DashboardCacheEntry(long at, Object value) {
+            this.at = at;
+            this.value = value;
+        }
+    }
+
     @Override
     public ServiceResponses.CatalogResponse catalog(String category) {
         List<ServiceResponses.CatalogItemResponse> categories = new ArrayList<>();
@@ -118,8 +132,8 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     }
 
     @Override
-    public PageResult<ServiceTicket> list(String view, String keyword, String status, String category,
-                                          long current, long size) {
+    public PageResult<ServiceTicket> list(String view, String keyword, String status, String statuses,
+                                          String category, String urgency, long current, long size) {
         LambdaQueryWrapper<ServiceTicket> q = new LambdaQueryWrapper<>();
         dataScopeService.applyOrgScope(q, ServiceTicket::getOrgCode);
         if (keyword != null && !keyword.isBlank()) {
@@ -127,10 +141,19 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
             q.and(w -> w.like(ServiceTicket::getNo, kw)
                     .or().like(ServiceTicket::getTitle, kw)
                     .or().like(ServiceTicket::getApplicantName, kw)
-                    .or().like(ServiceTicket::getItemName, kw));
+                    .or().like(ServiceTicket::getItemName, kw)
+                    .or().like(ServiceTicket::getDeptName, kw)
+                    .or().like(ServiceTicket::getHandlerName, kw));
         }
         if (status != null && !status.isBlank()) q.eq(ServiceTicket::getStatus, status.trim());
+        // 「已完成」是多个终态的并集，前端 tab 传 statuses=RESOLVED,CLOSED,REJECTED,CANCELLED。
+        if (statuses != null && !statuses.isBlank()) {
+            List<String> values = java.util.Arrays.stream(statuses.split(","))
+                    .map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
+            if (!values.isEmpty()) q.in(ServiceTicket::getStatus, values);
+        }
         if (category != null && !category.isBlank()) q.eq(ServiceTicket::getCategory, category.trim());
+        if (urgency != null && !urgency.isBlank()) q.eq(ServiceTicket::getUrgency, urgency.trim());
         // view 白名单：mine/pool/handle/all 之外的取值一律退化为 mine，不能借未知 view 绕过口径。
         String safeView = view == null ? "mine" : view.trim().toLowerCase();
         if (!List.of("mine", "pool", "handle", "all").contains(safeView)) safeView = "mine";
@@ -483,93 +506,59 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
 
     @Override
     public ServiceResponses.DashboardResponse dashboard() {
-        LambdaQueryWrapper<ServiceTicket> q = new LambdaQueryWrapper<>();
-        dataScopeService.applyOrgScope(q, ServiceTicket::getOrgCode);
-        List<ServiceTicket> all = ticketMapper.selectList(q);
-        ServiceResponses.DashboardResponse out = new ServiceResponses.DashboardResponse();
-        out.setTotal(all.size());
-        out.setWaiting(all.stream().filter(r -> "WAITING".equals(r.getStatus())).count());
-        out.setProcessing(all.stream().filter(r -> "PROCESSING".equals(r.getStatus())).count());
-        out.setResolved(all.stream().filter(r -> TERMINAL.contains(r.getStatus())).count());
-        out.setMine(all.stream().filter(r -> currentAccountId().equals(r.getApplicantId())).count());
-        fillQualityMetrics(out, all);
-        return out;
+        // 指标按数据范围+账号短 TTL 缓存：聚合 SQL 要扫全量日志，页面/统计高频读，避免每次都算。
+        String scopeCode = dataScopeService.currentScopeCode();
+        String accountId = currentAccountId();
+        String cacheKey = (scopeCode == null ? "" : scopeCode) + "|" + (accountId == null ? "" : accountId);
+        long now = System.currentTimeMillis();
+        DashboardCacheEntry cached = dashboardCache.get(cacheKey);
+        if (cached != null && now - cached.at < DASHBOARD_CACHE_TTL_MS) return (ServiceResponses.DashboardResponse) cached.value;
+        synchronized (this) {
+            cached = dashboardCache.get(cacheKey);
+            if (cached != null && now - cached.at < DASHBOARD_CACHE_TTL_MS) return (ServiceResponses.DashboardResponse) cached.value;
+            ServiceResponses.DashboardResponse out = computeDashboard(scopeCode, accountId);
+            dashboardCache.put(cacheKey, new DashboardCacheEntry(System.currentTimeMillis(), out));
+            // 只保留当前在用的一批 key，避免长期运行缓存无界增长。
+            if (dashboardCache.size() > 64) dashboardCache.keySet().removeIf(k -> !k.equals(cacheKey));
+            return out;
+        }
     }
 
-    /**
-     * 服务质量指标只从工单流转日志派生，先按数据范围过滤工单再拉日志；SLA 阈值来自 settings 配置中心。
-     * 首次受理=创建到首次派单/认领/沟通；解决=创建到首次 RESOLVE；一次解决=解决后无催办/补充沟通/转办。
-     * SLA 达标=首次响应耗时 ≤ 阈值，阈值优先事项(itemCode)→分类(IT/AD/HR)→全局默认。
-     */
-    private void fillQualityMetrics(ServiceResponses.DashboardResponse out, List<ServiceTicket> tickets) {
+    /** 用两条聚合 SQL 一次算出全部指标，替代批量游标；口径与原 Java 累加完全一致。 */
+    private ServiceResponses.DashboardResponse computeDashboard(String scopeCode, String accountId) {
+        String scopeSql = scopeSqlOf(scopeCode);
         SlaThresholds thresholds = loadSlaThresholds();
-        List<Long> ticketIds = tickets.stream().map(ServiceTicket::getId).filter(Objects::nonNull).toList();
-        Map<Long, List<ServiceTicketLog>> logsByTicket = new HashMap<>();
-        if (!ticketIds.isEmpty()) {
-            logMapper.selectList(new LambdaQueryWrapper<ServiceTicketLog>()
-                    .in(ServiceTicketLog::getTicketId, ticketIds))
-                    .forEach(row -> logsByTicket.computeIfAbsent(row.getTicketId(), k -> new ArrayList<>()).add(row));
-        }
-        long responseMinutes = 0;
-        long resolveMinutes = 0;
-        long firstSolve = 0;
-        int responseCount = 0;
-        int resolveCount = 0;
-        long slaMet = 0;
-        long slaSample = 0;
-        long slaMonthMet = 0;
-        long slaMonthSample = 0;
-        YearMonth currentMonth = YearMonth.now();
-        for (ServiceTicket ticket : tickets) {
-            LocalDateTime created = ticket.getCreatedAt();
-            if (created == null) continue;
-            List<ServiceTicketLog> logs = logsByTicket.getOrDefault(ticket.getId(), List.of());
-            LocalDateTime responded = logs.stream()
-                    .filter(row -> RESPONSE_ACTIONS.contains(row.getAction()))
-                    // 申请人自问自答不是「受理响应」，否则会把响应时长算成 0。
-                    .filter(row -> !"NOTE".equals(row.getAction())
-                            || !sameName(row.getOperatorName(), ticket.getApplicantName()))
-                    .map(ServiceTicketLog::getCreatedAt)
-                    .filter(Objects::nonNull)
-                    .filter(ts -> !ts.isBefore(created))
-                    .min(Comparator.naturalOrder()).orElse(null);
-            if (responded != null) {
-                long minutes = Duration.between(created, responded).toMinutes();
-                responseMinutes += minutes;
-                responseCount++;
-                Integer hours = thresholds.resolve(ticket);
-                // 没有可用阈值就不出数，不能拿空配置冒充 100% 达标。
-                if (hours != null) {
-                    boolean met = minutes <= hours * 60L;
-                    slaSample++;
-                    if (met) slaMet++;
-                    if (YearMonth.from(created).equals(currentMonth)) {
-                        slaMonthSample++;
-                        if (met) slaMonthMet++;
-                    }
-                }
-            }
-            LocalDateTime resolved = logs.stream()
-                    .filter(row -> "RESOLVE".equals(row.getAction()))
-                    .map(ServiceTicketLog::getCreatedAt)
-                    .filter(Objects::nonNull)
-                    .filter(ts -> !ts.isBefore(created))
-                    .min(Comparator.naturalOrder()).orElse(null);
-            if (resolved == null) continue;
-            resolveMinutes += Duration.between(created, resolved).toMinutes();
-            resolveCount++;
-            boolean reopened = logs.stream().anyMatch(row ->
-                    REOPEN_ACTIONS.contains(row.getAction())
-                            && row.getCreatedAt() != null && row.getCreatedAt().isAfter(resolved));
-            if (!reopened) firstSolve++;
-        }
-        out.setResponseSample(responseCount);
-        out.setResolveSample(resolveCount);
+        String slaCase = slaCaseSql(thresholds);
+        YearMonth month = YearMonth.now();
+        String monthStart = month.atDay(1).atStartOfDay().toString();
+        String monthEnd = month.plusMonths(1).atDay(1).atStartOfDay().toString();
+
+        Map<String, Object> base = ticketMapper.dashboardBase(accountId == null ? "" : accountId, scopeSql);
+        // dashboardQuality 是 svc_ticket LEFT JOIN svc_ticket_log，两表都有 org_code，scopeSql 带 t. 前缀消歧。
+        String joinedScope = scopeSql.replace("org_code", "t.org_code");
+        Map<String, Object> quality = ticketMapper.dashboardQuality(joinedScope, slaCase, monthStart, monthEnd);
+
+        ServiceResponses.DashboardResponse out = new ServiceResponses.DashboardResponse();
+        out.setTotal(num(base.get("total")));
+        out.setWaiting(num(base.get("waiting")));
+        out.setProcessing(num(base.get("processing")));
+        out.setResolved(num(base.get("resolved")));
+        out.setMine(num(base.get("mine")));
+
+        long responseSample = num(quality.get("response_sample"));
+        long resolveSample = num(quality.get("resolve_sample"));
+        long firstSolve = num(quality.get("first_solve"));
+        long slaSample = num(quality.get("sla_sample"));
+        long slaMet = num(quality.get("sla_met"));
+        long slaMonthSample = num(quality.get("sla_month_sample"));
+        long slaMonthMet = num(quality.get("sla_month_met"));
+        out.setResponseSample(responseSample);
+        out.setResolveSample(resolveSample);
         out.setFirstSolveSample(firstSolve);
-        if (responseCount > 0) out.setAvgResponseMinutes(round1(responseMinutes / (double) responseCount));
-        if (resolveCount > 0) {
-            out.setAvgResolveHours(round1(resolveMinutes / 60.0 / resolveCount));
-            out.setFirstSolveRate(round1(firstSolve * 100.0 / resolveCount));
+        if (responseSample > 0) out.setAvgResponseMinutes(round1(dbl(quality.get("avg_response_minutes"))));
+        if (resolveSample > 0) {
+            out.setAvgResolveHours(round1(dbl(quality.get("avg_resolve_hours"))));
+            out.setFirstSolveRate(round1(firstSolve * 100.0 / resolveSample));
         }
         out.setSlaSample(slaSample);
         out.setSlaMet(slaMet);
@@ -577,6 +566,174 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         out.setSlaMonthMet(slaMonthMet);
         if (slaSample > 0) out.setSlaRate(round1(slaMet * 100.0 / slaSample));
         if (slaMonthSample > 0) out.setSlaMonthRate(round1(slaMonthMet * 100.0 / slaMonthSample));
+        return out;
+    }
+
+    private static long num(Object v) {
+        return v == null ? 0L : ((Number) v).longValue();
+    }
+
+    private static double dbl(Object v) {
+        return v == null ? 0D : ((Number) v).doubleValue();
+    }
+
+    /** scopeCode 逗号分隔多根拼成 org_code LIKE 'x%' 的 OR 串；空范围 fail-closed。 */
+    private static String scopeSqlOf(String scopeCode) {
+        if (scopeCode == null || scopeCode.isBlank()) return "org_code = '__NO_ACCESS__'";
+        StringBuilder sb = new StringBuilder();
+        java.util.Arrays.stream(scopeCode.split(","))
+                .map(String::trim).filter(s -> !s.isEmpty())
+                .map(s -> "org_code LIKE '" + s.replace("'", "''") + "%'")
+                .forEach(part -> {
+                    if (sb.length() > 0) sb.append(" OR ");
+                    sb.append(part);
+                });
+        return sb.length() == 0 ? "org_code = '__NO_ACCESS__'" : sb.toString();
+    }
+
+    /**
+     * 阈值拼成 SQL CASE：事项精确 → 分类 → 全局，与 SlaThresholds.resolve 同优先级。
+     * 注意 CASE expr 必须至少有一个 WHEN 分支；某层无配置时整层略过，否则会生成
+     * "CASE item_code ELSE ..." 这种 MySQL 语法错误。
+     */
+    private static String slaCaseSql(SlaThresholds t) {
+        String categoryCase;
+        if (t.categories.isEmpty()) {
+            categoryCase = String.valueOf(t.global == null ? 0 : t.global);
+        } else {
+            StringBuilder cb = new StringBuilder("CASE category");
+            t.categories.forEach((code, hours) -> cb.append(" WHEN '")
+                    .append(code.replace("'", "''")).append("' THEN ").append(hours));
+            cb.append(" ELSE ").append(t.global == null ? 0 : t.global).append(" END");
+            categoryCase = cb.toString();
+        }
+        if (t.items.isEmpty()) return categoryCase;
+        StringBuilder sb = new StringBuilder("CASE item_code");
+        t.items.forEach((code, hours) -> sb.append(" WHEN '")
+                .append(code.replace("'", "''")).append("' THEN ").append(hours));
+        sb.append(" ELSE ").append(categoryCase).append(" END");
+        return sb.toString();
+    }
+
+    @Override
+    public ServiceResponses.OverviewResponse overview() {
+        String scopeCode = dataScopeService.currentScopeCode();
+        String accountId = currentAccountId();
+        String displayName = currentDisplayName();
+        String scopeSql = scopeSqlOf(scopeCode);
+        String cacheKey = "overview|" + (scopeCode == null ? "" : scopeCode)
+                + "|" + (accountId == null ? "" : accountId);
+        long now = System.currentTimeMillis();
+        DashboardCacheEntry cached = dashboardCache.get(cacheKey);
+        if (cached != null && now - cached.at < DASHBOARD_CACHE_TTL_MS) {
+            return (ServiceResponses.OverviewResponse) cached.value;
+        }
+        synchronized (this) {
+            cached = dashboardCache.get(cacheKey);
+            if (cached != null && now - cached.at < DASHBOARD_CACHE_TTL_MS) {
+                return (ServiceResponses.OverviewResponse) cached.value;
+            }
+            ServiceResponses.OverviewResponse out = computeOverview(scopeSql,
+                    accountId == null ? "" : accountId, displayName == null ? "" : displayName);
+            dashboardCache.put(cacheKey, new DashboardCacheEntry(System.currentTimeMillis(), out));
+            return out;
+        }
+    }
+
+    /** 缓存 entry 复用：value 改为 Object 以同时缓存 dashboard 与 overview。 */
+    private ServiceResponses.OverviewResponse computeOverview(String scopeSql, String accountId, String displayName) {
+        Map<String, Object> status = ticketMapper.overviewStatus(scopeSql);
+        Map<String, Object> satSummary = satisfactionMapper.overviewSummary(scopeSql);
+        Map<String, Object> mine = ticketMapper.overviewMine(scopeSql, accountId, displayName);
+        SlaThresholds thresholds = loadSlaThresholds();
+        String slaCase = slaCaseSql(thresholds);
+        // overviewOverdue 是 JOIN 查询，scopeSql 带 t. 前缀消除 org_code 歧义。
+        String joinedScope = scopeSql.replace("org_code", "t.org_code");
+        Map<String, Object> overdue = ticketMapper.overviewOverdue(joinedScope, slaCase);
+
+        ServiceResponses.OverviewResponse out = new ServiceResponses.OverviewResponse();
+        out.setMineAll(num(mine.get("mine_all")));
+        out.setMineProgress(num(mine.get("mine_progress")));
+        out.setMinePending(num(mine.get("mine_pending")));
+        out.setMineDone(num(mine.get("mine_done")));
+        out.setMyHandle(num(mine.get("my_handle")));
+        out.setTotal(num(status.get("total")));
+        out.setWaiting(num(status.get("waiting")));
+        out.setProcessing(num(status.get("processing")));
+        out.setPending(num(status.get("pending")));
+        out.setDone(num(status.get("done")));
+        out.setClosed(num(status.get("closed")));
+        out.setUrgent(num(overdue.get("overdue")));
+        out.setToday(num(status.get("today")));
+
+        // 最近 48 天日聚合，一次查询派生「近 7 日」与「近 7 周」两组趋势，含无数据的 0 值。
+        LocalDate today = LocalDate.now();
+        Map<String, Long> daily = new HashMap<>();
+        for (Map<String, Object> row : ticketMapper.overviewDaily(scopeSql, today.minusDays(48).atStartOfDay().toString())) {
+            daily.put(String.valueOf(row.get("d")), num(row.get("c")));
+        }
+        List<ServiceResponses.LabelCount> bars = new ArrayList<>();
+        for (int i = 6; i >= 0; i--) {
+            LocalDate d = today.minusDays(i);
+            bars.add(new ServiceResponses.LabelCount(
+                    String.format("%02d/%02d", d.getMonthValue(), d.getDayOfMonth()),
+                    daily.getOrDefault(d.toString(), 0L)));
+        }
+        out.setWeeklyBars(bars);
+        List<ServiceResponses.LabelCount> weeks = new ArrayList<>();
+        for (int w = 6; w >= 0; w--) {
+            LocalDate end = today.minusDays(w * 7L);
+            LocalDate start = end.minusDays(6);
+            long sum = 0;
+            for (int d = 0; d < 7; d++) {
+                sum += daily.getOrDefault(start.plusDays(d).toString(), 0L);
+            }
+            weeks.add(new ServiceResponses.LabelCount(
+                    String.format("%02d/%02d", start.getMonthValue(), start.getDayOfMonth()), sum));
+        }
+        out.setWeeklyTrend(weeks);
+
+        out.setHotServices(ticketMapper.overviewItems(scopeSql).stream()
+                .map(r -> new ServiceResponses.NameCount(String.valueOf(r.get("name")), num(r.get("c"))))
+                .toList());
+        out.setAgentWorkload(ticketMapper.overviewHandlers(scopeSql).stream()
+                .map(r -> new ServiceResponses.HandlerLoad(
+                        String.valueOf(r.get("name")), num(r.get("c")), num(r.get("active"))))
+                .toList());
+
+        long ratings = num(satSummary.get("cnt"));
+        long five = num(satSummary.get("five"));
+        long ratedTickets = num(satSummary.get("rated_tickets"));
+        out.setRatings(ratings);
+        out.setScore(ratings > 0 ? String.valueOf(dbl(satSummary.get("avg_score"))) : "—");
+        out.setRatedTickets(ratedTickets);
+        out.setCoverage(out.getTotal() > 0 ? String.format("%.1f", ratedTickets * 100.0 / out.getTotal()) : "0.0");
+        out.setFiveCount(five);
+        out.setFiveRate(ratings > 0 ? String.format("%.1f", five * 100.0 / ratings) : "0.0");
+        out.setBadCount(num(satSummary.get("bad")));
+
+        Map<Long, Long> dist = new HashMap<>();
+        for (Map<String, Object> row : satisfactionMapper.scoreDist(scopeSql)) {
+            dist.put(num(row.get("star")), num(row.get("c")));
+        }
+        List<List<Object>> scoreDist = new ArrayList<>();
+        for (int star = 5; star >= 1; star--) {
+            long c = dist.getOrDefault((long) star, 0L);
+            if (c > 0) scoreDist.add(java.util.Arrays.asList(star, ratings > 0
+                    ? Double.parseDouble(String.format("%.1f", c * 100.0 / ratings)) : 0D));
+        }
+        out.setScoreDist(scoreDist);
+
+        Map<String, String> grp = new HashMap<>();
+        // groupScore 是 s JOIN t，两表都有 org_code，scopeSql 必须带 t. 前缀消除歧义。
+        String tScope = scopeSql.replace("org_code", "t.org_code");
+        for (Map<String, Object> row : satisfactionMapper.groupScore(tScope)) {
+            grp.put(prefixOf(String.valueOf(row.get("grp"))), String.valueOf(row.get("avg")));
+        }
+        List<List<Object>> groupScore = new ArrayList<>();
+        grp.forEach((k, v) -> groupScore.add(java.util.Arrays.asList(k, v)));
+        out.setGroupScore(groupScore);
+        return out;
     }
 
     /** 内部接口读配置中心的启用阈值；settings 不可用时返回空，SLA 指标保持 null 由前端显示「—」。 */
@@ -862,11 +1019,15 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     }
 
     private ServiceTicket require(String id) {
+        if (id == null || id.isBlank()) throw new BizException(ServiceErrorCode.TICKET_NOT_FOUND);
+        String key = id.trim();
         ServiceTicket row = null;
         try {
-            row = id == null || id.isBlank() ? null : ticketMapper.selectById(Long.valueOf(id));
+            row = ticketMapper.selectById(Long.valueOf(key));
         } catch (NumberFormatException ignored) {
-            row = null;
+            // 工单号（SD-...）会随 SPA URL query 持久化，强刷/深链进来时按 no 再查一次。
+            row = ticketMapper.selectOne(new LambdaQueryWrapper<ServiceTicket>()
+                    .eq(ServiceTicket::getNo, key).orderByDesc(ServiceTicket::getId).last("LIMIT 1"));
         }
         if (row == null) throw new BizException(ServiceErrorCode.TICKET_NOT_FOUND);
         return row;

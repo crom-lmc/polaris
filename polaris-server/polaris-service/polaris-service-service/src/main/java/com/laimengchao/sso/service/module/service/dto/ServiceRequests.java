@@ -89,6 +89,7 @@ public final class ServiceRequests {
         private String answer;
         private String itemCode;
         private Integer helpCount;
+        private Integer featured;
         private Integer enabled;
         private String orgCode;
     }
