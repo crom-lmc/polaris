@@ -196,7 +196,7 @@ server {
 
 ## 四、功能模块
 
-各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **120 张**截图，覆盖 15 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，新增的服务台（北极星驿·服务台）及合同概览、供应商黑名单等页面以功能清单为准，截图后续补齐。
+各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **129 张**截图，覆盖 16 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐。
 
 | 统一登录 | 北极星钥-工作台 | 北极星宿-组织树 |
 |:---:|:---:|:---:|
@@ -225,6 +225,10 @@ server {
 | 北极星契-销售合同 | 北极星契-付款计划 | 北极星契-收款计划 |
 |:---:|:---:|:---:|
 | ![销售合同](../docs/screenshots/108-contract-sales.png) | ![付款计划](../docs/screenshots/109-contract-payment-plan.png) | ![收款计划](../docs/screenshots/110-contract-receipt-plan.png) |
+
+| 北极星驿-工作台 | 北极星驿-服务目录 | 北极星驿-工单池 |
+|:---:|:---:|:---:|
+| ![工作台](../docs/screenshots/121-service-dashboard.png) | ![服务目录](../docs/screenshots/122-service-catalog.png) | ![工单池](../docs/screenshots/124-service-pool.png) |
 
 **完整截图索引（点击展开各应用）**
 
@@ -436,6 +440,23 @@ server {
 | 专题专辑 | 我的收藏 | 统计报表 |
 |:---:|:---:|:---:|
 | ![专题专辑](../docs/screenshots/118-wiki-topics.png) | ![我的收藏](../docs/screenshots/119-wiki-favorites.png) | ![统计报表](../docs/screenshots/120-wiki-stats.png) |
+
+</details>
+
+<details>
+<summary>⑯ 北极星驿·服务台 service-web（9 张，按菜单）</summary>
+
+| 工作台 | 服务目录 | 我的工单 | 工单池 |
+|:---:|:---:|:---:|:---:|
+| ![工作台](../docs/screenshots/121-service-dashboard.png) | ![服务目录](../docs/screenshots/122-service-catalog.png) | ![我的工单](../docs/screenshots/123-service-tickets.png) | ![工单池](../docs/screenshots/124-service-pool.png) |
+
+| 基础统计 | 分派规则 | 满意度评价 | FAQ 知识 |
+|:---:|:---:|:---:|:---:|
+| ![基础统计](../docs/screenshots/125-service-stats.png) | ![分派规则](../docs/screenshots/126-service-rules.png) | ![满意度评价](../docs/screenshots/127-service-satisfaction.png) | ![FAQ 知识](../docs/screenshots/128-service-faqs.png) |
+
+| 统一待办 |
+|:---:|
+| ![统一待办](../docs/screenshots/129-service-todos.png) |
 
 </details>
 
