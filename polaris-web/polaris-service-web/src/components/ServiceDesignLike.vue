@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message, type TableColumnsType } from 'ant-design-vue'
 import { UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import ServiceConversationCard from './ServiceConversationCard.vue'
 import ServiceRichEditor from './ServiceRichEditor.vue'
 import {
-  services, tickets, poolTickets, myTickets, slaRules, dispatchRules,
-  ratings, faqs, crossOrg, todos, serviceStats, statusText, statusColor, priorityColor,
-  CATEGORY_CODE, bootstrapServiceData, type ServiceCategory
+  services, slaRules, dispatchRules,
+  faqs, crossOrg, todoStats, serviceStats, overview, statusText, statusColor, priorityColor,
+  CATEGORY_CODE, bootstrapServiceData, fetchTicketPage, fetchRatingPage, fetchTicketDetail,
+  fetchTodoPage, fetchTodoStats,
+  type ServiceCategory
 } from '@/data/serviceRuntime'
 import { fetchPublicDict, get, post, put } from '@/api/app'
 import { useUserStore } from '@/stores/user'
-import { clientList } from '@/utils/table'
+import { clientList, serverList } from '@/utils/table'
 import { richTextForSave } from '@/utils/html'
 
 const props = defineProps<{ section: string }>()
@@ -21,27 +23,13 @@ const route = useRoute()
 const emit = defineEmits<{ (e: 'navigate', section: string, ticketId?: string): void }>()
 
 const go = (s: string) => emit('navigate', s)
-// 已评价：评价明细按工单号匹配（ratings.ticket = ticketNo = ticket.id）
-const isRated = (row?: any) => {
-  const no = String(row?.id || '')
-  const rawId = String(row?.rawId || '')
-  return ratings.some((r: any) =>
-    (!!no && r.ticket === no) || (!!rawId && r.rawId === rawId)
-  )
-}
+// 已评价：工单接口随单带出 rating（后端 fillRating），真分页后不再依赖全量评价数组。
+const isRated = (row?: any) => Number(row?.rating?.stars || 0) > 0
 // 当前工单的发起人评价，挂在处理记录末尾展示：得分/标签/备注/评价人。
-// 优先用工单接口随单带出的 rating（坐席没有满意度列表权限，拉不到全量评价）；
-// 发起人等有权限的场景再用 ratings 列表按工单号/雪花 ID 兜底匹配。
 const currentRating = computed(() => {
   const row = currentTicket.value as any
   if (!row) return null
-  if (row.rating && Number(row.rating.stars || 0) > 0) return row.rating
-  const no = String(row.id || '')
-  const rawId = String(row.rawId || '')
-  if (!no && !rawId) return null
-  return ratings.find((r: any) =>
-    (!!no && String(r.ticket || '') === no) || (!!rawId && String(r.rawId || '') === rawId)
-  ) || null
+  return row.rating && Number(row.rating.stars || 0) > 0 ? row.rating : null
 })
 // 发起人（申请人）判断：优先按 applicantId 精确匹配当前账号 ID，兜底按姓名/登录名；一个工单只有发起人有资格评价。
 const isApplicant = (row?: any): boolean => {
@@ -169,12 +157,12 @@ const myCatFilter = ref<string | undefined>(undefined)
 const myTimeFilter = ref<string | undefined>(undefined)
 const poolCatFilter = ref<string | undefined>(undefined)
 const poolPriFilter = ref<string | undefined>(undefined)
-// 「我的工单」tab 计数按本人申请的工单算，和列表数据源 myTickets 保持一致。
+// 统计一律走后端 overview 全量聚合，真分页后不再遍历当前页数组冒充全量。
 const myStat = computed(() => ({
-  all: myTickets.length,
-  progress: myTickets.filter((t) => t.status === 'progress').length,
-  pending: myTickets.filter((t) => t.status === 'pending').length,
-  done: myTickets.filter((t) => t.status === 'done').length
+  all: Number(overview.mineAll || 0),
+  progress: Number(overview.mineProgress || 0),
+  pending: Number(overview.minePending || 0),
+  done: Number(overview.mineDone || 0)
 }))
 const myTabs = computed(() => [
   { key: 'all', label: `全部 ${myStat.value.all}` },
@@ -182,74 +170,72 @@ const myTabs = computed(() => [
   { key: 'pending', label: `待确认 ${myStat.value.pending}` },
   { key: 'done', label: `已完成 ${myStat.value.done}` }
 ])
-// 组织内全量工单统一用 view=all（tickets），排除草稿；工单池 view=pool 只含 WAITING+PROCESSING。
-const orgTickets = computed(() => tickets.filter((t) => t.status !== 'draft'))
-const finishedTickets = computed(() => orgTickets.value.filter((t) => t.status === 'done'))
 const poolStat = computed(() => ({
-  open: poolTickets.filter((t) => t.status === 'open').length,
-  progress: poolTickets.filter((t) => isCurrentAgent(t) && t.status === 'progress').length,
-  done: finishedTickets.value.length,
-  urgent: poolTickets.filter((t) => t.status === 'urgent' || t.overdue).length
+  open: Number(overview.waiting || 0),
+  progress: Number(overview.myHandle || 0),
+  done: Number(overview.done || 0),
+  urgent: Number(overview.urgent || 0)
 }))
 const poolTabs = computed(() => [
   { key: 'open', label: `待认领 ${poolStat.value.open}` },
   { key: 'progress', label: `我处理中 ${poolStat.value.progress}` },
-  { key: 'all', label: `全部工单 ${orgTickets.value.length}` },
+  { key: 'all', label: `全部工单 ${Number(overview.total || 0)}` },
   { key: 'done', label: `已完成 ${poolStat.value.done}` },
   { key: 'urgent', label: `超时预警 ${poolStat.value.urgent}` }
 ])
-// 待办状态只有 WAITING(待处理)/已完成，无审批态；计数直接派生自 todos，不写死。
-const todoStat = computed(() => ({
-  all: todos.length,
-  waiting: todos.filter((t) => t.status === '待处理').length,
-  done: todos.filter((t) => t.status === '已完成').length,
-  dueToday: todos.filter((t) => String(t.due || '').startsWith(localDateKey())).length
-}))
+// 待办计数由后端聚合下发（真实总数，不受历史 limit=100 截断），页签/卡片都取真实值。
+const todoStat = todoStats
 const todoTabs = computed(() => [
-  { key: 'all', label: `全部 ${todoStat.value.all}` },
-  { key: 'waiting', label: `待处理 ${todoStat.value.waiting}` },
-  { key: 'done', label: `已完成 ${todoStat.value.done}` }
+  { key: 'all', label: `全部 ${todoStat.all}` },
+  { key: 'waiting', label: `待处理 ${todoStat.waiting}` },
+  { key: 'done', label: `已完成 ${todoStat.done}` }
 ])
-const filteredTodos = computed(() => {
-  if (todoTab.value === 'waiting') return todos.filter((t) => t.status === '待处理')
-  if (todoTab.value === 'done') return todos.filter((t) => t.status === '已完成')
-  return todos
-})
-// ---------- 各列表：客户端搜索 + 分页（与线上管理列表同口径）----------
-// tab 必须先过滤数据源，否则只切高亮、表格数据不变。
-const filteredMyTickets = computed(() => myTickets.filter((t) => {
-  if (myTab.value !== 'all' && t.status !== myTab.value) return false
-  if (myCatFilter.value && String(t.cat || '') !== myCatFilter.value) return false
-  if (myTimeFilter.value) {
-    const created = String(t.created || '').replace(' ', 'T')
-    if (!created) return false
-    const ts = new Date(created).getTime()
-    if (Number.isNaN(ts)) return false
-    const days = myTimeFilter.value === '近 30 天' ? 30 : myTimeFilter.value === '近 90 天' ? 90 : 0
-    if (days && Date.now() - ts > days * 86400000) return false
-    if (myTimeFilter.value === '今年' && new Date(ts).getFullYear() !== new Date().getFullYear()) return false
-  }
-  return true
-}))
-const filteredPoolTickets = computed(() => {
-  // 「全部工单」用 view=all 组织全量（排除草稿）；「已完成」是其 done 子集；其余页签仍用 view=pool 工单池。
-  const source = poolTab.value === 'all' ? orgTickets.value
-    : poolTab.value === 'done' ? finishedTickets.value : poolTickets
-  return source.filter((t) => {
-    if (poolCatFilter.value && String(t.cat || '') !== poolCatFilter.value) return false
-    if (poolPriFilter.value && String(t.priority || '') !== poolPriFilter.value) return false
-    if (poolTab.value === 'open') return t.status === 'open'
-    if (poolTab.value === 'progress') return isCurrentAgent(t) && t.status === 'progress'
-    if (poolTab.value === 'urgent') return t.status === 'urgent' || !!t.overdue
-    return true
+// ---------- 各列表：服务端真分页（current/size/total 来自后端）----------
+// 我的工单：view=mine，tab 映射后端 status；分类/时间筛选交给后端。
+const myTicketList = serverList((p) => {
+  const statusByTab: Record<string, string> = { progress: 'PROCESSING', pending: 'RESOLVED', done: 'CLOSED' }
+  return fetchTicketPage({
+    view: 'mine', current: p.current, size: p.size, keyword: p.keyword,
+    status: statusByTab[myTab.value], category: myCatFilter.value
+  }).then((r) => {
+    let rows = r.rows
+    // 时间筛选无法下推到当前接口口径，保留前端按当前页过滤（不改变 total 语义时够用）。
+    if (myTimeFilter.value) {
+      const days = myTimeFilter.value === '近 30 天' ? 30 : myTimeFilter.value === '近 90 天' ? 90 : 0
+      rows = rows.filter((t) => {
+        const ts = new Date(String(t.created || '').replace(' ', 'T')).getTime()
+        if (Number.isNaN(ts)) return false
+        if (days && Date.now() - ts > days * 86400000) return false
+        if (myTimeFilter.value === '今年' && new Date(ts).getFullYear() !== new Date().getFullYear()) return false
+        return true
+      })
+    }
+    return { rows, total: r.total }
   })
 })
-const myTicketList = clientList(() => filteredMyTickets.value, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.status])
-const poolList = clientList(() => filteredPoolTickets.value, r => [r.id, r.title, r.cat, r.applicant, r.org, r.agent, r.priority])
+// 工单池：open/progress/done/urgent 用各自视图与状态，全部工单用 view=all。
+const poolList = serverList((p) => {
+  const view = poolTab.value === 'progress' ? 'handle' : (poolTab.value === 'open' || poolTab.value === 'urgent' ? 'pool' : 'all')
+  const statusByTab: Record<string, string> = {
+    open: 'WAITING', progress: 'PROCESSING',
+    done: 'CLOSED,REJECTED,CANCELLED,RESOLVED'
+  }
+  return fetchTicketPage({
+    view, current: p.current, size: p.size, keyword: p.keyword,
+    statuses: statusByTab[poolTab.value], category: poolCatFilter.value,
+    urgency: poolPriFilter.value
+  }).then((r) => ({
+    // 超时预警：后端未单列 SLA 超时视图，用随单 slaOverdue 标记在当前页过滤。
+    rows: poolTab.value === 'urgent' ? r.rows.filter((t) => t.slaOverdue || t.overdue) : r.rows,
+    total: r.total
+  }))
+})
 // 工单池勾选（仅待受理行可派单）
 const poolSelected = ref<string[]>([])
-// 切换工单池页签后清掉跨页签勾选，避免批量派单带上不可见工单。
-watch(poolTab, () => { poolSelected.value = [] })
+// 切换工单池页签后清掉跨页签勾选，避免批量派单带上不可见工单；并重拉服务端分页。
+watch(poolTab, () => { poolSelected.value = []; poolList.reload() })
+watch([myTab, myCatFilter, myTimeFilter], () => myTicketList.reload())
+watch([poolCatFilter, poolPriFilter], () => poolList.reload())
 const onPoolSelect = (keys: (string | number)[]) => { poolSelected.value = keys.map(String) }
 const poolCheckboxProps = (row: any) => ({ disabled: row.status !== 'open' })
 // 批量派单用勾选行的真实 ID（rawId），不是工单号
@@ -259,7 +245,7 @@ const assignSelected = () => openAssign(
 const slaList = clientList(() => slaRules, r => [r.id, r.service, r.level, r.escalate, r.enabled ? '已启用' : '已停用'])
 const catalogCfgList = clientList(() => services, r => [r.id, r.name, r.cat, r.sla, r.owner])
 const dispatchList = clientList(() => dispatchRules, r => [r.name, r.itemText, r.deptText, r.then, r.enabled ? '生效中' : '停用'])
-const ratingList = clientList(() => ratings, r => [r.ticket, r.title, r.by, r.comment, r.agent, Array.isArray(r.tags) ? r.tags.join(',') : ''])
+const ratingList = serverList((p) => fetchRatingPage({ current: p.current, size: p.size, keyword: p.keyword }))
 const ratingTagsText = (r: any) => Array.isArray(r?.tags) ? r.tags.join('、') : ''
 const ratingCols = [
   { title: '工单号', dataIndex: 'ticket', width: 165 },
@@ -271,21 +257,66 @@ const ratingCols = [
   { title: '处理坐席', dataIndex: 'agent', width: 100 },
   { title: '时间', dataIndex: 'time', width: 150 }
 ]
-const knowledgeList = clientList(() => tickets.filter((t) => ['rate', 'done', 'closed'].includes(t.status)).slice(0, 6), r => [r.id, r.title, r.service, r.agent])
+// 工作台/知识沉淀的小样本数据：按服务端查询取少量行，不拉全量。
+const workbenchTodos = ref<any[]>([])
+const knowledgeRows = ref<any[]>([])
+const knowledgeList = clientList(() => knowledgeRows.value, r => [r.id, r.title, r.service, r.agent])
+async function loadWorkbenchSamples() {
+  try {
+    const [todo, done] = await Promise.all([
+      fetchTicketPage({ view: 'handle', current: 1, size: 6 }),
+      fetchTicketPage({ view: 'all', current: 1, size: 6, statuses: 'RESOLVED,CLOSED,REJECTED,CANCELLED' })
+    ])
+    workbenchTodos.value = todo.rows.filter((t) => !['done', 'closed'].includes(String(t.status || '')))
+    knowledgeRows.value = done.rows
+  } catch { workbenchTodos.value = []; knowledgeRows.value = [] }
+}
 const qualityList = clientList(() => qualityRows, r => r.map(String))
 const crossOrgList = clientList(() => crossOrg, r => [r.id, r.title, r.from, r.to, r.owner, r.status])
-const todoList = clientList(() => filteredTodos.value, r => [r.id, r.no, r.title, r.type, r.from, r.status])
+// 统一待办改服务端真分页：状态页签下推后端按 readAt 过滤，关键词也走后端匹配。
+const todoList = serverList((p) => fetchTodoPage({
+  current: p.current, size: p.size, keyword: p.keyword,
+  status: (todoTab.value === 'waiting' || todoTab.value === 'done') ? todoTab.value : 'all'
+}))
+// 切换页签重新拉第一页；统计数字由后端另给，不随分页变化。
+watch(todoTab, () => todoList.reload())
 const slaEnabled = reactive<Record<string, boolean>>(Object.fromEntries(slaRules.map((r) => [r.id, r.enabled])))
 const catalogCfgEnabled = reactive<Record<string, boolean>>(Object.fromEntries(services.map((s) => [s.id, true])))
 const faqKeyword = ref('')
-// 按浏览量降序（模板标注「按浏览量排序」必须名副其实）；关键词过滤在排序前完成。
+// 默认只展示常见问题（featured=1）；输入关键词后覆盖全部 FAQ（含长尾问题），按浏览量降序。
+const faqSearching = computed(() => Boolean(faqKeyword.value.trim()))
 const filteredFaqs = computed(() => faqs
-  .filter((f) => !faqKeyword.value || f.q.includes(faqKeyword.value) || f.a.includes(faqKeyword.value))
+  .filter((f) => faqSearching.value
+    ? f.q.includes(faqKeyword.value.trim()) || f.a.includes(faqKeyword.value.trim()) || String(f.cat || '').includes(faqKeyword.value.trim())
+    : Number(f.featured) === 1)
   .slice()
   .sort((a, b) => Number(b.hits || 0) - Number(a.hits || 0)))
-// 热门搜索 = 浏览量 Top5 的真实 FAQ；无数据时自然空态。
-const hotSearch = computed<Array<[string, number]>>(() => [...faqs]
-  .filter((f) => Number(f.hits || 0) > 0)
+const featuredFaqCount = computed(() => faqs.filter((f) => Number(f.featured) === 1).length)
+// FAQ 数量有限且前端已全量缓存，用客户端分页：列表只渲染当前页，标题仍显示命中总数。
+const faqCurrent = ref(1)
+const faqPageSize = ref(10)
+const pagedFaqs = computed(() => {
+  const start = (faqCurrent.value - 1) * faqPageSize.value
+  return filteredFaqs.value.slice(start, start + faqPageSize.value)
+})
+const faqPagination = computed(() => ({
+  current: faqCurrent.value,
+  pageSize: faqPageSize.value,
+  total: filteredFaqs.value.length,
+  hideOnSinglePage: false,
+  showSizeChanger: true,
+  showTotal: (t: number) => `共 ${t} 条`,
+  position: ['bottomRight' as const]
+}))
+function onFaqPageChange(page: number, pageSize: number) {
+  faqCurrent.value = page
+  // 切每页条数时回到第一页，避免停留在越界页码导致空列表。
+  if (pageSize !== faqPageSize.value) { faqPageSize.value = pageSize; faqCurrent.value = 1 }
+}
+watch(faqKeyword, () => { faqCurrent.value = 1 })
+// 热门搜索 = 浏览量 Top5 的常见问题；无数据时自然空态。
+const hotSearch = computed<Array<[string, number]>>(() => faqs
+  .filter((f) => Number(f.featured) === 1 && Number(f.hits || 0) > 0)
   .sort((a, b) => Number(b.hits || 0) - Number(a.hits || 0))
   .slice(0, 5)
   .map((f) => [String(f.q || ''), Number(f.hits || 0)]))
@@ -380,31 +411,14 @@ watch(() => submitForm.priority, () => { if (!expectTouched.value) recalcExpect(
 recalcExpect()
 // 评分分布 / 各服务组满意度：全部由真实评价与工单数据派生，没有评价时保持空态。
 const scoreDist = computed<Array<[number, number, string]>>(() => {
-  if (!ratings.length) return []
   const colors = ['#2eb872', '#7c5cff', '#2f54eb', '#e8a33d', '#e05252']
-  return [5, 4, 3, 2, 1].map((star, i): [number, number, string] => {
-    const n = ratings.filter((r) => Number(r.stars) === star).length
-    return [star, n ? Number((n / ratings.length * 100).toFixed(1)) : 0, colors[i]]
-  }).filter((x) => x[1] > 0)
+  return (overview.scoreDist || []).map((x: any, i: number): [number, number, string] =>
+    [Number(x[0]), Number(x[1]), colors[i] || '#2f54eb'])
 })
-const groupScore = computed<Array<[string, string]>>(() => {
-  const buckets = new Map<string, { sum: number; count: number }>()
-  ratings.forEach((r) => {
-    const rawId = String(r.rawId || '')
-    const ticket = tickets.find((t) => String(t.rawId || '') === rawId)
-    const group = String(ticket?.cat || '未分类')
-    const bucket = buckets.get(group) || { sum: 0, count: 0 }
-    bucket.sum += Number(r.stars || 0)
-    bucket.count += 1
-    buckets.set(group, bucket)
-  })
-  return [...buckets.entries()].map(([group, b]) => [group, (b.sum / b.count).toFixed(1)])
-})
-// 知识沉淀候选的价值按该工单真实评分展示，不用表格行下标冒充评分。
-const knowledgeValue = (row: any): number => {
-  const hit = ratings.find((r: any) => String(r.rawId || '') === String(row?.rawId || ''))
-  return hit ? Number(hit.stars || 0) : 0
-}
+const groupScore = computed<Array<[string, string]>>(() =>
+  (overview.groupScore || []).map((x: any): [string, string] => [String(x[0]), String(x[1])]))
+// 知识沉淀候选的价值按该工单真实评分展示；真分页下 rating 随工单接口下发。
+const knowledgeValue = (row: any): number => Number(row?.rating?.stars || 0)
 const deptRank: Array<[string, number]> = []
 const qualityRows: string[][] = []
 
@@ -446,62 +460,39 @@ const todayLabel = computed(() => {
   return `${week} · ${localDateKey(d)}`
 })
 
-/** 设计视图统计一律由真实接口数据派生，没有数据源的指标显示「—」，不展示设计稿演示数字 */
+/** 设计视图统计一律由后端 overview 全量聚合派生，不遍历当前页数组，也不展示设计稿演示数字。 */
 const real = computed(() => {
-  const count = (status: string) => tickets.filter((t) => t.status === status).length
-  const today = localDateKey()
-  const totalStars = ratings.reduce((sum, r) => sum + Number(r.stars || 0), 0)
-  // 近 7 日工单量：按真实工单 created 日期聚合，无工单则总量为 0、不渲染柱子。
-  const weeklyBars = (() => {
-    const days: { label: string; value: number }[] = []
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      const key = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
-      days.push({ label: key, value: 0 })
-    }
-    tickets.forEach((t) => {
-      const c = String(t.created || '')
-      const mmdd = c.slice(5, 10).replace('-', '/')
-      const hit = days.find((d) => d.label === mmdd)
-      if (hit) hit.value += 1
-    })
-    return days
-  })()
-  const weeklyTotal = weeklyBars.reduce((sum, d) => sum + d.value, 0)
-  const weeklyMax = Math.max(1, ...weeklyBars.map((d) => d.value))
+  const weeklyBars = (overview.weeklyBars || []).map((b: any) => ({ label: String(b.date), value: Number(b.count || 0) }))
+  const weeklyTotal = weeklyBars.reduce((sum: number, d: any) => sum + d.value, 0)
+  const weeklyMax = Math.max(1, ...weeklyBars.map((d: any) => d.value))
   return {
-    all: tickets.length,
-    open: count('open'),
-    progress: count('progress'),
-    pending: count('pending'),
-    done: count('done'),
-    urgent: tickets.filter((t) => t.status === 'urgent' || t.overdue).length,
-    closed: count('closed'),
-    today: tickets.filter((t) => String(t.created || '').startsWith(today)).length,
+    all: Number(overview.total || 0),
+    open: Number(overview.waiting || 0),
+    progress: Number(overview.processing || 0),
+    pending: Number(overview.pending || 0),
+    done: Number(overview.done || 0),
+    urgent: Number(overview.urgent || 0),
+    closed: Number(overview.closed || 0),
+    today: Number(overview.today || 0),
     services: services.length,
     rules: dispatchRules.length,
-    ratings: ratings.length,
+    ratings: Number(overview.ratings || 0),
     faqs: faqs.length,
-    todos: todos.length,
+    todos: todoStats.all,
     sla: slaRules.length,
     cross: crossOrg.length,
-    score: ratings.length ? (totalStars / ratings.length).toFixed(1) : '—',
-    // 满意度页指标：覆盖率按已评价工单数 / 数据范围内工单总数，五星/差评按评价条数派生。
-    ratedTickets: new Set(ratings.map((r) => String(r.rawId || r.ticket || '')).filter(Boolean)).size,
-    coverage: tickets.length
-      ? (new Set(ratings.map((r) => String(r.rawId || r.ticket || '')).filter(Boolean)).size / tickets.length * 100).toFixed(1)
-      : '0.0',
-    fiveCount: ratings.filter((r) => Number(r.stars) === 5).length,
-    fiveRate: ratings.length ? (ratings.filter((r) => Number(r.stars) === 5).length / ratings.length * 100).toFixed(1) : '0.0',
-    badCount: ratings.filter((r) => Number(r.stars) <= 2).length,
-    // 工单状态分布：仅统计真实工单，按展示顺序给出；总数为 0 时前端显示空态。
+    score: overview.score || '—',
+    ratedTickets: Number(overview.ratedTickets || 0),
+    coverage: overview.coverage || '0.0',
+    fiveCount: Number(overview.fiveCount || 0),
+    fiveRate: overview.fiveRate || '0.0',
+    badCount: Number(overview.badCount || 0),
     statusDist: [
-      { label: '已完成', value: count('done'), color: '#2eb872' },
-      { label: '处理中', value: count('progress'), color: '#2f54eb' },
-      { label: '待受理', value: count('open'), color: '#13a8a8' },
-      { label: '待评价', value: count('pending'), color: '#7c5cff' },
-      { label: '已超时', value: count('urgent'), color: '#e05252' }
+      { label: '已完成', value: Number(overview.done || 0), color: '#2eb872' },
+      { label: '处理中', value: Number(overview.processing || 0), color: '#2f54eb' },
+      { label: '待受理', value: Number(overview.waiting || 0), color: '#13a8a8' },
+      { label: '待评价', value: Number(overview.pending || 0), color: '#7c5cff' },
+      { label: '已超时', value: Number(overview.urgent || 0), color: '#e05252' }
     ],
     weeklyBars,
     weeklyTotal,
@@ -510,71 +501,58 @@ const real = computed(() => {
   }
 })
 
-// 热门服务事项：只按真实工单的服务事项聚合，不使用字典 remark 的月均单量配置。
-const hotServices = computed(() => {
-  const counts = new Map<string, { id: string; name: string; count: number; color: string }>()
-  tickets.forEach((t) => {
-    const serviceName = String(t.service || '').trim()
-    if (!serviceName || serviceName === '—') return
-    const matched = services.find((s) => s.id === serviceName || s.name === serviceName)
-    const key = matched?.id || serviceName
-    const current = counts.get(key) || {
-      id: key,
-      name: matched?.name || serviceName,
-      count: 0,
-      color: matched?.color || '#2f54eb'
-    }
-    current.count += 1
-    counts.set(key, current)
+// 热门服务事项 / 坐席工作量 / 趋势：全部走 overview SQL 聚合，不再遍历当前页数组。
+// 后端已返回全量聚合结果：卡片只取 Top5，「查看全部」弹窗用完整列表。
+const allHotServices = computed(() => {
+  const rows = (overview.hotServices || []).map((r: any) => {
+    const name = String(r.name || '')
+    const matched = services.find((s) => s.id === name || s.name === name)
+    return { id: matched?.id || name, name: matched?.name || name, count: Number(r.count || 0), color: matched?.color || '#2f54eb' }
   })
-  const rows = Array.from(counts.values()).sort((a, b) => b.count - a.count).slice(0, 5)
-  const max = Math.max(1, ...rows.map((r) => r.count))
-  return rows.map((r) => ({ ...r, percent: r.count / max * 100 }))
+  const max = Math.max(1, ...rows.map((r: any) => r.count))
+  return rows.map((r: any) => ({ ...r, percent: r.count / max * 100 }))
 })
+const hotServices = computed(() => allHotServices.value.slice(0, 5))
 
-// 坐席工作量：只按真实工单处理人聚合，无工单 / 无处理人时保持空态。
-const agentWorkload = computed(() => {
-  const counts = new Map<string, number>()
-  tickets.forEach((t) => {
-    const name = String(t.agent || '').trim()
-    if (!name || name === '—') return
-    counts.set(name, (counts.get(name) || 0) + 1)
-  })
-  const rows = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5)
-  const max = Math.max(1, ...rows.map((r) => r[1]))
-  return rows.map(([name, count]) => ({
-    name, count, percent: count / max * 100, color: count >= 7 ? '#e8a33d' : '#2f54eb'
+const allAgentWorkload = computed(() => {
+  const rows = (overview.agentWorkload || []).map((r: any) => ({
+    name: String(r.name || ''), count: Number(r.count || 0), active: Number(r.active || 0)
+  }))
+  const max = Math.max(1, ...rows.map((r: any) => r.count))
+  return rows.map((r: any) => ({
+    ...r, percent: r.count / max * 100, color: r.count >= 7 ? '#e8a33d' : '#2f54eb'
   }))
 })
+const agentWorkload = computed(() => allAgentWorkload.value.slice(0, 5))
 
-// 坐席「当前在处理 N 单」必须按全部在手工单算，不能只看 Top5 工作量榜。
+const hotAllOpen = ref(false)
+const agentAllOpen = ref(false)
+const hotAllColumns: TableColumnsType = [
+  { title: '序号', key: 'index', width: 70 },
+  { title: '服务事项', dataIndex: 'name', key: 'name' },
+  { title: '工单数', dataIndex: 'count', key: 'count', width: 120, align: 'right' },
+  { title: '占比', key: 'percent', width: 120, align: 'right' }
+]
+const agentAllColumns: TableColumnsType = [
+  { title: '序号', key: 'index', width: 70 },
+  { title: '处理人', dataIndex: 'name', key: 'name' },
+  { title: '累计工单', dataIndex: 'count', key: 'count', width: 120, align: 'right' },
+  { title: '处理中', dataIndex: 'active', key: 'active', width: 110, align: 'right' },
+  { title: '占比', key: 'percent', width: 110, align: 'right' }
+]
+
+// 坐席「当前在处理 N 单」从 overview.agentWorkload.active 取全量聚合值。
 const activeCountOf = (name?: string): number => {
   const who = String(name || '').trim().toLowerCase()
   if (!who) return 0
-  return tickets.filter((t) => String(t.agent || '').trim().toLowerCase() === who && t.status === 'progress').length
+  const hit = (overview.agentWorkload || []).find((r: any) => String(r.name || '').trim().toLowerCase() === who)
+  return hit ? Number(hit.active || 0) : 0
 }
-// 近 7 周工单趋势：真实工单 created 按自然周聚合；无工单时只是空柱，不画历史演示数字。
+// 近 7 周工单趋势：overview 后端按自然周聚合，前端只做百分比换算。
 const weeklyTrend = computed(() => {
-  const now = new Date()
-  now.setHours(23, 59, 59, 999)
-  const buckets = Array.from({ length: 7 }, (_, i) => {
-    const end = new Date(now.getTime())
-    end.setDate(end.getDate() - (6 - i) * 7)
-    const start = new Date(end)
-    start.setDate(start.getDate() - 6)
-    start.setHours(0, 0, 0, 0)
-    return { label: `${pad2(start.getMonth() + 1)}/${pad2(start.getDate())}`, start, end, value: 0 }
-  })
-  tickets.forEach((t) => {
-    const created = String(t.created || '').replace(' ', 'T')
-    if (!created) return
-    const d = new Date(created)
-    if (Number.isNaN(d.getTime())) return
-    const hit = buckets.find((b) => d >= b.start && d <= b.end)
-    if (hit) hit.value += 1
-  })
-  const max = Math.max(1, ...buckets.map((b) => b.value))
-  return buckets.map((b) => ({ label: b.label, value: b.value, percent: b.value / max * 100 }))
+  const rows = (overview.weeklyTrend || []).map((b: any) => ({ label: String(b.date), value: Number(b.count || 0) }))
+  const max = Math.max(1, ...rows.map((b: any) => b.value))
+  return rows.map((b: any) => ({ label: b.label, value: b.value, percent: b.value / max * 100 }))
 })
 
 // ---------- 设计视图按钮接真实后端 ----------
@@ -617,7 +595,7 @@ function displayNameOf(raw?: string): string {
 }
 // 工作台「我的待办」只展示派给当前接单人的未完结工单。
 // 工单池仍按数据权限展示组织内全部工单，不能用全局 tickets 直接当个人待办。
-const myTodoTickets = computed(() => tickets.filter((t) =>
+const myTodoTickets = computed(() => workbenchTodos.value.filter((t) =>
   isCurrentAgent(t) && !['done', 'closed'].includes(String(t.status || ''))
 ))
 // 工作台「待我处理」只数当前接单人仍需动手的工单，和「处理」按钮的可见口径一致。
@@ -635,10 +613,16 @@ const EMPTY_TICKET = {
   id: '', rawId: '', title: '', status: 'open', priority: '普通', applicant: '', dept: '', org: '',
   agent: '', sla: '—', desc: '', service: '', cat: '', created: '', updated: ''
 }
-// 不再 fallback 到 tickets[0]：直接访问 /handle 时必须已明确选中工单，否则看到组织内第一单并可误操作。
-const currentTicket = computed(() => tickets.find((t) => t.id === currentTicketId.value)
-  || tickets.find((t) => String(t.rawId) === currentTicketId.value)
-  || EMPTY_TICKET)
+// 详情/处理页工单按 ID 单独取（真分页下列表只含当前页，不能从全量数组里找）。
+const currentTicket = ref<any>({ ...EMPTY_TICKET })
+async function loadCurrentTicket() {
+  const id = String(currentTicketId.value || '')
+  if (!id) { currentTicket.value = { ...EMPTY_TICKET }; return }
+  try {
+    const row = await fetchTicketDetail(id)
+    currentTicket.value = row || { ...EMPTY_TICKET }
+  } catch { currentTicket.value = { ...EMPTY_TICKET } }
+}
 const ticketIdOf = (row: any) => String(row?.rawId || row?.id || '')
 // 待确认（RESOLVED→pending）时，申请人在工单详情页可直接确认完成/打回；确认后工单关闭，对话自动禁言。
 // 坐席侧「接单处理」页不展示：后端 close/reopen 校验发起人，坐席点了只会 403。
@@ -673,28 +657,31 @@ const hasConfirmCompleted = computed(() => {
 })
 const conversationReadonly = computed(() =>
   isTicketFinished(currentTicket.value.status) || hasConfirmCompleted.value)
-// 待办行的 id 是待办编号（svc_todo.no），不是工单 ID；按 sourceNo（工单号）关联真实工单。
+// 待办行带 sourceNo（工单号）与 link；真分页后按工单号走站内跳转，保留同应用 SPA 导航。
 function ticketOfTodo(row: any) {
   const no = String(row?.sourceNo || '').trim()
-  if (!no) return null
-  return tickets.find((t) => String(t.id) === no) || tickets.find((t) => String(t.rawId) === no) || null
+  return no || null
 }
-// 待办「处理」是坐席视角，必须跳接单处理页（handle）；发起人详情页（ticket-detail，带催单）只用于「查看」结果。
-// 关联不到工单时退回配置中心「工单待处理提醒」自带的详情链接。
-function openTodo(row: any) {
-  const ticket = ticketOfTodo(row)
-  if (ticket) {
+// 待办「处理」跳接单处理页（handle），「查看」跳详情；均走 SPA 导航（携带 ticket 参数支持强刷恢复）。
+async function openTodo(row: any) {
+  const no = ticketOfTodo(row)
+  if (no) {
     const isPendingTodo = String(row?.status || '') === '待处理'
-    const unfinished = !['done', 'closed'].includes(String(ticket.status || ''))
-    const handlerView = isPendingTodo && unfinished && isCurrentAgent(ticket)
-    openTicket(ticket.id, handlerView ? 'handle' : 'ticket-detail')
+    try {
+      // 取一次详情判定是否派给自己、是否已完结，决定跳处理页还是详情页。
+      const ticket = await fetchTicketDetail(no)
+      if (ticket) {
+        const unfinished = !['done', 'closed'].includes(String(ticket.status || ''))
+        const handlerView = isPendingTodo && unfinished && isCurrentAgent(ticket)
+        openTicket(String(ticket.rawId || ticket.id || no), handlerView ? 'handle' : 'ticket-detail')
+        return
+      }
+    } catch { /* 取详情失败则退回链接 */ }
+    openTicket(no, isPendingTodo ? 'handle' : 'ticket-detail')
     return
   }
   const link = String(row?.link || '')
-  if (link) {
-    window.open(link, '_blank')
-    return
-  }
+  if (link) { window.open(link, '_blank'); return }
   message.warning('未找到关联工单')
 }
 const todoRowProps = (row: any) => ({ onClick: () => openTodo(row) })
@@ -804,7 +791,19 @@ async function initRatingTags() {
     }))
   } catch { tagOptions.value = [] }
 }
-onMounted(() => { void applyApplicantDefault(); void initRatingTags() })
+/** 统一刷新：概览统计 + 四个真分页列表（含待办）+ 工作台小样本。 */
+async function refreshAll() {
+  await bootstrapServiceData()
+  await Promise.all([
+    myTicketList.reload(), poolList.reload(), ratingList.reload(), todoList.reload(),
+    fetchTodoStats(), loadWorkbenchSamples()
+  ])
+}
+onMounted(() => {
+  void applyApplicantDefault()
+  void initRatingTags()
+  void refreshAll()
+})
 
 function openTicket(id: string, section: string) {
   currentTicketId.value = id
@@ -843,7 +842,7 @@ async function loadTicketLogs(silent = false, syncTicket = true) {
     const hasNewState = syncTicket && normalized.some((r) =>
       !prevIds.has(String(r.id || '')) && stateActions.has(String(r.action || '').toUpperCase()))
     ticketLogs.value = normalized
-    if (hasNewState) void bootstrapServiceData()
+    if (hasNewState) void refreshAll()
   } catch { if (!silent) ticketLogs.value = [] }
 }
 // 对话区监听新消息：详情/处理页打开时每 5 秒拉一次，切走或切换工单即清理。
@@ -855,9 +854,9 @@ function startLogPoll() {
   stopLogPoll()
   logPollTimer = setInterval(() => { void loadTicketLogs(true) }, 5000)
 }
-watch([() => props.section, () => ticketIdOf(currentTicket.value)], ([section, id]) => {
+watch([() => props.section, () => currentTicketId.value], ([section, id]) => {
   if ((section === 'ticket-detail' || section === 'handle') && id) {
-    void loadTicketLogs()
+    void loadCurrentTicket().then(() => loadTicketLogs())
     startLogPoll()
   } else {
     stopLogPoll()
@@ -870,12 +869,26 @@ async function run(action: () => Promise<unknown>, ok: string, shouldRefresh = t
   try {
     await action()
     if (ok) message.success(ok)
-    if (shouldRefresh) await bootstrapServiceData()
+    if (shouldRefresh) await refreshAll()
     return true
   } catch (e: any) {
     message.error(e?.message || '操作失败')
     return false
   }
+}
+
+/** 导出全量工单：真分页下逐页从服务端拉取后一次性导出，不依赖当前页数组。 */
+async function exportAllTickets(filename: string, columns: Array<{ title: string; dataIndex?: string; key?: string }>) {
+  const all: any[] = []
+  let current = 1
+  const size = 500
+  while (true) {
+    const page = await fetchTicketPage({ view: 'all', current, size })
+    all.push(...page.rows)
+    if (!page.rows.length || all.length >= page.total) break
+    current += 1
+  }
+  exportCsv(filename, all, columns)
 }
 
 function exportCsv(filename: string, rows: any[], columns: Array<{ title: string; dataIndex?: string; key?: string }>) {
@@ -935,7 +948,7 @@ async function submitTicket() {
   }, '', false)
   if (!ok) return
   message.success('工单已提交并进入后续流程')
-  await bootstrapServiceData()
+  await refreshAll()
   go('my-tickets')
 }
 
@@ -948,7 +961,7 @@ async function claimTicket(row: any) {
 async function confirmTicket(row: any) {
   const ok = await run(() => post(`/api/service/tickets/${ticketIdOf(row)}/close`, { note: '申请人确认完成' }), '工单已确认完成')
   if (ok) {
-    await bootstrapServiceData()
+    await refreshAll()
     void loadTicketLogs(false, false)
   }
 }
@@ -966,7 +979,7 @@ async function doReopen() {
     '工单已打回，退回处理中')
   if (ok) {
     reopenOpen.value = false
-    await bootstrapServiceData()
+    await refreshAll()
     void loadTicketLogs(false, false)
   }
 }
@@ -1009,8 +1022,8 @@ async function submitInlineRating(score: number, comment: string, tags: string[]
 }
 async function saveRating() {
   if (ratingSaving.value) return
-  const row = tickets.find((t) => t.id === ratingForm.ticket || String(t.rawId) === ratingForm.ticket)
-  // 不能用 currentTicket 兜底：评价目标不在列表里时宁可报错，也不能打到当前查看的工单。
+  // 真分页下列表只含当前页：评价目标不在当前页时按工单号单独取详情，不误用 currentTicket。
+  const row = await fetchTicketDetail(ratingForm.ticket)
   if (!row) { message.error('未找到对应工单'); return }
   if (!canRateRow(row)) { message.error('只有发起人可以评价已完成的工单'); return }
   // 雪花 ID 必须按字符串传，Number() 会丢精度导致 ticket_id 存错
@@ -1054,7 +1067,7 @@ async function doAssign() {
   }), '派单成功')
   if (ok) {
     assignOpen.value = false
-    await bootstrapServiceData()
+    await refreshAll()
   }
 }
 
@@ -1261,7 +1274,7 @@ function confirmOrgTree() {
           <div style="flex:1;min-width:260px">
             <div class="sd-eyebrow">{{ todayLabel }}</div>
             <div class="sd-welcome-hi">上午好，{{ store.displayName || '同事' }}</div>
-            <div class="sd-desc">您有 <b style="color:var(--brand)">{{ real.todos }}</b> 项待办需要处理，欢迎使用服务台自助解决常见问题。</div>
+            <div class="sd-desc">您有 <b style="color:var(--brand)">{{ real.todos }}</b> 项待办，欢迎使用服务台自助解决常见问题。</div>
           </div>
           <a-space wrap>
             <a-button type="primary" @click="openSubmit()">提交工单</a-button>
@@ -1272,13 +1285,13 @@ function confirmOrgTree() {
         </div>
         <div class="sd-stats">
           <div class="sd-stat clickable" @click="go('ticket-pool')"><span class="sd-stat-label">待我处理</span><strong class="sd-stat-value">{{ myPendingTickets.length }}<span>单</span></strong><span class="sd-stat-foot">当前接单人待处理工单</span></div>
-          <div class="sd-stat clickable" @click="go('my-tickets')"><span class="sd-stat-label">今日新增</span><strong class="sd-stat-value">{{ real.today }}<span>单</span></strong><span class="sd-stat-foot">今日新增工单</span></div>
+          <div class="sd-stat clickable" @click="go('ticket-pool')"><span class="sd-stat-label">今日新增</span><strong class="sd-stat-value">{{ real.today }}<span>单</span></strong><span class="sd-stat-foot">今日新增工单</span></div>
           <div class="sd-stat clickable" @click="go('basic-stats')"><span class="sd-stat-label">平均响应</span><strong class="sd-stat-value">{{ serviceStats.avgResponseMinutes ?? real.none }}<span>分钟</span></strong><span class="sd-stat-foot">{{ serviceStats.responseSample ? `基于 ${serviceStats.responseSample} 单首次受理` : '暂无响应时长统计' }}</span></div>
           <div class="sd-stat clickable" @click="go('reports')"><span class="sd-stat-label">SLA 达标率</span><strong class="sd-stat-value">{{ serviceStats.slaRate ?? real.none }}<span>%</span></strong><span class="sd-stat-foot">{{ serviceStats.slaSample ? `${serviceStats.slaMet}/${serviceStats.slaSample} 单按时首次响应` : '暂无 SLA 统计' }}</span></div>
         </div>
         <div class="sd-grid-2-1 sd-mt">
           <a-card title="我的待办" size="small" class="sd-todo-card">
-            <template #extra><a-space :size="4"><a-button type="link" size="small" @click="bootstrapServiceData">刷新</a-button><a-button type="link" size="small" @click="go('ticket-pool')">进入工单池</a-button></a-space></template>
+            <template #extra><a-space :size="4"><a-button type="link" size="small" @click="refreshAll">刷新</a-button><a-button type="link" size="small" @click="go('ticket-pool')">进入工单池</a-button></a-space></template>
             <a-table
               :columns="ticketCols.slice(0, 5)" :data-source="myTodoTickets.slice(0, 3)"
               :pagination="false" size="small" row-key="id"
@@ -1286,7 +1299,7 @@ function confirmOrgTree() {
               :row-class-name="(record: any) => ticketIdOf(record) === dashboardSelectedId ? 'sd-todo-selected' : ''"
             >
               <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(record.id, 'ticket-detail')">{{ record.id }}</a></template>
+                <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(ticketIdOf(record),'ticket-detail')">{{ record.id }}</a></template>
                 <template v-else-if="column.dataIndex === 'title'"><span class="cell-ellipsis">{{ record.title }}</span></template>
                 <template v-else-if="column.dataIndex === 'status'"><a-tag :color="statusColor[record.status]">{{ statusText[record.status] }}</a-tag></template>
                 <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.slaOverdue || record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
@@ -1326,7 +1339,7 @@ function confirmOrgTree() {
           </a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="catalogKeyword" placeholder="搜索服务事项，如 Wi-Fi、蓝屏、门禁" style="width:280px" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><span class="sd-desc">共 <b>{{ filteredServices.length }}</b> 项服务</span><a-button type="primary" @click="submitFromCatalog()">提交工单</a-button>
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><span class="sd-desc">共 <b>{{ filteredServices.length }}</b> 项服务</span><a-button type="primary" @click="submitFromCatalog()">提交工单</a-button>
           </div>
           <div class="sd-catalog-grid">
             <div v-for="s in filteredServices" :key="s.id" class="sd-catalog-card" @click="submitFor(s)">
@@ -1420,17 +1433,17 @@ function confirmOrgTree() {
             <a-input v-model:value="myTicketList.keyword" placeholder="工单号 / 标题 / 申请人 / 组织" style="width:260px" allow-clear />
             <a-select v-model:value="myCatFilter" placeholder="分类" style="width:130px" :options="catOptions" allow-clear />
             <a-select v-model:value="myTimeFilter" placeholder="时间" style="width:120px" :options="['近 30 天','近 90 天','今年'].map(v=>({value:v,label:v}))" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button @click="exportCsv('我的工单.csv', myTicketList.filtered, myCols)">导出</a-button><a-button type="primary" @click="openSubmit()">新建工单</a-button>
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="exportCsv('我的工单.csv', myTicketList.filtered, myCols)">导出</a-button><a-button type="primary" @click="openSubmit()">新建工单</a-button>
           </div>
-          <div class="sd-table-wrap"><a-table :columns="myCols" :data-source="myTicketList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="myTicketList.pagination">
+          <div class="sd-table-wrap"><a-table :columns="myCols" :data-source="myTicketList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="myTicketList.pagination" @change="myTicketList.onChange">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(record.id, 'ticket-detail')">{{ record.id }}</a></template>
+              <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(ticketIdOf(record),'ticket-detail')">{{ record.id }}</a></template>
               <template v-else-if="column.dataIndex === 'title'"><span class="cell-ellipsis">{{ record.title }}</span></template>
               <template v-else-if="column.dataIndex === 'status'"><a-tag :color="statusColor[record.status]">{{ statusText[record.status] }}</a-tag></template>
               <template v-else-if="column.dataIndex === 'priority'"><a-tag :color="priorityColor[record.priority]">{{ record.priority }}</a-tag></template>
               <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.slaOverdue || record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
-                <a-button type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">详情</a-button>
+                <a-button type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">详情</a-button>
                 <template v-if="record.status === 'pending'">
                   <a-button type="link" size="small" @click="confirmTicket(record)">确认</a-button>
                   <a-button type="link" size="small" @click="reopenTicket(record)">打回</a-button>
@@ -1531,18 +1544,18 @@ function confirmOrgTree() {
             <a-input v-model:value="poolList.keyword" placeholder="工单号 / 标题 / 申请人 / 组织" style="width:260px" allow-clear />
             <a-select v-model:value="poolCatFilter" placeholder="服务分类" style="width:130px" :options="catOptions" allow-clear />
             <a-select v-model:value="poolPriFilter" placeholder="优先级" style="width:110px" :options="prOptions" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button v-if="poolTab !== 'done'" type="primary" @click="assignSelected">批量派单</a-button>
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button v-if="poolTab !== 'done'" type="primary" @click="assignSelected">批量派单</a-button>
           </div>
-          <div class="sd-table-wrap"><a-table :columns="poolCols" :data-source="poolList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="poolList.pagination" :row-selection="{ selectedRowKeys: poolSelected, onChange: onPoolSelect, getCheckboxProps: poolCheckboxProps }">
+          <div class="sd-table-wrap"><a-table :columns="poolCols" :data-source="poolList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="poolList.pagination" @change="poolList.onChange" :row-selection="{ selectedRowKeys: poolSelected, onChange: onPoolSelect, getCheckboxProps: poolCheckboxProps }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(record.id, 'ticket-detail')">{{ record.id }}</a></template>
+              <template v-if="column.key === 'id'"><a class="sd-link" @click="openTicket(ticketIdOf(record),'ticket-detail')">{{ record.id }}</a></template>
               <template v-else-if="column.dataIndex === 'title'"><span class="cell-ellipsis">{{ record.title }}</span></template>
               <template v-else-if="column.dataIndex === 'status'"><a-tag :color="statusColor[record.status]">{{ statusText[record.status] }}</a-tag></template>
               <template v-else-if="column.dataIndex === 'priority'"><a-tag :color="priorityColor[record.priority]">{{ record.priority }}</a-tag></template>
               <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.slaOverdue || record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
-                <a-button type="link" size="small" @click="openTicket(record.id, 'ticket-detail')">详情</a-button>
-                <a-button v-if="['open','progress','urgent'].includes(record.status) && isCurrentAgent(record)" type="link" size="small" @click="openTicket(record.id, 'handle')">处理</a-button>
+                <a-button type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">详情</a-button>
+                <a-button v-if="['open','progress','urgent'].includes(record.status) && isCurrentAgent(record)" type="link" size="small" @click="openTicket(ticketIdOf(record),'handle')">处理</a-button>
                 <a-button v-if="record.status === 'open'" type="primary" size="small" @click="claimTicket(record)">认领</a-button>
                 <a-button v-if="record.status === 'open'" size="small" @click="openAssign([ticketIdOf(record)])">派单</a-button>
               </a-space></template>
@@ -1646,6 +1659,7 @@ function confirmOrgTree() {
         </div>
         <div class="sd-grid-2 sd-mt">
           <a-card title="热门服务事项 TOP 5" size="small">
+            <template #extra><a-button type="link" size="small" @click="hotAllOpen = true">查看全部</a-button></template>
             <template v-if="hotServices.length">
               <div v-for="s in hotServices" :key="s.id" class="sd-hbar">
                 <span class="sd-hbar-lbl">{{ s.name }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width: s.percent + '%', background: s.color }" /></div><span class="sd-hbar-val">{{ s.count }}</span>
@@ -1654,7 +1668,7 @@ function confirmOrgTree() {
             <div v-else class="sd-empty-hint">暂无工单统计</div>
           </a-card>
           <a-card title="坐席工作量" size="small">
-            <template #extra><span class="sd-desc">按真实工单处理人统计</span></template>
+            <template #extra><a-button type="link" size="small" title="按真实工单处理人统计" @click="agentAllOpen = true">查看全部</a-button></template>
             <template v-if="agentWorkload.length">
               <div v-for="a in agentWorkload" :key="a.name" class="sd-hbar">
                 <span class="sd-hbar-lbl">{{ a.name }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width: a.percent + '%', background: a.color }" /></div><span class="sd-hbar-val">{{ a.count }} 单</span>
@@ -1679,7 +1693,7 @@ function confirmOrgTree() {
           <template #extra><span class="sd-desc">按优先级从小到大匹配（数字越小越优先）</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="slaList.keyword" placeholder="规则编号 / 服务事项 / 优先级 / 超时升级" style="width:300px" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button type="primary" @click="message.info('SLA 规则由配置中心埋点维护')">新建 SLA 规则</a-button>
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button type="primary" @click="message.info('SLA 规则由配置中心埋点维护')">新建 SLA 规则</a-button>
           </div>
           <a-table :columns="[
             { title:'规则编号', dataIndex:'id', width:100 },
@@ -1719,7 +1733,7 @@ function confirmOrgTree() {
           </a-card>
           <a-card size="small">
             <a-tabs class="seg-tabs"><a-tab-pane v-for="t in ['全部事项','已启用','已停用']" :key="t" :tab="t" /></a-tabs>
-            <div class="sd-toolbar"><a-input v-model:value="catalogCfgList.keyword" placeholder="事项名称 / 编号 / 分类 / 负责组" style="width:240px" allow-clear /><a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button @click="message.info('事项顺序来自 settings 字典，请在配置中心维护')">保存排序</a-button><a-button type="primary" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">新增服务事项</a-button></div>
+            <div class="sd-toolbar"><a-input v-model:value="catalogCfgList.keyword" placeholder="事项名称 / 编号 / 分类 / 负责组" style="width:240px" allow-clear /><a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="message.info('事项顺序来自 settings 字典，请在配置中心维护')">保存排序</a-button><a-button type="primary" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">新增服务事项</a-button></div>
             <a-table :columns="[
               { title:'编号', dataIndex:'id', width:110 },
               { title:'服务事项', dataIndex:'name', width:170 },
@@ -1746,7 +1760,7 @@ function confirmOrgTree() {
           <template #extra><span class="sd-desc">命中多条按负载派单：在手工单数少者优先 → 优先级高者优先</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="dispatchList.keyword" placeholder="规则号 / 规则名称 / 匹配条件 / 分派目标" style="width:320px" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button type="primary" @click="openRule()">新建规则</a-button>
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button type="primary" @click="openRule()">新建规则</a-button>
           </div>
           <a-table :columns="[
             { title:'规则名称', dataIndex:'name', key:'name', width:160 },
@@ -1802,7 +1816,7 @@ function confirmOrgTree() {
           <template #extra><span class="sd-desc">全部评价</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="ratingList.keyword" placeholder="工单号 / 标题 / 评价人 / 评语 / 标签 / 坐席" style="width:340px" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button @click="exportCsv('评价明细.csv', ratingList.filtered, ratingCols)">导出明细</a-button>
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="exportCsv('评价明细.csv', ratingList.filtered, ratingCols)">导出明细</a-button>
           </div>
           <a-table :columns="[
             { title:'工单号', dataIndex:'ticket', width:165 },
@@ -1813,7 +1827,7 @@ function confirmOrgTree() {
             { title:'评语', dataIndex:'comment', width:260 },
             { title:'处理坐席', dataIndex:'agent', width:100 },
             { title:'时间', dataIndex:'time', width:150 }
-          ]" :data-source="ratingList.filtered" :pagination="ratingList.pagination" size="small" row-key="id" :scroll="{x:1245}">
+          ]" :data-source="ratingList.filtered" :pagination="ratingList.pagination" @change="ratingList.onChange" size="small" row-key="id" :scroll="{x:1245}">
             <template #bodyCell="{ column, text, record }">
               <template v-if="column.dataIndex === 'stars'"><span style="color:#e8a33d;letter-spacing:2px">{{ '★'.repeat(Math.max(0, Math.min(5, Number(text) || 0))) }}</span><span style="color:var(--border)">{{ '★'.repeat(5 - Math.max(0, Math.min(5, Number(text) || 0))) }}</span></template>
               <template v-else-if="column.dataIndex === 'tags'"><span class="cell-ellipsis">{{ ratingTagsText(record) || '—' }}</span></template>
@@ -1839,7 +1853,7 @@ function confirmOrgTree() {
             <template #extra><span class="sd-desc">按价值评分排序</span></template>
             <div class="sd-toolbar">
               <a-input v-model:value="knowledgeList.keyword" placeholder="工单号 / 标题 / 服务事项 / 坐席" style="width:300px" allow-clear />
-              <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button @click="go('faq')">查看知识库</a-button>
+              <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="go('faq')">查看知识库</a-button>
             </div>
             <a-table :columns="[
               { title:'工单号', dataIndex:'id', width:165 },
@@ -1876,8 +1890,8 @@ function confirmOrgTree() {
           <a-select placeholder="时间" style="width:110px" :options="['本月','上月','本季度','自定义'].map(v=>({value:v,label:v}))" />
           <a-select placeholder="组织" style="width:200px" :options="['全部组织', ...orgNodes.map(n => n.name)].map(v=>({value:v,label:v}))" />
           <a-select placeholder="服务分类" style="width:130px" :options="catOptions" />
-          <a-button @click="bootstrapServiceData">查询</a-button>
-          <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" /><a-button @click="exportCsv('服务台统计.csv', tickets, ticketCols)">生成报表</a-button><a-button type="primary" @click="exportCsv('服务台统计.csv', tickets, ticketCols)">导出 Excel</a-button>
+          <a-button @click="refreshAll">查询</a-button>
+          <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="exportAllTickets('服务台统计.csv', ticketCols)">生成报表</a-button><a-button type="primary" @click="exportAllTickets('服务台统计.csv', ticketCols)">导出 Excel</a-button>
         </div>
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">工单总量</span><strong class="sd-stat-value">{{ real.all }}<span>单</span></strong><span class="sd-stat-foot">工单总量</span></div>
@@ -1888,7 +1902,7 @@ function confirmOrgTree() {
         <div class="sd-grid-2 sd-mt">
           <a-card title="近 7 周工单趋势" size="small">
             <template #extra><span class="sd-desc">单位：单</span></template>
-            <div v-if="weeklyTrend.some((d) => d.value)" class="sd-bars"><div v-for="(d, i) in weeklyTrend" :key="i" class="sd-bar-col">
+            <div v-if="weeklyTrend.some((d: any) => d.value)" class="sd-bars"><div v-for="(d, i) in weeklyTrend" :key="i" class="sd-bar-col">
               <div class="sd-bar" :class="{ hot: i === 5 }" :style="{ height: d.percent + '%' }" /><div class="sd-bar-lbl">{{ d.label }}</div>
             </div></div>
             <div v-else class="sd-empty-hint">暂无工单统计</div>
@@ -1904,7 +1918,7 @@ function confirmOrgTree() {
           <template #extra><span class="sd-desc">按服务组对比</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="qualityList.keyword" placeholder="服务组 / 指标" style="width:240px" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" />
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" />
           </div>
           <a-table :columns="[
             { title:'服务组', dataIndex:0, width:120 },
@@ -1933,19 +1947,21 @@ function confirmOrgTree() {
         <div class="sd-faq-hero">
           <div class="sd-eyebrow">SELF SERVICE</div>
           <div class="sd-faq-hero-title">遇到问题？先在这里找答案</div>
-          <div class="sd-desc">已沉淀 {{ faqs.length }} 条知识，覆盖 IT / 行政 / HR 高频问题</div>
-          <a-input v-model:value="faqKeyword" placeholder="输入问题关键词，如「VPN 连不上」「怎么补卡」" style="max-width:620px;margin:16px auto 0;display:block" size="large" allow-clear />
+          <div class="sd-desc">已沉淀 {{ faqs.length }} 条知识，默认展示 {{ featuredFaqCount }} 条常见问题；输入关键词可搜索全部（含更细分的长尾问题）</div>
+          <a-input v-model:value="faqKeyword" placeholder="输入问题关键词，如「VPN 连不上」「怎么补卡」「门禁」「证明」" style="max-width:620px;margin:16px auto 0;display:block" size="large" allow-clear />
         </div>
         <div class="sd-grid-2-1 sd-mt">
-          <a-card title="常见问题" size="small">
+          <a-card :title="faqSearching ? `搜索结果（${filteredFaqs.length}）` : `常见问题（${featuredFaqCount}）`" size="small">
             <template #extra><span class="sd-desc">按浏览量排序</span></template>
             <a-collapse :bordered="false" ghost>
-              <a-collapse-panel v-for="f in filteredFaqs" :key="f.q" :header="f.q">
+              <a-collapse-panel v-for="f in pagedFaqs" :key="f.id" :header="f.q">
                 <div class="sd-cell-main">{{ f.a }}</div>
                 <div class="sd-row sd-mt"><a-tag>{{ f.cat }}</a-tag><span class="sd-mono sd-muted">{{ f.hits }} 次浏览</span><span class="grow" /><a-button size="small" @click="helpFaq(f)">有帮助</a-button><a-button size="small" @click="openSubmit()">没解决，提交工单</a-button></div>
                 <template #extra><a-tag>{{ f.cat }}</a-tag></template>
               </a-collapse-panel>
             </a-collapse>
+            <a-empty v-if="!filteredFaqs.length" :description="faqSearching ? '没有找到相关问题，可提交工单由坐席协助' : '暂无常见问题'" />
+            <a-pagination v-if="filteredFaqs.length" v-bind="faqPagination" @change="onFaqPageChange" style="margin-top:12px;text-align:right" />
           </a-card>
           <div class="sd-stack">
             <a-card title="热门搜索" size="small">
@@ -1978,7 +1994,7 @@ function confirmOrgTree() {
           <a-tabs class="seg-tabs"><a-tab-pane v-for="t in ['全部','协同中','待响应','已完成']" :key="t" :tab="t" /></a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="crossOrgList.keyword" placeholder="协同编号 / 事项 / 发起方 / 协同方 / 负责人" style="width:360px" allow-clear />
-            <a-button @click="bootstrapServiceData">刷新</a-button><span class="grow" />
+            <a-button @click="refreshAll">刷新</a-button><span class="grow" />
           </div>
           <a-table :columns="[
             { title:'协同编号', dataIndex:'id', width:130 },
@@ -2005,14 +2021,14 @@ function confirmOrgTree() {
         <div class="sd-stats sd-mt">
           <div class="sd-stat"><span class="sd-stat-label">待办总数</span><strong class="sd-stat-value">{{ todoStat.all }}<span>项</span></strong><span class="sd-stat-foot">当前待办</span></div>
           <div class="sd-stat"><span class="sd-stat-label">今日新增</span><strong class="sd-stat-value" style="color:#e8a33d">{{ todoStat.dueToday }}<span>项</span></strong><span class="sd-stat-foot">提醒生成日期为今天</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">待处理</span><strong class="sd-stat-value">{{ todoStat.waiting }}<span>项</span></strong><span class="sd-stat-foot">等待受理的工单待办</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">已完成</span><strong class="sd-stat-value">{{ todoStat.done }}<span>项</span></strong><span class="sd-stat-foot">已闭环的工单待办</span></div>
+          <div class="sd-stat"><span class="sd-stat-label">待处理</span><strong class="sd-stat-value">{{ todoStat.waiting }}<span>项</span></strong><span class="sd-stat-foot">未读的工单待办</span></div>
+          <div class="sd-stat"><span class="sd-stat-label">已完成</span><strong class="sd-stat-value">{{ todoStat.done }}<span>项</span></strong><span class="sd-stat-foot">已读的工单待办</span></div>
         </div>
         <a-card size="small" class="sd-mt">
           <a-tabs class="seg-tabs" v-model:activeKey="todoTab"><a-tab-pane v-for="t in todoTabs" :key="t.key" :tab="t.label" /></a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="todoList.keyword" placeholder="编号 / 待办事项 / 类型 / 来源系统" style="width:300px" allow-clear />
-            <a-button title="重新读取待办数据" @click="bootstrapServiceData">刷新</a-button><span class="grow" />
+            <a-button title="重新读取待办数据" @click="refreshAll">刷新</a-button><span class="grow" />
           </div>
           <a-table :columns="[
             { title:'编号', dataIndex:'id', width:170 },
@@ -2022,13 +2038,13 @@ function confirmOrgTree() {
             { title:'状态', dataIndex:'status', width:100 },
             { title:'生成时间', dataIndex:'due', width:130 },
             { title:'操作', key:'action', width:150, fixed:'right' }
-          ]" :data-source="todoList.filtered" :pagination="todoList.pagination" :custom-row="todoRowProps" size="small" row-key="id" :scroll="{x:1015}">
+          ]" :data-source="todoList.filtered" :pagination="todoList.pagination" @change="todoList.onChange" :custom-row="todoRowProps" size="small" row-key="id" :scroll="{x:1015}">
             <template #bodyCell="{ column, record }">
               <template v-if="column.dataIndex === 'id'"><a class="sd-link">{{ record.no || record.id }}</a></template>
               <template v-else-if="column.dataIndex === 'status'"><a-tag :color="record.color=== '#e05252'?'error':record.color==='#e8a33d'?'orange':record.color==='#7c5cff'?'purple':'blue'">{{ record.status }}</a-tag></template>
+              <!-- 待办「已完成」只代表提醒已读，不代表工单已完结或当前账号是发起人；评价入口只在「我的工单」按 canRateRow 展示。 -->
               <template v-else-if="column.key === 'action'"><a-space :size="4">
                 <a-button type="link" size="small" @click="openTodo(record)">{{ record.status === '待处理' ? '处理' : '查看' }}</a-button>
-                <a-button v-if="record.status === '已完成' && ticketOfTodo(record) && canRateRow(ticketOfTodo(record))" type="link" size="small" @click="openRating(ticketOfTodo(record)!.id)">评价</a-button>
               </a-space></template>
             </template>
           </a-table>
@@ -2037,6 +2053,26 @@ function confirmOrgTree() {
     </template>
 
     <!-- ============ 真实后端交互弹窗 ============ -->
+    <a-modal centered v-model:open="hotAllOpen" :width="800" :footer="null" title="热门服务事项（全部）">
+      <a-table v-if="allHotServices.length" :columns="hotAllColumns" :data-source="allHotServices"
+               row-key="id" size="small" :pagination="false" :scroll="{ y: 420 }">
+        <template #bodyCell="{ column, record, index }">
+          <template v-if="column.key === 'index'">{{ index + 1 }}</template>
+          <template v-else-if="column.key === 'percent'">{{ Number(record.percent || 0).toFixed(1) }}%</template>
+        </template>
+      </a-table>
+      <a-empty v-else description="暂无工单统计" />
+    </a-modal>
+    <a-modal centered v-model:open="agentAllOpen" :width="800" :footer="null" title="坐席工作量（全部）">
+      <a-table v-if="allAgentWorkload.length" :columns="agentAllColumns" :data-source="allAgentWorkload"
+               row-key="name" size="small" :pagination="false" :scroll="{ y: 420 }">
+        <template #bodyCell="{ column, record, index }">
+          <template v-if="column.key === 'index'">{{ index + 1 }}</template>
+          <template v-else-if="column.key === 'percent'">{{ Number(record.percent || 0).toFixed(1) }}%</template>
+        </template>
+      </a-table>
+      <a-empty v-else description="暂无工单统计" />
+    </a-modal>
     <a-modal centered v-model:open="assignOpen" title="派单" ok-text="确认派单" @ok="doAssign">
       <a-form layout="vertical">
         <a-form-item label="处理人" required>

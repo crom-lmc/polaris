@@ -1,4 +1,5 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import type { Ref } from 'vue'
 
 /** 表格列（只关心宽度，供 scroll.x 计算使用） */
 export interface WidthColumn {
@@ -44,4 +45,70 @@ export function clientList<T>(
   }
   // reactive 会解包内部的 ref/computed，模板里直接 list.keyword / list.filtered 即可用
   return reactive({ keyword, filtered, pagination })
+}
+
+/**
+ * 服务端真分页：current/pageSize/total 全由后端驱动，搜索/筛选变化后重新拉第一页。
+ * fetcher 返回 {rows, total}；提供 onChange 供 <a-table :pagination> 翻页回调。
+ */
+export function serverList<T>(
+  fetcher: (p: { current: number; size: number; keyword: string }) => Promise<{ rows: T[]; total: number }>,
+  unit = '条'
+) {
+  const keyword = ref('')
+  const rows = ref<T[]>([]) as Ref<T[]>
+  const total = ref(0)
+  const current = ref(1)
+  const pageSize = ref(10)
+  const loading = ref(false)
+  let seq = 0
+  async function load() {
+    const my = ++seq
+    loading.value = true
+    try {
+      const res = await fetcher({ current: current.value, size: pageSize.value, keyword: keyword.value.trim() })
+      if (my !== seq) return // 丢弃过期响应
+      rows.value = res.rows
+      total.value = res.total
+      // 后端数据删到当前页空了则回退一页
+      if (!res.rows.length && current.value > 1) {
+        current.value -= 1
+        await load()
+      }
+    } finally {
+      if (my === seq) loading.value = false
+    }
+  }
+  const filtered = computed(() => rows.value)
+  const pagination = computed(() => ({
+    current: current.value,
+    pageSize: pageSize.value,
+    total: total.value,
+    hideOnSinglePage: false,
+    showSizeChanger: true,
+    showTotal: (t: number) => `共 ${t} ${unit}`,
+    position: ['bottomRight'] as ['bottomRight']
+  }))
+  function onChange(pag: any) {
+    const nextSize = Number(pag.pageSize) || 10
+    // 切换每页条数后回到第一页，避免停留在越界页码导致空列表。
+    if (nextSize !== pageSize.value) {
+      pageSize.value = nextSize
+      current.value = 1
+    } else {
+      current.value = Number(pag.current) || 1
+    }
+    void load()
+  }
+  function reload() {
+    current.value = 1
+    void load()
+  }
+  // 搜索输入防抖触发重新加载（300ms）
+  let kwTimer: ReturnType<typeof setTimeout> | null = null
+  watch(keyword, () => {
+    if (kwTimer) clearTimeout(kwTimer)
+    kwTimer = setTimeout(() => { current.value = 1; void load() }, 300)
+  })
+  return reactive({ keyword, filtered, pagination, loading, total, current, pageSize, onChange, reload, load })
 }
