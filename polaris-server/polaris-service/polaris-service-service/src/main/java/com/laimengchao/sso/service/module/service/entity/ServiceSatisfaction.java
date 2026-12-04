@@ -29,6 +29,9 @@ public class ServiceSatisfaction extends BaseEntity {
 
     private String comment;
 
+    /** 满意度标签，英文逗号分隔（来源 settings 字典 service.satisfaction_tag）。 */
+    private String tags;
+
     private String raterName;
 
     private String orgCode;

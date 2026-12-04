@@ -62,6 +62,7 @@ public class PublicReferenceController {
             "service.category",
             "service.item",
             "service.urgency",
+            "service.satisfaction_tag",
             "asset.category",
             "asset.status",
             "asset.consumable.category"

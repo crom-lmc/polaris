@@ -12,6 +12,7 @@ import com.laimengchao.sso.settings.client.api.NoticeApi;
 import com.laimengchao.sso.settings.client.api.PositionApi;
 import com.laimengchao.sso.settings.client.api.ResignReasonApi;
 import com.laimengchao.sso.settings.client.api.SecurityApi;
+import com.laimengchao.sso.settings.client.api.SlaThresholdApi;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -39,7 +40,8 @@ import org.springframework.context.annotation.Bean;
         LeaveTypeApi.class,
         ResignReasonApi.class,
         FamilyRelationApi.class,
-        SecurityApi.class
+        SecurityApi.class,
+        SlaThresholdApi.class
 })
 public class SettingsClientAutoConfiguration {
 

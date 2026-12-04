@@ -21,6 +21,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 /** 服务台满意度评价实现。 */
 @Service
 @RequiredArgsConstructor
@@ -31,6 +35,18 @@ public class ServiceSatisfactionServiceImpl implements ServiceSatisfactionServic
     private final DataScopeService dataScopeService;
     private final ServiceExtensionSupport support;
     private final AccountApi accountApi;
+
+    /** 单个标签最长 20 字，最多 6 个，总长不超过列宽 255，非法输入直接忽略不落库。 */
+    private static String normalizeTags(List<String> tags) {
+        if (tags == null || tags.isEmpty()) return "";
+        Set<String> clean = new LinkedHashSet<>();
+        for (String raw : tags) {
+            String v = raw == null ? "" : raw.trim();
+            if (!v.isEmpty() && v.length() <= 20) clean.add(v);
+            if (clean.size() >= 6) break;
+        }
+        return String.join(",", clean);
+    }
 
     @Override
     public PageResult<ServiceSatisfaction> list(String keyword, long current, long size) {
@@ -81,6 +97,7 @@ public class ServiceSatisfactionServiceImpl implements ServiceSatisfactionServic
         e.setTicketId(ticketId);
         e.setScore(score);
         e.setComment(request.getComment() == null ? "" : request.getComment().trim());
+        e.setTags(normalizeTags(request.getTags()));
         // 评价人与组织都不信客户端自报：服务端按登录账号与工单归属生成。
         e.setRaterName(currentDisplayName());
         e.setOrgCode(support.resolveOrg(ticket.getOrgCode()));

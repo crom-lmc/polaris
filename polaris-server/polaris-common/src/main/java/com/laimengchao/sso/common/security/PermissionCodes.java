@@ -262,6 +262,9 @@ public final class PermissionCodes {
     public static final String NOTICE_MENU = "notice";
     public static final String CODE_MENU = "code";
     public static final String EMBED_MENU = "embed";
+    public static final String SLA_MENU = "sla";
+    public static final String SLA_VIEW = "sla:view";
+    public static final String SLA_MANAGE = "sla:manage";
 
     /* 埋点 */
     public static final String EMBED_VIEW = "embed:view";

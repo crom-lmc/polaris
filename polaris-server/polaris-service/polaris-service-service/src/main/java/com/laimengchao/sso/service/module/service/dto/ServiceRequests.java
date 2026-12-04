@@ -77,6 +77,8 @@ public final class ServiceRequests {
         private String ticketId;
         private Integer score;
         private String comment;
+        /** 多选标签（来源 settings 字典 service.satisfaction_tag），落库为英文逗号分隔。 */
+        private List<String> tags;
         private String raterName;
         private String orgCode;
     }

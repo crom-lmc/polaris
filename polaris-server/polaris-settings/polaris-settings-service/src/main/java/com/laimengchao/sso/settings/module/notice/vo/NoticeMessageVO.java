@@ -14,6 +14,8 @@ public class NoticeMessageVO {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
     private String module;
+    /** 配置中心规则编码，如 service.ticket.assigned；业务方按它精确过滤待办来源。 */
+    private String ruleCode;
     /** 1 待办 / 2 消息 */
     private Integer kind;
     private String title;

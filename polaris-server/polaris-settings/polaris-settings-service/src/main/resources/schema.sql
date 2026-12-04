@@ -478,6 +478,24 @@ CREATE TABLE IF NOT EXISTS `cfg_notice_rule` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
+CREATE TABLE IF NOT EXISTS `cfg_sla_threshold` (
+  `id` bigint(20) NOT NULL COMMENT '雪花ID',
+  `scope` varchar(16) NOT NULL COMMENT '作用域：GLOBAL全局默认 CATEGORY分类 ITEM事项',
+  `target_code` varchar(64) NOT NULL DEFAULT '' COMMENT 'GLOBAL为空；CATEGORY=IT/AD/HR；ITEM=事项编码如IT-04',
+  `target_name` varchar(128) NOT NULL DEFAULT '' COMMENT '展示名',
+  `sla_hours` int(11) NOT NULL COMMENT 'SLA阈值小时，首次响应不超过即达标',
+  `enabled` tinyint(4) NOT NULL DEFAULT '1' COMMENT '1启用 0停用',
+  `built_in` tinyint(4) NOT NULL DEFAULT '0' COMMENT '1内置（全局默认行，禁删禁停用）',
+  `sort` int(11) NOT NULL DEFAULT '0',
+  `deleted` tinyint(4) NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_sla_threshold_target` (`scope`,`target_code`,`deleted`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='服务台SLA阈值配置';
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `cfg_security_config` (
   `id` bigint(20) NOT NULL COMMENT '固定 1（单行配置）',
   `initial_password_mode` varchar(16) NOT NULL DEFAULT 'FIXED' COMMENT '初始密码规则 RANDOM 随机 / FIXED 固定',

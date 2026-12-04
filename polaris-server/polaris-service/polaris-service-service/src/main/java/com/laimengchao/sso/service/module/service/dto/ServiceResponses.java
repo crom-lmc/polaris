@@ -55,11 +55,18 @@ public final class ServiceResponses {
         /** 创建/更新时间：工作台「今日新增」、近 7 日工单量按创建时间派生，不能让前端猜。 */
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
+        /** SLA 展示文本：阈值 + 首次响应状态/剩余时长，无配置时为空由前端显示「—」。 */
+        private String slaText;
+        /** SLA 是否已超时，供列表标红。 */
+        private boolean slaOverdue;
+        /** 本工单的发起人评价摘要（坐席无满意度列表权限，靠工单接口带出；仅本工单一条）。 */
+        private SatisfactionResponse rating;
 
         public static TicketResponse from(ServiceTicket e) {
             TicketResponse r = new TicketResponse();
-            BeanUtils.copyProperties(e, r, "id");
+            BeanUtils.copyProperties(e, r, "id", "rating");
             r.setId(id(e.getId()));
+            if (e.getRating() != null) r.setRating(SatisfactionResponse.from(e.getRating()));
             return r;
         }
     }
@@ -125,6 +132,8 @@ public final class ServiceResponses {
         private String ticketNo;
         private Integer score;
         private String comment;
+        /** 多选标签：库里英文逗号分隔，出参拆成列表。 */
+        private List<String> tags;
         private String raterName;
         private String orgCode;
         /** 处理坐席与评价时间：按工单反查填充，评价明细表直接展示。 */
@@ -133,9 +142,10 @@ public final class ServiceResponses {
 
         public static SatisfactionResponse from(ServiceSatisfaction e) {
             SatisfactionResponse r = new SatisfactionResponse();
-            BeanUtils.copyProperties(e, r, "id", "ticketId");
+            BeanUtils.copyProperties(e, r, "id", "ticketId", "tags");
             r.setId(id(e.getId()));
             r.setTicketId(e.getTicketId() == null ? "" : String.valueOf(e.getTicketId()));
+            r.setTags(split(e.getTags()));
             return r;
         }
     }
@@ -206,6 +216,16 @@ public final class ServiceResponses {
         private long responseSample;
         private long resolveSample;
         private long firstSolveSample;
+        /** SLA 达标率（%）：首次响应耗时不超过阈值即达标；阈值取 settings 的事项→分类→全局，无配置或无样本返回 null。 */
+        private Double slaRate;
+        /** SLA 达标样本：有首次响应且解析到阈值的工单数。 */
+        private long slaSample;
+        /** SLA 达标工单数。 */
+        private long slaMet;
+        /** 本月 SLA 达标率（%）：按工单创建时间落在本月过滤，口径同 slaRate。 */
+        private Double slaMonthRate;
+        private long slaMonthSample;
+        private long slaMonthMet;
     }
 
     @Data

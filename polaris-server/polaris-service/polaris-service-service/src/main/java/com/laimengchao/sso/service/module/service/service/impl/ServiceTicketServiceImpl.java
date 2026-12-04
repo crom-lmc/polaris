@@ -14,8 +14,10 @@ import com.laimengchao.sso.service.common.ServiceErrorCode;
 import com.laimengchao.sso.service.common.impl.BizNoServiceImpl;
 import com.laimengchao.sso.service.module.service.dto.ServiceRequests;
 import com.laimengchao.sso.service.module.service.dto.ServiceResponses;
+import com.laimengchao.sso.service.module.service.entity.ServiceSatisfaction;
 import com.laimengchao.sso.service.module.service.entity.ServiceTicket;
 import com.laimengchao.sso.service.module.service.entity.ServiceTicketLog;
+import com.laimengchao.sso.service.module.service.mapper.ServiceSatisfactionMapper;
 import com.laimengchao.sso.service.module.service.mapper.ServiceTicketLogMapper;
 import com.laimengchao.sso.service.module.service.mapper.ServiceTicketMapper;
 import com.laimengchao.sso.service.module.service.service.ServiceAssignmentRuleService;
@@ -25,7 +27,9 @@ import com.laimengchao.sso.service.module.service.support.ServiceNoticeSupport;
 import com.laimengchao.sso.service.module.service.service.ServiceTicketService;
 import com.laimengchao.sso.service.security.DataScopeService;
 import com.laimengchao.sso.settings.client.api.DictApi;
+import com.laimengchao.sso.settings.client.api.SlaThresholdApi;
 import com.laimengchao.sso.settings.client.dto.DictItemResponse;
+import com.laimengchao.sso.settings.client.dto.SlaThresholdResponse;
 import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -68,8 +73,10 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     private final AccountApi accountApi;
     private final ServiceTicketMapper ticketMapper;
     private final ServiceTicketLogMapper logMapper;
+    private final ServiceSatisfactionMapper satisfactionMapper;
     private final DataScopeService dataScopeService;
     private final DictApi dictApi;
+    private final SlaThresholdApi slaThresholdApi;
     private final com.laimengchao.sso.service.common.BizNoService bizNoService;
     private final ServiceAssignmentRuleService assignmentRuleService;
     private final EmbedPointService embedPointService;
@@ -140,6 +147,8 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         }
         q.orderByDesc(ServiceTicket::getCreatedAt);
         Page<ServiceTicket> page = ticketMapper.selectPage(Page.of(Math.max(1, current), Math.max(1, size)), q);
+        fillSlaText(page.getRecords());
+        fillRating(page.getRecords());
         return PageResult.of(page.getRecords(), page.getTotal(), page.getCurrent(), page.getSize());
     }
 
@@ -147,7 +156,25 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     public ServiceTicket detail(String id) {
         ServiceTicket row = require(id);
         dataScopeService.assertCanAccessOrg(row.getOrgCode());
+        fillSlaText(List.of(row));
+        fillRating(List.of(row));
         return row;
+    }
+
+    /**
+     * 按工单 ID 批量回填本工单的评价摘要。坐席角色没有 satisfaction:list 权限，
+     * 满意度列表接口对其不可用；评价摘要必须随工单详情/列表一起下发，坐席处理页才能在
+     * 对话末尾展示发起人评价。只按 ticket_id 精确匹配，不套 dataScope（工单本身已鉴权）。
+     */
+    private void fillRating(List<ServiceTicket> rows) {
+        if (rows == null || rows.isEmpty()) return;
+        List<Long> ids = rows.stream().map(ServiceTicket::getId).filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return;
+        Map<Long, ServiceSatisfaction> byTicket = new HashMap<>();
+        satisfactionMapper.selectList(new LambdaQueryWrapper<ServiceSatisfaction>()
+                        .in(ServiceSatisfaction::getTicketId, ids))
+                .forEach(rating -> byTicket.putIfAbsent(rating.getTicketId(), rating));
+        rows.forEach(row -> row.setRating(byTicket.get(row.getId())));
     }
 
     @Override
@@ -279,6 +306,9 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         noticeSupport.send("service.ticket.resolved", Long.valueOf(row.getApplicantId() == null || row.getApplicantId().isBlank() ? "0" : row.getApplicantId()),
                 "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getHandlerName(),
                 "工单已处理 · " + row.getTitle(), detailLink(row.getId()), vars);
+        // 单据处理完成即置读：配置中心「工单待处理提醒」生成的待办不再停留在统一待办里。
+        // close() 也保留同一次幂等置读，覆盖「处理完成后申请人才确认」的两段式流程。
+        noticeSupport.handled("SERVICE_TICKET", String.valueOf(row.getId()));
     }
 
     @Override
@@ -467,10 +497,12 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     }
 
     /**
-     * 服务质量指标只从工单流转日志派生，先按数据范围过滤工单再拉日志，不读无来源的配置。
+     * 服务质量指标只从工单流转日志派生，先按数据范围过滤工单再拉日志；SLA 阈值来自 settings 配置中心。
      * 首次受理=创建到首次派单/认领/沟通；解决=创建到首次 RESOLVE；一次解决=解决后无催办/补充沟通/转办。
+     * SLA 达标=首次响应耗时 ≤ 阈值，阈值优先事项(itemCode)→分类(IT/AD/HR)→全局默认。
      */
     private void fillQualityMetrics(ServiceResponses.DashboardResponse out, List<ServiceTicket> tickets) {
+        SlaThresholds thresholds = loadSlaThresholds();
         List<Long> ticketIds = tickets.stream().map(ServiceTicket::getId).filter(Objects::nonNull).toList();
         Map<Long, List<ServiceTicketLog>> logsByTicket = new HashMap<>();
         if (!ticketIds.isEmpty()) {
@@ -483,6 +515,11 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         long firstSolve = 0;
         int responseCount = 0;
         int resolveCount = 0;
+        long slaMet = 0;
+        long slaSample = 0;
+        long slaMonthMet = 0;
+        long slaMonthSample = 0;
+        YearMonth currentMonth = YearMonth.now();
         for (ServiceTicket ticket : tickets) {
             LocalDateTime created = ticket.getCreatedAt();
             if (created == null) continue;
@@ -497,8 +534,20 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
                     .filter(ts -> !ts.isBefore(created))
                     .min(Comparator.naturalOrder()).orElse(null);
             if (responded != null) {
-                responseMinutes += Duration.between(created, responded).toMinutes();
+                long minutes = Duration.between(created, responded).toMinutes();
+                responseMinutes += minutes;
                 responseCount++;
+                Integer hours = thresholds.resolve(ticket);
+                // 没有可用阈值就不出数，不能拿空配置冒充 100% 达标。
+                if (hours != null) {
+                    boolean met = minutes <= hours * 60L;
+                    slaSample++;
+                    if (met) slaMet++;
+                    if (YearMonth.from(created).equals(currentMonth)) {
+                        slaMonthSample++;
+                        if (met) slaMonthMet++;
+                    }
+                }
             }
             LocalDateTime resolved = logs.stream()
                     .filter(row -> "RESOLVE".equals(row.getAction()))
@@ -521,6 +570,103 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (resolveCount > 0) {
             out.setAvgResolveHours(round1(resolveMinutes / 60.0 / resolveCount));
             out.setFirstSolveRate(round1(firstSolve * 100.0 / resolveCount));
+        }
+        out.setSlaSample(slaSample);
+        out.setSlaMet(slaMet);
+        out.setSlaMonthSample(slaMonthSample);
+        out.setSlaMonthMet(slaMonthMet);
+        if (slaSample > 0) out.setSlaRate(round1(slaMet * 100.0 / slaSample));
+        if (slaMonthSample > 0) out.setSlaMonthRate(round1(slaMonthMet * 100.0 / slaMonthSample));
+    }
+
+    /** 内部接口读配置中心的启用阈值；settings 不可用时返回空，SLA 指标保持 null 由前端显示「—」。 */
+    private SlaThresholds loadSlaThresholds() {
+        SlaThresholds out = new SlaThresholds();
+        try {
+            var resp = slaThresholdApi.list();
+            if (resp == null || resp.getData() == null) return out;
+            for (SlaThresholdResponse row : resp.getData()) {
+                if (row == null || row.getSlaHours() == null || row.getSlaHours() <= 0) continue;
+                String scope = row.getScope() == null ? "" : row.getScope().trim().toUpperCase();
+                String code = row.getTargetCode() == null ? "" : row.getTargetCode().trim().toUpperCase();
+                switch (scope) {
+                    case "GLOBAL" -> out.global = row.getSlaHours();
+                    case "CATEGORY" -> { if (!code.isEmpty()) out.categories.put(code, row.getSlaHours()); }
+                    case "ITEM" -> { if (!code.isEmpty()) out.items.put(code, row.getSlaHours()); }
+                    default -> { /* 未知作用域忽略 */ }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("读取 SLA 阈值配置失败，本轮达标率不出数：{}", e.getMessage());
+        }
+        return out;
+    }
+
+    /**
+     * 工单列表/详情的 SLA 展示文本：阈值与 fillQualityMetrics 同源（事项→分类→全局），
+     * 响应状态取首次非申请人响应日志；未响应工单按当前时间算剩余/超时。配置缺失时留空，前端显示「—」。
+     */
+    private void fillSlaText(List<ServiceTicket> rows) {
+        if (rows == null || rows.isEmpty()) return;
+        SlaThresholds thresholds = loadSlaThresholds();
+        if (thresholds.global == null && thresholds.items.isEmpty() && thresholds.categories.isEmpty()) return;
+        List<Long> ids = rows.stream().map(ServiceTicket::getId).filter(Objects::nonNull).toList();
+        Map<Long, List<ServiceTicketLog>> logsByTicket = new HashMap<>();
+        if (!ids.isEmpty()) {
+            logMapper.selectList(new LambdaQueryWrapper<ServiceTicketLog>()
+                    .in(ServiceTicketLog::getTicketId, ids))
+                    .forEach(row -> logsByTicket.computeIfAbsent(row.getTicketId(), k -> new ArrayList<>()).add(row));
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (ServiceTicket ticket : rows) {
+            Integer hours = thresholds.resolve(ticket);
+            if (hours == null) continue;
+            LocalDateTime created = ticket.getCreatedAt();
+            if (created == null) continue;
+            boolean terminal = TERMINAL.contains(ticket.getStatus());
+            List<ServiceTicketLog> logs = logsByTicket.getOrDefault(ticket.getId(), List.of());
+            LocalDateTime responded = logs.stream()
+                    .filter(row -> RESPONSE_ACTIONS.contains(row.getAction()))
+                    .filter(row -> !"NOTE".equals(row.getAction())
+                            || !sameName(row.getOperatorName(), ticket.getApplicantName()))
+                    .map(ServiceTicketLog::getCreatedAt)
+                    .filter(Objects::nonNull)
+                    .filter(ts -> !ts.isBefore(created))
+                    .min(Comparator.naturalOrder()).orElse(null);
+            long limitMinutes = hours * 60L;
+            if (responded != null) {
+                long used = Duration.between(created, responded).toMinutes();
+                boolean met = used <= limitMinutes;
+                ticket.setSlaText(hours + "h · " + (met ? "达标" : "超时"));
+                ticket.setSlaOverdue(!met);
+            } else if (terminal) {
+                // 已结束但从未响应：不展示倒计时，避免终结工单出现「剩 Xh」。
+                ticket.setSlaText(hours + "h · 未响应");
+            } else {
+                long used = Duration.between(created, now).toMinutes();
+                if (used >= limitMinutes) {
+                    ticket.setSlaText(hours + "h · 已超 " + ((used - limitMinutes) / 60 + 1) + "h");
+                    ticket.setSlaOverdue(true);
+                } else {
+                    ticket.setSlaText(hours + "h · 剩 " + ((limitMinutes - used) / 60 + 1) + "h");
+                }
+            }
+        }
+    }
+
+    /** 阈值解析：事项 → 分类 → 全局默认；分类名兼容字典中文名与 IT/AD/HR 编码。 */
+    private static final class SlaThresholds {
+        private final Map<String, Integer> items = new HashMap<>();
+        private final Map<String, Integer> categories = new HashMap<>();
+        private Integer global;
+
+        private Integer resolve(ServiceTicket ticket) {
+            String item = ticket.getItemCode() == null ? "" : ticket.getItemCode().trim().toUpperCase();
+            Integer hours = items.get(item);
+            if (hours != null) return hours;
+            String category = prefixOf(ticket.getCategory() == null ? "" : ticket.getCategory().trim()).toUpperCase();
+            hours = categories.get(category);
+            return hours != null ? hours : global;
         }
     }
 
@@ -780,7 +926,7 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         return scope == null || scope.isBlank() ? "" : scope.split(",")[0].trim();
     }
 
-    private String prefixOf(String category) {
+    private static String prefixOf(String category) {
         return switch (category) {
             case "IT 服务", "IT" -> "IT";
             case "行政服务", "AD" -> "AD";

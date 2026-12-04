@@ -2199,3 +2199,6 @@ INSERT IGNORE INTO `cfg_dict_item` (`id`, `type_code`, `value`, `label`, `sort`,
 INSERT IGNORE INTO `cfg_dict_item` (`id`, `type_code`, `value`, `label`, `sort`, `status`, `remark`, `built_in`, `deleted`, `created_at`, `updated_at`) VALUES (1500941,'finance.credit_period','90','90 天',3,1,'',1,0,'2026-11-27 12:45:00','2026-11-27 12:45:00');
 INSERT IGNORE INTO `cfg_dict_item` (`id`, `type_code`, `value`, `label`, `sort`, `status`, `remark`, `built_in`, `deleted`, `created_at`, `updated_at`) VALUES (1500942,'finance.credit_period','180','180 天',4,1,'',1,0,'2026-11-27 12:45:00','2026-11-27 12:45:00');
 INSERT IGNORE INTO `cfg_dict_item` (`id`, `type_code`, `value`, `label`, `sort`, `status`, `remark`, `built_in`, `deleted`, `created_at`, `updated_at`) VALUES (1500943,'finance.credit_period','365','365 天',5,1,'',1,0,'2026-11-27 12:45:00','2026-11-27 12:45:00');
+
+-- 服务台 SLA 阈值：全局默认必填（24 小时，禁删禁停用）；分类/事项按需在配置页覆盖
+INSERT IGNORE INTO `cfg_sla_threshold` (`id`,`scope`,`target_code`,`target_name`,`sla_hours`,`enabled`,`built_in`,`sort`,`deleted`,`created_at`,`updated_at`) VALUES (2026120400000001901,'GLOBAL','','全局默认',24,1,1,0,0,NOW(),NOW());

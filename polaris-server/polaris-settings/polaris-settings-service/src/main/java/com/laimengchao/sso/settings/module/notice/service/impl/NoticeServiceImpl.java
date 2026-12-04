@@ -439,6 +439,7 @@ public class NoticeServiceImpl implements NoticeService {
         NoticeMessageVO vo = new NoticeMessageVO();
         vo.setId(m.getId());
         vo.setModule(m.getModule());
+        vo.setRuleCode(m.getRuleCode());
         vo.setKind(m.getKind());
         vo.setTitle(m.getTitle());
         vo.setContent(m.getContent());
