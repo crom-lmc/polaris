@@ -38,7 +38,7 @@ public class AssetRepairServiceImpl implements AssetRepairService {
             w.and(i -> i.like(AssetRepair::getNo, kw)
                     .or().like(AssetRepair::getCardNo, kw)
                     .or().like(AssetRepair::getFault, kw)
-                    .or().like(AssetRepair::getTicketNo, kw));
+                    .or().like(AssetRepair::getApprovalInstanceId, kw));
         }
         if (st != null) {
             w.eq(AssetRepair::getStatus, st);

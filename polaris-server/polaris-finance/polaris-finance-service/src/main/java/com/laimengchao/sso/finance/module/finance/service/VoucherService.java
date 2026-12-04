@@ -43,5 +43,8 @@ public interface VoucherService {
     /** 按业务单号查凭证（来源追溯，内部接口用） */
     List<FinanceVOs.VoucherVO> bySourceNo(String sourceNo);
 
+    /** 固定资产科目核销后余额：固定资产凭证 - 固定资产核销凭证，按组织编码前缀过滤 */
+    BigDecimal fixedAssetBalance(String period, String orgCode);
+
     void delete(Long id);
 }

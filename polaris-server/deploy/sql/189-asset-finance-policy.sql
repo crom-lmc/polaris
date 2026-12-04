@@ -59,3 +59,12 @@ UPDATE `ast_asset_card` SET `status` = 'DISPOSED' WHERE `deleted` = 0 AND `statu
 UPDATE `ast_reconcile`
 SET `remark` = '在账原值对核销后固定资产科目；原值对原值，累计折旧单列；容差 0.01 元，差异非 0 仅告警不阻断结账'
 WHERE `deleted` = 0 AND (`remark` IS NULL OR `remark` = '');
+
+-- 维修单历史列 ticket_no 语义归一为审批实例号，仅改列注释不改列名，兼容存量数据
+SET @sql = (SELECT IF(COUNT(*) > 0,
+    'ALTER TABLE `ast_repair` MODIFY COLUMN `ticket_no` varchar(32) NOT NULL DEFAULT '''' COMMENT ''审批实例号（历史列名 ticket_no，兼容存量）''',
+    'SELECT 1')
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ast_repair' AND COLUMN_NAME = 'ticket_no'
+    AND COLUMN_COMMENT <> '审批实例号（历史列名 ticket_no，兼容存量）');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

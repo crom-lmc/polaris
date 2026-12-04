@@ -20,7 +20,11 @@ public class AssetDispose extends BaseEntity {
 
     private String method;  // SCRAP/TRANSFER/SALE
 
+    /** 清理凭证金额（净值） */
     private BigDecimal amount;
+
+    /** 固定资产原值核销金额，与预算释放一致 */
+    private BigDecimal writeOffAmount;
 
     private BigDecimal releasedBudget;
 

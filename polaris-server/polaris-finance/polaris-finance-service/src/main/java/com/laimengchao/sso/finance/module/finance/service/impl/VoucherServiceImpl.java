@@ -267,6 +267,34 @@ public class VoucherServiceImpl implements VoucherService {
      * 必须在「次月关账日」之前仍开放。例如关账日=5，2026-10 的凭证必须在 2026-11-05 前录入；
      * 当前已过该截止日则拒绝。埋点读取失败时工具类按默认 true/5 兜底并记 WARN。
      */
+    @Override
+    public BigDecimal fixedAssetBalance(String period, String orgCode) {
+        if (period == null || !period.matches("\\d{4}-\\d{2}")) {
+            return BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+        LocalDate from = LocalDate.parse(period + "-01");
+        LocalDate to = from.plusMonths(1);
+        LambdaQueryWrapper<FinVoucher> w = new LambdaQueryWrapper<>();
+        w.eq(FinVoucher::getStatus, POSTED)
+                .ge(FinVoucher::getDate, from)
+                .lt(FinVoucher::getDate, to)
+                .in(FinVoucher::getSubject, "固定资产", "固定资产核销");
+        if (orgCode != null && !orgCode.isBlank() && !"__NO_ACCESS__".equals(orgCode)) {
+            w.apply("org_code LIKE {0}", orgCode.trim() + "%");
+        }
+        BigDecimal gross = BigDecimal.ZERO;
+        BigDecimal writeOff = BigDecimal.ZERO;
+        for (FinVoucher v : voucherMapper.selectList(w)) {
+            BigDecimal amount = v.getAmount() == null ? BigDecimal.ZERO : v.getAmount();
+            if ("固定资产核销".equals(v.getSubject())) {
+                writeOff = writeOff.add(amount);
+            } else {
+                gross = gross.add(amount);
+            }
+        }
+        return gross.subtract(writeOff).setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
     private void requireOpenPeriod(LocalDate date) {
         if (date == null || !embedPointService.periodCheck()) {
             return;

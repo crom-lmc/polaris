@@ -87,7 +87,21 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
         if (card == null) {
             return;
         }
-        card.setStatus("DONE".equals(e.getStatus()) ? "DISPOSED" : "WAITING");
+        // 卡片状态只用字典四态；报废审批中用处置单 status 表达，禁止写 WAITING/DONE 到卡片。
+        boolean done = "DONE".equals(e.getStatus()) || "DISPOSED".equals(e.getStatus());
+        if (done) {
+            card.setStatus("DISPOSED");
+            // 口径：固定资产核销原值 = 释放预算 = 卡片原值；清理凭证金额(amount)按净值单列。
+            java.math.BigDecimal original = card.getOriginalValue() == null
+                    ? java.math.BigDecimal.ZERO : card.getOriginalValue();
+            if (e.getWriteOffAmount() == null || e.getWriteOffAmount().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                e.setWriteOffAmount(original);
+            }
+            if (e.getReleasedBudget() == null || e.getReleasedBudget().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                e.setReleasedBudget(original);
+            }
+            mapper.updateById(e);
+        }
         card.setVoucherNo(e.getVoucherNo());
         cardMapper.updateById(card);
     }

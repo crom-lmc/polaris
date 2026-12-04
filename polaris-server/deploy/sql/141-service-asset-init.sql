@@ -251,7 +251,7 @@ CREATE TABLE IF NOT EXISTS `ast_repair` (
   `id` bigint(20) NOT NULL,
   `no` varchar(32) NOT NULL,
   `card_no` varchar(32) NOT NULL,
-  `ticket_no` varchar(32) NOT NULL DEFAULT '' COMMENT '来源服务台工单',
+  `ticket_no` varchar(32) NOT NULL DEFAULT '' COMMENT '审批实例号（历史列名 ticket_no，兼容存量）',
   `fault` varchar(500) NOT NULL DEFAULT '',
   `vendor` varchar(200) NOT NULL DEFAULT '',
   `amount` decimal(18,2) NOT NULL DEFAULT 0.00,

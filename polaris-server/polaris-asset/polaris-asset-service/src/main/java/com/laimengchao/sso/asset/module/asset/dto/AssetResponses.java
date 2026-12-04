@@ -52,6 +52,8 @@ public final class AssetResponses {
         private String spec;
         private String unit;
         private BigDecimal qty;
+        /** 本批验收到货金额，转固原值来源 */
+        private BigDecimal amount;
         private String date;
         private String categoryCode;
         private String categoryName;
@@ -223,7 +225,7 @@ public final class AssetResponses {
         private String id;
         private String no;
         private String cardNo;
-        private String ticketNo;
+        private String approvalInstanceId;
         private String fault;
         private String vendor;
         private BigDecimal amount;
@@ -280,6 +282,7 @@ public final class AssetResponses {
         private String sourceCheckNo;
         private String method;
         private BigDecimal amount;
+        private BigDecimal writeOffAmount;
         private BigDecimal releasedBudget;
         private String voucherNo;
         private String status;
@@ -297,10 +300,14 @@ public final class AssetResponses {
     public static class ReconcileResponse {
         private String id;
         private String period;
+        private BigDecimal ledgerTotal;
         private BigDecimal ledgerGross;
         private BigDecimal financeGross;
+        private BigDecimal financeWriteOff;
+        private BigDecimal clearingNet;
         private BigDecimal diffAmount;
         private String status;
+        private String remark;
         private String orgCode;
 
         public static ReconcileResponse from(AssetReconcile e) {

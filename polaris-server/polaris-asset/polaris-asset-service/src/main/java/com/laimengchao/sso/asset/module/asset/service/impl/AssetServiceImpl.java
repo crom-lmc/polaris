@@ -168,10 +168,16 @@ public class AssetServiceImpl implements AssetService {
             throw new BizException(AssetErrorCode.ACCEPTANCE_REQUIRED);
         }
         // 服务端防线：只有采购合同且物料属于硬件设备类的验收单能生成资产卡片。
-        boolean eligible = acceptanceOptions().stream()
-                .anyMatch(o -> req.getAcceptNo().trim().equals(o.getNo()) && o.isInboundEligible());
-        if (!eligible) {
+        var matched = acceptanceOptions().stream()
+                .filter(o -> req.getAcceptNo().trim().equals(o.getNo()) && o.isInboundEligible())
+                .findFirst().orElse(null);
+        if (matched == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, "仅采购合同的资产类验收单可入库，耗材与服务验收单请走领用/费用流程");
+        }
+        // 转固金额口径：卡片原值 = 本批验收到货金额，不取前端手填的付款计划金额。
+        BigDecimal acceptedAmount = matched.getAmount();
+        if (acceptedAmount == null || acceptedAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "验收单到货金额未确认，不能转固入库");
         }
         if (req.getItemName() == null || req.getItemName().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "入库物品不能为空");
@@ -188,11 +194,12 @@ public class AssetServiceImpl implements AssetService {
         inbound.setSpec(req.getSpec());
         inbound.setUnit(req.getUnit());
         inbound.setQty(qty);
-        inbound.setAmount(req.getAmount() == null ? BigDecimal.ZERO : req.getAmount());
+        inbound.setAmount(acceptedAmount);
         inbound.setSupplierName(req.getSupplierName());
         inbound.setStatus("INBOUNDED");
         inbound.setOrgCode(org);
         inboundMapper.insert(inbound);
+        BigDecimal perCard = acceptedAmount.divide(BigDecimal.valueOf(qty), 2, java.math.RoundingMode.HALF_UP);
         for (int i = 0; i < qty; i++) {
             AssetCard card = new AssetCard();
             card.setAssetNo(bizNoService.next(BizNoServiceImpl.TABLE_ARTICLE));
@@ -200,7 +207,10 @@ public class AssetServiceImpl implements AssetService {
             card.setCategory("CONTRACT");
             card.setSpec(inbound.getSpec());
             card.setUnit(inbound.getUnit());
-            card.setOriginalValue(qty == 0 ? BigDecimal.ZERO : inbound.getAmount().divide(BigDecimal.valueOf(qty), 2, java.math.RoundingMode.HALF_UP));
+            // 尾差挂最后一张卡，保证一物一卡合计等于验收到货金额
+            card.setOriginalValue(i == qty - 1
+                    ? acceptedAmount.subtract(perCard.multiply(BigDecimal.valueOf(qty - 1)))
+                    : perCard);
             card.setDeptName("待分配");
             card.setCustodian("");
             card.setStatus("IDLE");
@@ -229,6 +239,7 @@ public class AssetServiceImpl implements AssetService {
             option.setSpec(a.getSpec());
             option.setUnit(a.getUnit());
             option.setQty(a.getQty());
+            option.setAmount(a.getAmount());
             option.setDate(a.getDate());
             option.setCategoryCode(a.getCategoryCode());
             option.setCategoryName(a.getCategoryName());

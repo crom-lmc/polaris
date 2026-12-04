@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -41,5 +42,12 @@ public class InternalVoucherController {
     @PostMapping({ "/post-from-biz", "/post" })
     public R<FinanceVOs.VoucherVO> postFromBiz(@RequestBody FinanceRequests.VoucherPostRequest req) {
         return R.ok(voucherService.postFromBiz(req));
+    }
+
+    /** 固定资产科目核销后余额，供资产账实核对按组织取数 */
+    @GetMapping("/fixed-asset-balance")
+    public R<BigDecimal> fixedAssetBalance(@RequestParam("period") String period,
+                                           @RequestParam("orgCode") String orgCode) {
+        return R.ok(voucherService.fixedAssetBalance(period, orgCode));
     }
 }

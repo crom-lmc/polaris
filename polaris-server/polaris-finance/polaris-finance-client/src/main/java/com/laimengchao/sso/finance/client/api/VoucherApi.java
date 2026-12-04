@@ -4,6 +4,7 @@ import com.laimengchao.sso.finance.client.config.FinanceFeignConfig;
 import com.laimengchao.sso.finance.client.dto.R;
 import com.laimengchao.sso.finance.client.dto.VoucherResponse;
 import com.laimengchao.sso.finance.client.dto.VoucherPostRequest;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,4 +30,12 @@ public interface VoucherApi {
     /** 凭证过账（按 sourceType + sourceNo 幂等） */
     @PostMapping("/internal/finance/vouchers/post")
     R<VoucherResponse> post(@RequestBody VoucherPostRequest request);
+
+    /**
+     * 固定资产科目核销后余额：subject=固定资产 的正向凭证 - subject=固定资产核销 的核销凭证。
+     * 供资产账实核对按组织取数；orgCode 必传，服务端按编码前缀过滤，无数据返回 0。
+     */
+    @GetMapping("/internal/finance/vouchers/fixed-asset-balance")
+    R<BigDecimal> fixedAssetBalance(@RequestParam("period") String period,
+                                    @RequestParam("orgCode") String orgCode);
 }

@@ -3,10 +3,12 @@ package com.laimengchao.sso.contract.internal;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.contract.module.contract.entity.ContractAcceptance;
 import com.laimengchao.sso.contract.module.contract.entity.ContractHeader;
+import com.laimengchao.sso.contract.module.contract.entity.ContractItem;
 import com.laimengchao.sso.contract.module.contract.entity.ContractMaterial;
 import com.laimengchao.sso.contract.module.contract.entity.ContractPartner;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractAcceptanceMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractHeaderMapper;
+import com.laimengchao.sso.contract.module.contract.mapper.ContractItemMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractMaterialMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractPartnerMapper;
 import com.laimengchao.sso.contract.module.contract.service.ContractItemService;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -57,6 +60,7 @@ public class InternalContractController {
     private final PartnerService partnerService;
     private final MaterialService materialService;
     private final ContractAcceptanceMapper acceptanceMapper;
+    private final ContractItemMapper itemMapper;
     private final ContractHeaderMapper headerMapper;
     private final ContractPartnerMapper partnerMapper;
     private final ContractMaterialMapper materialMapper;
@@ -203,11 +207,29 @@ public class InternalContractController {
                 materialByCode.put(m.getCode(), m);
             }
         }
+        // 转固金额取本批验收数量 × 合同清单单价，与付款进度解耦
+        Map<Long, BigDecimal> priceByItemId = new HashMap<>();
+        Set<Long> itemIds = new HashSet<>();
+        for (ContractAcceptance row : rows) {
+            if (row.getItemId() != null) itemIds.add(row.getItemId());
+        }
+        if (!itemIds.isEmpty()) {
+            LambdaQueryWrapper<ContractItem> iq = new LambdaQueryWrapper<ContractItem>()
+                    .in(ContractItem::getId, itemIds);
+            dataScopeService.applyOrgScope(iq, ContractItem::getOrgCode, scopeCode);
+            for (ContractItem item : itemMapper.selectList(iq)) {
+                priceByItemId.put(item.getId(), item.getPrice());
+            }
+        }
         return R.ok(rows.stream().map(row -> {
             ContractVOs.AcceptanceOptionVO vo = new ContractVOs.AcceptanceOptionVO();
             vo.setNo(row.getNo());
             vo.setContractNo(row.getContractNo());
             vo.setQty(row.getQty());
+            BigDecimal unitPrice = priceByItemId.get(row.getItemId());
+            BigDecimal qty = row.getQty() == null ? BigDecimal.ZERO : row.getQty();
+            vo.setAmount(unitPrice == null ? BigDecimal.ZERO
+                    : unitPrice.multiply(qty).setScale(2, RoundingMode.HALF_UP));
             vo.setDate(row.getDate() == null ? null : row.getDate().toString());
             String partnerCode = partnerCodeByContractNo.get(row.getContractNo());
             if (partnerCode != null) vo.setSupplierName(supplierByPartnerCode.get(partnerCode));

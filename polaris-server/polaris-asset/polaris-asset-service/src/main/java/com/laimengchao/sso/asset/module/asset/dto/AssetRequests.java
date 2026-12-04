@@ -79,7 +79,7 @@ public final class AssetRequests {
     @Data
     public static class RepairSaveRequest {
         private String cardNo;
-        private String ticketNo;
+        private String approvalInstanceId;
         private String fault;
         private String vendor;
         private BigDecimal amount;
@@ -110,6 +110,8 @@ public final class AssetRequests {
         private String sourceCheckNo;
         private String method;
         private BigDecimal amount;
+        /** 固定资产原值核销金额，不传时由卡片原值带出 */
+        private BigDecimal writeOffAmount;
         private BigDecimal releasedBudget;
         private String voucherNo;
         private String status;

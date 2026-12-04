@@ -20,6 +20,8 @@ public class AcceptanceOptionResponse {
     private String spec;
     private String unit;
     private BigDecimal qty;
+    /** 本批验收到货金额 = 验收数量 × 合同清单单价，资产转固定资产原值的唯一来源 */
+    private BigDecimal amount;
     private String date;
     private String categoryCode;
     private String categoryName;

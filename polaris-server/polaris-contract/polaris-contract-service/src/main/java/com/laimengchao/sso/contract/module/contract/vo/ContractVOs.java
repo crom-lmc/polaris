@@ -351,6 +351,8 @@ public final class ContractVOs {
         private String spec;
         private String unit;
         private BigDecimal qty;
+        /** 本批验收到货金额 = 验收数量 × 合同清单单价 */
+        private BigDecimal amount;
         private String date;
         /** 物料一级分类编码：06 硬件设备类可入库 */
         private String categoryCode;
