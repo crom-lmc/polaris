@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** 工单处理记录：申请人与接单人双向对话，正文为富文本 HTML。 */
+import { nextTick, ref, watch, onMounted } from 'vue'
 import ServiceRichEditor from './ServiceRichEditor.vue'
 import { richTextDisplayHtml } from '@/utils/html'
 
@@ -26,12 +27,30 @@ function isSelf(log: any): boolean {
   const who = String(log?.operatorName || '').trim().toLowerCase()
   return !!who && props.currentUserNames.some((n) => String(n || '').trim().toLowerCase() === who)
 }
+
+// 新消息到达后滚到底部，保证对话始终停在最新一条。
+const chatRef = ref<HTMLElement | null>(null)
+function scrollToBottom() {
+  const el = chatRef.value
+  if (el) el.scrollTop = el.scrollHeight
+}
+watch(() => props.logs.length, () => nextTick(scrollToBottom))
+onMounted(() => nextTick(scrollToBottom))
+
+// 正文里的图片点击后新窗口查看大图（仅放行 http/https/同源路径，与富文本白名单一致）。
+function onChatClick(e: MouseEvent) {
+  const target = e.target as HTMLElement | null
+  if (!target || target.tagName !== 'IMG') return
+  const src = (target as HTMLImageElement).getAttribute('src') || ''
+  if (!/^(https?:\/\/|\/)/i.test(src)) return
+  window.open(src, '_blank', 'noopener,noreferrer')
+}
 </script>
 
 <template>
   <a-card :title="props.title" size="small" class="svc-conversation-card">
     <template #extra><span class="sd-desc">{{ props.extra }}</span></template>
-    <div class="svc-chat">
+    <div ref="chatRef" class="svc-chat" @click="onChatClick">
       <template v-for="log in props.logs" :key="log.id || log.createdAt">
         <div v-if="log.role === 'SYSTEM'" class="svc-chat-system">
           {{ log.operatorName || '系统' }} · {{ timeOf(log.createdAt) }} · {{ log.note }}

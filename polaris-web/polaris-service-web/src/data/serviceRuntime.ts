@@ -5,7 +5,7 @@ import { get } from '@/api/app'
 
 export const DESIGN_DEMO = false
 
-export type TicketStatus = 'open' | 'progress' | 'pending' | 'rate' | 'urgent' | 'done' | 'closed'
+export type TicketStatus = 'draft' | 'open' | 'progress' | 'pending' | 'rate' | 'urgent' | 'done' | 'closed'
 export type ServiceCategory = 'IT 服务' | '行政服务' | 'HR 服务'
 
 export const CATEGORY_CODE: Record<ServiceCategory, string> = {
@@ -15,11 +15,11 @@ export const CATEGORY_CODE: Record<ServiceCategory, string> = {
 }
 
 export const statusText: Record<string, string> = {
-  open: '待受理', progress: '处理中', pending: '待确认', rate: '待评价',
+  draft: '草稿', open: '待受理', progress: '处理中', pending: '待确认', rate: '待评价',
   urgent: '紧急超时', done: '已完成', closed: '已关闭'
 }
 export const statusColor: Record<string, string> = {
-  open: 'blue', progress: 'processing', pending: 'orange', rate: 'purple',
+  draft: 'default', open: 'blue', progress: 'processing', pending: 'orange', rate: 'purple',
   urgent: 'error', done: 'success', closed: 'default'
 }
 export const priorityColor: Record<string, string> = {
@@ -27,8 +27,10 @@ export const priorityColor: Record<string, string> = {
 }
 
 export const services = reactive<any[]>([])
-/** 工单池 / 统计 / 详情用：当前账号数据范围内的全部工单（view=all）。 */
+/** 统计 / 详情用：当前账号数据范围内的全部工单（view=all）。 */
 export const tickets = reactive<any[]>([])
+/** 工单池专用：后端 view=pool 只含 WAITING+PROCESSING，草稿/已完成不会混进待认领。 */
+export const poolTickets = reactive<any[]>([])
 /** 「我的工单」用：仅当前账号作为申请人的工单（view=mine）。 */
 export const myTickets = reactive<any[]>([])
 export const agents = reactive<any[]>([])
@@ -57,11 +59,11 @@ const CAT_THEME: Record<ServiceCategory, { icon: string; color: string; soft: st
   'HR 服务': { icon: '◷', color: '#2eb872', soft: 'rgba(46,184,114,.12)' }
 }
 const TICKET_STATUS: Record<string, TicketStatus> = {
-  DRAFT: 'open', WAITING: 'open', PROCESSING: 'progress', RESOLVED: 'pending',
+  DRAFT: 'draft', WAITING: 'open', PROCESSING: 'progress', RESOLVED: 'pending',
   CLOSED: 'done', REJECTED: 'closed', CANCELLED: 'closed'
 }
-const URGENCY: Record<string, '紧急' | '高' | '普通'> = {
-  HIGH: '紧急', NORMAL: '普通', LOW: '普通'
+const URGENCY: Record<string, '紧急' | '高' | '中' | '低'> = {
+  HIGH: '紧急', NORMAL: '中', LOW: '低'
 }
 
 function parseRemark(remark?: string): Record<string, any> {
@@ -89,14 +91,15 @@ async function safeGet<T>(path: string, params?: Record<string, unknown>): Promi
 export async function bootstrapServiceData(): Promise<void> {
   // 工单接口必须显式传 view：后端默认值为 mine（只返回本人申请的工单），
   // 工单池 / 统计 / 详情需要组织范围内全量（view=all），我的工单才是 view=mine。
-  const [catalog, ticketPage, minePage, rulePage, ratingPage, faqPage, todoPage, employees, dashboard] = await Promise.all([
+  const [catalog, ticketPage, poolPage, minePage, rulePage, ratingPage, faqPage, todoPage, employees, dashboard] = await Promise.all([
     safeGet<any>('/api/service/catalog'),
-    safeGet<any>('/api/service/tickets', { view: 'all', current: 1, size: 200 }),
-    safeGet<any>('/api/service/tickets', { view: 'mine', current: 1, size: 200 }),
-    safeGet<any>('/api/service/assignment-rules', { current: 1, size: 200 }),
-    safeGet<any>('/api/service/satisfactions', { current: 1, size: 200 }),
-    safeGet<any>('/api/service/faqs', { current: 1, size: 200 }),
-    safeGet<any>('/api/service/todos', { current: 1, size: 200 }),
+    safeGet<any>('/api/service/tickets', { view: 'all', current: 1, size: 1000 }),
+    safeGet<any>('/api/service/tickets', { view: 'pool', current: 1, size: 1000 }),
+    safeGet<any>('/api/service/tickets', { view: 'mine', current: 1, size: 1000 }),
+    safeGet<any>('/api/service/assignment-rules', { current: 1, size: 1000 }),
+    safeGet<any>('/api/service/satisfactions', { current: 1, size: 1000 }),
+    safeGet<any>('/api/service/faqs', { current: 1, size: 1000 }),
+    safeGet<any>('/api/service/todos', { current: 1, size: 1000 }),
     safeGet<any[]>('/api/contract/orgs/employees/active'),
     safeGet<any>('/api/service/tickets/dashboard')
   ])
@@ -170,9 +173,12 @@ export async function bootstrapServiceData(): Promise<void> {
     pct: Number(row.progress || 0),
     overdue: !!row.overdue,
     desc: row.description || '',
-    kind: row.kind || 'service'
+    kind: row.kind || 'service',
+    rawStatus: row.status || ''
   })
   if (ticketPage?.records) replace(tickets, (ticketPage.records as any[]).map(mapTicket))
+  if (poolPage?.records) replace(poolTickets, (poolPage.records as any[]).map(mapTicket))
+  else replace(poolTickets, [])
   if (minePage?.records) replace(myTickets, (minePage.records as any[]).map(mapTicket))
 
   // 后端 list 返回分页对象 PageResult（records），不是裸数组；取 records 再映射，
@@ -205,6 +211,7 @@ export async function bootstrapServiceData(): Promise<void> {
 
   if (ratingPage?.records) {
     replace(ratings, (ratingPage.records as any[]).map((row) => ({
+      id: String(row.id || ''),
       ticket: row.ticketNo || '',
       rawId: String(row.ticketId || ''),
       title: row.ticketTitle || row.ticketNo || '',
@@ -229,9 +236,11 @@ export async function bootstrapServiceData(): Promise<void> {
   if (todoPage?.records) {
     replace(todos, (todoPage.records as any[]).map((row) => ({
       id: row.no || String(row.id),
+      rawId: String(row.id || ''),
       title: row.title || '',
       type: row.source || '待办',
       from: row.sourceLabel || row.source || '北极星驿',
+      sourceNo: String(row.sourceNo || ''),
       status: row.status === 'WAITING' ? '待处理' : '已完成',
       due: row.dueDate || '',
       color: row.status === 'WAITING' ? '#2f54eb' : '#2eb872'
