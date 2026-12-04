@@ -46,6 +46,10 @@ polaris-web/polaris-design-web/
 .workbuddy/memory/
 # 本地调试临时截图
 .workbuddy/tmp-shots/
+# 本地验证/构建/打包临时产物（部署验证用，不入库）
+.workbuddy/tmp-verify/
+polaris-web/polaris-*/dist-verify-*/
+service-web-*.tar.gz
 __pycache__/
 *.pyc
 .idea/

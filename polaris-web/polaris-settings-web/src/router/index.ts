@@ -23,7 +23,6 @@ const router = createRouter({
         { path: 'notices', component: () => import('@/views/NoticeConfigView.vue'), meta: { title: '消息配置', perm: 'notice:view' } },
         { path: 'embed-points', component: () => import('@/views/EmbedPointView.vue'), meta: { title: '埋点配置', perm: 'embed:view' } },
         { path: 'code-rules', component: () => import('@/views/CodeRuleView.vue'), meta: { title: '单号配置', perm: 'code:view' } },
-        { path: 'sla-thresholds', component: () => import('@/views/SlaThresholdView.vue'), meta: { title: 'SLA 阈值配置', perm: 'sla:view' } },
         { path: 'no-access', component: () => import('@/views/NoAccessView.vue'), meta: { title: '无权限', public: true } }
       ]
     },
