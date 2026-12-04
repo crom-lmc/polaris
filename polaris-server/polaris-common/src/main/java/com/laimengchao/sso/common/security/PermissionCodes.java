@@ -675,6 +675,8 @@ public final class PermissionCodes {
     public static final String SERVICE_TICKET_CLAIM = "service:ticket:claim";
     public static final String SERVICE_TICKET_RESOLVE = "service:ticket:resolve";
     public static final String SERVICE_TICKET_CLOSE = "service:ticket:close";
+    /** 申请人催办：与坐席认领/处理权限解耦，避免因缺少坐席码导致催办必 403。 */
+    public static final String SERVICE_TICKET_URGE = "service:ticket:urge";
     public static final String SERVICE_CATALOG_EDIT = "service:catalog:edit";
     public static final String SERVICE_RULE_EDIT = "service:rule:edit";
     public static final String SERVICE_SCHEDULE_EDIT = "service:schedule:edit";

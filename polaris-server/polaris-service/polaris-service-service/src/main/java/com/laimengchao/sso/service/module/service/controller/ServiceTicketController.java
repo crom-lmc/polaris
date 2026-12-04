@@ -126,7 +126,7 @@ public class ServiceTicketController {
     }
 
     @PostMapping("/{id}/urge")
-    @Permit(value = {PermissionCodes.SERVICE_TICKET_CLAIM, PermissionCodes.SERVICE_TICKET_RESOLVE})
+    @Permit(PermissionCodes.SERVICE_TICKET_URGE)
     public R<Void> urge(@PathVariable("id") String id, @RequestBody(required = false) ServiceRequests.TicketNoteRequest req) {
         ticketService.urge(id, req);
         return R.ok();

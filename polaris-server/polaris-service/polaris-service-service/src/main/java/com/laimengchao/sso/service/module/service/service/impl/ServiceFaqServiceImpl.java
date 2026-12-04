@@ -1,6 +1,7 @@
 package com.laimengchao.sso.service.module.service.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.service.module.service.dto.ServiceRequests.FaqSaveRequest;
 import com.laimengchao.sso.service.module.service.entity.ServiceFaq;
@@ -27,6 +28,8 @@ public class ServiceFaqServiceImpl implements ServiceFaqService {
         String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
         LambdaQueryWrapper<ServiceFaq> w = new LambdaQueryWrapper<>();
         dataScopeService.applyOrgScope(w, ServiceFaq::getOrgCode);
+        // 前台只展示启用条目，停用的 FAQ 不再出现在知识自助页。
+        w.eq(ServiceFaq::getEnabled, 1);
         if (kw != null) {
             w.and(i -> i.like(ServiceFaq::getQuestion, kw)
                     .or().like(ServiceFaq::getAnswer, kw)
@@ -58,6 +61,17 @@ public class ServiceFaqServiceImpl implements ServiceFaqService {
         e.setOrgCode(support.keepOrg(e.getOrgCode(), old.getOrgCode()));
         mapper.updateById(e);
         return mapper.selectById(old.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void help(String id) {
+        ServiceFaq row = support.require(mapper, id);
+        dataScopeService.assertCanAccessOrg(row.getOrgCode());
+        // SQL 侧自增，避免「先读后写」在并发点击时互相覆盖。
+        mapper.update(null, new LambdaUpdateWrapper<ServiceFaq>()
+                .eq(ServiceFaq::getId, row.getId())
+                .setSql("help_count = IFNULL(help_count, 0) + 1"));
     }
 
     @Override

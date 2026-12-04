@@ -1,7 +1,10 @@
 package com.laimengchao.sso.service.module.service.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.laimengchao.sso.client.api.AccountApi;
+import com.laimengchao.sso.client.dto.AccountUser;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.PageResult;
@@ -17,6 +20,7 @@ import com.laimengchao.sso.service.module.service.mapper.ServiceTicketLogMapper;
 import com.laimengchao.sso.service.module.service.mapper.ServiceTicketMapper;
 import com.laimengchao.sso.service.module.service.service.ServiceAssignmentRuleService;
 import com.laimengchao.sso.service.module.service.support.ServiceApprovalSupport;
+import com.laimengchao.sso.service.module.service.support.ServiceHtmlSanitizer;
 import com.laimengchao.sso.service.module.service.support.ServiceNoticeSupport;
 import com.laimengchao.sso.service.module.service.service.ServiceTicketService;
 import com.laimengchao.sso.service.security.DataScopeService;
@@ -58,7 +62,10 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     private static final Set<String> RESPONSE_ACTIONS = Set.of("ASSIGN", "AUTO_ASSIGN", "CLAIM", "NOTE");
     /** 解决后再次出现这些动作，说明不是一次性解决。 */
     private static final Set<String> REOPEN_ACTIONS = Set.of("NOTE", "URGE", "REOPEN", "TRANSFER", "REASSIGN");
+    /** 催办只允许未终态工单，避免对已完成/驳回工单继续骚扰。 */
+    private static final Set<String> URGE_ALLOWED = Set.of("WAITING", "PROCESSING", "RESOLVED");
 
+    private final AccountApi accountApi;
     private final ServiceTicketMapper ticketMapper;
     private final ServiceTicketLogMapper logMapper;
     private final DataScopeService dataScopeService;
@@ -117,12 +124,19 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         }
         if (status != null && !status.isBlank()) q.eq(ServiceTicket::getStatus, status.trim());
         if (category != null && !category.isBlank()) q.eq(ServiceTicket::getCategory, category.trim());
-        if ("mine".equalsIgnoreCase(view)) {
+        // view 白名单：mine/pool/handle/all 之外的取值一律退化为 mine，不能借未知 view 绕过口径。
+        String safeView = view == null ? "mine" : view.trim().toLowerCase();
+        if (!List.of("mine", "pool", "handle", "all").contains(safeView)) safeView = "mine";
+        // 只有坐席/管理员能看组织内他人工单；普通申请人的 all/pool/handle 一律收窄到本人申请。
+        boolean agentView = isServiceAgent() || AccountContext.isSuperAdmin();
+        if ("mine".equals(safeView) || !agentView) {
             q.eq(ServiceTicket::getApplicantId, currentAccountId());
-        } else if ("pool".equalsIgnoreCase(view)) {
+        }
+        if ("pool".equals(safeView)) {
             q.in(ServiceTicket::getStatus, List.of("WAITING", "PROCESSING"));
-        } else if ("handle".equalsIgnoreCase(view)) {
-            q.eq(ServiceTicket::getHandlerName, AccountContext.getUsername() == null ? "" : AccountContext.getUsername());
+        } else if ("handle".equals(safeView)) {
+            // handlerName 存 EHR 中文姓名，拼音登录名永远匹配不到，需用账号中文名查询。
+            q.eq(ServiceTicket::getHandlerName, currentDisplayName());
         }
         q.orderByDesc(ServiceTicket::getCreatedAt);
         Page<ServiceTicket> page = ticketMapper.selectPage(Page.of(Math.max(1, current), Math.max(1, size)), q);
@@ -194,8 +208,9 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (!"DRAFT".equals(row.getStatus())) {
             throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
         }
-        row.setStatus(approvalSupport.enabled() ? "PENDING" : "WAITING");
-        ticketMapper.updateById(row);
+        String nextStatus = approvalSupport.enabled() ? "PENDING" : "WAITING";
+        changeStatus(row.getId(), "DRAFT", nextStatus, null);
+        row.setStatus(nextStatus);
         log(row.getId(), "SUBMIT", "提交工单");
         if (!approvalSupport.enabled()) {
             // 无审批：工单进入待受理后立即按分派规则自动派单；未命中规则则保持 WAITING 留在工单池。
@@ -211,8 +226,8 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
             try {
                 approvalSupport.launch(() -> dto);
             } catch (RuntimeException e) {
+                changeStatus(row.getId(), "PENDING", "DRAFT", null);
                 row.setStatus("DRAFT");
-                ticketMapper.updateById(row);
                 throw e;
             }
         }
@@ -226,17 +241,18 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (!"WAITING".equals(row.getStatus())) {
             throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
         }
-        row.setStatus("PROCESSING");
         String handler = actionHandler(req);
+        if (handler.isBlank()) handler = currentDisplayName();
         if (handler.isBlank()) handler = assignmentRuleService.resolveHandler(row.getItemCode(), row.getCategory(), row.getDeptName());
+        changeStatus(row.getId(), "WAITING", "PROCESSING", handler);
+        row.setStatus("PROCESSING");
         row.setHandlerName(handler);
-        ticketMapper.updateById(row);
         log(row.getId(), "CLAIM", req == null || req.getNote() == null ? "认领工单" : req.getNote());
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("title", row.getTitle());
         vars.put("no", row.getNo());
         vars.put("link", detailLink(row.getId()));
-        noticeSupport.sendBatch("service.ticket.assigned", noticeSupport.receivers("service.ticket.assigned"),
+        noticeSupport.sendBatchByRule("service.ticket.assigned",
                 "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
                 "待处理工单 · " + row.getTitle(), detailLink(row.getId()), vars);
     }
@@ -249,8 +265,12 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (!"PROCESSING".equals(row.getStatus())) {
             throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
         }
+        // 只能处理指派给自己的工单，避免坐席对组织内他人工单点「标记已解决」。
+        if (!AccountContext.isSuperAdmin() && !isCurrentAgent(row)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能处理指派给自己的工单");
+        }
+        changeStatus(row.getId(), "PROCESSING", "RESOLVED", null);
         row.setStatus("RESOLVED");
-        ticketMapper.updateById(row);
         log(row.getId(), "RESOLVE", req == null || req.getNote() == null ? "处理完成" : req.getNote());
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("title", row.getTitle());
@@ -269,8 +289,11 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (!"RESOLVED".equals(row.getStatus())) {
             throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
         }
+        if (!AccountContext.isSuperAdmin() && !isCurrentApplicant(row)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只有申请人可以确认完成");
+        }
+        changeStatus(row.getId(), "RESOLVED", "CLOSED", null);
         row.setStatus("CLOSED");
-        ticketMapper.updateById(row);
         log(row.getId(), "CLOSE", req == null || req.getNote() == null ? "关闭工单" : req.getNote());
         noticeSupport.handled("SERVICE_TICKET", String.valueOf(row.getId()));
     }
@@ -283,16 +306,19 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (!"RESOLVED".equals(row.getStatus())) {
             throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
         }
+        if (!AccountContext.isSuperAdmin() && !isCurrentApplicant(row)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只有申请人可以打回工单");
+        }
         // 打回保留原处理人：退回给原坐席继续处理，状态回到 PROCESSING 重新进入处理中。
+        changeStatus(row.getId(), "RESOLVED", "PROCESSING", null);
         row.setStatus("PROCESSING");
-        ticketMapper.updateById(row);
         log(row.getId(), "REOPEN", req == null || req.getNote() == null || req.getNote().isBlank()
                 ? "申请人确认未解决，退回处理中" : req.getNote());
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("title", row.getTitle());
         vars.put("no", row.getNo());
         vars.put("link", detailLink(row.getId()));
-        noticeSupport.sendBatch("service.ticket.urged", noticeSupport.receivers("service.ticket.urged"),
+        noticeSupport.sendBatchByRule("service.ticket.urged",
                 "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
                 "工单被打回 · " + row.getTitle(), detailLink(row.getId()), vars);
     }
@@ -313,16 +339,16 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
             if (!"WAITING".equals(row.getStatus()) && !"PROCESSING".equals(row.getStatus())) {
                 throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
             }
+            changeStatus(row.getId(), row.getStatus(), "PROCESSING", handler);
             row.setStatus("PROCESSING");
             row.setHandlerName(handler);
-            ticketMapper.updateById(row);
             log(row.getId(), "ASSIGN", req.getNote() == null || req.getNote().isBlank()
                     ? "批量派单至 " + handler : req.getNote());
             Map<String, String> vars = new LinkedHashMap<>();
             vars.put("title", row.getTitle());
             vars.put("no", row.getNo());
             vars.put("link", detailLink(row.getId()));
-            noticeSupport.sendBatch("service.ticket.assigned", noticeSupport.receivers("service.ticket.assigned"),
+            noticeSupport.sendBatchByRule("service.ticket.assigned",
                     "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
                     "待处理工单 · " + row.getTitle(), detailLink(row.getId()), vars);
         }
@@ -336,19 +362,23 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (!"WAITING".equals(row.getStatus()) && !"PROCESSING".equals(row.getStatus())) {
             throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
         }
+        // 转派只允许当前处理人（或超级管理员），避免任意坐席改派他人在手工单。
+        if (!AccountContext.isSuperAdmin() && !isCurrentAgent(row)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能转派指派给自己的工单");
+        }
         String handler = actionHandler(req);
         if (handler.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择新的处理人");
         }
+        changeHandler(row.getId(), row.getStatus(), handler);
         row.setHandlerName(handler);
-        ticketMapper.updateById(row);
         log(row.getId(), "REASSIGN", req == null || req.getNote() == null || req.getNote().isBlank()
                 ? "转派至 " + handler : req.getNote());
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("title", row.getTitle());
         vars.put("no", row.getNo());
         vars.put("link", detailLink(row.getId()));
-        noticeSupport.sendBatch("service.ticket.assigned", noticeSupport.receivers("service.ticket.assigned"),
+        noticeSupport.sendBatchByRule("service.ticket.assigned",
                 "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
                 "工单已转派 · " + row.getTitle(), detailLink(row.getId()), vars);
     }
@@ -368,11 +398,10 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         if (!isCurrentApplicant(row) && !isServiceAgent()) {
             throw new BizException(ErrorCode.FORBIDDEN, "只能给自己的工单追加处理记录");
         }
-        String operator = req == null || req.getOperatorName() == null ? "" : req.getOperatorName().trim();
-        if (operator.isEmpty()) {
-            operator = AccountContext.getUsername() == null ? "" : AccountContext.getUsername();
-        }
-        log(row.getId(), "NOTE", content, operator);
+        // 后端统一白名单清洗，避免绕过前端直接写库造成存储型 XSS。
+        content = ServiceHtmlSanitizer.clean(content);
+        // 发言人不信客户端自报：一律由服务端按当前账号解析，防止消息被渲染到对方一侧。
+        log(row.getId(), "NOTE", content, currentDisplayName());
     }
 
     @Override
@@ -393,13 +422,19 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     public void urge(String id, ServiceRequests.TicketNoteRequest req) {
         ServiceTicket row = require(id);
         dataScopeService.assertCanAccessOrg(row.getOrgCode());
+        if (!URGE_ALLOWED.contains(row.getStatus())) {
+            throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
+        }
+        if (!AccountContext.isSuperAdmin() && !isCurrentApplicant(row) && !isCurrentAgent(row)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能催办自己发起或自己处理的工单");
+        }
         log(row.getId(), "URGE", req == null || req.getNote() == null || req.getNote().isBlank()
                 ? "催办处理进度" : req.getNote());
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("title", row.getTitle());
         vars.put("no", row.getNo());
         vars.put("link", detailLink(row.getId()));
-        noticeSupport.sendBatch("service.ticket.urged", noticeSupport.receivers("service.ticket.urged"),
+        noticeSupport.sendBatchByRule("service.ticket.urged",
                 "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
                 "催办工单 · " + row.getTitle(), detailLink(row.getId()), vars);
     }
@@ -454,6 +489,9 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
             List<ServiceTicketLog> logs = logsByTicket.getOrDefault(ticket.getId(), List.of());
             LocalDateTime responded = logs.stream()
                     .filter(row -> RESPONSE_ACTIONS.contains(row.getAction()))
+                    // 申请人自问自答不是「受理响应」，否则会把响应时长算成 0。
+                    .filter(row -> !"NOTE".equals(row.getAction())
+                            || !sameName(row.getOperatorName(), ticket.getApplicantName()))
                     .map(ServiceTicketLog::getCreatedAt)
                     .filter(Objects::nonNull)
                     .filter(ts -> !ts.isBefore(created))
@@ -494,14 +532,16 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     @Transactional(rollbackFor = Exception.class)
     public void handleApprovalResult(String bizId, boolean pass, Integer result) {
         Long id;
-        try { id = Long.valueOf(bizId); } catch (Exception e) { log.warn("工单审批回调 bizId 非数字：{}", bizId); return; }
+        // bizId 非法必须报错让 settings 感知回调失败，不能静默 return 让工单永久停在 PENDING。
+        try { id = Long.valueOf(bizId); } catch (Exception e) { throw new BizException(ErrorCode.PARAM_ERROR, "审批回调 bizId 非法：" + bizId); }
         ServiceTicket row = ticketMapper.selectById(id);
         if (row == null || !"PENDING".equals(row.getStatus())) {
             log.info("工单审批回调忽略：id={} status={}", id, row == null ? "deleted" : row.getStatus());
             return;
         }
-        row.setStatus(pass ? "WAITING" : "DRAFT");
-        ticketMapper.updateById(row);
+        String approvedStatus = pass ? "WAITING" : "DRAFT";
+        changeStatus(row.getId(), "PENDING", approvedStatus, null);
+        row.setStatus(approvedStatus);
         log(row.getId(), pass ? "APPROVED" : "REJECTED", result == null ? "" : "result=" + result);
         if (pass) {
             // 审批通过进入待受理：按分派规则自动派单（回调无登录上下文，规则组织归属按工单 org_code 判断）。
@@ -558,15 +598,21 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
                 .findFirst().orElse(null);
         if (chosen == null) return;
 
+        try {
+            changeStatus(row.getId(), "WAITING", "PROCESSING", chosen);
+        } catch (BizException e) {
+            // 并发：已被坐席认领/手动派单，放弃本次自动派单，不覆盖已有处理人。
+            log.info("工单已被他人受理，跳过自动派单：id={} chosen={}", row.getId(), chosen);
+            return;
+        }
         row.setHandlerName(chosen);
         row.setStatus("PROCESSING");
-        ticketMapper.updateById(row);
         log(row.getId(), "AUTO_ASSIGN", "按分派规则自动派单至 " + chosen);
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("title", row.getTitle());
         vars.put("no", row.getNo());
         vars.put("link", detailLink(row.getId()));
-        noticeSupport.sendBatch("service.ticket.assigned", noticeSupport.receivers("service.ticket.assigned"),
+        noticeSupport.sendBatchByRule("service.ticket.assigned",
                 "SERVICE_TICKET", String.valueOf(row.getId()), row.getNo(), row.getApplicantName(),
                 "待处理工单 · " + row.getTitle(), detailLink(row.getId()), vars);
     }
@@ -607,13 +653,66 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         row.setItemName(req.getItemName());
         row.setKind(req.getKind());
         row.setUrgency(req.getUrgency() == null || req.getUrgency().isBlank() ? "NORMAL" : req.getUrgency());
-        row.setDescription(req.getDescription());
+        row.setDescription(ServiceHtmlSanitizer.clean(req.getDescription()));
         row.setFileIds(req.getFileIds() == null ? "" : req.getFileIds().trim());
         row.setDeptName(req.getDeptName());
         row.setHandlerName(req.getHandlerName());
         row.setExpectDate(req.getExpectDate() == null ? LocalDate.now().plusDays(2) : req.getExpectDate());
         row.setSourceNo(req.getSourceNo());
         if (req.getOrgCode() != null && !req.getOrgCode().isBlank()) row.setOrgCode(req.getOrgCode());
+    }
+
+    /**
+     * 状态流转统一走 CAS：UPDATE ... WHERE id=? AND status=?，影响行数为 0 说明已被他人改过，
+     * 直接抛「状态不支持该操作」。避免 select→判断→update 之间出现并发认领/重复解决。
+     */
+    private void changeStatus(Long id, String expected, String next, String handler) {
+        LambdaUpdateWrapper<ServiceTicket> uw = new LambdaUpdateWrapper<ServiceTicket>()
+                .eq(ServiceTicket::getId, id)
+                .eq(ServiceTicket::getStatus, expected)
+                .set(ServiceTicket::getStatus, next);
+        if (handler != null) uw.set(ServiceTicket::getHandlerName, handler);
+        if (ticketMapper.update(null, uw) == 0) {
+            throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
+        }
+    }
+
+    /** 转派只改处理人，同样用当前状态 CAS，防止并发把已解决工单改派。 */
+    private void changeHandler(Long id, String expectedStatus, String handler) {
+        LambdaUpdateWrapper<ServiceTicket> uw = new LambdaUpdateWrapper<ServiceTicket>()
+                .eq(ServiceTicket::getId, id)
+                .eq(ServiceTicket::getStatus, expectedStatus)
+                .set(ServiceTicket::getHandlerName, handler);
+        if (ticketMapper.update(null, uw) == 0) {
+            throw new BizException(ServiceErrorCode.TICKET_STATUS_INVALID);
+        }
+    }
+
+    /** 当前账号的中文姓名：handlerName 存 EHR 姓名，拼音登录名在校验/查询里永远匹配不到。 */
+    private String currentDisplayName() {
+        Long id = AccountContext.getAccountId();
+        if (id != null) {
+            try {
+                com.laimengchao.sso.client.dto.R<AccountUser> resp = accountApi.principal(id, PermissionCodes.APP_SERVICE);
+                AccountUser user = resp != null && resp.ok() ? resp.getData() : null;
+                if (user != null && user.getNickname() != null && !user.getNickname().isBlank()) {
+                    return user.getNickname().trim();
+                }
+            } catch (Exception e) {
+                log.warn("读取当前账号姓名失败 accountId={}：{}", id, e.getMessage());
+            }
+        }
+        String username = AccountContext.getUsername();
+        return username == null ? "" : username.trim();
+    }
+
+    /** 当前账号是否为工单处理人（中文姓名或历史拼音登录名）。 */
+    private boolean isCurrentAgent(ServiceTicket row) {
+        if (row == null || row.getHandlerName() == null || row.getHandlerName().isBlank()) return false;
+        String handler = row.getHandlerName().trim().toLowerCase();
+        String display = currentDisplayName().toLowerCase();
+        String username = AccountContext.getUsername() == null ? "" : AccountContext.getUsername().trim().toLowerCase();
+        return handler.equals(display) || (!username.isEmpty() && handler.equals(username));
     }
 
     private ServiceTicket require(String id) {

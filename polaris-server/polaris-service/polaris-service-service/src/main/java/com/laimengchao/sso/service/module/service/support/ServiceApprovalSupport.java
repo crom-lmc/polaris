@@ -112,7 +112,9 @@ public class ServiceApprovalSupport {
         try {
             R<ApprovalInstanceResponse> latest = approvalApi.latest(dto.getBizType(), dto.getBizId());
             if (latest != null && latest.ok() && latest.getData() != null && latest.getData().getId() != null
-                    && Integer.valueOf(0).equals(latest.getData().getStatus())) {
+                    && Integer.valueOf(0).equals(latest.getData().getStatus())
+                    // 必须 bizNo 一致才认作本次发起成功，否则旧轮次残留实例会把新工单永久卡在 PENDING。
+                    && java.util.Objects.equals(dto.getBizNo(), latest.getData().getBizNo())) {
                 log.warn("发起审批响应异常但实例已创建：bizType={} bizId={} instance={}",
                         dto.getBizType(), dto.getBizId(), latest.getData().getId());
                 return latest.getData();

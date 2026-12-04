@@ -552,6 +552,7 @@ public final class PermissionConstants {
     public static final String SERVICE_TICKET_CLAIM = "service:ticket:claim";
     public static final String SERVICE_TICKET_RESOLVE = "service:ticket:resolve";
     public static final String SERVICE_TICKET_CLOSE = "service:ticket:close";
+    public static final String SERVICE_TICKET_URGE = "service:ticket:urge";
     public static final String SERVICE_CATALOG_EDIT = "service:catalog:edit";
     public static final String SERVICE_RULE_EDIT = "service:rule:edit";
     public static final String SERVICE_SCHEDULE_EDIT = "service:schedule:edit";
@@ -579,6 +580,7 @@ public final class PermissionConstants {
             new PermDef("认领工单", SERVICE_TICKET_CLAIM, PermissionType.BUTTON, SERVICE_POOL_LIST, 1),
             new PermDef("处理完成", SERVICE_TICKET_RESOLVE, PermissionType.BUTTON, SERVICE_HANDLE_LIST, 1),
             new PermDef("关闭工单", SERVICE_TICKET_CLOSE, PermissionType.BUTTON, SERVICE_TICKET_LIST, 4),
+            new PermDef("催办工单", SERVICE_TICKET_URGE, PermissionType.BUTTON, SERVICE_TICKET_LIST, 5),
             new PermDef("维护服务目录", SERVICE_CATALOG_EDIT, PermissionType.BUTTON, SERVICE_CATALOG_LIST, 1),
             new PermDef("维护分派规则", SERVICE_RULE_EDIT, PermissionType.BUTTON, SERVICE_RULE_LIST, 1),
             new PermDef("维护值班", SERVICE_SCHEDULE_EDIT, PermissionType.BUTTON, SERVICE_SCHEDULE_LIST, 1),

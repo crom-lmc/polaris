@@ -66,6 +66,15 @@ public class ServiceAttachments {
         if (body == null || body.getContent() == null || body.getContent().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "图片内容不能为空");
         }
+        // 插图是 PUBLIC 长期匿名可读的，必须在服务台侧就限制为图片且控制体积，避免被当公共图床滥用。
+        String contentType = body.getContentType() == null ? "" : body.getContentType().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!contentType.startsWith("image/")) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "正文插图仅支持图片格式");
+        }
+        long bytes = (long) body.getContent().length() * 3 / 4;
+        if (bytes > 10L * 1024 * 1024) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "正文插图不能超过 10MB");
+        }
         FileUploadRequest req = new FileUploadRequest();
         req.setBizType(INLINE_BIZ_TYPE);
         req.setVisibility("PUBLIC");

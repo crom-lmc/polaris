@@ -47,6 +47,13 @@ public class ServiceFaqController {
         return R.ok(ServiceResponses.FaqResponse.from(service.update(id, request)));
     }
 
+    @PostMapping("/api/service/faqs/{id}/help")
+    @Permit(PermissionCodes.SERVICE_FAQ_LIST)
+    public R<Void> help(@PathVariable("id") String id) {
+        service.help(id);
+        return R.ok();
+    }
+
     @DeleteMapping("/api/service/faqs/{id}")
     @Permit(PermissionCodes.SERVICE_FAQ_EDIT)
     public R<Void> delete(@PathVariable("id") String id) {

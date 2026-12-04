@@ -13,5 +13,8 @@ public interface ServiceFaqService {
 
     ServiceFaq update(String id, FaqSaveRequest request);
 
+    /** 「有帮助」反馈：独立自增，避免前端用 PUT 全量覆盖导致并发互相冲掉。 */
+    void help(String id);
+
     void delete(String id);
 }
