@@ -19,15 +19,15 @@
         <result property="updatedAt" column="updatedAt"/>
     </resultMap>
 
-    <resultMap id="badgeAdminMap" type="com.laimengchao.sso.forum.module.badge.dto.BadgeAdminDTO" extends="badgeMap">
+    <resultMap id="badgeAdminMap" type="com.laimengchao.sso.forum.module.badge.dto.BadgeAdminResponse" extends="badgeMap">
         <result property="awardedCount" column="awardedCount" javaType="java.lang.Long"/>
     </resultMap>
 
-    <resultMap id="badgeAcquiredMap" type="com.laimengchao.sso.forum.module.badge.dto.BadgeAcquiredDTO" extends="badgeMap">
+    <resultMap id="badgeAcquiredMap" type="com.laimengchao.sso.forum.module.badge.dto.BadgeAcquiredResponse" extends="badgeMap">
         <result property="awardedAt" column="awardedAt"/>
     </resultMap>
 
-    <resultMap id="badgeMemberMap" type="com.laimengchao.sso.forum.module.badge.dto.BadgeMemberDTO" extends="badgeMap">
+    <resultMap id="badgeMemberMap" type="com.laimengchao.sso.forum.module.badge.dto.BadgeMemberResponse" extends="badgeMap">
         <result property="awardedAt" column="awardedAt"/>
         <result property="memberBadgeId" column="memberBadgeId" javaType="java.lang.Long"/>
     </resultMap>

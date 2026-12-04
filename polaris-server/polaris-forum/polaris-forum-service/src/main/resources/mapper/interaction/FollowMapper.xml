@@ -4,7 +4,7 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.laimengchao.sso.forum.module.interaction.mapper.FollowMapper">
 
-    <resultMap id="followRelationResultMap" type="com.laimengchao.sso.forum.module.interaction.dto.FollowRelationDTO"
+    <resultMap id="followRelationResultMap" type="com.laimengchao.sso.forum.module.interaction.dto.FollowRelationResponse"
                extends="com.laimengchao.sso.forum.module.forum.mapper.ForumMapper.memberResultMap">
         <result property="followedAt" column="followedAt"/>
     </resultMap>

@@ -19,7 +19,7 @@
         <result property="createdAt" column="createdAt"/>
     </resultMap>
 
-    <resultMap id="reportDetailMap" type="com.laimengchao.sso.forum.module.report.dto.ReportDetailDTO" extends="reportMap">
+    <resultMap id="reportDetailMap" type="com.laimengchao.sso.forum.module.report.dto.ReportDetailResponse" extends="reportMap">
         <result property="reporterName" column="reporterName"/>
         <result property="threadTitle" column="threadTitle"/>
         <result property="targetContent" column="targetContent"/>

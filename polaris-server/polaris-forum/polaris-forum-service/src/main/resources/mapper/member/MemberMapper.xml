@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.laimengchao.sso.forum.module.member.mapper.MemberMapper">
 
-    <resultMap id="memberDetailResultMap" type="com.laimengchao.sso.forum.module.member.dto.MemberDetailDTO"
+    <resultMap id="memberDetailResultMap" type="com.laimengchao.sso.forum.module.member.dto.MemberDetailResponse"
                extends="com.laimengchao.sso.forum.module.forum.mapper.ForumMapper.memberResultMap">
         <result property="createdAt" column="createdAt"/>
     </resultMap>
@@ -21,7 +21,7 @@
         avatar_attachment_id=#{avatarAttachmentId},cover_attachment_id=#{coverAttachmentId} WHERE account_id=#{accountId}
     </update>
 
-    <select id="stats" resultType="com.laimengchao.sso.forum.module.member.dto.MemberStatsDTO">
+    <select id="stats" resultType="com.laimengchao.sso.forum.module.member.dto.MemberStatsResponse">
         SELECT
         (SELECT COUNT(*) FROM forum_thread t WHERE t.author_account_id=#{accountId} AND t.deleted=0) AS threadsCount,
         (SELECT COUNT(*) FROM forum_comment c WHERE c.author_account_id=#{accountId} AND c.deleted=0) AS commentsCount,
@@ -31,7 +31,7 @@
         (SELECT COALESCE(m.experience,0) FROM forum_member m WHERE m.account_id=#{accountId}) AS experience
     </select>
 
-    <select id="pointRanking" resultType="com.laimengchao.sso.forum.module.member.dto.PointRankingDTO">
+    <select id="pointRanking" resultType="com.laimengchao.sso.forum.module.member.dto.PointRankingResponse">
         SELECT CAST(m.account_id AS CHAR) AS accountId,m.username,m.nickname,m.points,CAST(m.avatar_attachment_id AS CHAR) AS avatarAttachmentId,
         COALESCE(m.experience,0) AS experience,
         100+COALESCE(SUM(CASE WHEN p.change_points&gt;0 THEN p.change_points ELSE 0 END),0) AS totalPoints
@@ -39,7 +39,7 @@
         GROUP BY m.account_id ORDER BY m.points DESC,totalPoints DESC,m.account_id ASC LIMIT #{limit}
     </select>
 
-    <select id="levelRanking" resultType="com.laimengchao.sso.forum.module.member.dto.PointRankingDTO">
+    <select id="levelRanking" resultType="com.laimengchao.sso.forum.module.member.dto.PointRankingResponse">
         SELECT CAST(m.account_id AS CHAR) AS accountId,m.username,m.nickname,m.points,CAST(m.avatar_attachment_id AS CHAR) AS avatarAttachmentId,
         COALESCE(m.experience,0) AS experience,
         100+COALESCE(SUM(CASE WHEN p.change_points&gt;0 THEN p.change_points ELSE 0 END),0) AS totalPoints

@@ -24,7 +24,7 @@ spring:
         group: ${SSO_NACOS_GROUP:SSO}
         namespace: ${SSO_NACOS_NAMESPACE:sso-ms-local}
   datasource:
-    url: ${SETTINGS_DB_URL:jdbc:mysql://127.0.0.1:3306/settings?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    url: ${SETTINGS_DB_URL:jdbc:mysql://127.0.0.1:3306/settings?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&zeroDateTimeBehavior=convertToNull}
     username: ${SETTINGS_DB_USER:root}
     password: ${SETTINGS_DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver

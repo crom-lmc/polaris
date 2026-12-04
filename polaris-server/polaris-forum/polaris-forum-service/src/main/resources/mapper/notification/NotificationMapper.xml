@@ -16,7 +16,7 @@
         <result property="createdAt" column="createdAt"/>
     </resultMap>
 
-    <resultMap id="notificationListMap" type="com.laimengchao.sso.forum.module.notification.dto.NotificationListDTO"
+    <resultMap id="notificationListMap" type="com.laimengchao.sso.forum.module.notification.dto.NotificationListResponse"
                extends="notificationMap">
         <result property="actorName" column="actorName"/>
         <result property="actorAvatarAttachmentId" column="actorAvatarAttachmentId" javaType="java.lang.Long"/>
@@ -45,7 +45,7 @@
         SELECT COUNT(*) FROM forum_notification WHERE recipient_account_id=#{accountId} AND read_at IS NULL
     </select>
 
-    <select id="unreadCounts" resultType="com.laimengchao.sso.forum.module.notification.dto.NotificationUnreadDTO">
+    <select id="unreadCounts" resultType="com.laimengchao.sso.forum.module.notification.dto.NotificationUnreadResponse">
         SELECT type,COUNT(*) AS count FROM forum_notification
         WHERE recipient_account_id=#{accountId} AND read_at IS NULL GROUP BY type
     </select>
