@@ -9,7 +9,7 @@ polaris/
 ├── README.md            # 本文件：总览与快速入口
 ├── polaris-server/      # 后端：Java 17 + Spring Boot 3 + Spring Cloud，多模块 Maven
 │   └── README.md        # 后端说明：本地部署、生产部署、模块、环境变量、FAQ
-├── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，15 个独立应用
+├── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，16 个独立应用
 │   └── README.md        # 前端说明：本地部署、生产部署、应用与端口、FAQ
 └── docs/                # 独立使用手册：审批、消息配置、埋点、接口平台、文件/附件、审计
     ├── APPROVAL-GUIDE.md
@@ -41,6 +41,7 @@ polaris/
 | 北极星账·财务中心 | https://polaris-finance.laimengchao.site/ |
 | 北极星契·合同平台 | https://polaris-contract.laimengchao.site/ |
 | 北极星卷·知识库 | https://polaris-wiki.laimengchao.site/ |
+| 北极星驿·服务台 | https://polaris-service.laimengchao.site/ |
 
 **演示账号**：`yanshi` / `yanshi`
 
@@ -50,7 +51,7 @@ polaris/
 
 ## 界面预览
 
-以下截图共 **120 张**，覆盖 15 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，近期新增的合同概览、供应商黑名单等页面以功能清单为准，截图后续补齐。
+以下截图共 **120 张**，覆盖 15 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，新增的服务台（北极星驿·服务台）及合同概览、供应商黑名单等页面以功能清单为准，截图后续补齐。
 
 **快速预览**
 
@@ -311,7 +312,7 @@ cd polaris
 
 ## 平台能力
 
-平台由 15 个业务域 / 平台组成，每个域都有独立的后端服务与前端应用，经 Gateway 统一接入、共享 SSO 登录与 RBAC 权限体系。
+平台由 16 个业务域 / 平台组成，每个域都有独立的后端服务与前端应用，经 Gateway 统一接入、共享 SSO 登录与 RBAC 权限体系。
 
 | 业务域 | 后端服务（端口） | 前端应用（开发端口） | 核心能力 |
 |---|---|---|---|
@@ -330,6 +331,7 @@ cd polaris
 | **北极星账·财务中心** | finance 9014（独立库 `polaris_finance`） | `polaris-finance-web` (5188) | 会计科目/预算科目、预算额度与执行率、费用报销、凭证与过账、应收应付与收款计划、核销与账龄、财务报表；审批回调生成凭证、核销后回填余额；月度收支按已过账凭证服务端聚合全年 12 个月，统计卡走 SQL 聚合 |
 | **北极星契·合同平台** | contract 9015（独立库 `polaris_contract`） | `polaris-contract-web` (5189) | 合同概览、采购计划、采购/销售合同台账、清单验收、付款/收款计划、往来单位/物料分类/物料/项目主数据、供应商黑名单（移入/移出均走审批）；按节点阶段控制验收与收付款，跨服联动财务应收应付与预算 |
 | **北极星卷·知识库** | wiki 9016（独立库 `polaris_wiki`） | `polaris-wiki-web` (5191) | 公开知识 / 授权知识 / 知识沉淀：知识工作台、分类浏览、知识管理与审批、富文本/Markdown 正文、模板与专题专辑、收藏点赞、评论与版本历史、统计报表；按组织数据范围授权，附件走统一文件服务，聚合统计走 SQL 提效 |
+| **北极星驿·服务台** | service 9017 | `polaris-service-web` (5192) | 服务目录与自助提单、工单池/接单处理、分派规则与自动派单（按事项 + 申请人部门命中并按在手工单数分摊）、SLA 与满意度评价、FAQ 知识库（常见/长尾分页）、统一待办；工单全链路留痕、审批回调驱动状态、附件走统一文件服务、统计走 SQL 聚合 |
 
 四条横向能力贯穿所有业务域：
 
@@ -341,7 +343,9 @@ cd polaris
 
 各模块的完整功能清单见：[后端 README · 五、功能模块](polaris-server/README.md#五功能模块) 与 [前端 README · 四、功能模块](polaris-web/README.md#四功能模块)。
 
-最近新增的能力集中在合同、财务、文件三个域：
+最近新增的能力集中在合同、财务、文件、服务台四个域：
+
+- **北极星驿·服务台**（service :9017 / 前端 `polaris-service-web` :5192 / 生产域名 `polaris-service.laimengchao.site`，见 [前端 README · 4.14 北极星驿·服务台](polaris-web/README.md#414-北极星驿服务台)）：面向全员的一站式 IT / 行政 / HR 服务受理平台。员工从服务目录自助提单，坐席在工单池接单处理，管理员维护事项字典与分派规则。分派规则按「事项编码 / 分类前缀 + 申请人部门名称」命中候选人，提交与审批通过后各触发一次自动派单，按「在手工单数升序 → 规则优先级降序 → 姓名升序」择一人并写入待办通知；工单全链路留痕（创建 / 提交 / 派单 / 处理 / 评价），支持发起待确认与回退、富文本图片、SLA 阈值、完结后满意度评价。服务事项由配置中心字典 `service.item` 驱动，改事项只改字典不动代码；FAQ 知识库区分常见 / 长尾问题并做分页，统一待办按真实分页与后端计数统计。所有统计卡片走服务端 SQL 聚合，数据范围按 EHR 组织 `org_code` 隔离。
 
 - **合同概览与供应商黑名单**：合同概览用指标卡 + 近 6 个月趋势 + 最近合同 + 生效黑名单数呈现真实业务数据；黑名单支持永久或按日期拉黑、移入/移出审批、审批详情与撤回、执行中合同数提示。黑名单只拦截新合同/计划引用，执行中合同及其下游收款、付款、应收、应付均不受影响；按日期拉黑的到期后由任务中心每天自动归档为已移出，无需人工申请（详见 [合同中心](polaris-web/README.md#412-北极星契合同中心)）。
 - **财务全年月度收支**：凭证管理新增 `GET /api/finance/vouchers/monthly?year=`，按年份一次 SQL 聚合 `POSTED` 凭证（AR 为收入、其它为支出），缺月补 0；概览年度切换独立于列表的近一月筛选（详见 [财务中心](polaris-web/README.md#411-北极星账财务中心)）。

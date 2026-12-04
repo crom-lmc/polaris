@@ -212,6 +212,7 @@ mvn -DskipTests compile                                                   # 只�
 | 11 | 北极星契·合同平台 | 9015 | 使用采购/销售合同时必需（财务依赖其主数据与清单） |
 | 12 | 北极星账·财务中心 | 9014 | 使用凭证/应收应付/预算时必需 |
 | 13 | 北极星卷·知识库 | 9016 | 使用知识库时必需（独立库 `polaris_wiki`） |
+| 14 | 北极星驿·服务台 | 9017 | 使用服务台时必需（独立库 `polaris_service`） |
 
 IDEA 启动：运行对应 `*Application` 启动类，每个 Run Configuration 配置相同环境变量。命令行启动：每个服务独立终端，`java -jar <target 下的 jar>`。开放平台启动类为 `OpenapiApplication`，产物 `polaris-openapi/polaris-openapi-service/target/openapi-service.jar`。
 
@@ -229,6 +230,7 @@ http://127.0.0.1:9013/actuator/health   # 北极星会·会议管理
 http://127.0.0.1:9014/actuator/health   # 北极星账·财务中心
 http://127.0.0.1:9015/actuator/health   # 北极星契·合同平台
 http://127.0.0.1:9016/actuator/health   # 北极星卷·知识库
+http://127.0.0.1:9017/actuator/health   # 北极星驿·服务台
 http://127.0.0.1:9080/actuator/health
 ```
 
@@ -366,6 +368,7 @@ polaris/
 │   ├── polaris-finance/             # 财务中心 :9014（独立库 polaris_finance）+ client
 │   ├── polaris-contract/            # 合同中心 :9015（独立库 polaris_contract）+ client
 │   ├── polaris-wiki/                # 北极星卷·知识库 :9016（独立库 polaris_wiki）+ client
+│   ├── polaris-service/             # 北极星驿·服务台 :9017（独立库 polaris_service）
 │   ├── polaris-nacos/               # 可选 Nacos 配置与密钥模板
 │   ├── deploy/                      # Docker Compose、Nginx、初始化 SQL
 │   └── scripts/                     # 构建、发布、备份、配置导入脚本
@@ -601,7 +604,19 @@ polaris/
 - **权限与数据范围**：功能权限码 `wiki:*`（含 `wiki:audit:export`），菜单与按钮同口径；业务表存名称与 `org_code`，组织/人员真相源为 EHR（经 `polaris-ehr-client` 代理），不直连带 `@Permit(org:view)` 的 EHR 端点；分类等字典在配置中心维护。
 - **文件**：启动类 `WikiApplication`，产物 `wiki-service.jar`；库初始化 `WIKI_SQL_INIT_MODE`（本地 always / 生产 never），换票凭证 `SSO_WIKI_APP_CODE` / `SSO_WIKI_APP_SECRET`。
 
-### 5.14 Common 与各 Client
+### 5.14 北极星驿·服务台
+
+独立服务 `polaris-service :9017`（`ServiceApplication`），独立库 `polaris_service`，管理端为前端 `polaris-service-web`（:5192，生产域名 `https://polaris-service.laimengchao.site/`）。定位：**面向全员的一站式服务受理真相源**，工单由申请人提交、坐席受理、审批回调驱动状态流转，数据范围按 EHR 组织 `org_code` 隔离。
+
+- **工单与对话**：`ServiceTicketController` 提供工单 CRUD、`view=all/pool/handle/mine` 多视图真分页、`/{id}` 详情（兼容数字主键与 `SD-...` 工单号）与审批反查；`svc_ticket` 存 `file_ids` 附件、申请人/处理人名称与 `org_code`，处理记录与富文本图片走统一文件服务 `service_attachment` 策略。
+- **派单与负载**：`ServiceAssignmentRule` 按事项编码 / 分类前缀 + 申请人部门名称命中候选人，提交后与审批通过后各触发一次自动派单，收集全部命中后按「在手工单数升序 → 规则优先级降序 → 姓名升序」择一人，写入 `handler_name` 并置 `PROCESSING`、发 `service.ticket.assigned` 待办；未命中保持 `WAITING` 留工单池。规则解析不套 dataScope（兼容无登录上下文的审批回调），组织按规则 `org_code` 是工单 `org_code` 前缀匹配。
+- **事项与 FAQ**：服务事项由配置中心字典 `service.item` 驱动（只保留其它应用没有的功能，跨应用重叠项停用）；FAQ `svc_faq` 以 `featured` 区分常见 / 长尾，列表按 `featured DESC, help_count DESC` 排序，SQL188 初始化 422 条。
+- **满意度与统计**：`ServiceSatisfactionController` 评价按发起人 + 已完结 + 未评价资格准入，列表批量回填工单信息消除 N+1；dashboard 与 overview 统计全部走服务端 SQL 聚合 + 短 TTL 缓存，聚合 SQL 不设条数上限以便「查看全部」弹窗取全量，避免大表全量加载 OOM。
+- **审批与权限**：金额类 / 开关类工单接入审批中心，业务侧 `GET /api/service/tickets/{id}/approval` 反查 instanceId，详情复用审批中心同款；功能权限码 `service:*`（工作台 / 目录 / 提单 / 工单 / 工单池 / 接单 / 统计 / 规则 / 评价 / FAQ / 待办），菜单与按钮同口径。
+- **待办通知**：`service.ticket.created/assigned/resolved/approved/rejected` 等编码由 settings 消息配置驱动，坐席待办按 `ruleCode` 在应用筛选中定位到服务台，统一待办页走服务端真分页（`GET /api/settings/notices/my/page`）与后端计数（`/my/stats`）。
+- **文件**：启动类 `ServiceApplication`，产物 `service-service.jar`；库初始化 `SERVICE_SQL_INIT_MODE`（本地 always / 生产 never），换票凭证 `SSO_SERVICE_APP_CODE` / `SSO_SERVICE_APP_SECRET`，端口 `SERVICE_PORT` 默认 9017。
+
+### 5.15 Common 与各 Client
 
 `R<T>` 统一响应、`BizException`/`ErrorCode` 统一异常码、`LoginUser` 安全上下文、JWT 与可信头工具、`ENC(...)` 启动期配置解密；各 `*-client`（sso/client、settings/client、job/client、file/client、audit/client、finance/client、contract/client、ehr/client）封装 Feign 契约与 `X-Internal-Token` 注入，不单独启动。
 
@@ -627,6 +642,7 @@ polaris/
 | 北极星账·财务中心 | 9014 | `polaris_finance` | always（生产 never） | `FinanceApplication` | `finance-service.jar` |
 | 北极星契·合同平台 | 9015 | `polaris_contract` | always（生产 never） | `ContractApplication` | `contract-service.jar` |
 | 北极星卷·知识库 | 9016 | `polaris_wiki` | always（生产 never） | `WikiApplication` | `wiki-service.jar` |
+| 北极星驿·服务台 | 9017 | `polaris_service` | always（生产 never） | `ServiceApplication` | `service-service.jar` |
 
 ---
 
@@ -663,6 +679,8 @@ polaris/
 | `WIKI_DB_*`、`WIKI_SQL_INIT_MODE` | 知识库库（生产 `never`） |
 | `WIKI_PORT` | 知识库端口，默认 9016 |
 | `SSO_WIKI_APP_CODE` / `SSO_WIKI_APP_SECRET` | 知识库向 sso-auth 换票用的应用凭证 |
+| `SERVICE_DB_*`、`SERVICE_SQL_INIT_MODE`、`SERVICE_PORT` | 服务台库 `polaris_service`（生产 `never`）、端口默认 9017 |
+| `SSO_SERVICE_APP_CODE` / `SSO_SERVICE_APP_SECRET` | 服务台向 sso-auth 换票用的应用凭证 |
 | `FILE_SERVICE_URL`、`AUDIT_SERVICE_URL`、`CONTRACT_URL`、`FINANCE_URL`、`SETTINGS_URL`、`EHR_URL`、`SSO_ACCOUNT_URL` | 服务间 Feign 直连基址；跨机部署必须指向对端内网 IP，不能用 `127.0.0.1` |
 
 完整列表以各服务 `application.yml` 为准。
