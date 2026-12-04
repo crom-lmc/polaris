@@ -2,7 +2,7 @@
 /** 工单处理记录：申请人与接单人双向对话，正文为富文本 HTML。 */
 import { computed, nextTick, ref, watch, onMounted } from 'vue'
 import ServiceRichEditor from './ServiceRichEditor.vue'
-import { richTextDisplayHtml } from '@/utils/html'
+import { hasRichTextContent, richTextDisplayHtml } from '@/utils/html'
 
 const props = withDefaults(defineProps<{
   logs: any[]
@@ -60,7 +60,8 @@ const chatItems = computed<ChatItem[]>(() => {
   const items: ChatItem[] = rows.map((log, i) => ({
     kind: 'log', key: String(log?.id || log?.createdAt || i), log
   }))
-  if (!props.description) return items
+  // 未填问题描述存的是空富文本（<p></p>/<p><br></p>），不生成空白气泡。
+  if (!hasRichTextContent(props.description || '')) return items
   const assignActions = new Set(['AUTO_ASSIGN', 'ASSIGN', 'REASSIGN', 'CLAIM'])
   let after = -1
   for (let i = 0; i < items.length; i++) {
@@ -132,7 +133,7 @@ function onChatClick(e: MouseEvent) {
         <div v-if="props.rating.comment" class="svc-chat-rating-comment">{{ props.rating.comment }}</div>
         <div class="svc-chat-rating-meta">{{ props.rating.by || '发起人' }} · {{ props.rating.time || '' }}</div>
       </div>
-      <div v-if="!props.description && !props.logs.length && !props.rating" class="sd-cell-sub">暂无处理记录，可在下方与对方对话</div>
+      <div v-if="!hasRichTextContent(props.description || '') && !props.logs.length && !props.rating" class="sd-cell-sub">暂无处理记录，可在下方与对方对话</div>
     </div>
     <div v-if="props.readonly" class="svc-chat-finished">
       <div v-if="props.canRate" class="svc-inline-rate">

@@ -8,9 +8,9 @@ import ServiceConversationCard from './ServiceConversationCard.vue'
 import ServiceRichEditor from './ServiceRichEditor.vue'
 import {
   services, slaRules, dispatchRules,
-  faqs, crossOrg, todoStats, serviceStats, overview, statusText, statusColor, priorityColor,
+  faqs, crossOrg, todoStats, myTicketStat, serviceStats, overview, statusText, statusColor, priorityColor,
   CATEGORY_CODE, bootstrapServiceData, fetchTicketPage, fetchRatingPage, fetchTicketDetail,
-  fetchTodoPage, fetchTodoStats,
+  fetchTodoPage, fetchTodoStats, fetchMyTicketStat,
   type ServiceCategory
 } from '@/data/serviceRuntime'
 import { fetchPublicDict, get, post, put } from '@/api/app'
@@ -157,12 +157,13 @@ const myCatFilter = ref<string | undefined>(undefined)
 const myTimeFilter = ref<string | undefined>(undefined)
 const poolCatFilter = ref<string | undefined>(undefined)
 const poolPriFilter = ref<string | undefined>(undefined)
-// 统计一律走后端 overview 全量聚合，真分页后不再遍历当前页数组冒充全量。
+// 我的工单角标：走列表同款 view=mine 的轻量计数（fetchMyTicketStat），
+// 不依赖 overview——普通申请人没有 service:dashboard:view 权限，overview 会 403 导致角标全 0。
 const myStat = computed(() => ({
-  all: Number(overview.mineAll || 0),
-  progress: Number(overview.mineProgress || 0),
-  pending: Number(overview.minePending || 0),
-  done: Number(overview.mineDone || 0)
+  all: Number(myTicketStat.all || 0),
+  progress: Number(myTicketStat.progress || 0),
+  pending: Number(myTicketStat.pending || 0),
+  done: Number(myTicketStat.done || 0)
 }))
 const myTabs = computed(() => [
   { key: 'all', label: `全部 ${myStat.value.all}` },
@@ -478,7 +479,7 @@ const real = computed(() => {
     rules: dispatchRules.length,
     ratings: Number(overview.ratings || 0),
     faqs: faqs.length,
-    todos: todoStats.all,
+    todos: todoStats.waiting,
     sla: slaRules.length,
     cross: crossOrg.length,
     score: overview.score || '—',
@@ -796,7 +797,7 @@ async function refreshAll() {
   await bootstrapServiceData()
   await Promise.all([
     myTicketList.reload(), poolList.reload(), ratingList.reload(), todoList.reload(),
-    fetchTodoStats(), loadWorkbenchSamples()
+    fetchTodoStats(), fetchMyTicketStat(), loadWorkbenchSamples()
   ])
 }
 onMounted(() => {

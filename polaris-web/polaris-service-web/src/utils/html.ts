@@ -71,6 +71,18 @@ export function richTextForSave(value: string): string {
 }
 
 /**
+ * 富文本是否有可见内容（文字或插图）。提单未填问题描述时会存成 `<p></p>`/`<p><br></p>`，
+ * 直接按字符串非空判断会在对话区生成一条空白的「发起人 · 问题描述」气泡。
+ */
+export function hasRichTextContent(value: string): boolean {
+  const raw = String(value || '').trim()
+  if (!raw) return false
+  if (/<img\b/i.test(raw)) return true
+  const doc = new DOMParser().parseFromString(raw, 'text/html')
+  return Boolean(doc.body.textContent?.trim())
+}
+
+/**
  * 去掉富文本中的插图：工单「问题描述」只允许文字/排版，截图日志必须走独立附件字段；
  * 富文本插图只保留在处理记录（对话）里。
  */

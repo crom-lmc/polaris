@@ -42,6 +42,24 @@ export const crossOrg = reactive<any[]>([])
 export const todos = reactive<any[]>([])
 /** 统一待办真实计数（后端聚合），页签与卡片数字都从这里取，不再靠当前页数组推算。 */
 export const todoStats = reactive({ all: 0, waiting: 0, done: 0, dueToday: 0 })
+/**
+ * 我的工单页签计数：走列表同款 view=mine（只需 ticket:list 权限），不依赖 overview 的 dashboard 权限。
+ * 普通申请人账号没有 service:dashboard:view，overview 会 403 导致角标全 0，与列表实际条数不符。
+ */
+export const myTicketStat = reactive({ all: 0, progress: 0, pending: 0, done: 0 })
+export async function fetchMyTicketStat(): Promise<void> {
+  const base = { view: 'mine', current: 1, size: 1 }
+  const [all, progress, pending, done] = await Promise.all([
+    safeGet<any>('/api/service/tickets', base),
+    safeGet<any>('/api/service/tickets', { ...base, status: 'PROCESSING' }),
+    safeGet<any>('/api/service/tickets', { ...base, status: 'RESOLVED' }),
+    safeGet<any>('/api/service/tickets', { ...base, status: 'CLOSED' })
+  ])
+  myTicketStat.all = Number(all?.total || 0)
+  myTicketStat.progress = Number(progress?.total || 0)
+  myTicketStat.pending = Number(pending?.total || 0)
+  myTicketStat.done = Number(done?.total || 0)
+}
 /** 概览聚合统计（SQL 全量），真分页后统计卡片/图表统一从这里取，不再遍历当前页数组。 */
 export const overview = reactive<Record<string, any>>({
   total: 0, waiting: 0, processing: 0, pending: 0, done: 0, closed: 0, urgent: 0, today: 0,
@@ -264,6 +282,8 @@ export async function bootstrapServiceData(): Promise<void> {
   ])
   // 统一待办改为服务端真分页 + 后端真实计数，不再一次性拉列表（旧接口 limit 被截断到 100）。
   void fetchTodoStats()
+  // 我的工单角标走列表同款 view=mine（普通申请人无 dashboard 权限，overview 会 403）。
+  void fetchMyTicketStat()
 
   if (overviewData) Object.assign(overview, overviewData)
 
