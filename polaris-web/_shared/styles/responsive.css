@@ -120,6 +120,9 @@
   width: 0 !important;
   opacity: 0 !important;
   overflow: hidden !important;
+  /* AntDV 默认给 title-content 留 margin-inline-start:10px；文字收成 0 宽后这段
+     margin 仍在，flex 居中时把图标挤离中线约 5px（所有应用折叠态都偏左）。 */
+  margin-inline: 0 !important;
 }
 /* AntDV 折叠态 menu-item 默认是 display:block，靠 padding-inline:calc(50% - Npx) 把图标推到中间。
    过去这里把 padding 清零又只写 justify-content:center，对 block 元素无效，导致图标贴左、错位。

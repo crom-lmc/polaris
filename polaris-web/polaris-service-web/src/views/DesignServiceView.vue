@@ -63,9 +63,13 @@ onMounted(() => {
   void bootstrapServiceData()
 })
 
-function onNavigate(target: string) {
+function onNavigate(target: string, ticketId?: string) {
   const path = PATH_BY_SECTION[target] || '/dashboard'
-  if (path !== route.path) void router.push(path)
+  // 详情/处理页把工单号写进 URL query，强刷后可从地址栏恢复当前工单；离开时清掉，避免残留。
+  const query = ticketId && ['ticket-detail', 'handle'].includes(target) ? { ticket: ticketId } : undefined
+  const nextTicket = String(query?.ticket || '')
+  const curTicket = String(route.query.ticket || '')
+  if (path !== route.path || curTicket !== nextTicket) void router.push({ path, query })
 }
 </script>
 <style scoped>

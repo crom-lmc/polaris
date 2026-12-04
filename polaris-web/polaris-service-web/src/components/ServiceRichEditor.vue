@@ -8,13 +8,15 @@
 import '@wangeditor/editor/dist/css/style.css'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor/editor'
-import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { post } from '@/api/app'
 
 const props = withDefaults(defineProps<{
   modelValue?: string
   placeholder?: string
-}>(), { placeholder: '请输入处理记录' })
+  /** 是否允许正文插图。提交页问题描述走专门附件字段，关闭该项避免图片重复出现在描述与附件。 */
+  allowImage?: boolean
+}>(), { placeholder: '请输入处理记录', allowImage: true })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const editorRef = shallowRef<IDomEditor>()
@@ -31,14 +33,14 @@ function fileToBase64(file: File): Promise<string> {
   })
 }
 
-const toolbarConfig: Partial<IToolbarConfig> = {
+const toolbarConfig = computed<Partial<IToolbarConfig>>(() => ({
   toolbarKeys: [
     'bold', 'italic', 'underline', 'through', 'code', '|',
     'bulletedList', 'numberedList', '|',
-    'blockquote', 'insertLink', 'uploadImage', 'divider', '|',
+    'blockquote', 'insertLink', ...(props.allowImage ? ['uploadImage'] : []), 'divider', '|',
     'undo', 'redo', 'clearStyle'
   ]
-}
+}))
 const editorConfig: Partial<IEditorConfig> = {
   placeholder: props.placeholder,
   MENU_CONF: {

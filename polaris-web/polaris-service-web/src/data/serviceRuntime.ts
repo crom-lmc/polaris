@@ -47,7 +47,14 @@ export const serviceStats = reactive({
   firstSolveRate: null as number | null,
   responseSample: 0,
   resolveSample: 0,
-  firstSolveSample: 0
+  firstSolveSample: 0,
+  /** SLA 达标率来自后端按配置阈值与首次响应时长计算；无配置/无样本保持 null（页面显示「—」）。 */
+  slaRate: null as number | null,
+  slaSample: 0,
+  slaMet: 0,
+  slaMonthRate: null as number | null,
+  slaMonthSample: 0,
+  slaMonthMet: 0
 })
 
 const CAT_LABEL: Record<string, ServiceCategory> = {
@@ -91,7 +98,9 @@ async function safeGet<T>(path: string, params?: Record<string, unknown>): Promi
 export async function bootstrapServiceData(): Promise<void> {
   // 工单接口必须显式传 view：后端默认值为 mine（只返回本人申请的工单），
   // 工单池 / 统计 / 详情需要组织范围内全量（view=all），我的工单才是 view=mine。
-  const [catalog, ticketPage, poolPage, minePage, rulePage, ratingPage, faqPage, todoPage, employees, dashboard] = await Promise.all([
+  // 统一待办改读配置中心「工单待处理提醒」规则生成的站内待办（kind=1）。
+  // svc_todo 是三期遗留空表，没有任何写入方，不再作为数据源。
+  const [catalog, ticketPage, poolPage, minePage, rulePage, ratingPage, faqPage, todoNotices, employees, dashboard] = await Promise.all([
     safeGet<any>('/api/service/catalog'),
     safeGet<any>('/api/service/tickets', { view: 'all', current: 1, size: 1000 }),
     safeGet<any>('/api/service/tickets', { view: 'pool', current: 1, size: 1000 }),
@@ -99,7 +108,7 @@ export async function bootstrapServiceData(): Promise<void> {
     safeGet<any>('/api/service/assignment-rules', { current: 1, size: 1000 }),
     safeGet<any>('/api/service/satisfactions', { current: 1, size: 1000 }),
     safeGet<any>('/api/service/faqs', { current: 1, size: 1000 }),
-    safeGet<any>('/api/service/todos', { current: 1, size: 1000 }),
+    safeGet<any[]>('/api/settings/notices/my', { kind: 1, limit: 1000 }),
     safeGet<any[]>('/api/contract/orgs/employees/active'),
     safeGet<any>('/api/service/tickets/dashboard')
   ])
@@ -112,6 +121,12 @@ export async function bootstrapServiceData(): Promise<void> {
   serviceStats.responseSample = Number(dashboard?.responseSample || 0)
   serviceStats.resolveSample = Number(dashboard?.resolveSample || 0)
   serviceStats.firstSolveSample = Number(dashboard?.firstSolveSample || 0)
+  serviceStats.slaRate = numOrNull(dashboard?.slaRate)
+  serviceStats.slaSample = Number(dashboard?.slaSample || 0)
+  serviceStats.slaMet = Number(dashboard?.slaMet || 0)
+  serviceStats.slaMonthRate = numOrNull(dashboard?.slaMonthRate)
+  serviceStats.slaMonthSample = Number(dashboard?.slaMonthSample || 0)
+  serviceStats.slaMonthMet = Number(dashboard?.slaMonthMet || 0)
 
   // 工单 applicantName 历史上存的是拼音账号（AccountContext.getUsername()），
   // 这里按 EHR 真相源的 accountId 反查中文姓名；查不到时保留原值，禁止展示假姓名。
@@ -164,17 +179,28 @@ export async function bootstrapServiceData(): Promise<void> {
     priority: URGENCY[row.urgency] || '普通',
     applicantId: String(row.applicantId || ''),
     applicant: applicantNameOf(row),
+    // 原始 applicantName 历史上是登录名（如 panjingyong），用于把系统日志里的登录名回显为中文姓名。
+    applicantRaw: String(row.applicantName || ''),
     dept: row.deptName || '—',
     org: row.orgName || row.deptName || '—',
     agent: row.handlerName || '—',
     created: row.createdAt || '',
     updated: row.updatedAt || row.createdAt || '',
     sla: row.slaText || '—',
+    slaOverdue: !!row.slaOverdue,
     pct: Number(row.progress || 0),
     overdue: !!row.overdue,
     desc: row.description || '',
     kind: row.kind || 'service',
-    rawStatus: row.status || ''
+    rawStatus: row.status || '',
+    // 本工单评价摘要随工单接口下发：坐席无满意度列表权限也能在处理记录末尾看到发起人评价。
+    rating: row.rating ? {
+      by: row.rating.raterName || '发起人',
+      stars: Number(row.rating.score || 0),
+      comment: row.rating.comment || '',
+      tags: Array.isArray(row.rating.tags) ? row.rating.tags : csv(row.rating.tags),
+      time: row.rating.createdAt ? String(row.rating.createdAt).replace('T', ' ').slice(0, 16) : ''
+    } : null
   })
   if (ticketPage?.records) replace(tickets, (ticketPage.records as any[]).map(mapTicket))
   if (poolPage?.records) replace(poolTickets, (poolPage.records as any[]).map(mapTicket))
@@ -218,6 +244,7 @@ export async function bootstrapServiceData(): Promise<void> {
       by: row.raterName || '—',
       stars: Number(row.score || 0),
       comment: row.comment || '',
+      tags: Array.isArray(row.tags) ? row.tags : csv(row.tags),
       agent: row.handlerName || '—',
       time: row.createdAt ? String(row.createdAt).replace('T', ' ').slice(0, 16) : ''
     })))
@@ -233,17 +260,26 @@ export async function bootstrapServiceData(): Promise<void> {
     })))
   }
 
-  if (todoPage?.records) {
-    replace(todos, (todoPage.records as any[]).map((row) => ({
-      id: row.no || String(row.id),
-      rawId: String(row.id || ''),
-      title: row.title || '',
-      type: row.source || '待办',
-      from: row.sourceLabel || row.source || '北极星驿',
-      sourceNo: String(row.sourceNo || ''),
-      status: row.status === 'WAITING' ? '待处理' : '已完成',
-      due: row.dueDate || '',
-      color: row.status === 'WAITING' ? '#2f54eb' : '#2eb872'
+  if (Array.isArray(todoNotices)) {
+    // 只认配置中心「工单待处理提醒」生成的工单待办。
+    // ruleCode 由 settings 通知 VO 下发；旧版本 VO 没有该字段时按 bizType 兼容。
+    const assigned = todoNotices.filter((row: any) => {
+      const code = String(row?.ruleCode || '')
+      if (code) return code === 'service.ticket.assigned'
+      return String(row?.bizType || '') === 'SERVICE_TICKET'
+    })
+    replace(todos, assigned.map((row: any) => ({
+      id: String(row.id || ''),
+      rawId: String(row.bizId || ''),
+      no: String(row.bizNo || ''),
+      title: String(row.title || row.bizNo || ''),
+      type: '工单待办',
+      from: row.module || '服务台',
+      sourceNo: String(row.bizNo || ''),
+      status: row.readAt ? '已完成' : '待处理',
+      due: row.createdAt ? String(row.createdAt).replace('T', ' ').slice(0, 16) : '',
+      color: row.readAt ? '#2eb872' : '#2f54eb',
+      link: String(row.link || '')
     })))
   }
 }

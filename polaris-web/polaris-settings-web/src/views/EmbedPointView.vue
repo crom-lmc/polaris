@@ -76,7 +76,7 @@
     <a-drawer
       v-model:open="drawerOpen"
       :title="drawerMode === 'history' ? '查看历史记录' : drawerMode === 'edit' ? '编辑埋点' : '查看埋点'"
-      width="640"
+      :width="drawerWidth"
       destroy-on-close
     >
       <template v-if="current">
@@ -400,6 +400,80 @@
           </a-form>
         </template>
 
+        <!-- SLA 阈值：总阈值 + 大类/子类覆盖，写入 cfg_sla_threshold；埋点值保留总阈值镜像 -->
+        <template v-if="editor === 'slaHours'">
+          <a-divider orientation="left">SLA 阈值</a-divider>
+          <div class="sla-editor">
+            <div class="sla-hint">优先级：子类 &gt; 大类 &gt; 总阈值；未配置子类/大类时自动取上级。总阈值必填且不可停用。</div>
+            <a-form layout="vertical">
+              <a-form-item label="总阈值">
+                <a-input-number
+                  v-model:value="slaGlobalHours"
+                  :min="1"
+                  :max="720"
+                  :disabled="!slaEditable"
+                  style="width:220px"
+                  addon-after="小时"
+                  @change="syncSlaGlobalMirror"
+                />
+              </a-form-item>
+            </a-form>
+            <div class="sla-add-bar">
+              <a-select v-model:value="slaNewScope" :options="SLA_SCOPE_OPTIONS" style="width:120px"
+                        :disabled="!slaEditable" @change="onSlaNewScopeChange" />
+              <a-select v-model:value="slaNewTarget" :options="slaNewTargetOptions" style="width:260px"
+                        :disabled="!slaEditable" show-search option-filter-prop="label" placeholder="选择大类或子类" />
+              <a-input-number v-model:value="slaNewHours" :min="1" :max="720" style="width:140px"
+                              :disabled="!slaEditable" addon-after="小时" />
+              <a-button :disabled="!slaEditable" @click="addSlaRow">添加</a-button>
+            </div>
+            <a-table
+              :columns="slaColumns"
+              :data-source="slaRows"
+              row-key="rowKey"
+              size="small"
+              :pagination="false"
+              :scroll="{ x: 620 }"
+              :loading="slaLoading"
+              class="sla-table"
+            >
+              <template #emptyText><div class="sla-empty">暂无大类/子类阈值，全部取总阈值</div></template>
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'scope'">
+                  <a-tag :color="record.scope === 'CATEGORY' ? 'green' : 'purple'">
+                    {{ SLA_SCOPE_LABEL[record.scope] || record.scope }}
+                  </a-tag>
+                </template>
+                <template v-else-if="column.key === 'target'">
+                  <a-select
+                    v-if="slaEditable"
+                    v-model:value="record.targetCode"
+                    :options="slaOptionsFor(record.scope)"
+                    style="width:100%"
+                    show-search
+                    option-filter-prop="label"
+                    @change="(v: string) => onSlaTargetChange(record, v)"
+                  />
+                  <span v-else class="cell-ellipsis">{{ slaTargetName(record.scope, record.targetCode) }}</span>
+                </template>
+                <template v-else-if="column.key === 'slaHours'">
+                  <a-input-number v-if="slaEditable" v-model:value="record.slaHours" :min="1" :max="720"
+                                  style="width:100%" addon-after="小时" />
+                  <span v-else>{{ record.slaHours }} 小时</span>
+                </template>
+                <template v-else-if="column.key === 'enabled'">
+                  <a-switch v-if="slaEditable" v-model:checked="record.enabledBool" size="small" />
+                  <a-tag v-else :color="record.enabledBool ? 'blue' : 'default'">{{ record.enabledBool ? '启用' : '停用' }}</a-tag>
+                </template>
+                <template v-else-if="column.key === 'op'">
+                  <a v-if="slaEditable" class="sla-danger" @click="removeSlaRow(String(record.rowKey))">删除</a>
+                  <span v-else>—</span>
+                </template>
+              </template>
+            </a-table>
+          </div>
+        </template>
+
         <!-- 未登记结构化编辑器的埋点：只读预览，不提供 JSON 编辑入口 -->
         <template v-if="editor === 'unknown'">
           <a-alert
@@ -463,7 +537,11 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import { fetchApps, fetchRoles, type AppBrief, type RoleBrief } from '@/api/approval'
-import { listItems } from '@/api/settings'
+import { listItems, type DictItem } from '@/api/settings'
+import {
+  listSlaThresholds, createSlaThreshold, updateSlaThreshold, deleteSlaThreshold,
+  type SlaThreshold, type SlaThresholdPayload
+} from '@/api/sla'
 import {
   fetchEmbedPointHistories,
   fetchEmbedReceiverEmployees,
@@ -506,6 +584,8 @@ const MEETING_NO_SHOW_RULE_KEY = 'meeting.booking.no_show_restriction'
 const FORUM_LOTTERY_KEY = 'forum.lottery.enabled'
 /** 论坛礼品兑换开关：布尔，值为 {"enabled": true/false} */
 const FORUM_EXCHANGE_KEY = 'forum.exchange.enabled'
+/** 服务台 SLA 默认小时数：结构化维护总阈值 + 大类/子类阈值 */
+const SLA_HOURS_KEY = 'service.sla.hours'
 
 /** 财务域埋点：值为裸 JSON（true/false、数字、"ENUM"、数组/对象），由业务服务内置兜底 */
 const FINANCE_AUTO_POST_KEY = 'finance.voucher.auto-post'
@@ -726,6 +806,10 @@ const form = reactive({ name: '', value: '' })
 const currentCode = computed(() => current.value?.code || '')
 /** 查看/历史快照与编辑页同构，仅禁用全部控件 */
 const isReadonly = computed(() => drawerMode.value !== 'edit')
+/** SLA 阈值表需要同时展示总阈值与大类/子类覆盖，抽屉加宽 */
+const drawerWidth = computed(() => (currentCode.value === SLA_HOURS_KEY ? 900 : 640))
+const slaCanManage = computed(() => store.can('sla:manage'))
+const slaEditable = computed(() => !isReadonly.value && slaCanManage.value)
 
 /**
  * 每个埋点 key 对应的结构化编辑器。
@@ -742,6 +826,7 @@ type EmbedEditor =
   | 'orgs'
   | 'number'
   | 'noShowRule'
+  | 'slaHours'
   | 'plain'
   | 'unknown'
 const EDITOR_BY_CODE: Record<string, EmbedEditor> = {
@@ -760,6 +845,7 @@ const EDITOR_BY_CODE: Record<string, EmbedEditor> = {
   [MEETING_NO_SHOW_RULE_KEY]: 'noShowRule',
   [FORUM_LOTTERY_KEY]: 'switch',
   [FORUM_EXCHANGE_KEY]: 'switch',
+  [SLA_HOURS_KEY]: 'slaHours',
   ...Object.fromEntries(Object.keys(PLAIN_KEYS).map(k => [k, 'plain']))
 }
 const editor = computed<EmbedEditor>(() => EDITOR_BY_CODE[currentCode.value] || 'unknown')
@@ -823,6 +909,208 @@ const MARRIAGE_MODE_OPTIONS = [
   { value: 'NATURAL', label: '自然日（含周末 / 节假日）' },
   { value: 'WORKDAY', label: '工作日（跳过周末 / 节假日）' }
 ]
+
+/* ---------------- SLA 阈值：总阈值 + 大类/子类 ---------------- */
+interface SlaEditorRow extends SlaThreshold {
+  /** 表格稳定行键：新增行尚无后端 ID */
+  rowKey: string
+  /** a-switch 使用布尔，落库仍用 enabled（0/1） */
+  enabledBool: boolean
+}
+const SLA_SCOPE_OPTIONS = [
+  { value: 'CATEGORY', label: '大类' },
+  { value: 'ITEM', label: '子类' }
+]
+const SLA_SCOPE_LABEL: Record<string, string> = { GLOBAL: '总阈值', CATEGORY: '大类', ITEM: '子类' }
+const slaColumns: any[] = [
+  { title: '层级', key: 'scope', width: 90 },
+  { title: '目标', key: 'target', ellipsis: true },
+  { title: 'SLA 阈值', key: 'slaHours', width: 170 },
+  { title: '启用', key: 'enabled', width: 80, align: 'center' as const },
+  { title: '操作', key: 'op', width: 80, align: 'center' as const }
+]
+const slaGlobalHours = ref<number>(24)
+const slaRows = ref<SlaEditorRow[]>([])
+const slaOriginalRows = ref<SlaEditorRow[]>([])
+const slaCategories = ref<DictItem[]>([])
+const slaItems = ref<DictItem[]>([])
+const slaLoading = ref(false)
+const slaNewScope = ref<'CATEGORY' | 'ITEM'>('CATEGORY')
+const slaNewTarget = ref('')
+const slaNewHours = ref<number>(4)
+let slaNewSeq = 0
+
+/** 事项编码前缀即大类（IT-10 → IT）；分类字典 value 可能是中文名，统一取前缀 */
+function slaPrefixOf(value: string): string {
+  const v = String(value || '')
+  if (/^(IT|AD|HR)[-\s]/i.test(v)) return v.slice(0, 2).toUpperCase()
+  if (v.includes('IT')) return 'IT'
+  if (v.includes('行政') || v.includes('AD')) return 'AD'
+  if (v.includes('HR') || v.includes('人事')) return 'HR'
+  return v
+}
+const slaCategoryOptions = computed(() =>
+  slaCategories.value.map((d) => ({ value: slaPrefixOf(d.value), label: d.label || d.value }))
+)
+const slaItemOptions = computed(() =>
+  slaItems.value.map((d) => ({ value: d.value, label: `${d.value} ${d.label || ''}`.trim() }))
+)
+const slaNewTargetOptions = computed(() =>
+  slaNewScope.value === 'CATEGORY' ? slaCategoryOptions.value : slaItemOptions.value
+)
+function slaOptionsFor(scope: string) {
+  return scope === 'CATEGORY' ? slaCategoryOptions.value : slaItemOptions.value
+}
+function slaTargetName(scope: string, code: string): string {
+  const hit = slaOptionsFor(scope).find((o) => o.value === code)
+  return hit ? String(hit.label) : code
+}
+
+async function loadSlaOptions() {
+  const [cats, its] = await Promise.all([
+    listItems('service.category', true).catch(() => [] as DictItem[]),
+    listItems('service.item', true).catch(() => [] as DictItem[])
+  ])
+  slaCategories.value = cats || []
+  slaItems.value = its || []
+}
+
+function syncSlaGlobalMirror() {
+  let n = Number(slaGlobalHours.value)
+  if (!Number.isFinite(n) || n < 1) n = 1
+  if (n > 720) n = 720
+  slaGlobalHours.value = n
+  form.value = JSON.stringify(n)
+}
+
+async function loadSlaConfig(overrideGlobal = true) {
+  slaLoading.value = true
+  try {
+    await loadSlaOptions()
+    const list = await listSlaThresholds()
+    const global = list.find((r) => r.scope === 'GLOBAL')
+    if (global && overrideGlobal) {
+      const n = Number(global.slaHours)
+      slaGlobalHours.value = Number.isFinite(n) && n >= 1 && n <= 720 ? n : 24
+      syncSlaGlobalMirror()
+    }
+    const rows: SlaEditorRow[] = list
+      .filter((r) => r.scope !== 'GLOBAL')
+      .map((r) => ({
+        ...r,
+        rowKey: String(r.id),
+        enabledBool: r.enabled === 1,
+        sort: Number(r.sort || 0)
+      }))
+    slaRows.value = rows
+    slaOriginalRows.value = rows.map((r) => ({ ...r }))
+  } catch (e: any) {
+    message.error(e?.message || '加载 SLA 阈值失败')
+  } finally {
+    slaLoading.value = false
+  }
+}
+
+function onSlaNewScopeChange() {
+  slaNewTarget.value = ''
+}
+
+function onSlaTargetChange(record: SlaEditorRow, value: string) {
+  record.targetCode = String(value || '')
+  record.targetName = slaTargetName(record.scope, record.targetCode)
+}
+
+function addSlaRow() {
+  if (!slaEditable.value) return
+  const scope = slaNewScope.value
+  const target = String(slaNewTarget.value || '').trim()
+  const hours = Number(slaNewHours.value)
+  if (!target) { message.warning('请选择大类或子类'); return }
+  if (!Number.isFinite(hours) || hours < 1 || hours > 720) {
+    message.warning('SLA 阈值必须是 1~720 之间的小时数'); return
+  }
+  if (slaRows.value.some((r) => r.scope === scope && r.targetCode === target)) {
+    message.warning('该大类/子类已配置，请直接修改'); return
+  }
+  slaNewSeq += 1
+  slaRows.value = [
+    ...slaRows.value,
+    {
+      id: '',
+      scope,
+      targetCode: target,
+      targetName: slaTargetName(scope, target),
+      slaHours: hours,
+      enabled: 1,
+      enabledBool: true,
+      builtIn: 0,
+      sort: slaRows.value.length,
+      rowKey: `new-${Date.now()}-${slaNewSeq}`
+    }
+  ]
+  slaNewTarget.value = ''
+  slaNewHours.value = 4
+}
+
+function removeSlaRow(rowKey: string) {
+  slaRows.value = slaRows.value.filter((r) => r.rowKey !== rowKey)
+}
+
+/** 先删后增，避免「删掉旧行再新增同一目标」时唯一键冲突 */
+async function persistSlaConfig() {
+  if (!slaCanManage.value) return
+  const globalHours = Number(slaGlobalHours.value)
+  if (!Number.isFinite(globalHours) || globalHours < 1 || globalHours > 720) {
+    throw new Error('总阈值必须是 1~720 之间的小时数')
+  }
+  const seen = new Set<string>()
+  for (const r of slaRows.value) {
+    const key = `${r.scope}:${r.targetCode}`
+    if (seen.has(key)) throw new Error(`重复配置：${slaTargetName(r.scope, r.targetCode)}`)
+    seen.add(key)
+    const hours = Number(r.slaHours)
+    if (!Number.isFinite(hours) || hours < 1 || hours > 720) {
+      throw new Error(`${slaTargetName(r.scope, r.targetCode)} 的阈值必须是 1~720 之间的小时数`)
+    }
+  }
+
+  const all = await listSlaThresholds()
+  const globalRow = all.find((r) => r.scope === 'GLOBAL')
+  if (globalRow) {
+    if (Number(globalRow.slaHours) !== globalHours) {
+      await updateSlaThreshold(globalRow.id, {
+        scope: 'GLOBAL', targetCode: '', targetName: '总阈值',
+        slaHours: globalHours, enabled: 1, sort: globalRow.sort
+      })
+    }
+  } else {
+    await createSlaThreshold({
+      scope: 'GLOBAL', targetCode: '', targetName: '总阈值',
+      slaHours: globalHours, enabled: 1, sort: 0
+    })
+  }
+
+  const finalKeys = new Set(slaRows.value.map((r) => `${r.scope}:${r.targetCode}`))
+  for (const r of slaOriginalRows.value) {
+    if (!finalKeys.has(`${r.scope}:${r.targetCode}`) && r.id) {
+      await deleteSlaThreshold(r.id)
+    }
+  }
+  for (const r of slaRows.value) {
+    const payload: SlaThresholdPayload = {
+      scope: r.scope,
+      targetCode: r.targetCode,
+      targetName: r.targetName || slaTargetName(r.scope, r.targetCode),
+      slaHours: Number(r.slaHours),
+      enabled: r.enabledBool ? 1 : 0,
+      sort: Number(r.sort || 0)
+    }
+    if (r.id) await updateSlaThreshold(r.id, payload)
+    else await createSlaThreshold(payload)
+  }
+  await loadSlaConfig(true)
+}
+
 /** 全量角色，默认授权角色下拉可选所有角色（仍支持 tags 手动输入） */
 const roles = ref<RoleBrief[]>([])
 const receiverLoading = ref(false)
@@ -899,6 +1187,12 @@ function parseJson(raw?: string): any {
 function applyStructured(code: string, raw: string) {
   const parsed = parseJson(raw)
   const obj = parsed || {}
+  if (code === SLA_HOURS_KEY) {
+    const direct = typeof parsed === 'number' ? parsed
+      : Number((obj as any)?.slaHours ?? (obj as any)?.defaultHours ?? (obj as any)?.hours)
+    slaGlobalHours.value = Number.isFinite(direct) && direct >= 1 && direct <= 720 ? direct : 24
+    return
+  }
   if (PLAIN_KEYS[code]) {
     const kind = PLAIN_KEYS[code]
     plainBool.value = parsed === true
@@ -1088,23 +1382,28 @@ function onCityRowChange() {
   syncCityPolicyJson()
 }
 
-function openView(record: EmbedPoint) {
+async function openView(record: EmbedPoint) {
   current.value = record
   drawerMode.value = 'view'
   form.value = pretty(record.value)
   applyStructured(record.code, record.value)
   drawerOpen.value = true
+  if (record.code === SLA_HOURS_KEY) {
+    await loadSlaConfig(true)
+  }
 }
 
-function openEdit(record: EmbedPoint) {
+async function openEdit(record: EmbedPoint) {
   current.value = record
   drawerMode.value = 'edit'
   form.name = record.name
   form.value = pretty(record.value)
   applyStructured(record.code, record.value)
   drawerOpen.value = true
-  if (record.code === CITY_POLICY_KEY) {
-    loadCityOptions()
+  if (record.code === SLA_HOURS_KEY) {
+    await loadSlaConfig(true)
+  } else if (record.code === CITY_POLICY_KEY) {
+    await loadCityOptions()
   }
 }
 
@@ -1117,6 +1416,15 @@ async function submit() {
   }
   saving.value = true
   try {
+    if (current.value.code === SLA_HOURS_KEY && drawerMode.value === 'edit') {
+      if (slaCanManage.value) {
+        // 先落 SLA 阈值表（service 真正读取的配置），再回填埋点值作为总阈值镜像
+        await persistSlaConfig()
+      } else {
+        // 无 sla:manage 时只允许改描述，埋点值保持原样，避免前端镜像与真实阈值不一致
+        form.value = current.value.value || JSON.stringify(slaGlobalHours.value)
+      }
+    }
     // 编辑只允许改描述与 value，key / 应用 / 模块保持只读
     await updateEmbedPoint(current.value.id, { name: form.name, value: form.value })
     message.success('已保存')
@@ -1159,12 +1467,16 @@ async function openHistory(record: EmbedPoint) {
 /* ---------------- 展示工具 ---------------- */
 
 /** 历史快照：带出当时的配置值，按编辑页结构只读展示 */
-function openHistoryValue(record: EmbedPointHistory) {
+async function openHistoryValue(record: EmbedPointHistory) {
   form.value = pretty(record.value)
   applyStructured(current.value?.code || '', record.value)
   historyOpen.value = false
   drawerMode.value = 'history'
   drawerOpen.value = true
+  if (current.value?.code === SLA_HOURS_KEY) {
+    // 历史快照只含总阈值；大类/子类阈值展示当前配置，不覆盖快照里的总阈值
+    await loadSlaConfig(false)
+  }
 }
 
 function pretty(raw?: string) {
@@ -1337,5 +1649,39 @@ async function load() {
 .city-policy-table :deep(.ant-input-number),
 .city-policy-table :deep(.ant-select) {
   width: 100%;
+}
+
+/* SLA 阈值结构化维护 */
+.sla-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sla-hint {
+  color: var(--text-secondary, #8c8c8c);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sla-add-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sla-table :deep(.ant-table-thead > tr > th) {
+  white-space: nowrap;
+}
+.sla-table :deep(.ant-input-number),
+.sla-table :deep(.ant-select) {
+  width: 100%;
+}
+.sla-empty {
+  padding: 18px 0;
+  color: var(--text-secondary, #8c8c8c);
+  font-size: 12px;
+  text-align: center;
+}
+.sla-danger {
+  color: #e05252;
 }
 </style>

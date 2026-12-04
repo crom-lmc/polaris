@@ -82,6 +82,10 @@
             <template #icon><number-outlined /></template>
             单号配置
           </a-menu-item>
+          <a-menu-item v-if="store.can('sla:view')" key="/sla-thresholds">
+            <template #icon><clock-circle-outlined /></template>
+            SLA 阈值配置
+          </a-menu-item>
         </a-menu>
       </a-layout-sider>
       <a-layout-content class="content">
@@ -98,6 +102,7 @@ import {
   ApiOutlined,
   AuditOutlined,
   BellOutlined,
+  ClockCircleOutlined,
   ControlOutlined,
   DashboardOutlined,
   DatabaseOutlined,

@@ -69,3 +69,15 @@ export function richTextDisplayHtml(value: string): string {
 export function richTextForSave(value: string): string {
   return sanitizeRichText(String(value || ''))
 }
+
+/**
+ * 去掉富文本中的插图：工单「问题描述」只允许文字/排版，截图日志必须走独立附件字段；
+ * 富文本插图只保留在处理记录（对话）里。
+ */
+export function stripRichTextImages(value: string): string {
+  const raw = sanitizeRichText(String(value || ''))
+  if (!raw || !/<img\b/i.test(raw)) return raw
+  const doc = new DOMParser().parseFromString(raw, 'text/html')
+  doc.querySelectorAll('img').forEach((img) => img.remove())
+  return doc.body.innerHTML.trim()
+}
