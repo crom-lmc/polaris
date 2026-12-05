@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.ehr.common.EhrErrorCode;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.utils.ValidateUtil;
@@ -239,7 +240,9 @@ public class EmployeeServiceImpl implements EmployeeService {
      * 而他提交离职申请时必须选一个「能登录确认交接」的同事。只返回在职 + 已开户的人，
      * 与前端 HandoverEditor 的过滤口径一致，也避免把全公司电话邮箱暴露出去。
      */
-    public List<HandoverCandidateVO> handoverCandidates(Long accountId) {
+    public PageResult<HandoverCandidateVO> handoverCandidates(Long accountId, long page, long size, String keyword) {
+        long current = Math.max(1, page);
+        long limit = Math.min(200, Math.max(1, size));
         Employee me = accountId == null ? null : employeeMapper.selectOne(
                 new LambdaQueryWrapper<Employee>().eq(Employee::getAccountId, accountId).last("limit 1"));
         Map<Long, OrgNode> orgs = new HashMap<>();
@@ -269,9 +272,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (scope != null && !scope.isEmpty()) {
             w.in(Employee::getOrgId, scope);
         }
-        w.orderByAsc(Employee::getEmpNo).last("limit 500");
-
-        return employeeMapper.selectList(w).stream().map(e -> {
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.trim();
+            w.and(k -> k.like(Employee::getEmpNo, kw).or().like(Employee::getName, kw)
+                    .or().like(Employee::getPosition, kw).or().like(Employee::getAccountUsername, kw));
+        }
+        w.orderByAsc(Employee::getEmpNo);
+        Page<Employee> p = employeeMapper.selectPage(Page.of(current, limit), w);
+        List<HandoverCandidateVO> records = p.getRecords() == null ? List.of() : p.getRecords().stream().map(e -> {
             HandoverCandidateVO vo = new HandoverCandidateVO();
             vo.setId(e.getId());
             vo.setEmpNo(e.getEmpNo());
@@ -287,7 +295,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             vo.setAccountUsername(e.getAccountUsername());
             vo.setStatus(e.getStatus());
             return vo;
-        }).collect(Collectors.toList());
+        }).toList();
+        return PageResult.of(records, p.getTotal(), p.getCurrent(), p.getSize());
     }
 
     /** 沿上级链找第一个「子公司」；没有子公司就用根节点（集团），保证任何组织形态都有候选范围 */

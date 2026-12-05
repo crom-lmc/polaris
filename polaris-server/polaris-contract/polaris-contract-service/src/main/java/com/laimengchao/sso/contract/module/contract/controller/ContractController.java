@@ -46,9 +46,13 @@ public class ContractController {
     @GetMapping("/stats")
     @Permit(PermissionCodes.CONTRACT_LEDGER_LIST)
     public R<?> stats(@RequestParam(required = false) String type,
+                      @RequestParam(required = false) String status,
+                      @RequestParam(required = false) String keyword,
+                      @RequestParam(required = false) String projectNo,
+                      @RequestParam(required = false) String partnerCode,
                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return R.ok(contractService.stats(type, from, to));
+        return R.ok(contractService.stats(type, status, keyword, projectNo, partnerCode, from, to));
     }
 
     @GetMapping("/{id}")

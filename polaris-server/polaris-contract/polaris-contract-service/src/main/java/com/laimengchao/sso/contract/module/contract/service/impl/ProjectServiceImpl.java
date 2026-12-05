@@ -54,6 +54,9 @@ public class ProjectServiceImpl implements ProjectService {
     public static final String CANCELLED = "CANCELLED";
     public static final String BIZ_PROJECT = "contract.project";
 
+    /** 已入账口径与合同台账一致：PAID/POSTED 按整笔，其余按财务回写 settled_amount */
+    private static final Set<String> PAID_STATUS = Set.of("PAID", "POSTED");
+
     private final ContractProjectMapper mapper;
     private final ContractHeaderMapper headerMapper;
     private final ContractItemMapper itemMapper;
@@ -102,6 +105,28 @@ public class ProjectServiceImpl implements ProjectService {
             vo.setBudgetAmount(e.getBudgetAmount());
             return vo;
         }).toList();
+    }
+
+    @Override
+    public PageResult<ContractVOs.ProjectOptionVO> optionsPage(String keyword, int page, int size) {
+        String kw = keyword == null ? "" : keyword.trim();
+        LambdaQueryWrapper<ContractProject> qw = new LambdaQueryWrapper<ContractProject>()
+                .eq(ContractProject::getStatus, ACTIVE)
+                .and(!kw.isEmpty(), w -> w.like(ContractProject::getCode, kw)
+                        .or().like(ContractProject::getName, kw))
+                .orderByAsc(ContractProject::getCode);
+        dataScopeService.applyOrgScope(qw, ContractProject::getOrgCode);
+        Page<ContractProject> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);
+        return PageResult.of(p.getRecords().stream().map(e -> {
+            ContractVOs.ProjectOptionVO vo = new ContractVOs.ProjectOptionVO();
+            vo.setCode(e.getCode());
+            vo.setName(e.getName());
+            vo.setType(e.getType());
+            vo.setOrgCode(e.getOrgCode());
+            vo.setStatus(e.getStatus());
+            vo.setBudgetAmount(e.getBudgetAmount());
+            return vo;
+        }).toList(), p.getTotal(), p.getCurrent(), p.getSize());
     }
 
     /** 供合同侧与 internal 接口调用：项目是否允许新关联单据 */
@@ -331,13 +356,22 @@ public class ProjectServiceImpl implements ProjectService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         vo.setContractAmount(contractAmount);
         LambdaQueryWrapper<ContractPaymentPlan> pw = new LambdaQueryWrapper<ContractPaymentPlan>()
-                .in(ContractPaymentPlan::getContractNo, nos)
-                .in(ContractPaymentPlan::getStatus, List.of("APPROVED", "PAID", "POSTED"));
+                .in(ContractPaymentPlan::getContractNo, nos);
         dataScopeService.applyOrgScope(pw, ContractPaymentPlan::getOrgCode);
         BigDecimal used = planMapper.selectList(pw).stream()
-                .map(e -> e.getAmount() == null ? BigDecimal.ZERO : e.getAmount())
+                .map(this::settledAmountOf)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         vo.setUsedAmount(used);
+    }
+
+    /** 已入账金额：PAID/POSTED 整笔计入；SETTLED/COMPLETED 等按 settled_amount，未结按 0 */
+    private BigDecimal settledAmountOf(ContractPaymentPlan plan) {
+        BigDecimal amount = plan.getAmount() == null ? BigDecimal.ZERO : plan.getAmount();
+        if (plan.getStatus() != null && PAID_STATUS.contains(plan.getStatus())) {
+            return amount;
+        }
+        BigDecimal settled = plan.getSettledAmount() == null ? BigDecimal.ZERO : plan.getSettledAmount();
+        return settled.min(amount).max(BigDecimal.ZERO);
     }
 
     private void apply(ContractProject e, ContractRequests.ProjectSaveRequest req, String orgCode) {

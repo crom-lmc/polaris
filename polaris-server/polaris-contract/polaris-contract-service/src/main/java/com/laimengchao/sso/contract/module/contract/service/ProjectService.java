@@ -14,6 +14,9 @@ public interface ProjectService {
 
     List<ContractVOs.ProjectOptionVO> options();
 
+    /** 合同表单项目选择器：按关键字分页筛选启用项目，返回 records/total */
+    PageResult<ContractVOs.ProjectOptionVO> optionsPage(String keyword, int page, int size);
+
     /** 供合同侧与 internal 接口调用：项目是否允许新关联单据 */
     ContractVOs.ProjectUsableVO validateUsable(String code);
 

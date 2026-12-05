@@ -100,10 +100,7 @@ public class AssetReconcileServiceImpl implements AssetReconcileService {
         BigDecimal diff = ledgerInBook.subtract(finance).setScale(2, RoundingMode.HALF_UP);
         boolean matched = diff.abs().compareTo(TOLERANCE) <= 0;
 
-        LambdaQueryWrapper<AssetReconcile> old = new LambdaQueryWrapper<>();
-        dataScopeService.applyOrgScope(old, AssetReconcile::getOrgCode);
-        old.eq(AssetReconcile::getPeriod, period);
-        mapper.delete(old);
+        mapper.deletePhysicalByPeriod(period, root);
 
         AssetReconcile row = new AssetReconcile();
         row.setId(null);

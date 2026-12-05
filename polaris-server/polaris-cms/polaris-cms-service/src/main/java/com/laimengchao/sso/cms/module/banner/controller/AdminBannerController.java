@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -30,6 +31,15 @@ public class AdminBannerController {
     @Permit(PermissionCodes.BANNER_VIEW)
     public R<List<Banner>> list() {
         return R.ok(bannerService.listAll());
+    }
+
+    /** 管理端分页：keyword/page/size 下推，返回 list/total。 */
+    @GetMapping("/page")
+    @Permit(PermissionCodes.BANNER_VIEW)
+    public R<R.Page<Banner>> page(@RequestParam(required = false) String keyword,
+                                  @RequestParam(defaultValue = "1") int page,
+                                  @RequestParam(defaultValue = "10") int size) {
+        return R.ok(bannerService.page(keyword, page, size));
     }
 
     @PostMapping

@@ -1,12 +1,11 @@
 package com.laimengchao.sso.ehr.module.approval.service;
 
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.ehr.module.approval.dto.HandoverConfirmRequest;
 import com.laimengchao.sso.ehr.module.approval.dto.ResignApplyRequest;
 import com.laimengchao.sso.ehr.module.approval.vo.ResignApplyVO;
 import com.laimengchao.sso.ehr.module.employee.dto.ApprovalCallbackRequest;
-
-import java.util.List;
 
 public interface ResignApplyService {
 
@@ -48,7 +47,7 @@ public interface ResignApplyService {
     ResignApplyVO detail(Long id);
 
     /** 待我确认交接的单子（交接人视角）；includeFinished=true 时连已确认完的一起返回 */
-    List<ResignApplyVO> myHandovers(boolean includeFinished);
+    PageResult<ResignApplyVO> myHandovers(boolean includeFinished, long page, long size, String keyword);
 
     /** scope=mine 我提交的（含 HR 为我提交的减员）；scope=all 全部（需审批权限）；status 可过滤 */
     R.Page<ResignApplyVO> page(String scope, Integer status, int page, int size);

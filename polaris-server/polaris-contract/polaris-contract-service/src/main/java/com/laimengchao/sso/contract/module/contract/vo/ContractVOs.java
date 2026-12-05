@@ -318,6 +318,15 @@ public final class ContractVOs {
         private List<String> attachmentUrls;
     }
 
+    /** 采购计划概览统计：按当前筛选条件 + 数据范围全量聚合，不取分页后的当前页 */
+    @Data
+    public static class PurchasePlanSummaryVO {
+        private long total;
+        private BigDecimal amount;
+        private long pending;
+        private long converted;
+    }
+
     /** 发起采购计划的默认申请人/需求部门：服务端按当前账号从 EHR 反查，避免前端雪花 ID 丢精度 */
     @Data
     public static class PurchasePlanProfileVO {

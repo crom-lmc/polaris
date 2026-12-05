@@ -95,7 +95,10 @@ public interface ApprovalApi {
 
     @GetMapping("/internal/approval/pending")
     R<JsonNode> pendingRaw(@RequestParam("accountId") Long accountId,
-                           @RequestParam("scope") String scope);
+                           @RequestParam("scope") String scope,
+                           @RequestParam(value = "page", defaultValue = "1") int page,
+                           @RequestParam(value = "size", defaultValue = "20") int size,
+                           @RequestParam(value = "keyword", required = false) String keyword);
 
     @GetMapping("/internal/approval/instances/{id}")
     R<JsonNode> detailRaw(@PathVariable("id") Long id,

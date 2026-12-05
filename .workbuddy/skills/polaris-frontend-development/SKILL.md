@@ -77,6 +77,13 @@ agent_created: true
 6. **验证**：`vue-tsc --noEmit` + `vite build` 通过；改 `_shared/` 时 11 个应用全量验证；本地清理守卫拦截时用 `--outDir /tmp/<唯一目录> --emptyOutDir false`。
 7. **收尾**：在仓库外 `F:\code\迭代文档\polaris-server\update.md` 顶部追加记录；最终回复列明需发布的应用、**按「双机部署拓扑」确认的发布机器**、无需重启后端、未提交/未部署状态；未经明确指令不提交不部署。提交时备注用中文（格式 `类型(范围): 中文概述`），前后端改动必须分开提交——前端代码一个 commit，后端代码及平台侧配套（SQL/Nacos/网关/部署）另一个 commit，不混提。
 
+## 列表与选择弹窗 MUST 后端真实分页（2026-12-05 用户定稿，MUST）
+
+- 所有列表页、选择弹窗（`EntityPickerModal` / `MaterialPickerModal` 及自建 picker）MUST 走**后端真实分页**：前端传 `page/size`（+ keyword / 筛选条件），后端返回本页 `records` + 总数 `total`，前端只渲染返回的当前页。MUST NOT 一次性把全量拉到前端再 `slice()` 假分页，也 MUST NOT 后端用 `LIMIT N` 截图当分页。
+- **搜索 MUST 服务端过滤**：keyword 下推到查询参数，后端按编号/名称/合同号 `like` 命中后分页；MUST NOT 只取一页再对这一页做前端关键词过滤——目标记录排在截断线之后时会永远搜不到（实证：资产入库验收单弹窗只取最近 200 条，`JD-20261205-900001` 因有 339 条更晚日期被挤出，用户按单号搜索显示「暂无数据」）。
+- 选择器 `load(params) => {records,total}` 的 `params` MUST 含 `page/size/keyword`，翻页与搜索都重新请求后端；显示 `total` 用后端返回的总数，MUST NOT 用已加载数组长度。
+- 历史接口暂时无法改真分页的，放大 LIMIT 只能作临时兜底，MUST 在代码注释标注「临时 + 待真分页改造」并登记迭代文档待办；禁止把放大后的 LIMIT 当长期方案。
+
 ## 主数据弹窗选择口径（合同/财务所有模块统一，MUST）
 
 - 往来单位、所属项目、负责人、归属部门等主数据字段 MUST 用弹窗选择（表格 + 搜索 + 分页 + 单选），MUST NOT 用 `a-select` 下拉或 `a-input` 手输。统一用 `_shared/components/EntityPickerModal.vue`：组件 API 无关，调用方注入 `load(params) => {records,total}` 与动态列 `columns`，`rowKey` 指定唯一字段，`confirm` 回传完整行对象（便于联动带出其它字段）。若业务限制部分行不可选（如资产入库只允许采购合同资产类验收单），调用方 MUST 在 `load` 映射里生成 `disabled` 标记并传 `disabled-key`，弹窗列 MUST 同时展示「入库属性」等标签说明为何不可选；MUST NOT 只在后端过滤却让用户看不到被排除原因。

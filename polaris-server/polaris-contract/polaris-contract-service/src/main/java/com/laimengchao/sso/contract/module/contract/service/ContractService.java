@@ -75,7 +75,9 @@ public interface ContractService {
 
     void delete(Long id);
 
-    ContractVOs.ContractStatsVO stats(String type, LocalDate from, LocalDate to);
+    /** 顶部统计：与列表同筛选 + 数据范围的全量聚合，不受分页影响 */
+    ContractVOs.ContractStatsVO stats(String type, String status, String keyword,
+                                      String projectNo, String partnerCode, LocalDate from, LocalDate to);
 
     /** 批量派生金额与统计；子表查询同样带数据范围 */
     List<ContractVOs.ContractVO> decorate(List<ContractHeader> headers);

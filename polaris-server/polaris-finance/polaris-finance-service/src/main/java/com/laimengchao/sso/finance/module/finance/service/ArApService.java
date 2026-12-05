@@ -10,10 +10,12 @@ import java.util.List;
 
 public interface ArApService {
 
-    R.Page<FinanceVOs.ArApVO> page(String type, String status, String keyword, String contractNo, LocalDate from, LocalDate to, int page, int size);
+    R.Page<FinanceVOs.ArApVO> page(String type, String status, String keyword, String contractNo, LocalDate from, LocalDate to,
+                                   Integer ageMin, Integer ageMax, int page, int size);
 
     /** 统计卡：按当前筛选条件在 SQL 侧聚合应收/应付余额、逾期与笔数 */
-    FinanceVOs.ArApStatsVO stats(String type, String status, String keyword, String contractNo, LocalDate from, LocalDate to);
+    FinanceVOs.ArApStatsVO stats(String type, String status, String keyword, String contractNo, LocalDate from, LocalDate to,
+                                  Integer ageMin, Integer ageMax);
 
     FinanceVOs.ArApVO detail(Long id);
 
@@ -62,8 +64,8 @@ public interface ArApService {
      */
     FinanceVOs.ArApVO createFromAcceptance(FinanceRequests.AcceptanceArRequest req);
 
-    /** 应收账龄：埋点 finance.aging.buckets 定义分档并自动追加开放式超期档，按未核销余额计入 */
-    List<FinanceVOs.AgingBucketVO> aging();
+    /** 应收账龄：埋点 finance.aging.buckets 定义分档并自动追加开放式超期档，按当前筛选条件全量聚合 */
+    List<FinanceVOs.AgingBucketVO> aging(String type, String status, String keyword, String contractNo, LocalDate from, LocalDate to);
 
     /** 合同域按合同号查应付单（系统间调用，不经用户数据范围） */
     List<FinanceVOs.ArApVO> payablesByContract(String contractNo);

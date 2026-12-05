@@ -3,6 +3,9 @@ package com.laimengchao.sso.cms.module.content.service.impl;
 import com.laimengchao.sso.cms.module.content.service.TagService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.cms.common.CmsErrorCode;
@@ -39,6 +42,23 @@ public class TagServiceImpl implements TagService {
                     vo.setArticleCount(articleMapper.countByTag(t.getId(), dataScopeService.currentScopeRoots()));
                     return vo;
                 }).toList();
+    }
+
+    @Override
+    public R.Page<TagVO> page(String keyword, int page, int size) {
+        LambdaQueryWrapper<Tag> w = new LambdaQueryWrapper<>();
+        dataScopeService.applyOrgScope(w, Tag::getOrgCode);
+        if (StringUtils.hasText(keyword)) {
+            w.like(Tag::getName, keyword.trim());
+        }
+        w.orderByAsc(Tag::getName);
+        IPage<Tag> p = tagMapper.selectPage(Page.of(page, size), w);
+        var roots = dataScopeService.currentScopeRoots();
+        return R.Page.of(p.getRecords().stream().map(t -> {
+            TagVO vo = TagVO.of(t.getId(), t.getName(), 0);
+            vo.setArticleCount(articleMapper.countByTag(t.getId(), roots));
+            return vo;
+        }).toList(), p.getTotal());
     }
 
     /** 创建（按名+orgCode 去重，存在即返回已有） */

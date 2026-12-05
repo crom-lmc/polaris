@@ -160,7 +160,9 @@ public class ContractServiceImpl implements ContractService {
             inFlightByNo.merge(plan.getContractNo(), inFlightAmountOf(plan), BigDecimal::add);
         }
         return headers.stream().map(h -> {
-            ContractVOs.ContractVO vo = toVO(h);
+            // internal 下拉不签附件 URL：1122 份合同逐条跨服务签 URL 会把接口拖到读超时，
+            // 财务侧 catch 后返回空列表，收付款单选不到任何合同。
+            ContractVOs.ContractVO vo = toVO(h, false);
             vo.setPartnerName(partnerNames.get(h.getPartnerCode()));
             BigDecimal amount = amountByNo.getOrDefault(h.getNo(), BigDecimal.ZERO);
             BigDecimal paid = paidByNo.getOrDefault(h.getNo(), BigDecimal.ZERO);
@@ -642,13 +644,12 @@ public class ContractServiceImpl implements ContractService {
         mapper.deleteById(id);
     }
 
-    public ContractVOs.ContractStatsVO stats(String type, LocalDate from, LocalDate to) {
-        LambdaQueryWrapper<ContractHeader> qw = new LambdaQueryWrapper<ContractHeader>()
-                .eq(type != null && !type.isBlank(), ContractHeader::getType, type == null ? null : type.trim())
-                .ge(from != null, ContractHeader::getCreatedAt, from == null ? null : from.atStartOfDay())
-                .lt(to != null, ContractHeader::getCreatedAt, to == null ? null : to.plusDays(1).atStartOfDay());
-        dataScopeService.applyOrgScope(qw, ContractHeader::getOrgCode);
-        List<ContractHeader> headers = mapper.selectList(qw);
+    public ContractVOs.ContractStatsVO stats(String type, String status, String keyword,
+                                             String projectNo, String partnerCode,
+                                             LocalDate from, LocalDate to) {
+        // 顶部统计必须基于当前筛选 + 数据范围的全量结果，不能复用列表分页后的当前页
+        List<ContractHeader> headers = mapper.selectList(
+                query(type, status, keyword, projectNo, partnerCode, from, to));
         ContractVOs.ContractStatsVO vo = new ContractVOs.ContractStatsVO();
         vo.setTotal(headers.size());
         if (headers.isEmpty()) {
@@ -800,6 +801,11 @@ public class ContractServiceImpl implements ContractService {
     }
 
     public ContractVOs.ContractVO toVO(ContractHeader e) {
+        return toVO(e, true);
+    }
+
+    /** withAttachments=false 供 internal 下拉使用：只映射字段，不逐条调文件域签预览 URL */
+    public ContractVOs.ContractVO toVO(ContractHeader e, boolean withAttachments) {
         ContractVOs.ContractVO vo = new ContractVOs.ContractVO();
         vo.setId(e.getId());
         vo.setNo(e.getNo());
@@ -822,7 +828,9 @@ public class ContractServiceImpl implements ContractService {
         vo.setOrgCode(e.getOrgCode());
         List<String> fileIds = ContractAttachments.split(e.getFileIds());
         vo.setFileIds(fileIds);
-        vo.setAttachmentUrls(ContractAttachments.signedUrls(fileIds, fileApi));
+        if (withAttachments) {
+            vo.setAttachmentUrls(ContractAttachments.signedUrls(fileIds, fileApi));
+        }
         return vo;
     }
 

@@ -135,8 +135,9 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         return value == null ? "" : String.valueOf(value).trim();
     }
 
-    public PageResult<ContractVOs.PurchasePlanVO> page(String no, String status, String keyword,
-                                                        LocalDate from, LocalDate to, int page, int size) {
+    /** 列表与概览统计共用同一套筛选 + 数据范围，避免两处口径漂移 */
+    private LambdaQueryWrapper<ContractPurchasePlan> queryWrapper(String no, String status, String keyword,
+                                                                  LocalDate from, LocalDate to) {
         String kw = keyword == null ? "" : keyword.trim();
         LambdaQueryWrapper<ContractPurchasePlan> qw = new LambdaQueryWrapper<ContractPurchasePlan>()
                 .eq(no != null && !no.isBlank(), ContractPurchasePlan::getNo, (no == null ? null : no.trim()))
@@ -145,10 +146,16 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
                 .lt(to != null, ContractPurchasePlan::getCreatedAt, to == null ? null : to.plusDays(1).atStartOfDay())
                 .and(!kw.isEmpty(), w -> w.like(ContractPurchasePlan::getTitle, kw)
                         .or().like(ContractPurchasePlan::getNo, kw)
-                        .or().like(ContractPurchasePlan::getApplicant, kw))
+                        .or().like(ContractPurchasePlan::getApplicant, kw));
+        dataScopeService.applyOrgScope(qw, ContractPurchasePlan::getOrgCode);
+        return qw;
+    }
+
+    public PageResult<ContractVOs.PurchasePlanVO> page(String no, String status, String keyword,
+                                                        LocalDate from, LocalDate to, int page, int size) {
+        LambdaQueryWrapper<ContractPurchasePlan> qw = queryWrapper(no, status, keyword, from, to)
                 .orderByDesc(ContractPurchasePlan::getCreatedAt)
                 .orderByDesc(ContractPurchasePlan::getId);
-        dataScopeService.applyOrgScope(qw, ContractPurchasePlan::getOrgCode);
         Page<ContractPurchasePlan> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);
         // 当前页明细一次批量查出，避免每行一次 SQL（N+1）
         Map<String, List<ContractPurchasePlanItem>> itemsByPlan = itemsOfBatch(
@@ -157,6 +164,29 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
                         .map(e -> toVO(e, itemsByPlan.getOrDefault(e.getNo(), List.of())))
                         .toList(),
                 p.getTotal(), p.getCurrent(), p.getSize());
+    }
+
+    @Override
+    public ContractVOs.PurchasePlanSummaryVO summary(String no, String status, String keyword,
+                                                      LocalDate from, LocalDate to) {
+        // 概览统计必须基于当前筛选 + 数据范围的全量结果，不能复用列表分页后的当前页。
+        List<ContractPurchasePlan> all = mapper.selectList(queryWrapper(no, status, keyword, from, to));
+        ContractVOs.PurchasePlanSummaryVO out = new ContractVOs.PurchasePlanSummaryVO();
+        out.setTotal(all.size());
+        out.setPending(all.stream().filter(e -> PENDING.equals(e.getStatus())).count());
+        out.setConverted(all.stream().filter(e -> CONVERTED.equals(e.getStatus())).count());
+        // 金额是派生字段（主表不存），由明细表按 plan_no 聚合；分批 IN 查询避免超长 SQL
+        BigDecimal amount = BigDecimal.ZERO;
+        List<String> nos = all.stream().map(ContractPurchasePlan::getNo).toList();
+        for (int i = 0; i < nos.size(); i += 500) {
+            List<String> batch = nos.subList(i, Math.min(i + 500, nos.size()));
+            amount = amount.add(itemMapper.selectList(new LambdaQueryWrapper<ContractPurchasePlanItem>()
+                            .in(ContractPurchasePlanItem::getPlanNo, batch))
+                    .stream().map(ContractPurchasePlanItem::getAmount)
+                    .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
+        out.setAmount(amount);
+        return out;
     }
 
     public ContractVOs.PurchasePlanVO detail(Long id) {

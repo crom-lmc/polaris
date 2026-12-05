@@ -1,5 +1,6 @@
 package com.laimengchao.sso.settings.module.approval.service;
 
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.settings.module.approval.entity.ApprAction;
 import com.laimengchao.sso.settings.module.approval.entity.ApprInstance;
 import com.laimengchao.sso.settings.module.approval.entity.ApprTask;
@@ -21,7 +22,8 @@ public interface ApprovalQueryService {
      * @param scope pending 待我审批（含代收） / approved 已审批 / mine 我发起 /
      *              cc 抄送我 / delegated 我委托出去的
      */
-    List<ApprovalInstanceVO> list(Long accountId, String scope);
+    PageResult<ApprovalInstanceVO> list(Long accountId, String scope,
+                                        int page, int size, String keyword);
 
     List<ApprAction> actions(Long instanceId);
 

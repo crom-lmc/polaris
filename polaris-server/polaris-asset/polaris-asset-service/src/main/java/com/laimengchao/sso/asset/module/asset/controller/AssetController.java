@@ -17,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 /** 资产中心一期接口：卡片、入库、领用归还、低值易耗品与概览。 */
 @RestController
 @RequestMapping("/api/asset")
@@ -39,9 +37,10 @@ public class AssetController {
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "custodian", required = false) String custodian,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
             @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(assetService.listCards(keyword, status, category, current, size),
+        return R.ok(AssetResponses.page(assetService.listCards(keyword, status, category, custodian, current, size),
                 AssetResponses.CardResponse::from));
     }
 
@@ -80,11 +79,14 @@ public class AssetController {
         return R.ok(AssetResponses.InboundResponse.from(assetService.createInbound(req)));
     }
 
-    /** 入库单新建弹窗：合同验收单候选（合同域提供合同号、供应商、物料规格单位）。 */
+    /** 入库单新建弹窗：合同验收单候选分页数据（合同域提供合同号、供应商、物料规格单位）。 */
     @GetMapping("/inbound-acceptances")
     @Permit(PermissionCodes.ASSET_INBOUND_LIST)
-    public R<List<AssetResponses.AcceptanceOptionResponse>> inboundAcceptances() {
-        return R.ok(assetService.acceptanceOptions());
+    public R<PageResult<AssetResponses.AcceptanceOptionResponse>> inboundAcceptances(
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "page", required = false, defaultValue = "1") long page,
+            @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
+        return R.ok(assetService.acceptanceOptions(page, size, keyword));
     }
 
     @GetMapping("/uses")
@@ -92,9 +94,10 @@ public class AssetController {
     public R<PageResult<AssetResponses.UseResponse>> uses(
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "overdue", required = false, defaultValue = "false") boolean overdue,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
             @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(assetService.listUses(keyword, status, current, size),
+        return R.ok(AssetResponses.page(assetService.listUses(keyword, status, overdue, current, size),
                 AssetResponses.UseResponse::from));
     }
 
@@ -131,9 +134,10 @@ public class AssetController {
     @Permit(PermissionCodes.ASSET_CONSUMABLE_LIST)
     public R<PageResult<AssetResponses.ConsumableOutResponse>> consumableOuts(
             @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "itemId", required = false) Long itemId,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
             @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(assetService.listConsumableOuts(keyword, current, size),
+        return R.ok(AssetResponses.page(assetService.listConsumableOuts(keyword, itemId, current, size),
                 AssetResponses.ConsumableOutResponse::from));
     }
 
@@ -141,5 +145,22 @@ public class AssetController {
     @Permit(PermissionCodes.ASSET_CONSUMABLE_EDIT)
     public R<AssetResponses.ConsumableOutResponse> consumableOut(@RequestBody AssetRequests.ConsumableOutSaveRequest req) {
         return R.ok(AssetResponses.ConsumableOutResponse.from(assetService.consumableOut(req)));
+    }
+
+    @GetMapping("/consumable-restock")
+    @Permit(PermissionCodes.ASSET_CONSUMABLE_LIST)
+    public R<PageResult<AssetResponses.ConsumableRestockResponse>> consumableRestocks(
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "itemId", required = false) Long itemId,
+            @RequestParam(value = "current", required = false, defaultValue = "1") long current,
+            @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
+        return R.ok(AssetResponses.page(assetService.listConsumableRestocks(keyword, itemId, current, size),
+                AssetResponses.ConsumableRestockResponse::from));
+    }
+
+    @PostMapping("/consumable-restock")
+    @Permit(PermissionCodes.ASSET_CONSUMABLE_EDIT)
+    public R<AssetResponses.ConsumableRestockResponse> consumableRestock(@RequestBody AssetRequests.ConsumableRestockSaveRequest req) {
+        return R.ok(AssetResponses.ConsumableRestockResponse.from(assetService.restock(req)));
     }
 }

@@ -59,10 +59,28 @@ public class AdminTaxonomyController {
         return R.ok();
     }
 
+    /** 管理端分页：keyword/page/size 下推，返回 list/total。 */
+    @GetMapping("/categories/page")
+    @Permit(PermissionCodes.CATEGORY_VIEW)
+    public R<R.Page<TagVO>> categoriesPage(@RequestParam(required = false) String keyword,
+                                           @RequestParam(defaultValue = "1") int page,
+                                           @RequestParam(defaultValue = "10") int size) {
+        return R.ok(categoryService.page(keyword, page, size));
+    }
+
     @GetMapping("/tags")
     @Permit(PermissionCodes.TAG_VIEW)
     public R<List<TagVO>> tags(@RequestParam(required = false) String keyword) {
         return R.ok(tagService.listAll(keyword));
+    }
+
+    /** 管理端分页：keyword/page/size 下推，返回 list/total。 */
+    @GetMapping("/tags/page")
+    @Permit(PermissionCodes.TAG_VIEW)
+    public R<R.Page<TagVO>> tagsPage(@RequestParam(required = false) String keyword,
+                                     @RequestParam(defaultValue = "1") int page,
+                                     @RequestParam(defaultValue = "10") int size) {
+        return R.ok(tagService.page(keyword, page, size));
     }
 
     @PostMapping("/tags")

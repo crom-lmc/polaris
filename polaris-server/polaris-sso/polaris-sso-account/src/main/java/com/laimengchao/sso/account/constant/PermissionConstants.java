@@ -596,7 +596,6 @@ public final class PermissionConstants {
     public static final String ASSET_USE_LIST = "asset:use:list";
     public static final String ASSET_CONSUMABLE_LIST = "asset:consumable:list";
     public static final String ASSET_TRANSFER_LIST = "asset:transfer:list";
-    public static final String ASSET_REPAIR_LIST = "asset:repair:list";
     public static final String ASSET_CHECK_LIST = "asset:check:list";
     public static final String ASSET_DEPRECIATION_LIST = "asset:depreciation:list";
     public static final String ASSET_DISPOSE_LIST = "asset:dispose:list";
@@ -606,7 +605,6 @@ public final class PermissionConstants {
     public static final String ASSET_USE_EDIT = "asset:use:edit";
     public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";
     public static final String ASSET_TRANSFER_EDIT = "asset:transfer:edit";
-    public static final String ASSET_REPAIR_EDIT = "asset:repair:edit";
     public static final String ASSET_CHECK_EDIT = "asset:check:edit";
     public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
     public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";
@@ -614,12 +612,11 @@ public final class PermissionConstants {
 
     public static final java.util.List<PermDef> ASSET_BUILTIN = java.util.List.of(
             new PermDef("资产概览", ASSET_DASHBOARD_VIEW, PermissionType.MENU, null, 0),
-            new PermDef("资产卡片", ASSET_CARD_LIST, PermissionType.MENU, null, 1),
+            new PermDef("资产管理", ASSET_CARD_LIST, PermissionType.MENU, null, 1),
             new PermDef("入库管理", ASSET_INBOUND_LIST, PermissionType.MENU, null, 2),
             new PermDef("领用归还", ASSET_USE_LIST, PermissionType.MENU, null, 3),
             new PermDef("低值易耗品", ASSET_CONSUMABLE_LIST, PermissionType.MENU, null, 4),
             new PermDef("调拨管理", ASSET_TRANSFER_LIST, PermissionType.MENU, null, 5),
-            new PermDef("维修管理", ASSET_REPAIR_LIST, PermissionType.MENU, null, 6),
             new PermDef("盘点管理", ASSET_CHECK_LIST, PermissionType.MENU, null, 7),
             new PermDef("折旧管理", ASSET_DEPRECIATION_LIST, PermissionType.MENU, null, 8),
             new PermDef("报废处置", ASSET_DISPOSE_LIST, PermissionType.MENU, null, 9),
@@ -629,7 +626,6 @@ public final class PermissionConstants {
             new PermDef("维护领用单", ASSET_USE_EDIT, PermissionType.BUTTON, ASSET_USE_LIST, 1),
             new PermDef("维护低值易耗品", ASSET_CONSUMABLE_EDIT, PermissionType.BUTTON, ASSET_CONSUMABLE_LIST, 1),
             new PermDef("维护调拨单", ASSET_TRANSFER_EDIT, PermissionType.BUTTON, ASSET_TRANSFER_LIST, 1),
-            new PermDef("维护维修单", ASSET_REPAIR_EDIT, PermissionType.BUTTON, ASSET_REPAIR_LIST, 1),
             new PermDef("维护盘点单", ASSET_CHECK_EDIT, PermissionType.BUTTON, ASSET_CHECK_LIST, 1),
             new PermDef("维护折旧单", ASSET_DEPRECIATION_EDIT, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 1),
             new PermDef("维护报废单", ASSET_DISPOSE_EDIT, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 1),

@@ -39,6 +39,17 @@ public class PurchasePlanController {
         return R.ok(planService.page(no, status, keyword, from, to, page, size));
     }
 
+    /** 概览统计：当前筛选 + 数据范围全量聚合（与列表分页口径无关） */
+    @GetMapping("/summary")
+    @Permit(PermissionCodes.CONTRACT_PLAN_LIST)
+    public R<?> summary(@RequestParam(required = false) String no,
+                        @RequestParam(required = false) String status,
+                        @RequestParam(required = false) String keyword,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return R.ok(planService.summary(no, status, keyword, from, to));
+    }
+
     /** 发起采购计划的默认申请人/需求部门：服务端从 EHR 反查，避免前端雪花 ID 精度丢失 */
     @GetMapping("/my-profile")
     @Permit(PermissionCodes.CONTRACT_PLAN_LIST)

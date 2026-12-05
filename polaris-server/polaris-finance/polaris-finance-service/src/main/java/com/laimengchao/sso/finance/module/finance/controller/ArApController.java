@@ -39,9 +39,11 @@ public class ArApController {
             @RequestParam(value = "contractNo", required = false) String contractNo,
             @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(value = "ageMin", required = false) Integer ageMin,
+            @RequestParam(value = "ageMax", required = false) Integer ageMax,
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
-        return R.ok(arApService.page(type, status, keyword, contractNo, from, to, page, size));
+        return R.ok(arApService.page(type, status, keyword, contractNo, from, to, ageMin, ageMax, page, size));
     }
 
     /** 统计卡：SQL 侧聚合，替代前端拉 500 条明细后内存统计 */
@@ -53,8 +55,10 @@ public class ArApController {
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "contractNo", required = false) String contractNo,
             @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return R.ok(arApService.stats(type, status, keyword, contractNo, from, to));
+            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(value = "ageMin", required = false) Integer ageMin,
+            @RequestParam(value = "ageMax", required = false) Integer ageMax) {
+        return R.ok(arApService.stats(type, status, keyword, contractNo, from, to, ageMin, ageMax));
     }
 
     /** 合同下可建应付单的付款申请：已审批待付且尚未建单 */
@@ -71,11 +75,17 @@ public class ArApController {
         return R.ok(arApService.receivableOptions(contractNo));
     }
 
-    /** 账龄分档：区间由埋点 finance.aging.buckets 决定，末档之后自动追加开放式超期档 */
+    /** 账龄分档：区间由埋点 finance.aging.buckets 决定，按当前筛选条件全量聚合 */
     @GetMapping("/aging")
     @Permit(PermissionCodes.FINANCE_AR_AP_LIST)
-    public R<List<FinanceVOs.AgingBucketVO>> aging() {
-        return R.ok(arApService.aging());
+    public R<List<FinanceVOs.AgingBucketVO>> aging(
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "contractNo", required = false) String contractNo,
+            @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return R.ok(arApService.aging(type, status, keyword, contractNo, from, to));
     }
 
     @GetMapping("/{id}")

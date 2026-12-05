@@ -14,4 +14,7 @@ public interface AssetDisposeService {
     AssetDispose update(String id, DisposeSaveRequest request);
 
     void delete(String id);
+
+    /** 审批中心终审回调：通过则处置单置 DONE 并把卡片置 DISPOSED，驳回则置 REJECTED；幂等。 */
+    void handleApprovalResult(String bizId, boolean pass, Integer result);
 }

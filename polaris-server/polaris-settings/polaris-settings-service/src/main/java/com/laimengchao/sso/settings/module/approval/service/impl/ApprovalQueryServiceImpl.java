@@ -3,10 +3,13 @@ package com.laimengchao.sso.settings.module.approval.service.impl;
 import com.laimengchao.sso.settings.module.approval.service.ApprovalQueryService;
 import com.laimengchao.sso.settings.module.approval.service.ApprovalEngine;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.settings.module.approval.constant.InstanceStatus;
 import com.laimengchao.sso.settings.module.approval.constant.TaskStatus;
 import com.laimengchao.sso.settings.module.approval.entity.ApprAction;
@@ -24,11 +27,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -75,98 +77,91 @@ public class ApprovalQueryServiceImpl implements ApprovalQueryService {
      * @param scope pending 待我审批（含代收） / approved 已审批 / mine 我发起 /
      *              cc 抄送我 / delegated 我委托出去的
      */
-    public List<ApprovalInstanceVO> list(Long accountId, String scope) {
+    public PageResult<ApprovalInstanceVO> list(Long accountId, String scope,
+                                               int page, int size, String keyword) {
         String s = scope == null ? "pending" : scope;
-        List<ApprInstance> instances = new ArrayList<>();
+        int pageNo = Math.max(page, 1);
+        int pageSize = Math.min(Math.max(size, 1), 200);
+        String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
 
+        // 任务侧只用来取「符合我身份」的实例主键，不再截断；
+        // 真正的分页、keyword 过滤与总数统计全部下推到 appr_instance，由 Page + selectPage 完成。
+        List<Long> ids = null;
         switch (s) {
-            case "mine" -> instances = instanceMapper.selectList(Wrappers.<ApprInstance>lambdaQuery()
-                    .eq(ApprInstance::getApplicantId, accountId)
-                    .orderByDesc(ApprInstance::getCreatedAt)
-                    .last("limit 100"));
+            case "mine" -> {
+                // 我发起的：直接按申请人查实例表，不需要任务侧主键
+            }
             case "approved" -> {
                 // 「已审批」只认我作为审批人真正点过通过/驳回的 APPROVE 任务：
                 // 抄送(CC)不是审批、转办/作废/跳过也不算我审过这张单。
-                // 同一个人在一张单上可能有多条任务（多步/加签），按实例去重、保持我最近处理的顺序。
                 List<ApprTask> done = taskMapper.selectList(Wrappers.<ApprTask>lambdaQuery()
                         .eq(ApprTask::getApproverId, accountId)
                         .eq(ApprTask::getTaskKind, "APPROVE")
                         .in(ApprTask::getStatus, List.of(
                                 TaskStatus.APPROVED.getCode(), TaskStatus.REJECTED.getCode()))
-                        .orderByDesc(ApprTask::getActedAt)
-                        .last("limit 100"));
-                instances = byInstanceIdsOrdered(
-                        done.stream().map(ApprTask::getInstanceId).collect(Collectors.toList()));
+                        .orderByDesc(ApprTask::getActedAt));
+                ids = distinctIds(done);
             }
             case "cc" -> {
                 List<ApprTask> cc = taskMapper.selectList(Wrappers.<ApprTask>lambdaQuery()
                         .eq(ApprTask::getApproverId, accountId)
                         .eq(ApprTask::getTaskKind, "CC")
-                        .orderByDesc(ApprTask::getCreatedAt)
-                        .last("limit 100"));
-                instances = byInstanceIds(cc.stream().map(ApprTask::getInstanceId).collect(Collectors.toList()));
+                        .orderByDesc(ApprTask::getCreatedAt));
+                ids = distinctIds(cc);
             }
             case "delegated" -> {
                 List<ApprTask> ds = taskMapper.selectList(Wrappers.<ApprTask>lambdaQuery()
                         .eq(ApprTask::getDelegateOwnerId, accountId)
-                        .orderByDesc(ApprTask::getCreatedAt)
-                        .last("limit 100"));
-                instances = byInstanceIds(ds.stream().map(ApprTask::getInstanceId).collect(Collectors.toList()));
+                        .orderByDesc(ApprTask::getCreatedAt));
+                ids = distinctIds(ds);
             }
             default -> {
                 List<ApprTask> mine = taskMapper.selectList(Wrappers.<ApprTask>lambdaQuery()
                         .eq(ApprTask::getApproverId, accountId)
                         .eq(ApprTask::getStatus, TaskStatus.PENDING.getCode())
                         .eq(ApprTask::getTaskKind, "APPROVE")
-                        .orderByAsc(ApprTask::getCreatedAt)
-                        .last("limit 100"));
-                instances = byInstanceIds(mine.stream().map(ApprTask::getInstanceId).collect(Collectors.toList()));
+                        .orderByAsc(ApprTask::getCreatedAt));
+                ids = distinctIds(mine);
             }
         }
-        // 已撤回的实例只留档，不进入任何视图列表（待办 / 已办 / 我发起 / 抄送 / 委托）
-        // 不能直接 removeIf：部分分支返回的是 List.of() 等不可变集合，会抛 UnsupportedOperationException
-        instances = instances.stream()
-                .filter(i -> !InstanceStatus.WITHDRAWN.getCode().equals(i.getStatus()))
+        if (ids != null && ids.isEmpty()) {
+            return PageResult.of(List.of(), 0, pageNo, pageSize);
+        }
+
+        LambdaQueryWrapper<ApprInstance> q = Wrappers.<ApprInstance>lambdaQuery()
+                // 已撤回的实例只留档，不进入任何视图列表（下推到 SQL，参与 total 统计）
+                .ne(ApprInstance::getStatus, InstanceStatus.WITHDRAWN.getCode())
+                .eq(ids == null, ApprInstance::getApplicantId, accountId)
+                .in(ids != null, ApprInstance::getId, ids)
+                // keyword 模糊匹配单号 / 标题：实例表有 appr_no、biz_no、title 三列，
+                // 不需要退回任务侧字段过滤。
+                .and(kw != null, w -> w.like(ApprInstance::getApprNo, kw)
+                        .or().like(ApprInstance::getBizNo, kw)
+                        .or().like(ApprInstance::getTitle, kw));
+        switch (s) {
+            case "pending" ->
+                    // 待办按「谁在等我」排序：越早提交越靠前，避免老单被埋
+                    q.orderByAsc(ApprInstance::getCreatedAt).orderByAsc(ApprInstance::getId);
+            case "approved" ->
+                    // 原按任务 actedAt 倒序（我最近处理的在前）；实例层没有我的 actedAt，
+                    // 用实例最近更新时间作为等价代理，仍保持「最近审过的在前」。
+                    q.orderByDesc(ApprInstance::getUpdatedAt).orderByDesc(ApprInstance::getId);
+            default -> q.orderByDesc(ApprInstance::getCreatedAt).orderByDesc(ApprInstance::getId);
+        }
+
+        Page<ApprInstance> pg = instanceMapper.selectPage(new Page<>(pageNo, pageSize), q);
+        List<ApprovalInstanceVO> records = pg.getRecords().stream()
+                .map(inst -> toVO(inst, accountId))
                 .collect(Collectors.toList());
-        List<ApprovalInstanceVO> list = new ArrayList<>();
-        for (ApprInstance inst : instances) {
-            list.add(toVO(inst, accountId));
-        }
-        // 待办按「谁在等我」排序：越早提交越靠前，避免老单被埋
-        if ("pending".equals(s)) {
-            list.sort(Comparator.comparing(ApprovalInstanceVO::getCreatedAt,
-                    Comparator.nullsLast(Comparator.naturalOrder())));
-        }
-        return list;
+        return PageResult.of(records, pg.getTotal(), pg.getCurrent(), pg.getSize());
     }
 
-    private List<ApprInstance> byInstanceIds(List<Long> ids) {
-        Set<Long> distinct = new LinkedHashSet<>(ids);
-        if (distinct.isEmpty()) {
-            return List.of();
-        }
-        List<ApprInstance> list = instanceMapper.selectBatchIds(distinct);
-        list.sort(Comparator.comparing(ApprInstance::getCreatedAt,
-                Comparator.nullsLast(Comparator.naturalOrder())).reversed());
-        return list;
-    }
-
-    /** 与 {@link #byInstanceIds} 一样按实例去重，但保持传入的任务顺序（用于「最近我审过的」） */
-    private List<ApprInstance> byInstanceIdsOrdered(List<Long> ids) {
-        Set<Long> distinct = new LinkedHashSet<>(ids);
-        if (distinct.isEmpty()) {
-            return List.of();
-        }
-        Map<Long, ApprInstance> byId = instanceMapper.selectBatchIds(distinct).stream()
-                .collect(Collectors.toMap(ApprInstance::getId, x -> x, (a, b) -> a));
-        List<ApprInstance> out = new ArrayList<>();
-        for (Long id : distinct) {
-            ApprInstance inst = byId.get(id);
-            if (inst != null) {
-                out.add(inst);
-            }
-        }
-        return out;
+    /** 同一张单上我可能有多条任务（多步/加签），按实例去重后再交给 appr_instance 分页 */
+    private static List<Long> distinctIds(List<ApprTask> tasks) {
+        return new ArrayList<>(new LinkedHashSet<>(tasks.stream()
+                .map(ApprTask::getInstanceId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList())));
     }
 
     public List<ApprAction> actions(Long instanceId) {

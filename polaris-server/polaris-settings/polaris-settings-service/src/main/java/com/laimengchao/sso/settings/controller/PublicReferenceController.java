@@ -65,7 +65,9 @@ public class PublicReferenceController {
             "service.satisfaction_tag",
             "asset.category",
             "asset.status",
-            "asset.consumable.category"
+            "asset.consumable.category",
+            "asset.use.kind",
+            "asset.use.purpose"
     );
 
     /** 允许跨应用读取的业务主数据（银行/学历/职位/请假类型/离职原因/家庭成员关系） */

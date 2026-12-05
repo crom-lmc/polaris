@@ -12,6 +12,9 @@ public interface PurchasePlanService {
     PageResult<ContractVOs.PurchasePlanVO> page(String no, String status, String keyword,
                                                LocalDate from, LocalDate to, int page, int size);
 
+    /** 概览统计：按相同筛选条件 + 数据范围全量聚合，不使用列表分页后的当前页 */
+    ContractVOs.PurchasePlanSummaryVO summary(String no, String status, String keyword, LocalDate from, LocalDate to);
+
     ContractVOs.PurchasePlanVO detail(Long id);
 
     /** 发起采购计划的默认申请人/需求部门：服务端按账号 ID 从 EHR 反查 */

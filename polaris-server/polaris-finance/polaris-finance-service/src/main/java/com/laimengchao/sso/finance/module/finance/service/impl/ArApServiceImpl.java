@@ -79,8 +79,10 @@ public class ArApServiceImpl implements ArApService {
     private static final long SIGN_EXPIRE_SECONDS = 900L;
 
     public R.Page<FinanceVOs.ArApVO> page(String type, String status, String keyword, String contractNo,
-                                           LocalDate from, LocalDate to, int page, int size) {
+                                           LocalDate from, LocalDate to, Integer ageMin, Integer ageMax,
+                                           int page, int size) {
         LambdaQueryWrapper<FinArAp> w = query(type, status, keyword, contractNo, from, to);
+        applyAgeRange(w, ageMin, ageMax);
         w.orderByDesc(FinArAp::getDate).orderByDesc(FinArAp::getId);
         var p = arApMapper.selectPage(
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(Math.max(page, 1), Math.max(size, 1)), w);
@@ -93,7 +95,7 @@ public class ArApServiceImpl implements ArApService {
 
     /** 统计卡走 SQL 聚合，避免前端为了三四个数字拉 500 条完整 VO 并逐条签附件。 */
     public FinanceVOs.ArApStatsVO stats(String type, String status, String keyword, String contractNo,
-                                         LocalDate from, LocalDate to) {
+                                         LocalDate from, LocalDate to, Integer ageMin, Integer ageMax) {
         String scope = dataScopeService.currentScopeCode();
         List<String> roots = new ArrayList<>();
         if (scope != null && !scope.isBlank()) {
@@ -102,7 +104,7 @@ public class ArApServiceImpl implements ArApService {
             }
         }
         Map<String, Object> row = arApMapper.stats(roots, trimmed(type), trimmed(status),
-                trimmed(keyword), trimmed(contractNo), from, to);
+                trimmed(keyword), trimmed(contractNo), from, to, ageMin, ageMax);
         FinanceVOs.ArApStatsVO vo = new FinanceVOs.ArApStatsVO();
         vo.setArBalance(decimalOf(row.get("ar_balance")));
         vo.setApBalance(decimalOf(row.get("ap_balance")));
@@ -140,6 +142,21 @@ public class ArApServiceImpl implements ArApService {
                     .or().like(FinArAp::getSummary, k)
                     .or().like(FinArAp::getContractNo, k));
         }
+        return w;
+    }
+
+    /** 账龄区间筛选：与账龄分档同口径，只对有未核销余额且日期不晚于今天的单据生效 */
+    private LambdaQueryWrapper<FinArAp> applyAgeRange(LambdaQueryWrapper<FinArAp> w, Integer ageMin, Integer ageMax) {
+        if (ageMin == null && ageMax == null) {
+            return w;
+        }
+        int lo = ageMin == null ? 0 : ageMin;
+        w.apply("DATEDIFF(CURDATE(), `date`) >= {0}", lo)
+                .apply(ageMax != null && ageMax < Integer.MAX_VALUE,
+                        "DATEDIFF(CURDATE(), `date`) <= {0}", ageMax == null ? Integer.MAX_VALUE : ageMax)
+                .apply("amount > COALESCE(written_off_amount, 0)")
+                .le(FinArAp::getDate, LocalDate.now())
+                .notIn(FinArAp::getStatus, PAID);
         return w;
     }
 
@@ -579,10 +596,10 @@ public class ArApServiceImpl implements ArApService {
         return toVO(a);
     }
 
-    /** 应收账龄：分档来自埋点 finance.aging.buckets，计入未核销余额；已结清/未来日期不计入 */
-    public List<FinanceVOs.AgingBucketVO> aging() {
-        LambdaQueryWrapper<FinArAp> w = new LambdaQueryWrapper<>();
-        dataScopeService.applyOrgScope(w, FinArAp::getOrgCode);
+    /** 应收账龄：分档来自埋点 finance.aging.buckets，按当前筛选条件全量聚合；已结清/未来日期不计入 */
+    public List<FinanceVOs.AgingBucketVO> aging(String type, String status, String keyword, String contractNo,
+                                                 LocalDate from, LocalDate to) {
+        LambdaQueryWrapper<FinArAp> w = query(type, status, keyword, contractNo, from, to);
         w.eq(FinArAp::getType, AR)
                 .in(FinArAp::getStatus, APPROVED, POSTED)
                 .select(FinArAp::getDate, FinArAp::getAmount, FinArAp::getWrittenOffAmount);

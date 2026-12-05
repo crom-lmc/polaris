@@ -3,6 +3,9 @@ package com.laimengchao.sso.cms.module.banner.service.impl;
 import com.laimengchao.sso.cms.module.banner.service.BannerService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.cms.common.CmsErrorCode;
@@ -29,6 +32,19 @@ public class BannerServiceImpl implements BannerService {
         w.orderByAsc(Banner::getSort);
         w.orderByAsc(Banner::getId);
         return bannerMapper.selectList(w);
+    }
+
+    @Override
+    public R.Page<Banner> page(String keyword, int page, int size) {
+        LambdaQueryWrapper<Banner> w = new LambdaQueryWrapper<>();
+        dataScopeService.applyOrgScope(w, Banner::getOrgCode);
+        if (StringUtils.hasText(keyword)) {
+            w.like(Banner::getTitle, keyword.trim());
+        }
+        w.orderByAsc(Banner::getSort);
+        w.orderByAsc(Banner::getId);
+        IPage<Banner> p = bannerMapper.selectPage(Page.of(page, size), w);
+        return R.Page.of(p.getRecords(), p.getTotal());
     }
 
     public Banner save(Banner banner) {

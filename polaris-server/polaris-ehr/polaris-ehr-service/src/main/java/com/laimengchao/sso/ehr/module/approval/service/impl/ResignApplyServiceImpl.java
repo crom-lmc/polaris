@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.ehr.common.EhrErrorCode;
@@ -614,8 +615,10 @@ public class ResignApplyServiceImpl implements ResignApplyService {
     }
 
     /** 待我确认交接的单子（交接人视角）；includeFinished=true 时连已确认完的一起返回 */
-    public List<ResignApplyVO> myHandovers(boolean includeFinished) {
+    public PageResult<ResignApplyVO> myHandovers(boolean includeFinished, long page, long size, String keyword) {
         SecurityUser user = currentUser();
+        long current = Math.max(1, page);
+        long limit = Math.min(200, Math.max(1, size));
         LambdaQueryWrapper<ResignApply> w = new LambdaQueryWrapper<ResignApply>()
                 .eq(ResignApply::getHandoverAccountId, user.getAccountId())
                 .ne(ResignApply::getHandoverStatus, 2);
@@ -625,8 +628,16 @@ public class ResignApplyServiceImpl implements ResignApplyService {
         } else {
             w.eq(ResignApply::getStatus, 0);
         }
-        w.orderByDesc(ResignApply::getCreatedAt).last("limit 100");
-        return mapper.selectList(w).stream().map(a -> toVO(a, user)).collect(Collectors.toList());
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.trim();
+            w.and(k -> k.like(ResignApply::getApplyNo, kw).or().like(ResignApply::getEmpNo, kw)
+                    .or().like(ResignApply::getEmployeeName, kw).or().like(ResignApply::getHandoverName, kw));
+        }
+        w.orderByDesc(ResignApply::getCreatedAt);
+        Page<ResignApply> p = mapper.selectPage(Page.of(current, limit), w);
+        List<ResignApplyVO> records = p.getRecords() == null ? List.of()
+                : p.getRecords().stream().map(a -> toVO(a, user)).toList();
+        return PageResult.of(records, p.getTotal(), p.getCurrent(), p.getSize());
     }
 
     /** scope=mine 我提交的（含 HR 为我提交的减员）；scope=all 全部（需审批权限）；status 可过滤 */

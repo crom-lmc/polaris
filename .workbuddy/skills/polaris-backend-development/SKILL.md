@@ -58,6 +58,13 @@ agent_created: true
 6. **验证**：`mvn -o -q -pl <模块> -am -DskipTests compile` 通过；失败先修复再进入下一步。
 7. **收尾**：在仓库外 `F:\code\迭代文档\polaris-server\update.md` 顶部追加记录；最终回复列明需重启应用与未提交/未部署状态；未经明确指令不提交不部署。提交时备注用中文（格式 `类型(范围): 中文概述`），前后端改动必须分开提交——后端代码及平台侧配套（SQL/Nacos/网关/部署）一个 commit，前端代码另一个 commit，不混提。生产后端发布 MUST 在「双机部署拓扑」定位到的目标机器上操作：用该机器的 `deploy/rolling-restart.sh`（或对应 compose 单服务重建）一次一个服务、等 healthy/running、间隔 30 秒，失败即停；MUST NOT 用 `docker compose up -d` 一次拉起全部，MUST NOT 两台机器重复发布同一服务。
 
+## 列表与选项接口 MUST 后端真实分页（2026-12-05 用户定稿，MUST）
+
+- 面向列表页/选择弹窗的查询接口 MUST 提供 `page/size`（或本服务既有分页壳）与 keyword / 筛选参数，返回本页 `records` + 总数 `total`；MUST NOT 用固定 `LIMIT N`（如 200/5000）截断冒充分页，也 MUST NOT 让前端拉一整批后本地切片。
+- **keyword 搜索 MUST 下推到 SQL**：按编号/名称/合同号等字段 `like` 匹配后再分页，保证目标记录即使不在默认排序首页也能被搜到。仅靠 `ORDER BY date DESC LIMIT N` 会让历史记录在数据增长后被永久截断（实证：`/internal/contract/acceptances` 的 `LIMIT 200` 令 2026-12-05 验收单被 339 条更晚日期挤出，资产入库按单号搜不到）。
+- 选项/候选类接口同样遵守：数据范围（`applyOrgScope` / 显式 `accountId`）与业务过滤（合同类型、`inboundEligible`）在 SQL 或批量映射阶段完成，数量大时走分页而不是全量。
+- 短期兜底把 LIMIT 放大（如 200→5000）只是临时措施：MUST 在代码注释写明「临时 + 待真分页改造」，并在迭代文档登记待办；新代码 MUST 直接实现真分页，MUST NOT 照抄带固定 LIMIT 的旧写法。
+
 ## 合同台账菜单拆分口径（2026-11-27 落地）
 
 - 合同台账在 SSO 权限树拆为父菜单 `contract:ledger:list` + 二级菜单 `contract:ledger:purchase:list` / `contract:ledger:sales:list`（`PermissionCodes` 与 `PermissionConstants.CONTRACT_BUILTIN` 四处齐，迁移 `deploy/sql/53-contract-ledger-menu-split.sql` 立即补权限并授权 `CONTRACT_ADMIN`/`CONTRACT_USER`/`SUPER_ADMIN`）。合同列表/详情/状态接口 `@Permit` 仍用父码，MUST NOT 把子菜单码直接拿去替换接口权限；授权 MUST 同时含父子码，否则子菜单可见但接口 403。

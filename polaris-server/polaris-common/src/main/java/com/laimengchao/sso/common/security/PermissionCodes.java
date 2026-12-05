@@ -699,7 +699,6 @@ public final class PermissionCodes {
     public static final String ASSET_CONSUMABLE_LIST = "asset:consumable:list";
     /* 二期 / 三期菜单 */
     public static final String ASSET_TRANSFER_LIST = "asset:transfer:list";
-    public static final String ASSET_REPAIR_LIST = "asset:repair:list";
     public static final String ASSET_CHECK_LIST = "asset:check:list";
     public static final String ASSET_DEPRECIATION_LIST = "asset:depreciation:list";
     public static final String ASSET_DISPOSE_LIST = "asset:dispose:list";
@@ -711,7 +710,6 @@ public final class PermissionCodes {
     public static final String ASSET_USE_EDIT = "asset:use:edit";
     public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";
     public static final String ASSET_TRANSFER_EDIT = "asset:transfer:edit";
-    public static final String ASSET_REPAIR_EDIT = "asset:repair:edit";
     public static final String ASSET_CHECK_EDIT = "asset:check:edit";
     public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
     public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";

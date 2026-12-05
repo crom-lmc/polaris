@@ -17,6 +17,30 @@ public class AssetCheck extends BaseEntity {
 
     private String checkDate;
 
+    /** 盘点范围（部门/区域/类别描述） */
+    private String scope;
+
+    /** 盘点人姓名 */
+    private String checker;
+
+    /** 应盘数 */
+    private Integer planCount;
+
+    /** 实盘数 */
+    private Integer actualCount;
+
+    /** 盘盈 = max(实盘 - 应盘, 0) */
+    private Integer profitCount;
+
+    /** 盘亏 = max(应盘 - 实盘, 0) */
+    private Integer lossCount;
+
+    /** 关联处置单号 */
+    private String disposeNo;
+
+    /** 组织名称快照（编码存 orgCode） */
+    private String orgName;
+
     private String status;
 
     private String orgCode;

@@ -3,7 +3,11 @@ package com.laimengchao.sso.cms.module.content.service.impl;
 import com.laimengchao.sso.cms.module.content.service.CategoryService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.BizException;
+import org.springframework.util.StringUtils;
 import com.laimengchao.sso.cms.common.CmsErrorCode;
 import com.laimengchao.sso.cms.security.DataScopeService;
 import com.laimengchao.sso.cms.module.content.dto.CategorySaveRequest;
@@ -37,6 +41,25 @@ public class CategoryServiceImpl implements CategoryService {
                     vo.setArticleCount(articleMapper.countByCategory(c.getId(), dataScopeService.currentScopeRoots()));
                     return vo;
                 }).toList();
+    }
+
+    @Override
+    public R.Page<TagVO> page(String keyword, int page, int size) {
+        LambdaQueryWrapper<Category> w = new LambdaQueryWrapper<>();
+        dataScopeService.applyOrgScope(w, Category::getOrgCode);
+        if (StringUtils.hasText(keyword)) {
+            w.like(Category::getName, keyword.trim());
+        }
+        w.orderByAsc(Category::getSort);
+        w.orderByAsc(Category::getId);
+        IPage<Category> p = categoryMapper.selectPage(Page.of(page, size), w);
+        var roots = dataScopeService.currentScopeRoots();
+        return R.Page.of(p.getRecords().stream().map(c -> {
+            TagVO vo = TagVO.of(c.getId(), c.getName(), 0);
+            vo.setSort(c.getSort());
+            vo.setArticleCount(articleMapper.countByCategory(c.getId(), roots));
+            return vo;
+        }).toList(), p.getTotal());
     }
 
     public void save(CategorySaveRequest req) {

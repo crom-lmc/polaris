@@ -2,6 +2,7 @@ package com.laimengchao.sso.asset.module.asset.controller;
 
 import com.laimengchao.sso.asset.module.asset.dto.AssetResponses;
 
+import com.laimengchao.sso.asset.module.asset.dto.AssetRequests.TransferBatchRequest;
 import com.laimengchao.sso.asset.module.asset.dto.AssetRequests.TransferSaveRequest;
 import com.laimengchao.sso.asset.module.asset.entity.AssetTransfer;
 import com.laimengchao.sso.asset.module.asset.service.AssetTransferService;
@@ -42,10 +43,24 @@ public class AssetTransferController {
         return R.ok(AssetResponses.TransferResponse.from(service.create(request)));
     }
 
+    /** 选原保管人后按多张资产批量建调拨单（一个事务）。 */
+    @PostMapping("/api/asset/transfers/batch")
+    @Permit(PermissionCodes.ASSET_TRANSFER_EDIT)
+    public R<java.util.List<AssetResponses.TransferResponse>> batchCreate(@RequestBody TransferBatchRequest request) {
+        return R.ok(service.batchCreate(request).stream().map(AssetResponses.TransferResponse::from).toList());
+    }
+
     @PutMapping("/api/asset/transfers/{id}")
     @Permit(PermissionCodes.ASSET_TRANSFER_EDIT)
     public R<AssetResponses.TransferResponse> update(@PathVariable("id") String id, @RequestBody TransferSaveRequest request) {
         return R.ok(AssetResponses.TransferResponse.from(service.update(id, request)));
+    }
+
+    /** 接收人本人确认调拨：确认后才变更资产卡片归属。 */
+    @PostMapping("/api/asset/transfers/{id}/confirm")
+    @Permit(PermissionCodes.ASSET_TRANSFER_EDIT)
+    public R<AssetResponses.TransferResponse> confirm(@PathVariable("id") String id) {
+        return R.ok(AssetResponses.TransferResponse.from(service.confirm(id)));
     }
 
     @DeleteMapping("/api/asset/transfers/{id}")

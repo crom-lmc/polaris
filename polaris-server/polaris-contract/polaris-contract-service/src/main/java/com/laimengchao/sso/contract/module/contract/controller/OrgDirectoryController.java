@@ -1,5 +1,6 @@
 package com.laimengchao.sso.contract.module.contract.controller;
 
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.ehr.client.api.EhrOrgApi;
 import lombok.RequiredArgsConstructor;
@@ -7,10 +8,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -58,6 +61,45 @@ public class OrgDirectoryController {
             log.warn("合同读取 EHR 在职员工异常：{}", e.getMessage());
         }
         return R.ok(Collections.emptyList());
+    }
+
+    /**
+     * 合同表单人员选择器：分页 + 关键字下推，返回 records/total，前端不再 slice。
+     * <p>
+     * EHR 主数据接口暂无分页，待 EHR 侧改造：这里在合同侧对 EHR 返回的全量做服务端过滤与分页。
+     * 旧全量端点 /employees/active 保持不动（服务台/资产等多处仍按数组消费）。
+     */
+    @GetMapping("/employees/active/page")
+    public R<PageResult<Map<String, Object>>> activeEmployeesPage(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        List<Map<String, Object>> all;
+        try {
+            com.laimengchao.sso.ehr.client.dto.R<List<Map<String, Object>>> resp = ehrOrgApi.activeEmployees();
+            if (resp != null && resp.ok() && resp.getData() != null) {
+                all = resp.getData();
+            } else {
+                log.warn("合同读取 EHR 在职员工失败：{}", resp == null ? "无响应" : resp.getMessage());
+                all = Collections.emptyList();
+            }
+        } catch (Exception e) {
+            log.warn("合同读取 EHR 在职员工异常：{}", e.getMessage());
+            all = Collections.emptyList();
+        }
+        String kw = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        List<Map<String, Object>> filtered = all.stream()
+                .filter(e -> kw.isEmpty() || contains(e.get("name"), kw) || contains(e.get("empNo"), kw))
+                .toList();
+        int p = Math.max(page, 1);
+        int s = Math.max(size, 1);
+        int from = (int) Math.min((long) (p - 1) * s, filtered.size());
+        int to = Math.min(from + s, filtered.size());
+        return R.ok(PageResult.of(filtered.subList(from, to), filtered.size(), p, s));
+    }
+
+    private static boolean contains(Object value, String kw) {
+        return value != null && value.toString().toLowerCase(Locale.ROOT).contains(kw);
     }
 
     /** 某组织已开户、未离职的直属成员，按部门联动选人用 */

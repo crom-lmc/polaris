@@ -18,8 +18,8 @@ public class BizNoServiceImpl implements BizNoService {
     public static final String TABLE_TOPIC = "ast_inbound";
     public static final String TABLE_USE = "ast_use";
     public static final String TABLE_CONSUMABLE_OUT = "ast_consumable_out";
+    public static final String TABLE_CONSUMABLE_RESTOCK = "ast_consumable_restock";
     public static final String TABLE_TRANSFER = "ast_transfer";
-    public static final String TABLE_REPAIR = "ast_repair";
     public static final String TABLE_CHECK = "ast_check";
     public static final String TABLE_DEPRECIATION = "ast_depreciation";
     public static final String TABLE_DISPOSE = "ast_dispose";

@@ -4,11 +4,11 @@ import com.laimengchao.sso.asset.module.asset.entity.AssetCard;
 import com.laimengchao.sso.asset.module.asset.entity.AssetCheck;
 import com.laimengchao.sso.asset.module.asset.entity.AssetConsumable;
 import com.laimengchao.sso.asset.module.asset.entity.AssetConsumableOut;
+import com.laimengchao.sso.asset.module.asset.entity.AssetConsumableRestock;
 import com.laimengchao.sso.asset.module.asset.entity.AssetDepreciation;
 import com.laimengchao.sso.asset.module.asset.entity.AssetDispose;
 import com.laimengchao.sso.asset.module.asset.entity.AssetInbound;
 import com.laimengchao.sso.asset.module.asset.entity.AssetReconcile;
-import com.laimengchao.sso.asset.module.asset.entity.AssetRepair;
 import com.laimengchao.sso.asset.module.asset.entity.AssetTransfer;
 import com.laimengchao.sso.asset.module.asset.entity.AssetUse;
 import com.laimengchao.sso.common.PageResult;
@@ -40,6 +40,31 @@ public final class AssetResponses {
         private long idle;
         private long inUse;
         private long disposed;
+
+        /** 以下为概览页全量聚合（不受列表分页 size 影响）。 */
+        private BigDecimal inBookOriginalValue;
+        private BigDecimal netValue;
+        private long repairing;
+        private long toDispose;
+        private long lowStock;
+        private BigDecimal releasedBudget;
+        private java.util.List<CategoryStat> categoryStats;
+        private java.util.List<CostCenterStat> costCenterStats;
+
+        @Data
+        public static class CategoryStat {
+            private String category;
+            private long count;
+            private BigDecimal value;
+        }
+
+        @Data
+        public static class CostCenterStat {
+            private String code;
+            private String name;
+            private long cards;
+            private BigDecimal value;
+        }
     }
 
     /** 入库单新建时选择的合同验收单选项，供应商/物料信息由合同域提供。 */
@@ -107,11 +132,13 @@ public final class AssetResponses {
         private String contractNo;
         private String voucherNo;
         private String orgCode;
+        private String createdAt;
 
         public static CardResponse from(AssetCard e) {
             CardResponse r = new CardResponse();
             BeanUtils.copyProperties(e, r, "id");
             r.setId(id(e.getId()));
+            r.setCreatedAt(dateTime(e));
             return r;
         }
     }
@@ -130,11 +157,13 @@ public final class AssetResponses {
         private String supplierName;
         private String status;
         private String orgCode;
+        private String createdAt;
 
         public static InboundResponse from(AssetInbound e) {
             InboundResponse r = new InboundResponse();
             BeanUtils.copyProperties(e, r, "id");
             r.setId(id(e.getId()));
+            r.setCreatedAt(dateTime(e));
             return r;
         }
     }
@@ -148,14 +177,22 @@ public final class AssetResponses {
         private String applicantName;
         private String deptName;
         private String useDate;
+        private String kind;
+        private String expectReturnDate;
+        private String purpose;
+        private String remark;
         private String returnDate;
         private String status;
         private String orgCode;
+        /** 审批实例号：领用审批发起后由 settings 实例号回写，列表/详情直接展示。 */
+        private String approvalInstanceId;
+        private String createdAt;
 
         public static UseResponse from(AssetUse e) {
             UseResponse r = new UseResponse();
             BeanUtils.copyProperties(e, r, "id");
             r.setId(id(e.getId()));
+            r.setCreatedAt(dateTime(e));
             return r;
         }
     }
@@ -191,12 +228,38 @@ public final class AssetResponses {
         private String expenseNo;
         private String voucherNo;
         private String orgCode;
+        /** 领用时间（出库单创建时间）。 */
+        private String createdAt;
 
         public static ConsumableOutResponse from(AssetConsumableOut e) {
             ConsumableOutResponse r = new ConsumableOutResponse();
-            BeanUtils.copyProperties(e, r, "id", "itemId");
+            BeanUtils.copyProperties(e, r, "id", "itemId", "createdAt");
             r.setId(id(e.getId()));
             r.setItemId(e.getItemId() == null ? "" : String.valueOf(e.getItemId()));
+            r.setCreatedAt(e.getCreatedAt() == null ? null : e.getCreatedAt().toString());
+            return r;
+        }
+    }
+
+    @Data
+    public static class ConsumableRestockResponse {
+        private String id;
+        private String no;
+        private String itemId;
+        private String itemName;
+        private Integer qty;
+        private String supplier;
+        private String operatorName;
+        private String remark;
+        private String orgCode;
+        private String createdAt;
+
+        public static ConsumableRestockResponse from(AssetConsumableRestock e) {
+            ConsumableRestockResponse r = new ConsumableRestockResponse();
+            BeanUtils.copyProperties(e, r, "id", "itemId", "createdAt");
+            r.setId(id(e.getId()));
+            r.setItemId(e.getItemId() == null ? "" : String.valueOf(e.getItemId()));
+            r.setCreatedAt(e.getCreatedAt() == null ? null : e.getCreatedAt().toString());
             return r;
         }
     }
@@ -206,6 +269,12 @@ public final class AssetResponses {
         private String id;
         private String no;
         private String cardNo;
+        private String assetName;
+        private String fromCustodian;
+        private String transferDate;
+        private String fromCostCenter;
+        private String toCostCenter;
+        private String orgName;
         private String fromDept;
         private String toDept;
         private String custodian;
@@ -221,31 +290,19 @@ public final class AssetResponses {
     }
 
     @Data
-    public static class RepairResponse {
-        private String id;
-        private String no;
-        private String cardNo;
-        private String approvalInstanceId;
-        private String fault;
-        private String vendor;
-        private BigDecimal amount;
-        private String status;
-        private String orgCode;
-
-        public static RepairResponse from(AssetRepair e) {
-            RepairResponse r = new RepairResponse();
-            BeanUtils.copyProperties(e, r, "id");
-            r.setId(id(e.getId()));
-            return r;
-        }
-    }
-
-    @Data
     public static class CheckResponse {
         private String id;
         private String no;
         private String checkName;
         private String checkDate;
+        private String scope;
+        private String checker;
+        private Integer planCount;
+        private Integer actualCount;
+        private Integer profitCount;
+        private Integer lossCount;
+        private String disposeNo;
+        private String orgName;
         private String status;
         private String orgCode;
 
@@ -261,15 +318,24 @@ public final class AssetResponses {
     public static class DepreciationResponse {
         private String id;
         private String cardNo;
+        private String assetName;
+        private String spec;
         private String period;
+        private BigDecimal originalValue;
+        private BigDecimal residualRate;
+        private Integer depMonths;
         private BigDecimal amount;
+        private String costCenter;
+        private String subject;
         private String voucherNo;
         private String orgCode;
+        private String createdAt;
 
         public static DepreciationResponse from(AssetDepreciation e) {
             DepreciationResponse r = new DepreciationResponse();
             BeanUtils.copyProperties(e, r, "id");
             r.setId(id(e.getId()));
+            r.setCreatedAt(dateTime(e));
             return r;
         }
     }
@@ -279,6 +345,13 @@ public final class AssetResponses {
         private String id;
         private String no;
         private String cardNo;
+        private String assetName;
+        private String spec;
+        private BigDecimal originalValue;
+        private BigDecimal accumDep;
+        private String reason;
+        private String applyDate;
+        private String costCenter;
         private String sourceCheckNo;
         private String method;
         private BigDecimal amount;
@@ -287,11 +360,13 @@ public final class AssetResponses {
         private String voucherNo;
         private String status;
         private String orgCode;
+        private String createdAt;
 
         public static DisposeResponse from(AssetDispose e) {
             DisposeResponse r = new DisposeResponse();
             BeanUtils.copyProperties(e, r, "id");
             r.setId(id(e.getId()));
+            r.setCreatedAt(dateTime(e));
             return r;
         }
     }
@@ -320,5 +395,10 @@ public final class AssetResponses {
 
     private static String id(Long id) {
         return id == null ? "" : String.valueOf(id);
+    }
+
+    /** 统一以字符串下发时间，避免前端拿到 LocalDateTime 的数组表示。 */
+    private static String dateTime(com.laimengchao.sso.common.BaseEntity e) {
+        return e == null || e.getCreatedAt() == null ? "" : e.getCreatedAt().toString();
     }
 }

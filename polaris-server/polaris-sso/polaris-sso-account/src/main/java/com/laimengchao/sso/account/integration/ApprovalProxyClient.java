@@ -42,8 +42,9 @@ public class ApprovalProxyClient {
     /* ---------------- 查询 ---------------- */
 
     /** 待办五视图：pending 待我审批 / approved 已审批 / mine 我发起 / cc 抄送我 / delegated 我委托出去的 */
-    public JsonNode list(Long accountId, String scope) {
-        return call(() -> approvalApi.pendingRaw(accountId, scope), "/internal/approval/pending");
+    public JsonNode list(Long accountId, String scope, int page, int size, String keyword) {
+        return call(() -> approvalApi.pendingRaw(accountId, scope, page, size, keyword),
+                "/internal/approval/pending");
     }
 
     /** 审批单详情；viewerId 用来回填「我的待办任务」 */

@@ -3,6 +3,7 @@ package com.laimengchao.sso.asset.internal;
 import com.laimengchao.sso.asset.module.asset.dto.ApprovalCallbackRequest;
 import com.laimengchao.sso.asset.module.asset.support.AssetApprovalSupport;
 import com.laimengchao.sso.asset.module.asset.service.AssetService;
+import com.laimengchao.sso.asset.module.asset.service.AssetDisposeService;
 import com.laimengchao.sso.common.R;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalApprovalCallbackController {
 
     private final AssetService service;
+    private final AssetDisposeService disposeService;
 
     @PostMapping("/approval-callback")
     public ResponseEntity<R<Void>> callback(@RequestBody ApprovalCallbackRequest req) {
@@ -49,9 +51,10 @@ public class InternalApprovalCallbackController {
         }
         try {
             boolean pass = Boolean.TRUE.equals(req.getApproved()) || Integer.valueOf(1).equals(req.getResult());
-            if (AssetApprovalSupport.BIZ_USE.equals(req.getBizType())
-                    || AssetApprovalSupport.BIZ_DISPOSE.equals(req.getBizType())) {
+            if (AssetApprovalSupport.BIZ_USE.equals(req.getBizType())) {
                 service.handleApprovalResult(req.getBizId(), pass, req.getResult());
+            } else if (AssetApprovalSupport.BIZ_DISPOSE.equals(req.getBizType())) {
+                disposeService.handleApprovalResult(req.getBizId(), pass, req.getResult());
             } else {
                 log.warn("资产中心审批回调 bizType 未处理：{}", req.getBizType());
             }

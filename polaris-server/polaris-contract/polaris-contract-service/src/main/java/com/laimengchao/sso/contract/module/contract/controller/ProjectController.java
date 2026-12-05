@@ -44,6 +44,18 @@ public class ProjectController {
         return R.ok(projectService.options());
     }
 
+    /**
+     * 合同表单项目选择器：分页 + 关键字下推，返回 records/total。
+     * 旧 /options 全量端点保留不动（台账下拉与 internal Feign 仍在使用）。
+     */
+    @GetMapping("/options/page")
+    @Permit(PermissionCodes.CONTRACT_PROJECT_LIST)
+    public R<?> optionsPage(@RequestParam(required = false) String keyword,
+                            @RequestParam(defaultValue = "1") int page,
+                            @RequestParam(defaultValue = "20") int size) {
+        return R.ok(projectService.optionsPage(keyword, page, size));
+    }
+
     @GetMapping("/{id}")
     @Permit(PermissionCodes.CONTRACT_PROJECT_LIST)
     public R<?> detail(@PathVariable("id") Long id) {

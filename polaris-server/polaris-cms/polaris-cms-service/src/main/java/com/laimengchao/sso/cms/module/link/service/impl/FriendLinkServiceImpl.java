@@ -3,6 +3,9 @@ package com.laimengchao.sso.cms.module.link.service.impl;
 import com.laimengchao.sso.cms.module.link.service.FriendLinkService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.cms.common.CmsErrorCode;
@@ -30,6 +33,20 @@ public class FriendLinkServiceImpl implements FriendLinkService {
         w.orderByAsc(FriendLink::getSort);
         w.orderByAsc(FriendLink::getId);
         return friendLinkMapper.selectList(w);
+    }
+
+    @Override
+    public R.Page<FriendLink> page(String keyword, int page, int size) {
+        LambdaQueryWrapper<FriendLink> w = new LambdaQueryWrapper<>();
+        dataScopeService.applyOrgScope(w, FriendLink::getOrgCode);
+        if (StringUtils.hasText(keyword)) {
+            w.and(q -> q.like(FriendLink::getName, keyword.trim())
+                    .or().like(FriendLink::getUrl, keyword.trim()));
+        }
+        w.orderByAsc(FriendLink::getSort);
+        w.orderByAsc(FriendLink::getId);
+        IPage<FriendLink> p = friendLinkMapper.selectPage(Page.of(page, size), w);
+        return R.Page.of(p.getRecords(), p.getTotal());
     }
 
     /** 门户：仅启用 */

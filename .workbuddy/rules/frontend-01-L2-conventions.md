@@ -38,6 +38,7 @@ level: L2
 **页面留白（header 搜索栏与卡片间距）**：全局 `.ft-head` 仅 `flex:0 0 auto`、无间距，header 内的标题/筛选控件之间及 header 与下方卡片之间 MUST 显式留间距（约 12px）。统一给 `ft-head` 加 `.toolbar` 类并定义 `.toolbar { display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap; }`，标题与筛选组之间用 1px 竖线分隔条或 `margin-left`。MUST NOT 把标题与 `a-space` 控件直接塞进无样式 `ft-head` 导致全部贴在一起（meeting 使用率页曾返工）。图表页同样适用。
 
 **分页与日期筛选口径**：
+- **MUST 后端真实分页，MUST NOT 假分页（2026-12-05 用户定稿）**：列表页与选择弹窗 MUST 传 `page/size`+keyword 给后端、只渲染返回的当前页，总数用后端 `total`；MUST NOT 一次性拉全量再前端 `slice()`，MUST NOT 后端固定 `LIMIT N` 截断让前端切片。keyword MUST 下推后端过滤——目标记录排在截断线之外时前端过滤永远搜不到（资产入库验收单弹窗曾因只取最近 200 条漏掉老单号）。临时放大 LIMIT 必须注释标注并登记待办，禁止当长期方案。
 - MUST 列表默认 `pageSize: 20`、开 `showSizeChanger`；MUST NOT 写死 5 或更小的每页条数（meeting 爽约记录页曾写死 5 被要求改）。换每页条数时回到第 1 页，翻页/换 size 走同一 `@change` 入口。
 - MUST 查询用的 `a-range-picker` 允许清空（`allow-clear` 默认开，MUST NOT 写 `:allow-clear="false"`），清空即「不限日期」——前端传空 from/to，后端不得兜底回「最近 7 天」；默认值可用最近一周，但用户清空后必须真正查全部（meeting 爽约记录页曾前后端同时踩坑）。
 

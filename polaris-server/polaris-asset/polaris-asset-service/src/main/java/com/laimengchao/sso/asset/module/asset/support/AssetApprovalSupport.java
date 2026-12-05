@@ -2,6 +2,8 @@ package com.laimengchao.sso.asset.module.asset.support;
 
 import com.laimengchao.sso.asset.common.EmbedPointService;
 import com.laimengchao.sso.asset.common.AssetErrorCode;
+import com.laimengchao.sso.client.api.AccountApi;
+import com.laimengchao.sso.client.dto.AccountUser;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
 import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
@@ -27,6 +29,7 @@ public class AssetApprovalSupport {
 
     private final ApprovalApi approvalApi;
     private final EmbedPointService embedPointService;
+    private final AccountApi accountApi;
 
     @Value("${asset.internal-base-url:http://127.0.0.1:9018}")
     private String internalBaseUrl;
@@ -95,6 +98,23 @@ public class AssetApprovalSupport {
         return out;
     }
 
+    /** 申请人展示名：优先账号昵称（姓名），失败回退登录名；禁止把登录名当姓名写进业务单。 */
+    public String applicantName() {
+        Long accountId = com.laimengchao.sso.utils.AccountContext.getAccountId();
+        String username = com.laimengchao.sso.utils.AccountContext.getUsername();
+        if (accountId == null) return username;
+        try {
+            var resp = accountApi.principal(accountId, null);
+            AccountUser user = resp != null && resp.ok() ? resp.getData() : null;
+            if (user != null && user.getNickname() != null && !user.getNickname().isBlank()) {
+                return user.getNickname();
+            }
+        } catch (Exception e) {
+            log.warn("读取申请人姓名失败 accountId={}，回退登录名：{}", accountId, e.getMessage());
+        }
+        return username;
+    }
+
     public ApprovalStartRequest baseDTO(String bizType, String bizId, String bizNo, String title, String dept) {
         Long applicantId = com.laimengchao.sso.utils.AccountContext.getAccountId();
         if (applicantId == null) {
@@ -109,7 +129,7 @@ public class AssetApprovalSupport {
         dto.setTitle(title);
         dto.setSubjectId(bizId);
         dto.setApplicantId(applicantId);
-        dto.setApplicantName(com.laimengchao.sso.utils.AccountContext.getUsername());
+        dto.setApplicantName(applicantName());
         dto.setCallbackUrl(callbackUrl());
         Map<String, Object> form = new LinkedHashMap<>();
         form.put("no", bizNo);

@@ -3,6 +3,7 @@ package com.laimengchao.sso.ehr.module.approval.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.dto.CommonRequests.ApprovalRefBatchRequest;
 import com.laimengchao.sso.common.dto.CommonRequests.ApprovalRefRequest;
@@ -63,9 +64,12 @@ public class ApprovalController {
     @GetMapping("/center")
     @Permit({PermissionCodes.APPROVAL_TODO, PermissionCodes.APPROVAL_APPROVED,
             PermissionCodes.APPROVAL_STARTED, PermissionCodes.APPROVAL_CC, PermissionCodes.APPROVAL_DELEGATED})
-    public R<JsonNode> centerList(@RequestParam(defaultValue = "pending") String scope) {
+    public R<JsonNode> centerList(@RequestParam(defaultValue = "pending") String scope,
+                                  @RequestParam(defaultValue = "1") int page,
+                                  @RequestParam(defaultValue = "20") int size,
+                                  @RequestParam(required = false) String keyword) {
         requirePermission(scopePermission(scope));
-        return R.ok(call(() -> approvalApi.pendingRaw(accountId(), scope),
+        return R.ok(call(() -> approvalApi.pendingRaw(accountId(), scope, page, size, keyword),
                 "/internal/approval/pending"));
     }
 
@@ -265,9 +269,12 @@ public class ApprovalController {
     /** 待我确认的交接单；页签鉴权后仍只按 handover_account_id = 当前账号查询。 */
     @GetMapping("/handovers")
     @Permit(PermissionCodes.APPROVAL_HANDOVER)
-    public R<List<ResignApplyVO>> myHandovers(
-            @RequestParam(defaultValue = "pending") String scope) {
-        return R.ok(resignApplyService.myHandovers("all".equalsIgnoreCase(scope)));
+    public R<PageResult<ResignApplyVO>> myHandovers(
+            @RequestParam(defaultValue = "pending") String scope,
+            @RequestParam(value = "page", defaultValue = "1") long page,
+            @RequestParam(value = "size", defaultValue = "20") long size,
+            @RequestParam(value = "keyword", required = false) String keyword) {
+        return R.ok(resignApplyService.myHandovers("all".equalsIgnoreCase(scope), page, size, keyword));
     }
 
     /**
@@ -277,8 +284,11 @@ public class ApprovalController {
      * 但不能因此选不了交接人。数据面只给姓名/工号/部门，不给电话邮箱。
      */
     @GetMapping("/handover-candidates")
-    public R<List<HandoverCandidateVO>> handoverCandidates() {
-        return R.ok(employeeService.handoverCandidates(SecurityUtils.currentUserId()));
+    public R<PageResult<HandoverCandidateVO>> handoverCandidates(
+            @RequestParam(value = "page", defaultValue = "1") long page,
+            @RequestParam(value = "size", defaultValue = "20") long size,
+            @RequestParam(value = "keyword", required = false) String keyword) {
+        return R.ok(employeeService.handoverCandidates(SecurityUtils.currentUserId(), page, size, keyword));
     }
 
     /**

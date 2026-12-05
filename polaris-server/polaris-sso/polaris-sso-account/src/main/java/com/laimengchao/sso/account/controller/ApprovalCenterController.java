@@ -46,8 +46,11 @@ public class ApprovalCenterController {
 
     /** 待办五视图：pending 待我审批 / approved 已审批 / mine 我发起 / cc 抄送我 / delegated 我委托出去的 */
     @GetMapping
-    public R<JsonNode> list(@RequestParam(defaultValue = "pending") String scope) {
-        return R.ok(approvalClient.list(accountId(), scope));
+    public R<JsonNode> list(@RequestParam(defaultValue = "pending") String scope,
+                            @RequestParam(defaultValue = "1") int page,
+                            @RequestParam(defaultValue = "20") int size,
+                            @RequestParam(required = false) String keyword) {
+        return R.ok(approvalClient.list(accountId(), scope, page, size, keyword));
     }
 
     /** 单据详情（含步骤条、每个分支的审批人、表单快照、我的待办任务 ID） */

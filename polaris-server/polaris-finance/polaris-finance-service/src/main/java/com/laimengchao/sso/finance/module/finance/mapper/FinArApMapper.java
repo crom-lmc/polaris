@@ -45,6 +45,13 @@ WHERE deleted = 0
 <if test="contractNo != null and contractNo != ''">AND contract_no = #{contractNo}</if>
 <if test="from != null">AND date &gt;= #{from}</if>
 <if test="to != null">AND date &lt;= #{to}</if>
+<if test="ageMin != null or ageMax != null">
+  AND date &lt;= CURDATE()
+  AND amount &gt; COALESCE(written_off_amount, 0)
+  AND status NOT IN ('PAID')
+</if>
+<if test="ageMin != null">AND DATEDIFF(CURDATE(), date) &gt;= #{ageMin}</if>
+<if test="ageMax != null and ageMax &lt; 2147483647">AND DATEDIFF(CURDATE(), date) &lt;= #{ageMax}</if>
 <if test="keyword != null and keyword != ''">
   AND (no LIKE CONCAT('%', #{keyword}, '%')
        OR party LIKE CONCAT('%', #{keyword}, '%')
@@ -59,5 +66,7 @@ WHERE deleted = 0
                               @Param("keyword") String keyword,
                               @Param("contractNo") String contractNo,
                               @Param("from") LocalDate from,
-                              @Param("to") LocalDate to);
+                              @Param("to") LocalDate to,
+                              @Param("ageMin") Integer ageMin,
+                              @Param("ageMax") Integer ageMax);
 }

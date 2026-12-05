@@ -1,6 +1,7 @@
 package com.laimengchao.sso.settings.module.approval.controller;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.settings.module.approval.dto.ApprovalActionRequest;
 import com.laimengchao.sso.settings.module.approval.dto.ApprovalDelegateRequest;
@@ -330,9 +331,13 @@ public class InternalApprovalController {
 
     /** 待办五视图：pending 待我审批 / approved 已审批 / mine 我发起 / cc 抄送我 / delegated 我委托的 */
     @GetMapping("/pending")
-    public R<List<ApprovalInstanceVO>> pending(@RequestParam Long accountId,
-                                               @RequestParam(defaultValue = "pending") String scope) {
-        return R.ok(queryService.list(accountId, scope));
+    public R<PageResult<ApprovalInstanceVO>> pending(
+            @RequestParam Long accountId,
+            @RequestParam(defaultValue = "pending") String scope,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String keyword) {
+        return R.ok(queryService.list(accountId, scope, page, size, keyword));
     }
 
     @PostMapping("/tasks/{taskId}/approve")
