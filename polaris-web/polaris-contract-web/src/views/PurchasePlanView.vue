@@ -6,9 +6,9 @@ import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
 import {
-  listPurchasePlans, getPurchasePlan, savePurchasePlan, updatePurchasePlan, submitPurchasePlan,
+  listPurchasePlans, summaryPurchasePlans, getPurchasePlan, savePurchasePlan, updatePurchasePlan, submitPurchasePlan,
   uploadContractAttachment, fetchPurchasePlanProfile, fetchPlanApprovalInfo,
-  type PurchasePlanVO, type ContractVO
+  type PurchasePlanVO, type PurchasePlanSummary, type ContractVO
 } from '@/api/contract'
 import { loadMaterialChildren, loadMaterialPage } from '@/composables/useMaterialPicker'
 import MaterialPickerModal, { type MaterialPick } from '@shared/components/MaterialPickerModal.vue'
@@ -49,22 +49,23 @@ const pagination = computed(() => ({
   }
 }))
 
-const stats = computed(() => ({
-  total: total.value,
-  amount: rows.value.reduce((s, r) => s + Number(r.amount || 0), 0),
-  pending: rows.value.filter((r) => r.status === 'PENDING').length,
-  converted: rows.value.filter((r) => r.status === 'CONVERTED').length
-}))
+// 概览统计走后端全量聚合：按当前筛选 + 数据范围统计全部可见单据，不是当前分页
+const stats = ref<PurchasePlanSummary>({ total: 0, amount: 0, pending: 0, converted: 0 })
 
 async function load() {
   loading.value = true
+  const params = {
+    no: query.no || undefined, status: query.status, keyword: query.keyword || undefined,
+    ...createdParams.value
+  }
   try {
-    const res = await listPurchasePlans({
-      no: query.no || undefined, status: query.status, keyword: query.keyword || undefined,
-      ...createdParams.value, page: query.page, size: query.size
-    })
+    const [res, sum] = await Promise.all([
+      listPurchasePlans({ ...params, page: query.page, size: query.size }),
+      summaryPurchasePlans(params)
+    ])
     rows.value = res.records || []
     total.value = res.total || 0
+    stats.value = sum
   } catch (e: any) {
     message.error(e?.message || '加载采购计划失败')
   } finally {
@@ -314,10 +315,10 @@ onMounted(() => { load(); loadOrgDirectory() })
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
-        <div class="stat-card"><span class="st-label">采购计划</span><strong class="st-value">{{ stats.total }} 份</strong><span class="st-foot"><b>按筛选条件</b></span></div>
-        <div class="stat-card"><span class="st-label">计划金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>本页合计</b></span></div>
-        <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 份</strong><span class="st-foot"><b>本页</b></span></div>
-        <div class="stat-card"><span class="st-label">已转合同</span><strong class="st-value">{{ stats.converted }} 份</strong><span class="st-foot"><b>本页</b></span></div>
+        <div class="stat-card"><span class="st-label">采购计划</span><strong class="st-value">{{ stats.total }} 份</strong><span class="st-foot"><b>全部可见</b></span></div>
+        <div class="stat-card"><span class="st-label">计划金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>全部合计</b></span></div>
+        <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 份</strong><span class="st-foot"><b>全部</b></span></div>
+        <div class="stat-card"><span class="st-label">已转合同</span><strong class="st-value">{{ stats.converted }} 份</strong><span class="st-foot"><b>全部</b></span></div>
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
                :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"

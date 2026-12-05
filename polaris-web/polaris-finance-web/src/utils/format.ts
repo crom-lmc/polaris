@@ -56,7 +56,9 @@ const SOURCE: Record<string, string> = {
   AR: '应收单',
   AP: '应付单',
   PAYMENT: '付款单',
-  PAYROLL: '薪资计提'
+  PAYROLL: '薪资计提',
+  DEPRECIATION: '折旧计提',
+  DISPOSE: '资产清理'
 }
 
 export function sourceLabel(s?: string): string {

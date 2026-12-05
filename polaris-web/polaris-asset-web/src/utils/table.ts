@@ -1,4 +1,5 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { get, type PageShell } from '@/api/app'
 
 /** 表格列（只关心宽度，供 scroll.x 计算使用） */
 export interface WidthColumn {
@@ -44,4 +45,82 @@ export function clientList<T>(
   }
   // reactive 会解包内部的 ref/computed，模板里直接 list.keyword / list.filtered 即可用
   return reactive({ keyword, filtered, pagination })
+}
+
+export interface ServerListOptions<T> {
+  /** 后端分页接口路径，如 /api/asset/uses */
+  path: string
+  /** 额外的固定查询参数（如 status / category），随每次请求下推后端 */
+  extra?: () => Record<string, unknown>
+  /** 后端行 -> 视图行映射 */
+  map: (row: any) => T
+  /** 分页单位，默认「条」 */
+  unit?: string
+  /** 初始页大小，默认 10 */
+  pageSize?: number
+  /** 加载成功后把当前页行同步到该数组（供详情/联动读取当前页数据） */
+  syncTo?: any[]
+}
+
+/**
+ * 后端真分页列表：keyword/current/size 下推后端，total 用后端返回值。
+ * 遵守项目铁律：禁止固定 LIMIT 截断 + 前端 slice 假分页。
+ * keyword 变化自动回到第 1 页并重新请求；extra 变化（如 tab 切换）由调用方触发 reload。
+ */
+export function serverList<T>(opts: ServerListOptions<T>) {
+  const keyword = ref('')
+  const current = ref(1)
+  const size = ref(opts.pageSize ?? 10)
+  const rows = ref<T[]>([]) as import('vue').Ref<T[]>
+  const total = ref(0)
+  const loading = ref(false)
+  let seq = 0
+
+  async function load() {
+    const my = ++seq
+    loading.value = true
+    try {
+      const res = await get<PageShell<any>>(opts.path, {
+        keyword: keyword.value.trim() || undefined,
+        current: current.value,
+        size: size.value,
+        ...(opts.extra?.() || {})
+      })
+      if (my !== seq) return // 丢弃过期响应
+      const mapped = (res?.records || []).map(opts.map)
+      rows.value = mapped
+      if (opts.syncTo) opts.syncTo.splice(0, opts.syncTo.length, ...mapped)
+      total.value = Number(res?.total || 0)
+    } catch {
+      if (my === seq) {
+        rows.value = []; total.value = 0
+        if (opts.syncTo) opts.syncTo.splice(0, opts.syncTo.length)
+      }
+    } finally {
+      if (my === seq) loading.value = false
+    }
+  }
+
+  /** 换 tab/筛选条件后重置到第 1 页并重新加载 */
+  async function reload() { current.value = 1; await load() }
+
+  watch(keyword, () => { void reload() })
+
+  const pagination = computed(() => ({
+    current: current.value,
+    pageSize: size.value,
+    total: total.value,
+    hideOnSinglePage: false,
+    showSizeChanger: true,
+    showTotal: (t: number) => `共 ${t} ${opts.unit ?? '条'}`,
+    position: ['bottomRight'] as ['bottomRight'],
+    onChange: (page: number, pageSize: number) => {
+      current.value = page
+      size.value = pageSize
+      void load()
+    }
+  }))
+
+  // reactive 解包内部 ref/computed；模板用 list.keyword / list.rows / list.pagination
+  return reactive({ keyword, current, size, rows, total, loading, pagination, reload, load })
 }

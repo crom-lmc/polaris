@@ -1,7 +1,9 @@
 import { computed, ref, unref, watch, type Ref } from 'vue'
 
 /**
- * 后台列表统一前端分页：接口返回全量数组，分页只负责当前展示页。
+ * 后台「配置类小数据」统一前端分页：徽章/等级/礼物/举报/友链等接口一次性返回全量字典数据，
+ * 数据量有限、无历史截断风险，此处仅做当前页展示，不是业务列表的假分页。
+ * 业务列表（工单/审批/合同等）MUST 用服务端真分页（page/size/keyword 下推 + records/total），不要调用本工具。
  * 分页条贴在表格滚动容器底部，必须与 .table-scroll + .ant-table-pagination 样式配套使用。
  */
 export function useTablePagination<T>(source: Ref<T[]>, defaultSize = 20) {

@@ -7,7 +7,7 @@ import {
 } from '@/api/finance'
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/useOrgDirectory'
-import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
+import { paginateLocalPicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
 import EntityPickerModal, { type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import { yuan } from '@/utils/format'
 
@@ -19,7 +19,8 @@ const filterOption = orgFilterOption
 /* 归属部门弹窗 */
 const deptPickerOpen = ref(false)
 async function loadDeptPicker(params: PickerLoadParams): Promise<PickerResult> {
-  return paginatePicker(orgRows(orgNodes.value, pathOf), params)
+  // 组织树是全量主数据、后端无分页接口，这里仅做本地分页展示
+  return paginateLocalPicker(orgRows(orgNodes.value, pathOf), params)
 }
 function onDeptPicked(row: PickerRow) { form.dept = row.name }
 

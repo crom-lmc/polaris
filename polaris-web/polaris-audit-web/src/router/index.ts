@@ -4,6 +4,7 @@ import AuditLayout from '@/layout/AuditLayout.vue'
 import { useUserStore } from '@/stores/user'
 import { gotoAuthorize } from '@/api/auth'
 import { renderAppTitle, resolveAppName } from '@/utils/appTitle'
+import { firstAllowedRoutePath } from '@shared/firstAllowedRoute'
 
 /**
  * 统一审计中心路由表。
@@ -89,6 +90,11 @@ router.beforeEach(async (to) => {
   void resolveAppName('audit').then(() => renderAppTitle(to.meta.title as string | undefined))
   const perm = to.meta.perm as string | undefined
   if (perm && !store.can(perm)) {
+    // 单点进入默认落在概览；概览无权限时落到第一个有权限的菜单，避免跳回概览形成死循环。
+    if (to.path === '/' || to.path === '/overview') {
+      const fallback = firstAllowedRoutePath(router.options.routes, (code) => store.can(code))
+      if (fallback) return fallback
+    }
     return { path: '/overview', query: { denied: perm } }
   }
   return true

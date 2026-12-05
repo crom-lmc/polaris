@@ -201,6 +201,11 @@ export function listCategories() {
   return request.get<never, TaxonomyItem[]>('/api/cms/categories')
 }
 
+/** 分类管理页：page/size/keyword 下推，后端返回 list/total。 */
+export function pageCategories(params: { keyword?: string; page: number; size: number }) {
+  return request.get<never, PageData<TaxonomyItem>>('/api/cms/categories/page', { params })
+}
+
 export function createCategory(data: { name: string; sort?: number }) {
   return request.post('/api/cms/categories', data)
 }
@@ -215,6 +220,11 @@ export function deleteCategory(id: number) {
 
 export function listTags(keyword?: string) {
   return request.get<never, TaxonomyItem[]>('/api/cms/tags', { params: { keyword } })
+}
+
+/** 标签管理页：page/size/keyword 下推，后端返回 list/total。 */
+export function pageTags(params: { keyword?: string; page: number; size: number }) {
+  return request.get<never, PageData<TaxonomyItem>>('/api/cms/tags/page', { params })
 }
 
 export function createTag(name: string) {
@@ -298,6 +308,11 @@ export function listBanners() {
   return request.get<never, BannerItem[]>('/api/cms/banners')
 }
 
+/** Banner 管理页：page/size/keyword 下推，后端返回 list/total。 */
+export function pageBanners(params: { keyword?: string; page: number; size: number }) {
+  return request.get<never, PageData<BannerItem>>('/api/cms/banners/page', { params })
+}
+
 export function createBanner(data: BannerItem) {
   return request.post('/api/cms/banners', data)
 }
@@ -324,6 +339,11 @@ export interface FriendLinkItem {
 
 export function listFriendLinks() {
   return request.get<never, FriendLinkItem[]>('/api/cms/friend-links')
+}
+
+/** 友链管理页：page/size/keyword 下推，后端返回 list/total。 */
+export function pageFriendLinks(params: { keyword?: string; page: number; size: number }) {
+  return request.get<never, PageData<FriendLinkItem>>('/api/cms/friend-links/page', { params })
 }
 
 export function createFriendLink(data: FriendLinkItem) {

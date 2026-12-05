@@ -390,7 +390,8 @@ async function loadStats() {
       fetchUnreadNoticeCount(1),
       fetchUnreadNoticeCount(2)
     ])
-    if (pending.status === 'fulfilled') pendingCount.value = pending.value.data?.length ?? 0
+    // 审批列表已改为真分页：角标取后端 total，不能用当前页 records.length
+    if (pending.status === 'fulfilled') pendingCount.value = pending.value.total ?? 0
     // fetchUnreadNoticeCount 返回 { data: number }，拦截器解包后 todo.value.data 就是 number 本体
     if (todo.status === 'fulfilled') todoCount.value = Number(todo.value.data ?? 0)
     if (msg.status === 'fulfilled') unreadMsgCount.value = Number(msg.value.data ?? 0)

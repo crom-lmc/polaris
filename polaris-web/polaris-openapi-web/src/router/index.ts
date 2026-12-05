@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { firstAllowedRoutePath } from '@shared/firstAllowedRoute'
 import { useUserStore } from '@/stores/user'
 import { gotoAuthorize } from '@/api/openapi'
 import { renderAppTitle, resolveAppName } from '@/utils/appTitle'
@@ -39,6 +40,10 @@ router.beforeEach(async (to) => {
   // 应用名取登录接口登记的实际名称（北极星桥·接口中心…），只取一次；就绪后刷新标签
   void resolveAppName('openapi').then(() => renderAppTitle(to.meta.title as string | undefined))
   if (to.meta.perm && !store.can(to.meta.perm as string)) {
+    if (to.path === '/' || to.path === '/dashboard') {
+      const fallback = firstAllowedRoutePath(router.options.routes, (code) => store.can(code))
+      if (fallback) return fallback
+    }
     return '/no-access'
   }
   return true

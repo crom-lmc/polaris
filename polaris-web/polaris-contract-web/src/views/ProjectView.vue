@@ -69,8 +69,8 @@ const columns = [
   { title: '项目编码', dataIndex: 'code', key: 'code', width: 175 },
   { title: '项目名称', key: 'name', width: 220 },
   { title: '类型', key: 'type', align: 'center' as const, width: 100 },
-  { title: '归属组织', dataIndex: 'orgCode', key: 'orgCode', width: 130 },
-  { title: '项目组编码', dataIndex: 'teamCode', key: 'teamCode', width: 130 },
+  { title: '归属组织', key: 'orgCode', width: 130 },
+  { title: '项目组', key: 'teamCode', width: 130 },
   { title: '负责人', dataIndex: 'owner', key: 'owner', width: 90 },
   { title: '归集合同', key: 'contractCount', align: 'center' as const, width: 100 },
   { title: '项目预算', key: 'budgetAmount', align: 'right' as const, width: 130 },
@@ -101,6 +101,16 @@ function companyOf(node: OrgNodeVO): string {
   }
   return ''
 }
+/** 归属组织 = 项目组节点的直接上级部门（DEPARTMENT），找不到则回退项目组自身 */
+function departmentOf(node: OrgNodeVO): string {
+  const byId = new Map(orgNodes.value.map((n) => [n.id, n]))
+  let cur: OrgNodeVO | undefined = node.parentId ? byId.get(node.parentId) : undefined
+  while (cur) {
+    if (cur.type === 'DEPARTMENT') return cur.code
+    cur = cur.parentId ? byId.get(cur.parentId) : undefined
+  }
+  return node.code
+}
 const costCenterOptions = computed(() => {
   const fromOrg = orgNodes.value.filter((n) => COMPANY_TYPES.includes(n.type))
     .map((n) => ({ label: n.name, value: n.code }))
@@ -109,7 +119,7 @@ const costCenterOptions = computed(() => {
 })
 const teamOptionsAll = computed(() => {
   const fromOrg = orgNodes.value.filter((n) => TEAM_TYPES.includes(n.type))
-    .map((n) => ({ label: n.name, value: n.code, orgCode: n.code, companyCode: companyOf(n) }))
+    .map((n) => ({ label: n.name, value: n.code, orgCode: departmentOf(n), companyCode: companyOf(n) }))
   if (fromOrg.length) return fromOrg
   return [...new Map(rows.value.filter((r) => r.teamCode).map((r) =>
     [r.teamCode, { label: r.teamCode, value: r.teamCode, orgCode: r.orgCode, companyCode: r.costCenterCode }])).values()]
@@ -118,10 +128,23 @@ const editableTeamOptions = computed(() => teamOptionsAll.value.filter((t) =>
   !form.costCenterCode || !t.companyCode || t.companyCode === form.costCenterCode))
 const teamFilterOptions = computed(() => [...new Map(teamOptionsAll.value.map((t) => [t.value, t])).values()]
   .map((t) => ({ label: t.label, value: t.value })))
-/** 组织编码 → 展示名称（成本中心 / 项目组详情只读展示用；取不到时回退编码，不空白） */
+/** 组织编码 → 展示名称（归属组织 / 项目组 / 成本中心只读展示；取不到回退编码，不空白）
+ *  部门名四家公司都叫「研发部」，带公司简称区分（如「广州·研发部」）；项目节点显示项目组名。 */
 function orgName(code?: string): string {
   if (!code) return '-'
-  return orgNodes.value.find((n) => n.code === code)?.name || code
+  const byId = new Map(orgNodes.value.map((n) => [n.id, n]))
+  const node = orgNodes.value.find((n) => n.code === code)
+  if (!node) return code
+  if (node.type !== 'DEPARTMENT') return node.name
+  let cur = node.parentId ? byId.get(node.parentId) : undefined
+  while (cur) {
+    if (cur.type === 'COMPANY') {
+      const short = cur.name.match(/（(.+?)）/)?.[1]
+      return short ? `${short}·${node.name}` : `${cur.name}·${node.name}`
+    }
+    cur = cur.parentId ? byId.get(cur.parentId) : undefined
+  }
+  return node.name
 }
 
 function onCostCenterChange() {
@@ -138,14 +161,32 @@ function onTeamChange() {
 const detailOpen = ref(false)
 const detail = ref<ProjectVO | null>(null)
 const detailContracts = ref<ContractVO[]>([])
+const detailContractTotal = ref(0)
+const detailContractPage = ref(1)
+const detailContractSize = ref(10)
+async function loadDetailContracts() {
+  if (!detail.value) return
+  const res = await listContracts({
+    projectNo: detail.value.code, page: detailContractPage.value, size: detailContractSize.value
+  })
+  detailContracts.value = res.records || []
+  detailContractTotal.value = res.total || 0
+}
 async function openDetail(id: string) {
   try {
     detail.value = await getProject(id)
-    const res = await listContracts({ projectNo: detail.value.code, page: 1, size: 50 })
-    detailContracts.value = res.records || []
+    detailContractPage.value = 1
+    await loadDetailContracts()
     detailOpen.value = true
   } catch (e: any) { message.error(e?.message || '加载详情失败') }
 }
+const detailContractPagination = computed(() => ({
+  current: detailContractPage.value, pageSize: detailContractSize.value, total: detailContractTotal.value,
+  showSizeChanger: true, showTotal: (t: number) => `共 ${t} 份`,
+  onChange: (p: number, size: number) => {
+    detailContractPage.value = p; detailContractSize.value = size; loadDetailContracts()
+  }
+}))
 
 /* 新增 / 编辑 */
 const editOpen = ref(false)
@@ -313,6 +354,14 @@ onMounted(() => { load(); loadOrg() })
           <template v-else-if="column.key === 'type'">
             <a-tag :color="record.type === 'SALES' ? 'green' : record.type === 'PURCHASE' ? 'blue' : 'purple'">{{ typeLabel[record.type] || record.type }}</a-tag>
           </template>
+          <template v-else-if="column.key === 'orgCode' || column.key === 'teamCode'">
+            <a-tooltip :title="record[column.key as 'orgCode' | 'teamCode'] || ''">
+              <span class="cell-ellipsis">{{ orgName(record[column.key as 'orgCode' | 'teamCode']) }}</span>
+            </a-tooltip>
+          </template>
+          <template v-else-if="column.key === 'contractCount'">
+            <a @click="openDetail(record.id)">{{ record.contractCount || 0 }} 份</a>
+          </template>
           <template v-else-if="['budgetAmount', 'usedAmount'].includes(String(column.key))">{{ yuan(record[column.key as 'budgetAmount' | 'usedAmount']) }}</template>
           <template v-else-if="column.key === 'usage'">
             <div class="usage-cell">
@@ -362,7 +411,9 @@ onMounted(() => { load(); loadOrg() })
           <a-descriptions-item label="关联组织项目组">
             <a-tooltip :title="detail.teamCode || ''"><span>{{ orgName(detail.teamCode) }}</span></a-tooltip>
           </a-descriptions-item>
-          <a-descriptions-item label="归属组织 orgCode">{{ detail.orgCode || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="归属组织">
+            <a-tooltip :title="detail.orgCode || ''"><span>{{ orgName(detail.orgCode) }}</span></a-tooltip>
+          </a-descriptions-item>
           </a-descriptions>
           <div class="hint org-note">成本中心引用公司主体，项目组引用组织节点；归属组织由项目组带出，决定单据数据范围。</div>
         </a-card>
@@ -374,8 +425,9 @@ onMounted(() => { load(); loadOrg() })
             <a-descriptions-item label="关联合同">{{ detail.contractCount }} 份 / {{ yuan(detail.contractAmount) }}</a-descriptions-item>
           </a-descriptions>
         </a-card>
-        <div class="panel-section-title">归集合同（{{ detailContracts.length }} 份 · 在合同台账维护「所属项目」，此处只读反查）</div>
-        <a-table class="ft-table" row-key="no" :columns="contractColumns" :data-source="detailContracts" :pagination="false"
+        <div class="panel-section-title">归集合同（{{ detailContractTotal }} 份 · 在合同台账维护「所属项目」，此处只读反查）</div>
+        <a-table class="ft-table" row-key="no" :columns="contractColumns" :data-source="detailContracts" :loading="loading"
+                 :pagination="detailContractPagination" :class="{ 'tbl-empty-mode': !loading && !detailContracts.length }"
                  :scroll="detailContracts.length ? { x: 690 } : undefined">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'no'">
@@ -387,7 +439,7 @@ onMounted(() => { load(); loadOrg() })
             <template v-else-if="column.key === 'type'">{{ record.type === 'SALES' ? '销售' : '采购' }}</template>
             <template v-else-if="column.key === 'amount'">{{ yuan(record.amount) }}</template>
           </template>
-          <template #emptyText><div class="tbl-empty"><a-empty description="暂无归集合同" /></div></template>
+          <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无归集合同" /></div></template>
         </a-table>
       </template>
       <template #footer>

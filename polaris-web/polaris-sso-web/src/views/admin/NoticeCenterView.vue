@@ -364,8 +364,8 @@ async function load() {
     // 这样功能上线前就存在的在途单也会出现在待办里，审批完自动消失。
     const [noticeRes, pending] = await Promise.all([
       fetchMyNotices({ limit: 100 }),
-      fetchApprovals('pending')
-        .then((res) => res.data || [])
+      fetchApprovals('pending', { page: 1, size: 100 })
+        .then((res) => res.records || [])
         .catch(() => [])
     ])
     // 审批单索引：站内待办缺发起人/业务编码时从对应审批单补齐。

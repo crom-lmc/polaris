@@ -22,6 +22,15 @@
           <a-button size="small" type="primary" @click="openBatch(true)">批量通过</a-button>
           <a-button size="small" danger @click="openBatch(false)">批量驳回</a-button>
         </a-space>
+        <a-input-search
+          v-if="scope !== 'ops'"
+          v-model:value="keyword"
+          placeholder="搜索单据 / 单号 / 发起人"
+          allow-clear
+          class="head-search"
+          @search="handleKeywordSearch"
+          @change="handleKeywordChange"
+        />
         <a-dropdown v-if="store.can('approval:ops')">
           <a-button>导出</a-button>
           <template #overlay>
@@ -264,7 +273,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
@@ -332,20 +341,37 @@ const activeId = ref<string | null>(null)
 const drawerMode = ref<'view' | 'approve'>('view')
 const current = ref(1)
 const pageSize = ref(10)
+const keyword = ref('')
+const total = ref(0)
 
-/** 接口一次返回全量单据，这里做前端分页；分页条由 .ft-bottom 固定到滚动容器底部 */
+/** 真分页：total 由后端返回；分页条由 .ft-bottom 固定到滚动容器底部 */
 const pagination = computed(() => ({
   current: current.value,
   pageSize: pageSize.value,
-  total: rows.value.length,
+  total: total.value,
   showSizeChanger: true,
   showTotal: (t: number) => `共 ${t} 条`
 }))
 
+/** 翻页 / 改每页条数：同步分页状态后重新向后端取数 */
 function handleTableChange(pag: any) {
   current.value = pag?.current || 1
   pageSize.value = pag?.pageSize || pageSize.value
+  void load()
 }
+
+/** 搜索条件变化：重置到第一页再取数；输入过程做防抖，回车/点搜索立即执行 */
+let keywordTimer: ReturnType<typeof setTimeout> | undefined
+function handleKeywordSearch() {
+  clearTimeout(keywordTimer)
+  current.value = 1
+  void load()
+}
+function handleKeywordChange() {
+  clearTimeout(keywordTimer)
+  keywordTimer = setTimeout(handleKeywordSearch, 300)
+}
+onBeforeUnmount(() => clearTimeout(keywordTimer))
 
 /** 待办数量角标：独立维护，只在「待我审批」接口真正返回后更新。
  *  不能直接用 rows.length，否则切页签时 rows 还停留在上一个页签的数据，
@@ -417,8 +443,11 @@ function openDetail(record: ApprovalInstance, mode: 'view' | 'approve' = 'view')
 /** 切换页签：先清空旧数据再请求，避免上一页签的行数与角标在新页签上短暂闪现 */
 function handleScopeChange() {
   rows.value = []
+  total.value = 0
   selectedRowKeys.value = []
-  load()
+  // 切换视图回到第一页，避免停在一个已经不存在的页码上
+  current.value = 1
+  void load()
 }
 
 async function load() {
@@ -427,21 +456,25 @@ async function load() {
     return
   }
   const target = scope.value as ApprovalScope
-  // 切换视图 / 刷新后回到第一页，避免停在一个已经不存在的页码上
-  current.value = 1
   loading.value = true
   errorMsg.value = ''
   try {
-    const res = await fetchApprovals(target)
-    const list = res.data || []
-    // 角标是全局待办数，与当前停留页签无关，拿到就更新
-    if (target === 'pending') pendingCount.value = list.length
+    const pageData = await fetchApprovals(target, {
+      page: current.value,
+      size: pageSize.value,
+      keyword: keyword.value.trim()
+    })
+    const list = pageData?.records || []
+    // 角标是全局待办数，与当前停留页签、当前页无关，用后端 total 独立维护
+    if (target === 'pending') pendingCount.value = pageData?.total ?? 0
     // 请求返回时用户已切到别的页签：丢弃这批数据，避免覆盖当前页签内容
     if (target !== scope.value) return
     rows.value = list
+    total.value = pageData?.total ?? 0
   } catch (e) {
     if (target !== scope.value) return
     rows.value = []
+    total.value = 0
     errorMsg.value = (e as Error).message
   } finally {
     if (target === scope.value) loading.value = false
@@ -713,6 +746,14 @@ onMounted(load)
   align-items: center;
   gap: 8px;
   flex: none;
+}
+.head-search {
+  width: 220px;
+}
+@media (max-width: 760px) {
+  .head-search {
+    width: 140px;
+  }
 }
 /* 运营页：整块在 .ft-scroll 里纵向滚动，卡片与表格共用 panel 边框 */
 .ops {

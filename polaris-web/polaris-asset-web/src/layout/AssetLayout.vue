@@ -59,8 +59,7 @@ import {
   LineChartOutlined,
   LogoutOutlined,
   MenuOutlined,
-  SwapOutlined,
-  ToolOutlined
+  SwapOutlined
 } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
@@ -89,7 +88,6 @@ const menuRoutes: Record<string, { path: string; icon: any }> = {
   'asset:use:list': { path: '/uses', icon: SwapOutlined },
   'asset:consumable:list': { path: '/consumables', icon: InboxOutlined },
   'asset:transfer:list': { path: '/transfers', icon: SwapOutlined },
-  'asset:repair:list': { path: '/repairs', icon: ToolOutlined },
   'asset:check:list': { path: '/checks', icon: AuditOutlined },
   'asset:depreciation:list': { path: '/depreciations', icon: LineChartOutlined },
   'asset:dispose:list': { path: '/disposes', icon: DeleteOutlined },

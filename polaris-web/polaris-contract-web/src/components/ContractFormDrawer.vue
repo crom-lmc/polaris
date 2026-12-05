@@ -12,7 +12,7 @@ import { useOrgDirectory } from '@/composables/useOrgDirectory'
 import {
   saveContract, updateContract, changeContractStatus, convertPurchasePlan,
   getProjectOptions, listPartners, uploadContractAttachment, fetchActiveEmployees, listItems,
-  type ContractVO, type ContractSave, type ProjectOptionVO, type PartnerVO, type OrgEmployeeVO,
+  type ContractVO, type ContractSave, type PartnerVO,
   type PurchasePlanVO, type PurchasePlanItemVO
 } from '@/api/contract'
 import ContractItemsEditor from '@/components/ContractItemsEditor.vue'
@@ -148,32 +148,29 @@ async function loadPartnerPicker(params: PickerLoadParams): Promise<PickerResult
 
 async function loadProjectPicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
-    const all: ProjectOptionVO[] = await getProjectOptions() || []
-    const kw = params.keyword.trim().toLowerCase()
-    const filtered = all.filter((p) => p.status === 'ACTIVE' &&
-      (!kw || p.code.toLowerCase().includes(kw) || p.name.toLowerCase().includes(kw)))
-    const start = (params.page - 1) * params.size
+    const res = await getProjectOptions({
+      page: params.page, size: params.size, keyword: params.keyword || undefined
+    })
     return {
-      records: filtered.slice(start, start + params.size).map((p) => ({
+      records: (res.records || []).map((p) => ({
         code: p.code, name: p.name, statusLabel: projectStatusLabel[p.status] || p.status, raw: p
       })),
-      total: filtered.length
+      total: res.total || 0
     }
   } catch { return { records: [], total: 0 } }
 }
 
 async function loadOwnerPicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
-    const all = await fetchActiveEmployees() || []
-    const kw = params.keyword.trim().toLowerCase()
+    const res = await fetchActiveEmployees({
+      page: params.page, size: params.size, keyword: params.keyword || undefined
+    })
     const orgNameOf = (orgId?: string) => orgId ? (orgNodes.value.find((n) => n.id === orgId)?.name || '') : ''
-    const filtered = all.filter((e) => !kw || e.name.toLowerCase().includes(kw) || (e.empNo || '').toLowerCase().includes(kw))
-    const start = (params.page - 1) * params.size
     return {
-      records: filtered.slice(start, start + params.size).map((e: OrgEmployeeVO) => ({
+      records: (res.records || []).map((e) => ({
         name: e.name, empNo: e.empNo, orgName: orgNameOf(e.orgId), orgId: e.orgId, raw: e
       })),
-      total: filtered.length
+      total: res.total || 0
     }
   } catch { return { records: [], total: 0 } }
 }

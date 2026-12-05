@@ -2,11 +2,12 @@ import type { PageConfig } from './pages'
 
 const cardStatus: Record<string, string> = { IDLE: '闲置', IN_USE: '使用中', REPAIR: '维修中', DISPOSED: '已处置' }
 const docStatus: Record<string, string> = { INBOUNDED: '已入库', IN_USE: '领用中', RETURNED: '已归还', DRAFT: '草稿', DONE: '完成', WAITING: '待处理' }
+const disposeMethod: Record<string, string> = { SCRAP: '报废', SELL: '变卖', SALE: '变卖', '报废': '报废', '变卖': '变卖' }
 const statusOptions = Object.entries(docStatus).map(([value, label]) => ({ value, label }))
 
 export const assetPages: Record<string, PageConfig> = {
   cards: {
-    key: 'cards', path: 'cards', title: '资产卡片', appCode: 'asset', searchPlaceholder: '资产编号/名称/保管人',
+    key: 'cards', path: 'cards', title: '资产管理', appCode: 'asset', searchPlaceholder: '资产编号/名称/保管人',
     columns: [
       { title: '资产编号', dataIndex: 'assetNo', width: 190 },
       { title: '资产名称', dataIndex: 'name', width: 180, ellipsis: true },
@@ -131,17 +132,6 @@ export const assetPages: Record<string, PageConfig> = {
     ],
     createPerm: 'asset:transfer:edit', editPerm: 'asset:transfer:edit', minWidth: 850
   },
-  repairs: {
-    key: 'repairs', path: 'repairs', title: '维修管理', appCode: 'asset', searchPlaceholder: '维修单/资产编号/审批实例',
-    columns: [
-      { title: '维修单号', dataIndex: 'no', width: 190 }, { title: '资产编号', dataIndex: 'cardNo', width: 190 },
-      { title: '审批实例', dataIndex: 'approvalInstanceId', width: 190 }, { title: '故障描述', dataIndex: 'fault', width: 240, ellipsis: true },
-      { title: '维修方', dataIndex: 'vendor', width: 140 }, { title: '金额', dataIndex: 'amount', width: 110 },
-      { title: '状态', dataIndex: 'status', width: 100, labels: docStatus }
-    ],
-    fields: [{ key: 'cardNo', label: '资产编号', type: 'asset' as const, required: true, placeholder: '点击选择资产编号' }, { key: 'approvalInstanceId', label: '审批实例号' }, { key: 'fault', label: '故障描述', type: 'textarea' as const, required: true }, { key: 'vendor', label: '维修方' }, { key: 'amount', label: '金额', type: 'number' as const, required: true }],
-    createPerm: 'asset:repair:edit', editPerm: 'asset:repair:edit', minWidth: 1060
-  },
   checks: {
     key: 'checks', path: 'checks', title: '盘点管理', appCode: 'asset', searchPlaceholder: '盘点单/盘点名称',
     columns: [
@@ -164,7 +154,7 @@ export const assetPages: Record<string, PageConfig> = {
     key: 'disposes', path: 'disposes', title: '报废处置', appCode: 'asset', searchPlaceholder: '处置单/资产编号',
     columns: [
       { title: '处置单号', dataIndex: 'no', width: 190 }, { title: '资产编号', dataIndex: 'cardNo', width: 190 },
-      { title: '来源盘点单', dataIndex: 'sourceCheckNo', width: 190 }, { title: '处置方式', dataIndex: 'method', width: 110 },
+      { title: '来源盘点单', dataIndex: 'sourceCheckNo', width: 190 }, { title: '处置方式', dataIndex: 'method', width: 110, labels: disposeMethod },
       { title: '释放预算', dataIndex: 'releasedBudget', width: 120 }, { title: '凭证', dataIndex: 'voucherNo', width: 190 },
       { title: '状态', dataIndex: 'status', width: 100, labels: docStatus }
     ],

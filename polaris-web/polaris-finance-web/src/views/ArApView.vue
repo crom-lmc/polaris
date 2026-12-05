@@ -10,12 +10,13 @@ import {
   type ArApVO, type ArApStatsVO, type ArApSave, type AgingBucketVO, type WriteOffRequest, type DictOption, type PaymentPlanOptionVO
 } from '@/api/finance'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import VoucherDetailDrawer from '@/components/VoucherDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
 import AttachmentLinks from '@shared/components/AttachmentLinks.vue'
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
-import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
+import { paginateLocalPicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
 import { useCreatedRange } from '@/composables/useCreatedRange'
 import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 import EntityPickerModal, { type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
@@ -37,6 +38,8 @@ const status = ref<string>()
 const keyword = ref('')
 const contractNo = ref<string | undefined>()
 const ageFilter = ref<AgingBucketVO | null>(null)
+const ageMin = ref<number | undefined>(undefined)
+const ageMax = ref<number | undefined>(undefined)
 const { createdRange, createdParams, resetCreatedRange } = useCreatedRange()
 
 const typeOptions = [{ label: '应收', value: 'AR' }, { label: '应付', value: 'AP' }]
@@ -89,6 +92,15 @@ const detailInvoiceType = computed(() => {
   return invoiceTypeOptions.value.find((o) => o.value === v)?.label || v
 })
 
+/** 关联凭证：列表与单据详情里的凭证号均直接打开凭证信息抽屉 */
+const voucherOpen = ref(false)
+const voucherNo = ref<string | undefined>()
+function openVoucher(no?: string) {
+  if (!no) return
+  voucherNo.value = no
+  voucherOpen.value = true
+}
+
 const columns = [
   { title: '单号', dataIndex: 'no', key: 'no', width: 170 },
   { title: '往来单位', key: 'party', width: 220 },
@@ -108,6 +120,7 @@ const columns = [
 const filterParams = () => ({
   type: type.value || undefined, status: status.value || undefined,
   keyword: keyword.value || undefined, contractNo: contractNo.value || undefined,
+  ageMin: ageMin.value, ageMax: ageMax.value,
   ...createdParams.value
 })
 const query = (p: number, s: number) => ({ ...filterParams(), page: p, size: s })
@@ -123,7 +136,7 @@ async function load() {
 }
 async function loadStats() {
   try {
-    const [s, buckets] = await Promise.all([getArApStats(filterParams()), listAging()])
+    const [s, buckets] = await Promise.all([getArApStats(filterParams()), listAging(filterParams())])
     stats.value = s
     aging.value = buckets || []
   } catch { /* 统计失败不影响列表 */ }
@@ -137,9 +150,10 @@ function onPagerChange(p: number, s: number) {
 function reset() {
   type.value = undefined; status.value = undefined; keyword.value = ''
   contractNo.value = undefined; resetCreatedRange(); ageFilter.value = null
+  ageMin.value = undefined; ageMax.value = undefined
   page.value = 1; load(); loadStats()
 }
-watch([type, status, contractNo, createdRange], () => { page.value = 1; load(); loadStats() })
+watch([type, status, contractNo, createdRange, ageMin, ageMax], () => { page.value = 1; load(); loadStats() })
 useDebouncedWatch(keyword, () => { page.value = 1; load(); loadStats() })
 
 const invoiceTypeOptions = ref<{ label: string; value: string }[]>([])
@@ -209,14 +223,11 @@ const apBalance = computed(() => stats.value.apBalance || 0)
 const overdue = computed(() => stats.value.overdue || 0)
 
 function pickAging(b: AgingBucketVO) {
-  ageFilter.value = ageFilter.value?.label === b.label ? null : b
-  // 后端没有账龄筛选参数：按当前页数据的 ageDays 过滤并提示口径
-  if (ageFilter.value) message.info(`已按账龄区间「${b.label}」筛选（当前页数据）`)
+  const active = ageFilter.value?.label === b.label
+  ageFilter.value = active ? null : b
+  ageMin.value = active ? undefined : b.minDays
+  ageMax.value = active ? undefined : (b.maxDays >= 2147483647 ? undefined : b.maxDays)
 }
-const displayRows = computed(() => {
-  if (!ageFilter.value) return rows.value
-  return rows.value.filter((a) => a.ageDays != null && a.ageDays >= ageFilter.value!.minDays && a.ageDays <= ageFilter.value!.maxDays)
-})
 
 async function act(row: ArApVO, fn: (id: string) => Promise<unknown>, ok: string) {
   try { await fn(row.id); message.success(ok); load(); loadStats() }
@@ -330,7 +341,8 @@ const deptPickerOpen = ref(false)
 const partnerLabel = computed(() => form.type === 'AR' ? '客户' : '供应商')
 
 async function loadDeptPicker(params: PickerLoadParams): Promise<PickerResult> {
-  return paginatePicker(orgRows(orgNodes.value, pathOf), params)
+  // 组织树是全量主数据、后端无分页接口，这里仅做本地分页展示
+  return paginateLocalPicker(orgRows(orgNodes.value, pathOf), params)
 }
 function onDeptPicked(row: PickerRow) { form.dept = row.name }
 /** 账期或发生日期变化即推算到期日；账期清空时到期日一并清空，由后端再做最终派生 */
@@ -477,7 +489,7 @@ async function saveAndSubmit() {
           <span class="st-foot"><b class="trend-down">{{ stats.apCount }} 笔</b><span class="muted">含合同应付</span></span>
         </div>
       </div>
-      <a-card class="panel-card" title="应收账龄分布（区间来自后端埋点，点击筛选当前页明细）" size="small">
+      <a-card class="panel-card" title="应收账龄分布" size="small">
         <div class="aging">
           <div v-for="a in aging" :key="a.label" class="aging-row clickable"
                :class="{ active: ageFilter?.label === a.label }" @click="pickAging(a)">
@@ -490,10 +502,10 @@ async function saveAndSubmit() {
         </div>
       </a-card>
       <a-card class="panel-card" title="往来明细（合同 → 应收应付单 → 会计凭证）" size="small">
-        <a-table class="ft-table" style="--ft-min-width: 2130px" row-key="id" :columns="columns" :data-source="displayRows"
+        <a-table class="ft-table" style="--ft-min-width: 2130px" row-key="id" :columns="columns" :data-source="rows"
                  :loading="loading" :pagination="false"
-                 :class="{ 'tbl-empty-mode': !loading && !displayRows.length }"
-                 :scroll="displayRows.length ? { x: 2130 } : undefined">
+                 :class="{ 'tbl-empty-mode': !loading && !rows.length }"
+                 :scroll="rows.length ? { x: 2130 } : undefined">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'no'">
               <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
@@ -536,8 +548,8 @@ async function saveAndSubmit() {
               <span v-else class="muted">-</span>
             </template>
             <template v-else-if="column.key === 'voucher'">
-              <a-tooltip v-if="record.voucherNo" :title="record.voucherNo">
-                <a class="cell-ellipsis" @click="message.info(`凭证号 ${record.voucherNo}`)">{{ record.voucherNo }}</a>
+              <a-tooltip v-if="record.voucherNo" :title="`查看凭证 ${record.voucherNo}`">
+                <a class="cell-ellipsis" @click="openVoucher(record.voucherNo)">{{ record.voucherNo }}</a>
               </a-tooltip>
               <span v-else class="muted">未生成</span>
             </template>
@@ -687,7 +699,10 @@ async function saveAndSubmit() {
           <a-descriptions-item label="关联合同" :span="2">{{ detail.contractNo || '-' }}</a-descriptions-item>
           <a-descriptions-item label="关联计划">{{ detail.paymentPlanNo || '-' }}</a-descriptions-item>
           <a-descriptions-item label="付款阶段">{{ paymentStageText[detail.paymentStage || ''] || detail.paymentStage || '-' }}</a-descriptions-item>
-          <a-descriptions-item label="关联凭证">{{ detail.voucherNo || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="关联凭证">
+            <a v-if="detail.voucherNo" @click="openVoucher(detail.voucherNo)">{{ detail.voucherNo }}</a>
+            <span v-else>-</span>
+          </a-descriptions-item>
           <a-descriptions-item label="发票号">{{ detail.invoiceNo || '-' }}</a-descriptions-item>
           <a-descriptions-item label="发票类型">{{ detailInvoiceType }}</a-descriptions-item>
           <a-descriptions-item label="账期天数">{{ detail.creditDays ?? '-' }}</a-descriptions-item>
@@ -714,5 +729,6 @@ async function saveAndSubmit() {
                        row-key="code" initial-match-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"
                        :load="loadDeptPicker" @confirm="onDeptPicked" />
     <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="860" @done="reload" />
+    <VoucherDetailDrawer v-model:open="voucherOpen" :voucher-no="voucherNo" />
   </section>
 </template>

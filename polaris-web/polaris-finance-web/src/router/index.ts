@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { firstAllowedRoutePath } from '@shared/firstAllowedRoute'
 import { useUserStore } from '@/stores/user'
 import { gotoAuthorize } from '@/api/finance'
 import { renderAppTitle, resolveAppName } from '@/utils/appTitle'
@@ -38,6 +39,10 @@ router.beforeEach(async (to) => {
   }
   void resolveAppName('finance').then(() => renderAppTitle(to.meta.title as string | undefined))
   if (to.meta.perm && !store.can(to.meta.perm as string)) {
+    if (to.path === '/' || to.path === '/overview') {
+      const fallback = firstAllowedRoutePath(router.options.routes, (code) => store.can(code))
+      if (fallback) return fallback
+    }
     return '/no-access'
   }
   return true

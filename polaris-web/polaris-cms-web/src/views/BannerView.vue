@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { createBanner, deleteBanner, listBanners, updateBanner, type BannerItem } from '@/api/cms'
+import { createBanner, deleteBanner, pageBanners, updateBanner, type BannerItem } from '@/api/cms'
 import { confirmAction } from '@/utils/confirm'
 
 const loading = ref(false)
@@ -19,32 +19,31 @@ const columns = [
   { title: '操作', key: 'action', width: 160 }
 ]
 
+const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
-/** 接口返回全量列表，这里做前端分页；分页条由 ft-bottom 固定到滚动容器底部 */
-const pagedList = computed(() => {
-  const start = (page.value - 1) * pageSize.value
-  return list.value.slice(start, start + pageSize.value)
-})
+/** 服务端分页：page/size/keyword 下推，list/total 由后端返回；分页条由 ft-bottom 固定到滚动容器底部 */
 const pagination = computed(() => ({
   current: page.value,
   pageSize: pageSize.value,
-  total: list.value.length,
+  total: total.value,
   showSizeChanger: true,
   showTotal: (t: number) => `共 ${t} 条`
 }))
 function onTableChange(pag: any) {
   page.value = pag?.current || 1
   pageSize.value = pag?.pageSize || pageSize.value
+  void load()
 }
 
 onMounted(load)
 
 async function load() {
-  page.value = 1
   loading.value = true
   try {
-    list.value = await listBanners()
+    const data = await pageBanners({ page: page.value, size: pageSize.value })
+    list.value = data.list
+    total.value = data.total
   } catch (e: any) {
     message.error(e?.message || '加载失败')
   } finally {
@@ -110,7 +109,7 @@ const askDelete = (r: BannerItem) =>
     </div>
 
     <section class="ft-scroll ft-bottom">
-    <a-table class="ft-table" :columns="columns" :data-source="pagedList" :loading="loading" row-key="id" :pagination="pagination" @change="onTableChange">
+    <a-table class="ft-table" :columns="columns" :data-source="list" :loading="loading" row-key="id" :pagination="pagination" @change="onTableChange">
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'preview'">
           <a-image :src="record.imageUrl" :width="110" :height="56" style="object-fit: cover" />

@@ -6,7 +6,7 @@ import { ReloadOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import {
   listContracts, getContractStats, deleteContract, changeContractStatus,
-  getProjectOptions, listPartners, fetchContractApprovalInfo,
+  getAllProjectOptions, listPartners, fetchContractApprovalInfo,
   type ContractVO, type ContractStats, type ProjectOptionVO
 } from '@/api/contract'
 import { yuan } from '@/utils/format'
@@ -80,13 +80,15 @@ const pagination = computed(() => ({
 async function load() {
   loading.value = true
   try {
+    // 列表与顶部统计共用同一套筛选 + 数据范围，统计取全量不受分页影响
+    const params = {
+      type: query.type, status: query.status, keyword: query.keyword || undefined,
+      projectNo: query.projectNo, partnerCode: query.partnerCode,
+      ...createdParams.value
+    }
     const [res, st] = await Promise.all([
-      listContracts({
-        type: query.type, status: query.status, keyword: query.keyword || undefined,
-        projectNo: query.projectNo, partnerCode: query.partnerCode,
-        ...createdParams.value, page: query.page, size: query.size
-      }),
-      getContractStats({ type: query.type, ...createdParams.value })
+      listContracts({ ...params, page: query.page, size: query.size }),
+      getContractStats(params)
     ])
     rows.value = res.records || []
     total.value = res.total || 0
@@ -97,7 +99,7 @@ async function load() {
 function resetAndLoad() { query.page = 1; load() }
 async function loadOptions() {
   try {
-    const ps: ProjectOptionVO[] = await getProjectOptions()
+    const ps: ProjectOptionVO[] = await getAllProjectOptions()
     projectOptions.value = (ps || []).map((p) => ({ label: `${p.code} · ${p.name}`, value: p.code }))
   } catch { projectOptions.value = [] }
   try {

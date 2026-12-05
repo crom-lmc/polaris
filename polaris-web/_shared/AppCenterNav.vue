@@ -140,14 +140,8 @@ const GROUP_DEFS = [
   { type: 'PORTAL', label: '星员生活区', codes: ['portal', 'forum', 'service'] }
 ]
 
-/** 门户、论坛、北极星会·会议管理是全员应用：即使账号授权接口不可用，也始终在应用中心保留入口 */
-const PUBLIC_APP_CODES = ['portal', 'forum', 'meeting']
-
-/** 应用中心只展示已授权应用；接口失败时收敛为「全员应用 + 当前应用」，不再展示全部应用 */
-const authorizedCodes = ref<Set<string>>(new Set(PUBLIC_APP_CODES))
-const visibleApps = computed(() => ALL_APPS.filter(
-  a => authorizedCodes.value.has(a.code) || a.code === props.currentCode
-))
+/** 应用中心是平台统一导航，无条件展示全部应用；能否进入由目标应用 OAuth 签码时的 myApps 授权校验兜底 */
+const visibleApps = computed(() => ALL_APPS)
 const visibleCount = computed(() => visibleApps.value.length)
 
 const open = ref(false)
@@ -187,33 +181,29 @@ const filteredGroups = computed<Group[]>(() => {
 })
 
 /**
- * 已授权应用与应用名同源，取 /api/accounts/me/apps；各应用响应壳有两种：
- * { code:0, data:[{code,name}] } 与 { code:0, data:{ data:[...] } }，两种都兼容。
+ * 应用名从 /api/accounts/me/apps 同步（与「我的应用」同名），接口仅用于取名，不决定可见性。
+ * 各应用响应壳有两种：{ code:0, data:[{code,name}] } 与 { code:0, data:{ data:[...] } }，都兼容。
+ * 失败时保留 ALL_APPS 兜底名，应用照常展示，不影响导航。
  */
-async function loadAuthorizedApps() {
+async function loadAppNames() {
   try {
     const token = findAccessToken()
     const headers: Record<string, string> = {}
     if (token) headers.Authorization = `Bearer ${token}`
     const res = await fetch('/api/accounts/me/apps', { credentials: 'include', headers })
     const body = await res.json()
-    if (!res.ok || body?.code !== 0) throw new Error('加载应用列表失败')
+    if (!res.ok || body?.code !== 0) return
     const raw = body?.data
     const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : []
-    const codes = new Set<string>(PUBLIC_APP_CODES)
     const names: Record<string, string> = {}
     for (const item of list) {
-      if (!item?.code) continue
-      codes.add(item.code)
-      if (typeof item.name === 'string' && item.name.trim()) {
+      if (item?.code && typeof item.name === 'string' && item.name.trim()) {
         names[item.code] = item.name.trim()
       }
     }
-    authorizedCodes.value = codes
     if (Object.keys(names).length) appNames.value = names
   } catch {
-    // 接口不可用时收敛为全员应用 + 当前应用，不把未授权应用展示出来
-    authorizedCodes.value = new Set(PUBLIC_APP_CODES)
+    // 名字同步失败不影响展示，保留 ALL_APPS 兜底名
   }
 }
 
@@ -338,7 +328,7 @@ onMounted(() => {
   document.addEventListener('click', onDocClick)
   document.addEventListener('keydown', onKey)
   void loadGroupLabels()
-  void loadAuthorizedApps()
+  void loadAppNames()
 })
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)

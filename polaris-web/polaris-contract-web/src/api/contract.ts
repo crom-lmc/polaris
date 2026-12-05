@@ -292,7 +292,11 @@ export interface ProjectSave {
 export const listProjects = (params: {
   code?: string; name?: string; type?: string; status?: string; page: number; size: number
 }) => request.get<never, PageResult<ProjectVO>>('/api/contract/projects', { params })
-export const getProjectOptions = () => request.get<never, ProjectOptionVO[]>('/api/contract/projects/options')
+/** 项目选择器：关键字与分页下推，返回 records/total */
+export const getProjectOptions = (params: { page: number; size: number; keyword?: string }) =>
+  request.get<never, PageResult<ProjectOptionVO>>('/api/contract/projects/options/page', { params })
+/** 台账筛选项等需要全量项目下拉的场景继续走旧端点 */
+export const getAllProjectOptions = () => request.get<never, ProjectOptionVO[]>('/api/contract/projects/options')
 export const getProject = (id: string) => request.get<never, ProjectVO>(`/api/contract/projects/${id}`)
 export const saveProject = (data: ProjectSave) => request.post<never, ProjectVO>('/api/contract/projects', data)
 export const updateProject = (id: string, data: ProjectSave) =>
@@ -438,8 +442,11 @@ export const listContracts = (params: {
   type?: string; status?: string; keyword?: string; projectNo?: string; partnerCode?: string;
   from?: string; to?: string; page: number; size: number
 }) => request.get<never, PageResult<ContractVO>>('/api/contract/contracts', { params })
-export const getContractStats = (params: { type?: string; from?: string; to?: string }) =>
-  request.get<never, ContractStats>('/api/contract/contracts/stats', { params })
+/** 顶部统计：与列表同筛选 + 数据范围全量聚合，与分页无关 */
+export const getContractStats = (params: {
+  type?: string; status?: string; keyword?: string; projectNo?: string; partnerCode?: string;
+  from?: string; to?: string
+}) => request.get<never, ContractStats>('/api/contract/contracts/stats', { params })
 export const getContract = (id: string) => request.get<never, ContractVO>(`/api/contract/contracts/${id}`)
 export const getContractByNo = (no: string) => request.get<never, ContractVO>(`/api/contract/contracts/by-no/${encodeURIComponent(no)}`)
 export const saveContract = (data: ContractSave) => request.post<never, ContractVO>('/api/contract/contracts', data)
@@ -784,9 +791,19 @@ export interface PurchasePlanProfileVO {
 export const fetchPurchasePlanProfile = () =>
   request.get<never, PurchasePlanProfileVO>('/api/contract/purchase-plans/my-profile')
 
+export interface PurchasePlanSummary {
+  total: number
+  amount: number
+  pending: number
+  converted: number
+}
 export const listPurchasePlans = (params: {
   no?: string; status?: string; keyword?: string; from?: string; to?: string; page: number; size: number
 }) => request.get<never, PageResult<PurchasePlanVO>>('/api/contract/purchase-plans', { params })
+/** 概览统计：按当前筛选 + 数据范围全量聚合，与列表分页无关 */
+export const summaryPurchasePlans = (params: {
+  no?: string; status?: string; keyword?: string; from?: string; to?: string
+}) => request.get<never, PurchasePlanSummary>('/api/contract/purchase-plans/summary', { params })
 export const getPurchasePlan = (id: string) =>
   request.get<never, PurchasePlanVO>(`/api/contract/purchase-plans/${id}`)
 export const savePurchasePlan = (data: PurchasePlanSave) =>
@@ -834,8 +851,11 @@ export interface OrgEmployeeVO {
 /** 成本中心（公司主体）与项目组从 EHR 组织树只读引用，不在本应用维护。 */
 export const fetchOrgTree = () => request.get<never, OrgNodeVO[]>('/api/contract/orgs/tree')
 
-/** 全部已开户、未离职员工，人员下拉候选（姓名/工号）。 */
-export const fetchActiveEmployees = () => request.get<never, OrgEmployeeVO[]>('/api/contract/orgs/employees/active')
+/** 人员选择器：关键字与分页下推，返回 records/total（EHR 主数据暂无分页，由合同侧服务端分页） */
+export const fetchActiveEmployees = (params: { page: number; size: number; keyword?: string }) =>
+  request.get<never, PageResult<OrgEmployeeVO>>('/api/contract/orgs/employees/active/page', { params })
+/** 表单内 select 下拉需要全量候选时走旧端点（非分页选择器） */
+export const fetchAllActiveEmployees = () => request.get<never, OrgEmployeeVO[]>('/api/contract/orgs/employees/active')
 
 /* ==================== 供应商黑名单 ==================== */
 

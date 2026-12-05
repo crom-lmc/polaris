@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import {
-  fetchOrgTree, fetchActiveEmployees,
+  fetchOrgTree, fetchAllActiveEmployees,
   type OrgNodeVO, type OrgEmployeeVO
 } from '@/api/contract'
 
@@ -49,7 +49,7 @@ export function useOrgDirectory() {
     loading.value = true
     const [orgs, emps] = await Promise.all([
       fetchOrgTree().catch(() => [] as OrgNodeVO[]),
-      fetchActiveEmployees().catch(() => [] as OrgEmployeeVO[])
+      fetchAllActiveEmployees().catch(() => [] as OrgEmployeeVO[])
     ])
     orgNodes.value = orgs || []
     employees.value = emps || []

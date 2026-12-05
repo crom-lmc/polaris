@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { firstAllowedRoutePath } from '@shared/firstAllowedRoute'
 import { gotoAuthorize } from '@/api/forum'
 import { useUserStore } from '@/stores/user'
 import { applyAppTitle } from '@/utils/appTitle'
@@ -39,7 +40,13 @@ router.beforeEach(async (to) => {
     return false
   }
   void applyAppTitle(store.me?.appCode || 'forum-admin')
-  if (to.meta.perm && !store.can(to.meta.perm as string)) return '/no-access'
+  if (to.meta.perm && !store.can(to.meta.perm as string)) {
+    if (to.path === '/') {
+      const fallback = firstAllowedRoutePath(router.options.routes, (code) => store.can(code))
+      if (fallback) return fallback
+    }
+    return '/no-access'
+  }
   return true
 })
 

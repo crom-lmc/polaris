@@ -4,8 +4,8 @@
       <a-input v-model:value="keyword" :placeholder="config.searchPlaceholder" allow-clear class="search-input" @press-enter="load" />
       <a-select v-if="config.statusOptions?.length" v-model:value="status" placeholder="状态" allow-clear class="status-select"
                 :options="config.statusOptions" @change="load" />
-      <span class="grow" />
       <a-button title="刷新" @click="load">刷新</a-button>
+      <span class="grow" />
       <a-button v-if="config.createPerm && store.can(config.createPerm)" type="primary" @click="openCreate">
         <PlusOutlined /> 新建
       </a-button>
@@ -81,7 +81,7 @@
       <template #footer>
         <a-space :size="8">
           <a-button @click="formOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submit">确定</a-button>
+          <a-button type="primary" :loading="saving" @click="submit">提交</a-button>
         </a-space>
       </template>
     </a-drawer>
@@ -118,7 +118,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { ApartmentOutlined, PlusOutlined, UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
-import { del, get, post, put } from '@/api/app'
+import { del, get, post, put, type PageShell } from '@/api/app'
 import { useUserStore } from '@/stores/user'
 import type { FieldDef, PageConfig, RowAction } from '@/config/pages'
 
@@ -181,31 +181,33 @@ function openPicker(f: FieldDef) {
 
 async function loadConsumablePicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
-    const res = await get<{ records: Array<Record<string, any>> }>('/api/asset/consumables',
-      { keyword: '', current: 1, size: 500 })
-    const kw = params.keyword.trim().toLowerCase()
-    const filtered = (res?.records || []).filter((r) => !kw ||
-      [r.name, r.spec, r.category].join(' ').toLowerCase().includes(kw))
-    const start = (params.page - 1) * params.size
-    return { records: filtered.slice(start, start + params.size), total: filtered.length }
+    // keyword / 分页下推给后端，直接读 records + total，不再前端 filter + slice
+    const res = await get<PageShell<Record<string, any>>>('/api/asset/consumables', {
+      current: params.page,
+      size: params.size,
+      keyword: params.keyword
+    })
+    return { records: res?.records || [], total: res?.total || 0 }
   } catch { return { records: [], total: 0 } }
 }
 
 async function loadAssetPicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
     const statuses = pickerField.value?.assetStatuses?.length ? pickerField.value.assetStatuses : ['IDLE']
-    const res = await get<{ records: Array<Record<string, any>>; total?: number }>('/api/asset/cards',
-      { keyword: '', current: 1, size: 500, status: statuses[0] })
-    const kw = params.keyword.trim().toLowerCase()
-    const filtered = (res?.records || []).filter((r) => statuses.includes(r.status) && (!kw ||
-      [r.assetNo, r.name, r.spec, r.deptName].join(' ').toLowerCase().includes(kw)))
-    const start = (params.page - 1) * params.size
+    const res = await get<PageShell<Record<string, any>>>('/api/asset/cards', {
+      current: params.page,
+      size: params.size,
+      keyword: params.keyword,
+      // 后端支持 status 单值精确过滤，当前配置均为单状态；
+      // 若将来需要多状态，需后端提供 statuses 参数后再下推，前端不再按状态二次过滤。
+      status: statuses[0]
+    })
     return {
-      records: filtered.slice(start, start + params.size).map((r) => ({
+      records: (res?.records || []).map((r) => ({
         assetNo: r.assetNo, name: r.name, spec: r.spec, deptName: r.deptName,
         statusText: r.status === 'IN_USE' ? '在用' : '在库'
       })),
-      total: filtered.length
+      total: res?.total || 0
     }
   } catch { return { records: [], total: 0 } }
 }
@@ -217,23 +219,32 @@ async function ensureOrgNodes() {
   } catch { orgNodes.value = [] }
 }
 
+/**
+ * 人员后端已提供分页版本 /api/contract/orgs/employees/active/page：下推 page/size/keyword。
+ * 组织树仍是主数据全量接口（树形结构不适合分页），只用于把 orgId 映射成组织名。
+ */
 async function loadPersonPicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
     await ensureOrgNodes()
-    const all = await get<Array<{ id: string; name: string; empNo: string; orgId: string }>>('/api/contract/orgs/employees/active') || []
-    const kw = params.keyword.trim().toLowerCase()
+    const res = await get<PageShell<Record<string, any>>>('/api/contract/orgs/employees/active/page', {
+      page: params.page,
+      size: params.size,
+      keyword: params.keyword
+    })
     const orgNameOf = (orgId?: string) => orgId ? (orgNodes.value.find((n) => n.id === orgId)?.name || '') : ''
-    const filtered = all.filter((e) => !kw || e.name.toLowerCase().includes(kw) || (e.empNo || '').toLowerCase().includes(kw))
-    const start = (params.page - 1) * params.size
     return {
-      records: filtered.slice(start, start + params.size).map((e) => ({
+      records: (res?.records || []).map((e) => ({
         name: e.name, empNo: e.empNo, orgName: orgNameOf(e.orgId), orgId: e.orgId
       })),
-      total: filtered.length
+      total: res?.total || 0
     }
   } catch { return { records: [], total: 0 } }
 }
 
+/**
+ * 组织树是主数据全量接口且为树形结构，后端没有分页版本（数据量即组织规模），
+ * 这里保留本地 filter + slice，不伪装成后端分页。
+ */
 async function loadOrgPicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
     await ensureOrgNodes()

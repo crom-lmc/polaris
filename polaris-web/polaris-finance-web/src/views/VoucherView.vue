@@ -5,15 +5,16 @@ import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import {
-  listVouchers, getVoucher, createVoucher, postVoucher, submitVoucherReview, reviewVoucher,
+  listVouchers, createVoucher, postVoucher, submitVoucherReview, reviewVoucher,
   deleteVoucher, subjectOptions, fetchContractOptions, fetchPublicDict, uploadVoucherAttachment,
   type VoucherVO, type VoucherSave, type SubjectVO, type ContractOptionVO, type DictOption
 } from '@/api/finance'
 import AttachmentUpload from '@shared/components/AttachmentUpload.vue'
+import VoucherDetailDrawer from '@/components/VoucherDetailDrawer.vue'
 import EntityPickerModal, { type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import { useUserStore } from '@/stores/user'
 import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/useOrgDirectory'
-import { paginatePicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
+import { paginateLocalPicker, financeDeptColumns, orgRows } from '@/composables/useEntityPickers'
 import { useCreatedRange } from '@/composables/useCreatedRange'
 import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 import { fmtDate, sourceLabel, statusColor, statusLabel, subjectName, yuan } from '@/utils/format'
@@ -28,7 +29,8 @@ const { orgNodes, pathOf, load: loadOrgDirectory } = useOrgDirectory()
 /* 归属部门弹窗 */
 const deptPickerOpen = ref(false)
 async function loadDeptPicker(params: PickerLoadParams): Promise<PickerResult> {
-  return paginatePicker(orgRows(orgNodes.value, pathOf), params)
+  // 组织树是全量主数据、后端无分页接口，这里仅做本地分页展示
+  return paginateLocalPicker(orgRows(orgNodes.value, pathOf), params)
 }
 function onDeptPicked(row: PickerRow) { form.dept = row.name }
 
@@ -52,7 +54,8 @@ const statusOptions = [
 ]
 const sourceOptions = [
   { label: '手工凭证', value: 'MANUAL' }, { label: '报销单', value: 'EXPENSE' },
-  { label: '应收单', value: 'AR' }, { label: '应付单', value: 'AP' }
+  { label: '应收单', value: 'AR' }, { label: '应付单', value: 'AP' },
+  { label: '折旧计提', value: 'DEPRECIATION' }, { label: '资产清理', value: 'DISPOSE' }
 ]
 
 const columns = [
@@ -124,17 +127,13 @@ onMounted(async () => {
   load()
 })
 
+/** 凭证详情 / 来源追溯：复用财务域统一凭证抽屉 */
 const traceOpen = ref(false)
-const trace = ref<VoucherVO | null>(null)
+const traceId = ref<string | undefined>()
 const voucherTypeLabel = (v?: string) => voucherTypeOptions.value.find((o) => o.value === v)?.label || v || '记账凭证'
-async function openTrace(id: string) {
+function openTrace(id: string) {
+  traceId.value = id
   traceOpen.value = true
-  try {
-    trace.value = await getVoucher(id)
-  } catch (e: any) {
-    message.error(e?.message || '加载凭证详情失败')
-    trace.value = null
-  }
 }
 
 async function onSubmitReview(row: VoucherVO) {
@@ -308,34 +307,7 @@ async function submit() {
       </template>
     </a-drawer>
 
-    <a-drawer v-model:open="traceOpen" title="凭证详情 / 来源追溯" :width="520" placement="right">
-      <a-descriptions v-if="trace" :column="1" bordered size="small">
-        <a-descriptions-item label="凭证号">{{ trace.no }}</a-descriptions-item>
-        <a-descriptions-item label="凭证类型">{{ voucherTypeLabel(trace.voucherType) }}</a-descriptions-item>
-        <a-descriptions-item label="来源类型">{{ sourceLabel(trace.sourceType) }}</a-descriptions-item>
-        <a-descriptions-item label="来源单据">{{ trace.sourceNo || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="摘要">{{ trace.summary }}</a-descriptions-item>
-        <a-descriptions-item label="会计科目">{{ subjectLabel(trace.subject) }}</a-descriptions-item>
-        <a-descriptions-item label="金额">{{ yuan(trace.amount) }}</a-descriptions-item>
-        <a-descriptions-item label="状态">{{ statusLabel(trace.status) }}</a-descriptions-item>
-        <a-descriptions-item label="关联合同">{{ trace.contractNo || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="归属部门">{{ trace.dept || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="制单人">{{ trace.creator || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="审核人 / 过账人">{{ trace.reviewer || '-' }} / {{ trace.poster || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="日期">{{ fmtDate(trace.date) }}</a-descriptions-item>
-        <a-descriptions-item label="凭证附件">
-          <template v-if="trace.fileIds?.length">
-            <a v-for="(url, idx) in trace.attachmentUrls || []" :key="url" :href="url" target="_blank" style="margin-right: 10px">附件 {{ idx + 1 }}</a>
-            <span v-if="!trace.attachmentUrls?.length" class="muted">{{ trace.fileIds.length }} 个（签名链接不可用）</span>
-          </template>
-          <span v-else class="muted">无附件</span>
-        </a-descriptions-item>
-      </a-descriptions>
-      <p class="hint trace-note">单据链路：源单据 → 审批通过 → 生成凭证 → 过账入表 → 账表与报表。</p>
-      <template #footer>
-        <div class="drawer-footer"><a-button type="primary" @click="traceOpen = false">关闭</a-button></div>
-      </template>
-    </a-drawer>
+    <VoucherDetailDrawer v-model:open="traceOpen" :voucher-id="traceId" :width="520" />
 
     <EntityPickerModal v-model:open="deptPickerOpen" title="选择归属部门" :columns="financeDeptColumns"
                        row-key="code" initial-match-key="name" :initial-value="form.dept" placeholder="部门名称 / 编码"

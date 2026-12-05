@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { createTag, deleteTag, listTags, renameTag, type TaxonomyItem } from '@/api/cms'
+import { createTag, deleteTag, pageTags, renameTag, type TaxonomyItem } from '@/api/cms'
 import { confirmAction } from '@/utils/confirm'
 
 const loading = ref(false)
@@ -18,32 +18,35 @@ const columns = [
   { title: '操作', key: 'action', width: 160 }
 ]
 
+const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
-/** 接口返回全量列表，这里做前端分页；分页条由 ft-bottom 固定到滚动容器底部 */
-const pagedList = computed(() => {
-  const start = (page.value - 1) * pageSize.value
-  return list.value.slice(start, start + pageSize.value)
-})
+/** 服务端分页：page/size/keyword 下推，records/total 由后端返回；分页条由 ft-bottom 固定到滚动容器底部 */
 const pagination = computed(() => ({
   current: page.value,
   pageSize: pageSize.value,
-  total: list.value.length,
+  total: total.value,
   showSizeChanger: true,
   showTotal: (t: number) => `共 ${t} 条`
 }))
 function onTableChange(pag: any) {
   page.value = pag?.current || 1
   pageSize.value = pag?.pageSize || pageSize.value
+  void load()
+}
+async function reload() {
+  page.value = 1
+  await load()
 }
 
 onMounted(load)
 
 async function load() {
-  page.value = 1
   loading.value = true
   try {
-    list.value = await listTags(keyword.value || undefined)
+    const data = await pageTags({ keyword: keyword.value || undefined, page: page.value, size: pageSize.value })
+    list.value = data.list
+    total.value = data.total
   } catch (e: any) {
     message.error(e?.message || '加载失败')
   } finally {
@@ -77,7 +80,7 @@ async function submit() {
       message.success('已创建')
     }
     open.value = false
-    await load()
+    await reload()
   } catch (e: any) {
     message.error(e?.message || '保存失败')
   }
@@ -93,7 +96,7 @@ const askDelete = (r: TaxonomyItem) =>
       try {
         await deleteTag(r.id)
         message.success('已删除')
-        await load()
+        await reload()
       } catch (e: any) {
         message.error(e?.message || '删除失败')
       }
@@ -109,14 +112,14 @@ const askDelete = (r: TaxonomyItem) =>
         placeholder="标签名"
         style="width: 220px"
         allow-clear
-        @search="load"
+        @search="reload"
       />
-      <a-button @click="load">刷新</a-button>
+      <a-button @click="reload">刷新</a-button>
       <a-button type="primary" @click="openCreate">新建标签</a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
-    <a-table class="ft-table" :columns="columns" :data-source="pagedList" :loading="loading" row-key="id" :pagination="pagination" @change="onTableChange">
+    <a-table class="ft-table" :columns="columns" :data-source="list" :loading="loading" row-key="id" :pagination="pagination" @change="onTableChange">
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'action'">
           <a-space>

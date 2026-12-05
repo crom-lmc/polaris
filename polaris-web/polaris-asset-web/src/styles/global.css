@@ -150,6 +150,8 @@ body {
 .tbl-empty-mode .ant-table-placeholder,
 .tbl-empty-mode .ant-table-placeholder > td { height: 100%; min-height: 0; padding: 0; border-bottom: none; }
 .tbl-empty { height: 100%; min-height: 240px; display: flex; align-items: center; justify-content: center; }
+/* 抽屉内表格铺满：drawer body 为 flex 列，表格容器取得剩余高度 */
+.drawer-empty-table.tbl-empty-mode { height: calc(100vh - 200px); min-height: 320px; display: flex; flex-direction: column; }
 
 /* 表头按列宽单行展示，不折叠；列宽总和由各表 scroll.x 保证 */
 .ant-table-thead > tr > th,

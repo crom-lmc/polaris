@@ -1,5 +1,5 @@
 import request from './request'
-import type { ApprovalContext, ApprovalInstance } from '@/types'
+import type { ApprovalContext, ApprovalInstance, PageResult } from '@/types'
 
 /**
  * 审批中心接口。全部走统一账号中心 `/api/accounts/approvals/**`——
@@ -10,10 +10,23 @@ import type { ApprovalContext, ApprovalInstance } from '@/types'
 /** 五视图：待我审批 / 已审批 / 我发起的 / 抄送我 / 我委托的（运营页签由视图层 TabKey 扩展） */
 export type ApprovalScope = 'pending' | 'approved' | 'mine' | 'cc' | 'delegated'
 
-export function fetchApprovals(scope: ApprovalScope) {
-  return request.get<never, { data: ApprovalInstance[] }>('/api/accounts/approvals', {
-    params: { scope }
-  })
+/** 五视图列表查询：分页与关键字下推给后端，前端不再对结果做 slice/filter */
+export interface ApprovalListQuery {
+  page?: number
+  size?: number
+  keyword?: string
+}
+
+export async function fetchApprovals(
+  scope: ApprovalScope,
+  params: ApprovalListQuery = {}
+): Promise<PageResult<ApprovalInstance>> {
+  // 拦截器已解包 R 壳，res.data 就是 { records, total, page, size }
+  const res = await request.get<never, { data: PageResult<ApprovalInstance> }>(
+    '/api/accounts/approvals',
+    { params: { scope, ...params } }
+  )
+  return res.data
 }
 
 export function fetchApprovalDetail(id: string) {

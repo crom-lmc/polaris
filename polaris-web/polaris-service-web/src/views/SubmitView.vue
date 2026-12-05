@@ -37,7 +37,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
-import { get, post } from '@/api/app'
+import { get, post, type PageShell } from '@/api/app'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -56,14 +56,13 @@ const orgNodes = ref<Array<{ id: string; name: string }>>([])
 async function loadPersonPicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
     if (!orgNodes.value.length) orgNodes.value = await get<Array<{ id: string; name: string }>>('/api/contract/orgs/tree') || []
-    const all = await get<Array<{ id: string; name: string; empNo: string; orgId: string }>>('/api/contract/orgs/employees/active') || []
-    const kw = params.keyword.trim().toLowerCase()
+    const res = await get<PageShell<{ id: string; name: string; empNo: string; orgId: string }>>(
+      '/api/contract/orgs/employees/active/page',
+      { keyword: params.keyword, page: params.page, size: params.size })
     const orgNameOf = (orgId?: string) => orgId ? (orgNodes.value.find((n) => n.id === orgId)?.name || '') : ''
-    const filtered = all.filter((e) => !kw || e.name.toLowerCase().includes(kw) || (e.empNo || '').toLowerCase().includes(kw))
-    const start = (params.page - 1) * params.size
     return {
-      records: filtered.slice(start, start + params.size).map((e) => ({ name: e.name, empNo: e.empNo, orgName: orgNameOf(e.orgId) })),
-      total: filtered.length
+      records: (res?.records || []).map((e) => ({ name: e.name, empNo: e.empNo, orgName: orgNameOf(e.orgId) })),
+      total: res?.total || 0
     }
   } catch { return { records: [], total: 0 } }
 }

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
@@ -13,10 +12,10 @@ import { useUserStore } from '@/stores/user'
 import { useOrgDirectory, filterOption as orgFilterOption } from '@/composables/useOrgDirectory'
 import { dateOf, fmtDate, statusColor, statusLabel, yuan } from '@/utils/format'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import VoucherDetailDrawer from '@/components/VoucherDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 
-const router = useRouter()
 const store = useUserStore()
 const { orgNodes, employees, deptOptions, load: loadOrgDirectory } = useOrgDirectory()
 const filterOption = orgFilterOption
@@ -133,6 +132,15 @@ async function openApproval(row: ExpenseVO) {
 }
 /* 撤回：审批中 + 发起人，详情抽屉里的撤回按钮是同一入口；列表只给本人单据显示 */
 const { withdraw, withdrawing } = useApprovalWithdraw(fetchExpenseApprovalInfo, load)
+
+/** 关联凭证：点击凭证号直接打开凭证信息抽屉 */
+const voucherOpen = ref(false)
+const voucherNo = ref<string | undefined>()
+function openVoucher(no?: string) {
+  if (!no) return
+  voucherNo.value = no
+  voucherOpen.value = true
+}
 
 const drawerOpen = ref(false)
 const saving = ref(false)
@@ -316,7 +324,7 @@ async function saveAndSubmit() {
           </template>
           <template v-else-if="column.key === 'voucher'">
             <a-tooltip v-if="record.voucherNo" :title="record.voucherNo">
-              <a class="cell-ellipsis" @click="router.push({ path: '/voucher', query: { keyword: record.voucherNo } })">{{ record.voucherNo }}</a>
+              <a class="cell-ellipsis" @click="openVoucher(record.voucherNo)">{{ record.voucherNo }}</a>
             </a-tooltip>
             <span v-else class="muted">未生成</span>
           </template>
@@ -408,5 +416,6 @@ async function saveAndSubmit() {
     </a-drawer>
 
     <ApprovalDetailDrawer v-model:open="approvalOpen" :instance-id="approvalInstanceId" :width="860" @done="load" />
+    <VoucherDetailDrawer v-model:open="voucherOpen" :voucher-no="voucherNo" />
   </section>
 </template>

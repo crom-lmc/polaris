@@ -22,6 +22,8 @@ const enabled = ref<boolean | undefined>(undefined)
 const current = ref(1)
 const pageSize = ref(20)
 
+// 文档模板为配置类小数据（后端 listTemplates 一次性返回全量，无历史截断风险），此处仅本地分页展示；
+// 与「业务列表必须服务端真分页」的红线不同，这里不是假分页。若将来模板量增长需改后端分页端点。
 const rows = computed(() => allRows.value.slice((current.value - 1) * pageSize.value, current.value * pageSize.value))
 const columns: any[] = [
   { title: '模板名称', dataIndex: 'name', key: 'name', width: 200 },

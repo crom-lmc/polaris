@@ -471,6 +471,10 @@ export interface ArApQuery {
   contractNo?: string
   from?: string
   to?: string
+  /** 账龄区间下界（含），点击账龄分档时下推后端 */
+  ageMin?: number
+  /** 账龄区间上界（含），1 年以上传 undefined */
+  ageMax?: number
   page: number
   size: number
 }
@@ -504,7 +508,9 @@ export const fetchPayablePaymentPlans = (contractNo: string) =>
 /** 销售合同下可建应收单的收款计划（已审批待收、按剩余额度） */
 export const fetchReceivablePaymentPlans = (contractNo: string) =>
   request.get<never, PaymentPlanOptionVO[]>('/api/finance/ar-ap/receivable-plan-options', { params: { contractNo } })
-export const listAging = () => request.get<never, AgingBucketVO[]>('/api/finance/ar-ap/aging')
+/** 账龄分布：与列表共用筛选条件，后端全量聚合，不受分页影响 */
+export const listAging = (params: Omit<ArApQuery, 'page' | 'size'>) =>
+  request.get<never, AgingBucketVO[]>('/api/finance/ar-ap/aging', { params })
 export const getArAp = (id: string) => request.get<never, ArApVO>(`/api/finance/ar-ap/${id}`)
 export const createArAp = (data: ArApSave) => request.post<never, ArApVO>('/api/finance/ar-ap', data)
 /** 应收应付审批信息：按单据 id 反查审批中心最新实例（未发起返回 null） */
@@ -609,7 +615,7 @@ export const fetchOrgTree = () => request.get<never, OrgNodeVO[]>('/api/finance/
 /** 全部已开户、未离职员工，人员下拉候选（姓名/工号） */
 export const fetchActiveEmployees = () => request.get<never, OrgEmployeeVO[]>('/api/finance/orgs/employees/active')
 
-/** 合同下拉候选（经财务服务代理合同域，带合同类型与往来单位） */
+/** 合同下拉候选（经财务服务代理合同域，带合同类型与往来单位）。后端 internal 接口为全量列表，暂无 keyword/分页参数 */
 export interface ContractOptionVO {
   no: string
   name: string

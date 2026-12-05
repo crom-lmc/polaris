@@ -4,8 +4,8 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
-  listVouchers, listExpenses, listArAp, listBudgets, getVoucher, subjectOptions, listVoucherMonthly,
-  type VoucherVO, type ArApVO, type BudgetVO, type SubjectVO, type VoucherMonthVO
+  listVouchers, listExpenses, listArAp, listBudgets, getVoucher, subjectOptions, listVoucherMonthly, getArApStats,
+  type VoucherVO, type ArApVO, type BudgetVO, type SubjectVO, type VoucherMonthVO, type ArApStatsVO
 } from '@/api/finance'
 import { dateOf, fmtDate, sourceLabel, statusColor, statusLabel, subjectName, yuan, yuanOrMasked } from '@/utils/format'
 
@@ -28,6 +28,8 @@ const subjectLabel = (v?: string | null) => subjectName(v, subjects.value)
 const subjectTip = (v?: string | null) => (v && v !== subjectLabel(v) ? `${v} · ${subjectLabel(v)}` : subjectLabel(v))
 const voucherTotal = ref(0)
 const expensePending = ref(0)
+/** 往来余额卡：后端按当前登录人可见范围全量聚合，不受近一月筛选与 200 条分页上限影响 */
+const arapStats = ref<ArApStatsVO>({ arBalance: 0, apBalance: 0, overdue: 0, arCount: 0, apCount: 0 })
 
 async function load() {
   loading.value = true
@@ -35,12 +37,13 @@ async function load() {
     // 日期范围下推后端过滤（不再拉全量前端过滤）；size 与服务端分页上限一致，避免无效请求
     const from = dateOf(range.value?.[0])
     const to = dateOf(range.value?.[1])
-    const [v, pending, a, b, monthly] = await Promise.all([
+    const [v, pending, a, b, monthly, stats] = await Promise.all([
       listVouchers({ page: 1, size: 200, from, to }),
       listExpenses({ page: 1, size: 1, status: 'PENDING' }),
       listArAp({ page: 1, size: 200, from, to }),
       listBudgets({ page: 1, size: 200, year: dayjs().year() }),
-      listVoucherMonthly(chartYear.value)
+      listVoucherMonthly(chartYear.value),
+      getArApStats({})
     ])
     allVouchers.value = v.list || []
     voucherTotal.value = v.total
@@ -48,6 +51,7 @@ async function load() {
     arAps.value = a.list || []
     budgets.value = b.list || []
     voucherMonths.value = monthly || []
+    arapStats.value = stats
   } catch (e: any) {
     message.error(e?.message || '加载概览数据失败')
   } finally {
@@ -86,15 +90,15 @@ const months = computed(() => voucherMonths.value.map((m) => ({
 const chartMax = computed(() => Math.max(1, ...months.value.flatMap((m) => [m.income, m.expense])))
 function barHeight(v: number) { return `${Math.max(4, Math.round((v / chartMax.value) * 100))}%` }
 
-const arBalance = computed(() => arAps.value
-  .filter((a) => a.type === 'AR' && (a.status === 'APPROVED' || a.status === 'POSTED'))
-  .reduce((sum, a) => sum + Number(a.balance || 0), 0))
-const apBalance = computed(() => arAps.value
-  .filter((a) => a.type === 'AP' && (a.status === 'APPROVED' || a.status === 'POSTED'))
-  .reduce((sum, a) => sum + Number(a.balance || 0), 0))
-const overdue = computed(() => arAps.value
-  .filter((a) => a.type === 'AR' && a.ageDays != null && a.ageDays > 30 && (a.status === 'APPROVED' || a.status === 'POSTED'))
-  .reduce((sum, a) => sum + Number(a.balance || 0), 0))
+/** 收支卡片取所选年份最后一个有数据的月份，避免当前月尚未过账时展示 0 */
+const latestMonth = computed(() => {
+  const filled = [...months.value].reverse().find((m) => Number(m.income || 0) > 0 || Number(m.expense || 0) > 0)
+  return filled || months.value[currentMonthIndex.value]
+})
+/** 余额与逾期由后端 SQL 全量聚合，避免只统计近一月 200 条导致显示 0 */
+const arBalance = computed(() => Number(arapStats.value.arBalance || 0))
+const apBalance = computed(() => Number(arapStats.value.apBalance || 0))
+const overdue = computed(() => Number(arapStats.value.overdue || 0))
 const pendingCount = computed(() => expensePending.value + arAps.value.filter((a) => a.status === 'PENDING').length)
 const budgetAmount = computed(() => budgets.value.reduce((sum, b) => sum + Number(b.amount || 0), 0))
 const budgetUsed = computed(() => budgets.value.reduce((sum, b) => sum + Number(b.used || 0), 0))
@@ -104,12 +108,12 @@ const budgetRate = computed(() => budgetAmount.value ? Math.round((budgetUsed.va
 const currentMonthIndex = computed(() =>
   chartYear.value === dayjs().year() ? dayjs().month() : 11)
 const cards = computed(() => [
-  { label: '本期收入', value: yuan(months.value[currentMonthIndex.value]?.income), hint: 'AR 来源凭证 · 当月', trend: `全年 12 个月趋势`, to: '/ar-ap' },
-  { label: '本期支出', value: yuan(months.value[currentMonthIndex.value]?.expense), hint: '非 AR 凭证 · 当月', trend: `${voucherTotal.value} 张凭证`, to: '/voucher' },
+  { label: '本期收入', value: yuan(latestMonth.value?.income), hint: `AR 来源凭证 · ${latestMonth.value?.label || '当月'}`, trend: `全年 12 个月趋势`, to: '/ar-ap' },
+  { label: '本期支出', value: yuan(latestMonth.value?.expense), hint: `非 AR 凭证 · ${latestMonth.value?.label || '当月'}`, trend: `${voucherTotal.value} 张凭证`, to: '/voucher' },
   { label: '待审批单据', value: String(pendingCount.value), hint: '报销 + 应收应付', trend: '需财务处理', to: '/expense' },
   { label: '逾期应收', value: yuanOrMasked(overdue.value), hint: '账龄 > 30 天', trend: '需催收', to: '/ar-ap' },
-  { label: '应收余额', value: yuanOrMasked(arBalance.value), hint: '未核销 · 已通过/已入账', trend: `${arAps.value.filter((a) => a.type === 'AR').length} 笔`, to: '/ar-ap' },
-  { label: '应付余额', value: yuanOrMasked(apBalance.value), hint: '未付款 · 已通过/已入账', trend: `${arAps.value.filter((a) => a.type === 'AP').length} 笔`, to: '/ar-ap' },
+  { label: '应收余额', value: yuanOrMasked(arBalance.value), hint: '未核销 · 全部可见数据', trend: `${arapStats.value.arCount} 笔在途`, to: '/ar-ap' },
+  { label: '应付余额', value: yuanOrMasked(apBalance.value), hint: '未付款 · 全部可见数据', trend: `${arapStats.value.apCount} 笔在途`, to: '/ar-ap' },
   { label: '预算执行率', value: `${budgetRate.value}%`, hint: '已用 / 年度额度', trend: `${budgets.value.length} 个部门`, to: '/budget' },
   { label: '预算已用', value: yuan(budgetUsed.value), hint: `年度额度 ${yuan(budgetAmount.value)}`, trend: '含历史归档', to: '/budget' }
 ])

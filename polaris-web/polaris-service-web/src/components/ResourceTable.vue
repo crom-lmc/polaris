@@ -95,7 +95,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { ApartmentOutlined, PlusOutlined, UserOutlined } from '@ant-design/icons-vue'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
-import { del, get, post, put } from '@/api/app'
+import { del, get, post, put, type PageShell } from '@/api/app'
 import { useUserStore } from '@/stores/user'
 import type { FieldDef, PageConfig, RowAction } from '@/config/pages'
 
@@ -148,16 +148,15 @@ async function ensureOrgNodes() {
 async function loadPersonPicker(params: PickerLoadParams): Promise<PickerResult> {
   try {
     await ensureOrgNodes()
-    const all = await get<Array<{ id: string; name: string; empNo: string; orgId: string }>>('/api/contract/orgs/employees/active') || []
-    const kw = params.keyword.trim().toLowerCase()
+    const res = await get<PageShell<{ id: string; name: string; empNo: string; orgId: string }>>(
+      '/api/contract/orgs/employees/active/page',
+      { keyword: params.keyword, page: params.page, size: params.size })
     const orgNameOf = (orgId?: string) => orgId ? (orgNodes.value.find((n) => n.id === orgId)?.name || '') : ''
-    const filtered = all.filter((e) => !kw || e.name.toLowerCase().includes(kw) || (e.empNo || '').toLowerCase().includes(kw))
-    const start = (params.page - 1) * params.size
     return {
-      records: filtered.slice(start, start + params.size).map((e) => ({
+      records: (res?.records || []).map((e) => ({
         name: e.name, empNo: e.empNo, orgName: orgNameOf(e.orgId), orgId: e.orgId
       })),
-      total: filtered.length
+      total: res?.total || 0
     }
   } catch { return { records: [], total: 0 } }
 }

@@ -37,10 +37,12 @@ const { createdRange, createdParams, resetCreatedRange } = useCreatedRange()
 const statusLabel = computed<Record<string, string>>(() => ({
   WAITING: '待申请', PENDING: '待审批',
   APPROVED: direction.value === 'SALES' ? '已审批待收' : '已审批待付',
-  POSTED: '已入账', PAID: direction.value === 'SALES' ? '已收款' : '已付款', REJECTED: '已驳回'
+  POSTED: '已入账', PAID: direction.value === 'SALES' ? '已收款' : '已付款', REJECTED: '已驳回',
+  // 历史造数遗留值，语义同 PAID（settled_amount 已覆盖整笔）；兼容展示，不再漏出原始编码
+  SETTLED: direction.value === 'SALES' ? '已收款' : '已付款'
 }))
 const statusColor: Record<string, string> = {
-  WAITING: 'default', PENDING: 'orange', APPROVED: 'blue', POSTED: 'green', PAID: 'green', REJECTED: 'red'
+  WAITING: 'default', PENDING: 'orange', APPROVED: 'blue', POSTED: 'green', PAID: 'green', REJECTED: 'red', SETTLED: 'green'
 }
 const statusOptions = computed(() => Object.entries(statusLabel.value).map(([value, label]) => ({ value, label })))
 /** 待审批由谁审：付款走 contract.payment，收款走 contract.receipt */

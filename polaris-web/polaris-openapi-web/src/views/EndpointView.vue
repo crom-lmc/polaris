@@ -312,7 +312,7 @@ const filteredRows = computed(() => {
   })
 })
 
-/** 接口返回全量列表，这里做前端分页；分页条由 ft-bottom 固定到滚动容器底部 */
+/** 接口清单为注册元数据（后端 /endpoint/list 一次性返回全量，数量有限、无历史截断风险），此处本地过滤+分页；不是业务列表假分页。 */
 const page = ref(1)
 const pageSize = ref(10)
 const pagedRows = computed(() => {
