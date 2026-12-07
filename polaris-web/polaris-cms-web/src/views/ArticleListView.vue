@@ -286,6 +286,9 @@ const toggleFlag = (r: ArticleItem, flag: 'pin' | 'recommend') =>
             <template v-if="record.status === 0 || record.status === 4">
               <a-button type="link" size="small" @click="askSubmit(record)">提审</a-button>
             </template>
+            <template v-if="record.status === 0 && isCreator(record) && store.can('article:delete')">
+              <a-button type="link" size="small" danger @click="askRecycle(record)">删除</a-button>
+            </template>
             <template v-if="record.status === 2 && store.can('article:publish')">
               <a-button type="link" size="small" @click="askPublish(record)">发布</a-button>
             </template>

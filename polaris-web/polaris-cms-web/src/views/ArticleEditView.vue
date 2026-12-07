@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { MdEditor } from 'md-editor-v3'
@@ -24,7 +24,8 @@ const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
 
-const id = route.params.id as string | undefined
+// 新建保存成功后会 router.replace 到编辑页，id 必须随路由变化，否则再点保存仍走新建分支重复建单。
+const id = computed(() => route.params.id as string | undefined)
 const saving = ref(false)
 const loading = ref(false)
 const categories = ref<TaxonomyItem[]>([])
@@ -62,8 +63,8 @@ onMounted(async () => {
   try {
     categories.value = await listCategories()
     allTags.value = await listTags()
-    if (id) {
-      const a: ArticleItem = await articleDetail(id)
+    if (id.value) {
+      const a: ArticleItem = await articleDetail(id.value)
       Object.assign(form, {
         title: a.title,
         summary: a.summary || '',
@@ -88,6 +89,8 @@ onMounted(async () => {
 })
 
 async function save() {
+  // 防止保存请求未返回时重复触发，造成同一篇稿件建多笔
+  if (saving.value) return
   if (!form.title.trim()) {
     message.warning('请填写标题')
     return
@@ -107,13 +110,14 @@ async function save() {
       seoKeywords: form.seoKeywords,
       seoDescription: form.seoDescription
     }
-    if (id) {
-      await updateArticle(id, payload)
+    if (id.value) {
+      await updateArticle(id.value, payload)
       message.success('已保存')
     } else {
       const created = await createArticle(payload)
       message.success('已保存草稿')
-      router.replace(`/articles/${created.id}/edit`)
+      // replace 后 id 变为编辑页的文章号，后续保存走更新，不再重复建单。
+      await router.replace(`/articles/${created.id}/edit`)
       status.value = 0
     }
   } catch (e: any) {
@@ -138,11 +142,11 @@ async function onUploadImg(files: File[], callback: (urls: string[]) => void) {
 }
 
 async function openVersions() {
-  if (!id) return
+  if (!id.value) return
   versionsOpen.value = true
   versionsLoading.value = true
   try {
-    versions.value = await listVersions(id)
+    versions.value = await listVersions(id.value)
   } finally {
     versionsLoading.value = false
   }
@@ -155,10 +159,10 @@ const askRollback = (v: VersionItem) =>
     okText: '回滚',
     onOk: async () => {
       try {
-        await rollbackVersion(id!, v.id)
+        await rollbackVersion(id.value!, v.id)
         message.success('已回滚')
         versionsOpen.value = false
-        const a: ArticleItem = await articleDetail(id!)
+        const a: ArticleItem = await articleDetail(id.value!)
         form.title = a.title
         form.summary = a.summary || ''
         form.content = a.content || ''
@@ -182,7 +186,7 @@ function fmt(s?: string) {
           <a-button v-if="id && store.can('article:version')" @click="openVersions">
             版本（{{ form.title ? '' : '' }}历史）
           </a-button>
-          <a-button type="primary" :loading="saving" @click="save">保存</a-button>
+          <a-button type="primary" :loading="saving" :disabled="saving" @click="save">保存</a-button>
           <a-button @click="router.push('/articles')">返回列表</a-button>
         </a-space>
       </template>
