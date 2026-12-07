@@ -43,11 +43,11 @@ CC = [
 
 # 项目名称按当年物料主题命名，避免「YYYY年N号建设项目」这种模板名
 PROJECT_NAMES = {
-    "XM-2022-001": "2022年移动办公终端采购项目", "XM-2022-002": "2022年存储阵列扩容建设项目", "XM-2022-003": "2022年园区网络设备升级项目",
-    "XM-2023-001": "2023年笔记本电脑批量采购项目", "XM-2023-002": "2023年数据中心存储扩容项目", "XM-2023-003": "2023年交换机设备更新改造项目",
-    "XM-2024-001": "2024年办公笔记本替换项目", "XM-2024-002": "2024年统一存储平台建设项目", "XM-2024-003": "2024年核心网络设备迭代项目",
-    "XM-2025-001": "2025年移动办公设备升级项目", "XM-2025-002": "2025年海量存储扩容建设项目", "XM-2025-003": "2025年高速网络设备采购项目",
-    "XM-2026-001": "2026年AI办公终端采购项目", "XM-2026-002": "2026年分布式存储建设项目", "XM-2026-003": "2026年高速交换机采购项目",
+    "XM-2022-000001": "2022年移动办公终端采购项目", "XM-2022-000002": "2022年存储阵列扩容建设项目", "XM-2022-000003": "2022年园区网络设备升级项目",
+    "XM-2023-000001": "2023年笔记本电脑批量采购项目", "XM-2023-000002": "2023年数据中心存储扩容项目", "XM-2023-000003": "2023年交换机设备更新改造项目",
+    "XM-2024-000001": "2024年办公笔记本替换项目", "XM-2024-000002": "2024年统一存储平台建设项目", "XM-2024-000003": "2024年核心网络设备迭代项目",
+    "XM-2025-000001": "2025年移动办公设备升级项目", "XM-2025-000002": "2025年海量存储扩容建设项目", "XM-2025-000003": "2025年高速网络设备采购项目",
+    "XM-2026-000001": "2026年AI办公终端采购项目", "XM-2026-000002": "2026年分布式存储建设项目", "XM-2026-000003": "2026年高速交换机采购项目",
 }
 # 均为 COOPERATING 且未被 ACTIVE 黑名单拉黑的真实合作方
 SUPPLIERS = [
@@ -459,11 +459,33 @@ def build_expenses():
     print("[expenses] 6000 with approvals and vouchers")
 
 
+def build_spare_batch():
+    """新项目 + 备用专用设备采购全链路：与 seed_spare_equipment_batch.py 共用同一份源。"""
+    seed_dir = os.path.dirname(os.path.abspath(__file__))
+    script = os.path.join(seed_dir, "seed_spare_equipment_batch.py")
+    p = subprocess.run([sys.executable, script], capture_output=True, text=True)
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout)[-800:])
+    print("[spare batch] new project + IDLE special equipment, full approval chain")
+
+
 def growth_factor(y, m):
     """环比上月 + 同比去年的增长系数（累计），体现逐年逐月上升。"""
     idx = (y - START_Y) * 12 + (m - 1)  # 0..58
     # 每月 +1.2%，每年额外 +18%
     return (1.012 ** idx) * (1.18 ** (y - START_Y))
+
+# 物料编码必须用 polaris_contract.contract_material 库内真实编码，禁止 100~999 三位假码。
+# 与 deploy/seed/fix_material_codes.py 的 MATERIAL_MAP 保持一致。
+MATERIAL_CODES = {
+    "服务器":     ("060601000001", "1U双路机架服务器", "2×Xeon Silver/64G/1T SSD", "台"),
+    "交换机":     ("060201000001", "千兆交换机", "24口 非网管", "台"),
+    "办公电脑":   ("060101000001", "商用台式计算机", "i5/16G/512G SSD", "台"),
+    "存储阵列":   ("060301000001", "磁盘阵列", "4盘位 RAID5", "台"),
+    "笔记本电脑": ("060102000001", "商务笔记本电脑", "14英寸 i5/16G/512G", "台"),
+    "打印机":     ("060901000001", "黑白激光打印机", "A4 40ppm 双面", "台"),
+}
+
 
 def build_projects(emps):
     """每年若干项目：YEARxxxx项目，引用当年。"""
@@ -477,7 +499,7 @@ def build_projects(emps):
             budget = round(500000 * growth_factor(y, 1) * (1 + k * 0.3), 2)
             d = datetime.date(y, 1, 10)
             sql.append(f"INSERT INTO polaris_contract.contract_project (id,code,name,type,org_code,team_code,cost_center_code,owner,budget_amount,start_date,end_date,status,remark,created_at,updated_at,deleted) VALUES "
-                       f"({nid},{q(f'XM-{y}-{k+1:03d}')},{q(PROJECT_NAMES[f'XM-{y}-{k+1:03d}'])},'INTERNAL',{q(cc[2])},{q('')},{q(cc[0])},{q(owner)},{budget},{q(ds(d))},{q(f'{y}-12-31')},'EFFECTIVE',{q('')},{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
+                       f"({nid},{q(f'XM-{y}-{k+1:06d}')},{q(PROJECT_NAMES[f'XM-{y}-{k+1:06d}'])},'INTERNAL',{q(cc[2])},{q('')},{q(cc[0])},{q(owner)},{budget},{q(ds(d))},{q(f'{y}-12-31')},'EFFECTIVE',{q('')},{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
     exec_sql("polaris_contract", "\n".join(sql), "projects")
     print(f"[projects] {nid-ID['project']}")
     return nid - ID["project"]
@@ -524,7 +546,7 @@ def build_contracts(emps):
                 if name_seen[cname] > 1:
                     cname = cname[:-1] + f"·第{name_seen[cname]}批）"
                 c_sql.append(f"INSERT INTO polaris_contract.contract_header (id,no,type,name,partner_code,project_no,dept,owner,signed_date,effective_date,end_date,status,payment_terms,subject,note,budget_subject,contract_source,plan_no,org_code,file_ids,created_at,updated_at,deleted) VALUES "
-                             f"({nid_c},{q(no)},{q(typ)},{q(cname)},{q(partner_code)},{q(f'XM-{y}-{(nid_c%3)+1:03d}')},{q(owner.get('org_name','销售中心'))},{q(owner['name'])},{q(ds(d))},{q(ds(d))},{q(f'{y+1}-12-31')},{q(status)},'PREPAY 30 / GOODS 40 / ACCEPT 20 / WARRANTY 10',{q(f'{mat[0]}{label}业务')},'',{q('职工福利预算')},'DIRECT',{q(plan_no)},{q(cc[2])},'',{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
+                             f"({nid_c},{q(no)},{q(typ)},{q(cname)},{q(partner_code)},{q(f'XM-{y}-{(nid_c%3)+1:06d}')},{q(owner.get('org_name','销售中心'))},{q(owner['name'])},{q(ds(d))},{q(ds(d))},{q(f'{y+1}-12-31')},{q(status)},'PREPAY 30 / GOODS 40 / ACCEPT 20 / WARRANTY 10',{q(f'{mat[0]}{label}业务')},'',{q('职工福利预算')},'DIRECT',{q(plan_no)},{q(cc[2])},'',{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
                 # 采购计划：合同与计划 1:1，计划明细复用合同明细口径
                 if typ == "PURCHASE":
                     nid_plan += 1
@@ -533,24 +555,27 @@ def build_contracts(emps):
                     need_date = ds(d + datetime.timedelta(days=30))
                     plan_sql.append(f"INSERT INTO polaris_contract.contract_purchase_plan (id,no,title,dept,applicant,plan_date,need_date,budget_subject,status,contract_no,org_code,file_ids,created_at,updated_at,deleted) VALUES "
                                     f"({nid_plan},{q(plan_no)},{q(ptitle)},{q(owner.get('org_name','采购中心'))},{q(owner['name'])},{q(ds(d))},{q(need_date)},{q('办公设备采购预算')},'CONVERTED',{q(no)},{q(cc[2])},'',{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
-                # 明细 2 行
+                # 明细 2 行：物料编码/名称/规格/单位一律取 contract_material 库内条目
+                last_material_code = ''
                 for ki in range(2):
                     nid_i += 1
                     mat = materials[(nid_i) % len(materials)]
+                    mcode, mname, mspec, munit = MATERIAL_CODES[mat[0]]
+                    last_material_code = mcode
                     line_amt = round(amount/2, 2)
                     it_sql.append(f"INSERT INTO polaris_contract.contract_item (id,contract_no,line_no,material_code,material_name,spec,unit,qty,price,amount,signed_qty,delivered_qty,remark,org_code,created_at,updated_at,deleted) VALUES "
-                                  f"({nid_i},{q(no)},{ki+1},{q(f'{nid_i%900+100:03d}')},{q(mat[0])},'标准',{q(mat[1])},{qty},{round(line_amt/qty,2)},{line_amt},{qty},{qty},'',{q(cc[2])},{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
+                                  f"({nid_i},{q(no)},{ki+1},{q(mcode)},{q(mname)},{q(mspec)},{q(munit)},{qty},{round(line_amt/qty,2)},{line_amt},{qty},{qty},'',{q(cc[2])},{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
                     if typ == "PURCHASE":
                         nid_plan_item += 1
                         plan_item_sql.append(f"INSERT INTO polaris_contract.contract_purchase_plan_item (id,plan_no,material_code,material_name,spec,unit,qty,price,amount,org_code,created_at,updated_at,deleted) VALUES "
-                                             f"({nid_plan_item},{q(plan_no)},{q(f'{nid_i%900+100:03d}')},{q(mat[0])},'标准',{q(mat[1])},{qty},{round(line_amt/qty,2)},{line_amt},{q(cc[2])},{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
+                                             f"({nid_plan_item},{q(plan_no)},{q(mcode)},{q(mname)},{q(mspec)},{q(munit)},{qty},{round(line_amt/qty,2)},{line_amt},{q(cc[2])},{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
                 # 验收单
                 nid_a += 1
                 ac_date = d + datetime.timedelta(days=30)
                 ac_no = next_no('JD', ds(ac_date))
                 ac_voucher = next_no('PZ', ds(ac_date))
                 ac_sql.append(f"INSERT INTO polaris_contract.contract_acceptance (id,no,contract_no,item_id,material_code,qty,date,result,status,voucher_no,org_code,file_ids,created_at,updated_at,deleted) VALUES "
-                              f"({nid_a},{q(ac_no)},{q(no)},'1',{q(f'{nid_i%900+100:03d}')},{qty},{q(ds(ac_date))},'合格','POSTED',{q(ac_voucher)},{q(cc[2])},'',{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
+                              f"({nid_a},{q(ac_no)},{q(no)},'1',{q(last_material_code)},{qty},{q(ds(ac_date))},'合格','POSTED',{q(ac_voucher)},{q(cc[2])},'',{q(ds(d)+' 09:00:00')},{q(ds(d)+' 09:00:00')},0);")
                 # 付款/收款计划 4 节点
                 stages = [("PREPAY",0.3),("GOODS",0.4),("ACCEPT",0.2),("WARRANTY",0.1)]
                 for stage, ratio in stages:
@@ -721,6 +746,7 @@ def main():
         build_approval()
     if args.phase == "all":
         build_expenses()
+        build_spare_batch()
 
 if __name__ == "__main__":
     main()
