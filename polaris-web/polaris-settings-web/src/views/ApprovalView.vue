@@ -31,7 +31,7 @@
                 </a-button>
               </a-space>
             </div>
-            <div class="panel-body table-body" :class="{ 'empty-fill': !loading && !filteredTemplates.length }">
+            <div class="panel-body table-body ft-scroll ft-bottom" :class="{ 'empty-fill': !loading && !filteredTemplates.length }">
               <a-table
                 :columns="tplColumns"
                 :data-source="filteredTemplates"
@@ -1048,7 +1048,8 @@ onMounted(async () => {
 
 .at-content {
   padding: 16px;
-  overflow: auto;
+  /* 滚动只发生在表格面板内部（.ft-scroll），外层不再自己滚，避免横向滚动条随内容下移 */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1058,6 +1059,8 @@ onMounted(async () => {
   flex: 1 1 auto;
   min-height: 0;
 }
+/* 滚动条固定：表格面板走 ft-scroll ft-bottom 的 flex 链（global.css / responsive.css），
+   表格内容区撑满剩余高度，横向滚动条落在可视区底部而非数据行下方。 */
 
 .muted {
   color: var(--muted);

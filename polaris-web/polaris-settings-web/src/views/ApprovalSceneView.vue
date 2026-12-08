@@ -33,60 +33,63 @@
         <a-button type="primary" @click="openScene()">注册场景</a-button>
       </div>
 
-      <a-table
-        :columns="sceneColumns"
-        :data-source="filteredScenes"
-        :loading="sceneLoading"
-        row-key="bizType"
-        size="small"
-        :pagination="false"
-        class="as-table"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'bizType'">
-            <span class="mono">{{ record.bizType }}</span>
-          </template>
-          <!-- 绑定关系在模板表的 biz_type 上，服务端关联好再下发 -->
-          <template v-if="column.key === 'template'">
-            <template v-if="record.templateCode">
-              <span>{{ record.templateName || record.templateCode }}</span>
-              <span class="muted small">
-                （{{ record.templateCode }}<template v-if="record.templateVersion">
-                  · v{{ record.templateVersion }}</template>）
-              </span>
+      <div class="as-table-wrap ft-scroll ft-bottom">
+        <a-table
+          :columns="sceneColumns"
+          :data-source="filteredScenes"
+          :loading="sceneLoading"
+          row-key="bizType"
+          size="small"
+          :pagination="false"
+          :scroll="{ x: 880 }"
+          class="as-table ft-table"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'bizType'">
+              <span class="mono">{{ record.bizType }}</span>
             </template>
-            <a-tag v-else color="orange" class="mini-tag">未绑定</a-tag>
-          </template>
-          <template v-if="column.key === 'enabled'">
-            <a-tag v-if="record.enabled === true" color="green">启用</a-tag>
-            <a-tag v-else-if="record.enabled === false" color="default">停用</a-tag>
-            <a-tooltip v-else title="该场景还没有配置审批模板，业务方发起时会找不到流程">
-              <a-tag color="orange">未绑定</a-tag>
-            </a-tooltip>
-          </template>
-          <template v-if="column.key === 'source'">
-            <!-- 场景表没有备注字段，这一列显示来源比留空有用：能看出是业务方上报还是人工注册 -->
-            {{ record.source === 'MANUAL' ? '手工维护' : '业务注册' }}
-          </template>
-          <template v-if="column.key === 'binding'">
-            <!-- 数据表真绑定：注册场景时配好，改绑定不影响在途单（发起时冻结快照） -->
-            <template v-if="bindingOf(record).length">
-              <a-tag
-                v-for="t in bindingOf(record)"
-                :key="t.table"
-                :color="modeOfBinding(t) === 'MAIN_ROW' ? 'blue' : 'default'"
-                class="mini-tag"
-              >
-                {{ t.label || t.table }}{{ modeSuffix(t) }}
-              </a-tag>
+            <!-- 绑定关系在模板表的 biz_type 上，服务端关联好再下发 -->
+            <template v-if="column.key === 'template'">
+              <template v-if="record.templateCode">
+                <span>{{ record.templateName || record.templateCode }}</span>
+                <span class="muted small">
+                  （{{ record.templateCode }}<template v-if="record.templateVersion">
+                    · v{{ record.templateVersion }}</template>）
+                </span>
+              </template>
+              <a-tag v-else color="orange" class="mini-tag">未绑定</a-tag>
             </template>
-            <span v-else class="muted small">未绑定</span>
+            <template v-if="column.key === 'enabled'">
+              <a-tag v-if="record.enabled === true" color="green">启用</a-tag>
+              <a-tag v-else-if="record.enabled === false" color="default">停用</a-tag>
+              <a-tooltip v-else title="该场景还没有配置审批模板，业务方发起时会找不到流程">
+                <a-tag color="orange">未绑定</a-tag>
+              </a-tooltip>
+            </template>
+            <template v-if="column.key === 'source'">
+              <!-- 场景表没有备注字段，这一列显示来源比留空有用：能看出是业务方上报还是人工注册 -->
+              {{ record.source === 'MANUAL' ? '手工维护' : '业务注册' }}
+            </template>
+            <template v-if="column.key === 'binding'">
+              <!-- 数据表真绑定：注册场景时配好，改绑定不影响在途单（发起时冻结快照） -->
+              <template v-if="bindingOf(record).length">
+                <a-tag
+                  v-for="t in bindingOf(record)"
+                  :key="t.table"
+                  :color="modeOfBinding(t) === 'MAIN_ROW' ? 'blue' : 'default'"
+                  class="mini-tag"
+                >
+                  {{ t.label || t.table }}{{ modeSuffix(t) }}
+                </a-tag>
+              </template>
+              <span v-else class="muted small">未绑定</span>
+            </template>
+            <template v-if="column.key === 'action'">
+              <a @click="openScene(record)">编辑</a>
+            </template>
           </template>
-          <template v-if="column.key === 'action'">
-            <a @click="openScene(record)">编辑</a>
-          </template>
-        </template>
-      </a-table>
+        </a-table>
+      </div>
 
       <a-empty
         v-if="filteredScenes.length === 0 && !sceneLoading"
@@ -453,13 +456,25 @@ onMounted(async () => {
 }
 .as-content {
   padding: 16px;
-  overflow: auto;
+  /* 滚动只发生在表格容器（.ft-scroll），外层不再自己滚，避免横向滚动条随内容下移 */
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .as-head {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+  flex: 0 0 auto;
+}
+/* 滚动条固定：表格容器走 ft-scroll ft-bottom 的 flex 链，表格内容区撑满剩余高度，
+   横向滚动条落在可视区底部；ft-table 让操作列 sticky right、按钮不换行。 */
+.as-table-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .as-crumb {
   font-weight: 500;

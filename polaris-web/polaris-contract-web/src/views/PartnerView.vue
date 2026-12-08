@@ -263,7 +263,7 @@ onMounted(() => {
               <template v-if="store.can('contract:partner:edit')">
                 <a @click="openEdit(record)">编辑</a>
                 <a @click="switchStatus(record)">{{ record.status === 'COOPERATING' ? '停用' : '启用合作' }}</a>
-                <a @click="remove(record)">删除</a>
+                <a v-if="record.status !== 'COOPERATING'" @click="remove(record)">删除</a>
               </template>
             </span>
           </template>

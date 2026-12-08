@@ -21,7 +21,7 @@
           </a-space>
         </div>
 
-        <div class="panel-body table-body">
+        <div class="panel-body table-body ft-scroll ft-bottom">
           <a-table
             :columns="columns"
             :data-source="rows"
@@ -613,9 +613,9 @@ async function submitAdjust() {
   min-height: 0;
 }
 
-.table-body {
-  overflow: auto;
-}
+/* 滚动条固定：沿用 ft-scroll ft-bottom 的 flex 链（global.css / responsive.css），
+   表格内容区撑满剩余高度，横向滚动条落在可视区底部而非数据行下方。
+   此处不再写 overflow:auto，避免覆盖 global 的 overflow-x:hidden 产生双层滚动条。 */
 
 .adjust-tip {
   margin-top: 4px;
