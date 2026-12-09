@@ -25,10 +25,8 @@
                 <a v-if="selectedApp" class="at-clear" @click="clearSelect">查看全部</a>
               </span>
               <a-space :size="8">
-                <a-button @click="loadAll">刷新</a-button>
-                <a-button v-if="store.can('approval:manage')" type="primary" @click="openEditor()">
-                  新建模板
-                </a-button>
+                <a-button v-if="store.can('approval:template:refresh')" @click="loadAll">{{ store.permName('approval:template:refresh', '刷新') }}</a-button>
+                <a-button v-if="store.can('approval:manage')" type="primary" @click="openEditor()">{{ store.permName('approval:manage', '新建模板') }}</a-button>
               </a-space>
             </div>
             <div class="panel-body table-body ft-scroll ft-bottom" :class="{ 'empty-fill': !loading && !filteredTemplates.length }">
@@ -72,13 +70,13 @@
                   </template>
                   <template v-if="column.key === 'action'">
                     <a-space :size="12">
-                      <a v-if="store.can('approval:manage')" @click="openEditor(record)">编辑</a>
-                      <a v-if="store.can('approval:manage')" @click="openPage(record)">页面配置</a>
+                      <a v-if="store.can('approval:manage')" @click="openEditor(record)">{{ store.permName('approval:manage:edit', '编辑') }}</a>
+                      <a v-if="store.can('approval:manage')" @click="openPage(record)">{{ store.permName('approval:manage:page-config', '页面配置') }}</a>
                       <a
                         v-if="store.can('approval:manage') && !(record.runningCount > 0)"
                         class="danger"
                         @click="removeTpl(record)"
-                      >删除</a>
+                      >{{ store.permName('approval:manage:delete', '删除') }}</a>
                       <a-tooltip v-else-if="record.runningCount > 0" title="有在途单据，不允许删除">
                         <span class="muted">在途</span>
                       </a-tooltip>

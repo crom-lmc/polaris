@@ -111,7 +111,7 @@ function openDetail(id: string) { detailId.value = id; detailOpen.value = true }
       <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" format="YYYY-MM-DD"
                       :placeholder="['创建起日', '创建止日']" @change="load" />
       <span class="grow" />
-      <a-button :loading="loading" @click="load">刷新</a-button>
+      <a-button v-if="store.can('contract:overview:view:refresh')" :loading="loading" @click="load">{{ store.permName('contract:overview:view:refresh', '刷新') }}</a-button>
     </section>
     <section class="ft-scroll">
       <a-spin :spinning="loading">
@@ -137,7 +137,7 @@ function openDetail(id: string) { detailId.value = id; detailOpen.value = true }
             </div>
           </div>
         </a-card>
-        <a-card class="panel-card" title="最近合同" size="small">
+        <a-card class="panel-card" :title="store.permName('contract:overview:view:recent-contract','最近合同')" size="small">
           <a-table class="ft-table" style="--ft-min-width: 1260px" row-key="id" :columns="columns"
                    :data-source="recentContracts" :pagination="false" :loading="loading"
                    :class="{ 'tbl-empty-mode': !loading && !recentContracts.length }"

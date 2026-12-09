@@ -17,8 +17,12 @@
         @change="reload"
       />
       <a-checkbox v-model:checked="onlyUnread">只看未读</a-checkbox>
-      <a-button type="primary" @click="reload">搜索</a-button>
-      <a-button @click="resetQuery">重置</a-button>
+      <a-button v-if="store.can('notice:search')" type="primary" @click="reload">
+        {{ store.permName('notice:search', '搜索') }}
+      </a-button>
+      <a-button v-if="store.can('notice:reset')" @click="resetQuery">
+        {{ store.permName('notice:reset', '重置') }}
+      </a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -100,6 +104,9 @@ import {
   pageNotices
 } from '@/api/announcement'
 import { sanitizeHtml } from '@/utils/html'
+import { useUserStore } from '@/stores/user'
+
+const store = useUserStore()
 
 const columns = [
   { key: 'title', title: '通知标题', dataIndex: 'title', width: '36%' },

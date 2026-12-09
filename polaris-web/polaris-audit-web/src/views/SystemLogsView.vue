@@ -5,7 +5,7 @@
       <a-range-picker v-model:value="dateRange" style="width: 260px" :allow-clear="true" @change="loadGroups" />
       <span class="hint">按「应用 + 日期」归档，点「查看」以终端风格浏览当天日志</span>
       <a-button style="margin-left: auto" @click="router.push({ name: 'system-logs' })">按条目查看</a-button>
-      <a-button @click="loadAll">刷新</a-button>
+      <a-button v-if="store.can('audit:system-log:list:refresh')" @click="loadAll">{{ store.permName('audit:system-log:list:refresh', '刷新') }}</a-button>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -33,7 +33,9 @@
             <span class="muted">{{ rangeText(record) }}</span>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openLog(record)">查看</a-button>
+            <a-button v-if="store.can('audit:system-log:list:view')" type="link" size="small" @click="openLog(record)">
+              {{ store.permName('audit:system-log:list:view', '查看') }}
+            </a-button>
           </template>
         </template>
       </a-table>
@@ -68,7 +70,7 @@
           @search="loadStream"
         />
         <a-select v-model:value="streamLimit" style="width: 130px" :options="limitOptions" @change="loadStream" />
-        <a-button @click="loadStream">刷新</a-button>
+        <a-button v-if="store.can('audit:system-log:list:refresh')" @click="loadStream">{{ store.permName('audit:system-log:list:refresh', '刷新') }}</a-button>
         <a-button @click="downloadLog">下载</a-button>
         <span class="term-count">{{ streamRows.length }} 行</span>
         <a-button type="text" class="close-btn" @click="drawerOpen = false">✕</a-button>
@@ -100,6 +102,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, nextTick, onMounted, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useRouter } from 'vue-router'

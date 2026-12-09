@@ -4,10 +4,9 @@
       <a-input-search v-model:value="keyword" placeholder="文件名" style="width: 200px" allow-clear @search="handleSearch" />
       <a-select v-model:value="bizType" style="width: 180px" :options="bizOptions" allowClear @change="handleSearch" />
       <a-select v-model:value="visibility" style="width: 140px" :options="visibilityOptions" allowClear @change="handleSearch" />
-      <a-button type="primary" @click="openUpload">
-        <template #icon><upload-outlined /></template>上传文件
-      </a-button>
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('file:upload')" type="primary" @click="openUpload">
+        <template #icon><upload-outlined /></template>{{ store.permName('file:upload', '上传文件') }}</a-button>
+      <a-button v-if="store.can('file:files:refresh')" @click="load">{{ store.permName('file:files:refresh', '刷新') }}</a-button>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -43,10 +42,10 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="store.can('file:download')" @click="openPreview(record)">预览</a>
-              <a v-if="store.can('file:download')" @click="downloadFile(record)">下载</a>
-              <a v-if="store.can('file:download')" @click="openShare(record)">分享</a>
-              <a v-if="store.can('file:delete')" class="danger" @click="confirmDelete(record)">删除</a>
+              <a v-if="store.can('file:files:preview')" @click="openPreview(record)">{{ store.permName('file:files:preview', '预览') }}</a>
+              <a v-if="store.can('file:download')" @click="downloadFile(record)">{{ store.permName('file:download', '下载') }}</a>
+              <a v-if="store.can('file:download:share')" @click="openShare(record)">{{ store.permName('file:download:share', '分享') }}</a>
+              <a v-if="store.can('file:delete')" class="danger" @click="confirmDelete(record)">{{ store.permName('file:delete', '删除') }}</a>
             </a-space>
           </template>
         </template>

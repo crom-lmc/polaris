@@ -10,7 +10,7 @@
 
     <a-row :gutter="16" align="stretch" class="dash-row">
       <a-col :span="8">
-        <a-card title="当前账号" size="small" class="equal-card">
+        <a-card :title="store.permName('dashboard:current-account', '当前账号')" size="small" class="equal-card">
           <a-descriptions :column="1" size="small">
             <a-descriptions-item label="登录名">
               {{ store.user?.username || '-' }}
@@ -35,9 +35,9 @@
       </a-col>
 
       <a-col :span="16">
-        <a-card title="我的应用" size="small" class="equal-card">
+        <a-card :title="store.permName('dashboard:my-apps', '我的应用')" size="small" class="equal-card">
           <template #extra>
-            <a-button v-if="store.can('my-apps')" type="link" size="small" @click="goMyApps">查看全部</a-button>
+            <a-button v-if="store.can('my-apps')" type="link" size="small" @click="goMyApps">{{ store.permName('my-apps', '查看全部') }}</a-button>
           </template>
 
           <a-empty v-if="!store.appList.length" description="还没有被授权任何应用" />
@@ -113,7 +113,7 @@
     <!-- 统计图：近 14 天登录趋势（折线）+ 账号状态/登录方式分布（环形），纯 SVG 无图表库 -->
     <a-row :gutter="16" align="stretch" class="stat-row chart-row">
       <a-col :span="14">
-        <a-card title="近 14 天登录趋势" size="small" :loading="overviewLoading" class="chart-card">
+        <a-card :title="store.permName('dashboard:login-trend', '近 14 天登录趋势')" size="small" :loading="overviewLoading" class="chart-card">
           <template #extra>
             <span class="chart-legend"><i class="dot success" />成功 <i class="dot fail" />失败</span>
           </template>
@@ -151,7 +151,7 @@
       </a-col>
 
       <a-col :span="5">
-        <a-card title="账号状态" size="small" :loading="overviewLoading" class="chart-card donut-card">
+        <a-card :title="store.permName('dashboard:account-status', '账号状态')" size="small" :loading="overviewLoading" class="chart-card donut-card">
           <div class="donut-wrap">
             <svg viewBox="0 0 120 120" class="donut" role="img" aria-label="账号状态分布环形图">
               <circle v-for="(seg, i) in statusSegments" :key="i" cx="60" cy="60" r="46" fill="none"
@@ -177,7 +177,7 @@
       </a-col>
 
       <a-col :span="5">
-        <a-card title="登录方式" size="small" :loading="overviewLoading" class="chart-card">
+        <a-card :title="store.permName('dashboard:login-type', '登录方式')" size="small" :loading="overviewLoading" class="chart-card">
           <div class="bar-list">
             <div v-for="(row, i) in loginTypeBars" :key="i" class="bar-item">
               <div class="bar-head">
@@ -196,7 +196,7 @@
     <!-- 员工快捷查询：按姓名/工号找人，结果只展示非隐私信息；宽度与「当前账号」同列（span=8） -->
     <a-row :gutter="16" align="stretch" class="lookup-row">
       <a-col :span="8">
-        <a-card title="员工快捷查询" size="small" class="lookup-card">
+        <a-card :title="store.permName('dashboard:employee-lookup', '员工快捷查询')" size="small" class="lookup-card">
           <template #extra>
             <span class="tip">姓名 / 工号</span>
           </template>
@@ -232,7 +232,7 @@
 
       <!-- 通知列表：只展示已发布且当前账号可见的通知，不做搜索；点标题进通知中心看详情 -->
       <a-col v-if="canNotice" :span="16">
-        <a-card title="通知" size="small" class="notice-card">
+        <a-card :title="store.permName('dashboard:notice', '通知')" size="small" class="notice-card">
           <template #extra>
             <a class="tip link" @click="goNotices">查看全部</a>
           </template>
@@ -353,7 +353,7 @@ const unreadMsgCount = ref(0)
 /** 三个数字卡：图标/配色沿用配置中心概览，点击进入对应列表 */
 const statCards = computed(() => [
   {
-    label: '待审批',
+    label: store.permName('dashboard:pending-approval', '待审批'),
     value: pendingCount.value,
     note: '等待我处理',
     icon: AuditOutlined,
@@ -362,7 +362,7 @@ const statCards = computed(() => [
     go: goPendingApprovals
   },
   {
-    label: '待办',
+    label: store.permName('dashboard:todo', '待办'),
     value: todoCount.value,
     note: '待处理事项',
     icon: CarryOutOutlined,
@@ -371,7 +371,7 @@ const statCards = computed(() => [
     go: () => goMessages(1)
   },
   {
-    label: '未读消息',
+    label: store.permName('dashboard:unread-msg', '未读消息'),
     value: unreadMsgCount.value,
     note: '站内未读',
     icon: BellOutlined,
@@ -410,12 +410,12 @@ const overview = ref<import('@/types').OverviewVO>({
 
 /** 6 个规模数字卡：图标/配色沿用既有色块风格 */
 const overviewCards = computed(() => [
-  { label: '账号总数', value: overview.value.accountCount, icon: TeamOutlined, color: '#2f54eb', bg: '#eef2ff' },
-  { label: '接入应用', value: overview.value.appCount, icon: AppstoreOutlined, color: '#13a8a8', bg: '#e6fffb' },
-  { label: '角色', value: overview.value.roleCount, icon: SafetyCertificateOutlined, color: '#722ed1', bg: '#f9f0ff' },
-  { label: '权限码', value: overview.value.permissionCount, icon: SafetyCertificateOutlined, color: '#597ef7', bg: '#eef2ff' },
-  { label: '今日登录', value: overview.value.todayLoginCount, icon: RiseOutlined, color: '#fa8c16', bg: '#fff7e6' },
-  { label: '本月新增', value: overview.value.monthNewAccountCount, icon: DatabaseOutlined, color: '#52c41a', bg: '#f6ffed' }
+  { label: store.permName('dashboard:account-count', '账号总数'), value: overview.value.accountCount, icon: TeamOutlined, color: '#2f54eb', bg: '#eef2ff' },
+  { label: store.permName('dashboard:app-count', '接入应用'), value: overview.value.appCount, icon: AppstoreOutlined, color: '#13a8a8', bg: '#e6fffb' },
+  { label: store.permName('dashboard:role-count', '角色'), value: overview.value.roleCount, icon: SafetyCertificateOutlined, color: '#722ed1', bg: '#f9f0ff' },
+  { label: store.permName('dashboard:permission-count', '权限码'), value: overview.value.permissionCount, icon: SafetyCertificateOutlined, color: '#597ef7', bg: '#eef2ff' },
+  { label: store.permName('dashboard:today-login', '今日登录'), value: overview.value.todayLoginCount, icon: RiseOutlined, color: '#fa8c16', bg: '#fff7e6' },
+  { label: store.permName('dashboard:month-new', '本月新增'), value: overview.value.monthNewAccountCount, icon: DatabaseOutlined, color: '#52c41a', bg: '#f6ffed' }
 ])
 
 async function loadOverview() {

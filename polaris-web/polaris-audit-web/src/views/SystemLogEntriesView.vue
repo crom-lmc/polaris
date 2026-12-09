@@ -11,8 +11,8 @@
       <a-select v-model:value="app" style="width: 170px" :options="appOptions" @change="reload" />
       <a-select v-model:value="level" style="width: 140px" :options="levelOptions" @change="reload" />
       <a-range-picker v-model:value="dateRange" style="width: 260px" allow-clear @change="reload" />
-      <a-button @click="reload">刷新</a-button>
-      <a-button @click="router.push({ name: 'log-files' })">按文件查看</a-button>
+      <a-button v-if="store.can('audit:system-log:list:refresh')" @click="reload">{{ store.permName('audit:system-log:list:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('audit:system-log:list:by-file')" @click="router.push({ name: 'log-files' })">{{ store.permName('audit:system-log:list:by-file', '按文件查看') }}</a-button>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -56,14 +56,11 @@
             <a-tooltip :title="record.message"><span class="message-cell">{{ record.message }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'operation'">
-            <a-button
+            <a-button v-if="store.can('audit:system-log:list:stack')"
               type="link"
               size="small"
               :disabled="!record.stackTrace"
-              @click="toggleStack(record)"
-            >
-              查看堆栈
-            </a-button>
+              @click="toggleStack(record)">{{ store.permName('audit:system-log:list:stack', '查看堆栈') }}</a-button>
           </template>
         </template>
       </a-table>
@@ -72,6 +69,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useRouter } from 'vue-router'

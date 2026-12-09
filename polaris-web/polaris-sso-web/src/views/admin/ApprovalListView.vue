@@ -19,8 +19,8 @@
       <div class="head-actions">
         <a-space v-if="scope === 'pending' && selectedRowKeys.length">
           <span class="muted">已选 {{ selectedRowKeys.length }} 条</span>
-          <a-button size="small" type="primary" @click="openBatch(true)">批量通过</a-button>
-          <a-button size="small" danger @click="openBatch(false)">批量驳回</a-button>
+          <a-button size="small" type="primary" @click="openBatch(true)">{{ store.permName('approval:batch-approve', '批量通过') }}</a-button>
+          <a-button size="small" danger @click="openBatch(false)">{{ store.permName('approval:batch-reject', '批量驳回') }}</a-button>
         </a-space>
         <a-input-search
           v-if="scope !== 'ops'"
@@ -32,7 +32,7 @@
           @change="handleKeywordChange"
         />
         <a-dropdown v-if="store.can('approval:ops')">
-          <a-button>导出</a-button>
+          <a-button>{{ store.permName('approval:export', '导出') }}</a-button>
           <template #overlay>
             <a-menu @click="handleExport">
               <a-menu-item key="pending">我的待办（CSV）</a-menu-item>
@@ -40,7 +40,7 @@
             </a-menu>
           </template>
         </a-dropdown>
-        <a-button @click="load">刷新</a-button>
+        <a-button @click="load">{{ store.permName('approval:refresh', '刷新') }}</a-button>
       </div>
     </div>
 
@@ -121,14 +121,14 @@
 
         <template v-else-if="column.key === 'action'">
           <a-space @click.stop>
-            <a-button type="link" size="small" @click="openDetail(record, 'view')">查看</a-button>
+            <a-button type="link" size="small" @click="openDetail(record, 'view')">{{ store.permName('approval:view', '查看') }}</a-button>
             <a-button
               v-if="scope === 'pending' || record.myTaskId"
               type="link"
               size="small"
               @click="openDetail(record, 'approve')"
             >
-              审批
+              {{ store.permName('approval:approval', '审批') }}
             </a-button>
           </a-space>
         </template>
@@ -145,7 +145,7 @@
           :placeholder="['开始日期', '结束日期']"
           @change="loadOps"
         />
-        <a-button @click="loadOps">查询</a-button>
+        <a-button @click="loadOps">{{ store.permName('approval:query', '查询') }}</a-button>
         <span class="muted">统计口径：按发起时间过滤；时长只计已结束单据</span>
       </div>
 
@@ -202,7 +202,7 @@
                     ok-text="催办"
                     @confirm="handleUrge(record)"
                   >
-                    <a-button type="link" size="small" @click.stop>催办</a-button>
+                    <a-button type="link" size="small" @click.stop>{{ store.permName('approval:urge', '催办') }}</a-button>
                   </a-popconfirm>
                 </a-space>
               </template>
@@ -311,16 +311,22 @@ const SCOPE_PERMS: Record<ApprovalScope, string> = {
   delegated: 'approval:delegated'
 }
 
-const allScopes: Array<{ key: ApprovalScope; label: string }> = [
-  { key: 'pending', label: '待我审批' },
-  { key: 'approved', label: '已审批' },
-  { key: 'mine', label: '我发起的' },
-  { key: 'cc', label: '抄送我' },
-  { key: 'delegated', label: '我委托的' }
-]
+/** Tab 显示名走后台配置；显隐仍按 SCOPE_PERMS，两者解耦 */
+const SCOPE_NAME_CODES: Record<ApprovalScope, string> = {
+  pending: 'approval:todo:todo-approval',
+  approved: 'approval:done',
+  mine: 'approval:started',
+  cc: 'approval:cc',
+  delegated: 'approval:delegated'
+}
+const allScopes: ApprovalScope[] = ['pending', 'approved', 'mine', 'cc', 'delegated']
 const scopes = computed<Array<{ key: TabKey; label: string }>>(() => [
-  ...allScopes.filter((t) => store.can(SCOPE_PERMS[t.key])),
-  ...(store.can('approval:ops') ? [{ key: 'ops' as const, label: '运营' }] : [])
+  ...allScopes
+    .filter((key) => store.can(SCOPE_PERMS[key]))
+    .map((key) => ({ key, label: store.permName(SCOPE_NAME_CODES[key], key === 'pending' ? '待我审批' : key === 'approved' ? '已审批' : key === 'mine' ? '我发起的' : key === 'cc' ? '抄送我' : '我委托的') })),
+  ...(store.can('approval:ops')
+    ? [{ key: 'ops' as const, label: store.permName('approval:ops', '运营') }]
+    : [])
 ])
 
 const scope = ref<TabKey>((route.query.scope as TabKey) || 'pending')

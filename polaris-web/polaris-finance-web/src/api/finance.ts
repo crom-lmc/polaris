@@ -23,6 +23,8 @@ export interface MeInfo {
   superAdmin: boolean
   appCode: string
   permissions: string[]
+  /** 权限码→展示名称（来自 sso_permission.name） */
+  permissionNames?: Record<string, string>
   menus: MenuMeta[]
 }
 /** 带 app=finance 实时查库取本应用权限码与菜单，避免 JWT 快照过期导致菜单/按钮失配 */

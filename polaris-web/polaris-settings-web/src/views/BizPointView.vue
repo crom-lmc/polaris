@@ -29,9 +29,7 @@
           allow-clear
           class="bp-search"
         />
-        <a-button type="primary" :disabled="!bizTypeOptions.length" @click="openCreate">
-          新增业务点
-        </a-button>
+        <a-button v-if="store.can('approval:manage:create-point')" type="primary" :disabled="!bizTypeOptions.length" @click="openCreate">{{ store.permName('approval:manage:create-point', '新增业务点') }}</a-button>
       </div>
 
       <a-table
@@ -68,7 +66,7 @@
             <span v-else class="muted">—</span>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
+            <a-button v-if="store.can('approval:bizpoint:edit')" type="link" size="small" @click="openEdit(record)">{{ store.permName('approval:bizpoint:edit', '编辑') }}</a-button>
             <!-- 被引用的业务点不能删：按钮置灰并说明被谁引用；disabled 按钮不触发鼠标事件，
                  所以 tooltip 挂在外层 span 上 -->
             <a-tooltip v-if="refHits(record).length">
@@ -81,11 +79,11 @@
                 </div>
               </template>
               <span class="bp-del-disabled">
-                <a-button type="link" size="small" disabled>删除</a-button>
+                <a-button v-if="store.can('approval:bizpoint:delete')" type="link" size="small" disabled>{{ store.permName('approval:bizpoint:delete', '删除') }}</a-button>
               </span>
             </a-tooltip>
             <a-popconfirm v-else title="删除该业务点？" @confirm="remove(record)">
-              <a-button type="link" size="small" danger>删除</a-button>
+              <a-button v-if="store.can('approval:bizpoint:delete')" type="link" size="small" danger>{{ store.permName('approval:bizpoint:delete', '删除') }}</a-button>
             </a-popconfirm>
           </template>
         </template>
@@ -198,6 +196,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { QuestionCircleOutlined } from '@ant-design/icons-vue'

@@ -7,12 +7,10 @@
         :options="appOptions"
         @change="load"
       />
-      <a-button @click="load">刷新</a-button>
-      <a-button v-if="store.can('permission:create')" type="primary" @click="openCreate">
-        新建权限
-      </a-button>
-      <a-button v-if="store.can('permission:create')" @click="openImport">批量导入</a-button>
-      <a-button @click="toggleExpand">{{ expandedAll ? '收起全部' : '展开全部' }}</a-button>
+      <a-button v-if="store.can('permission:list:refresh')" @click="load">{{ store.permName('permission:list:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('permission:create')" type="primary" @click="openCreate">{{ store.permName('permission:create', '新建权限') }}</a-button>
+      <a-button v-if="store.can('permission:create:batch-import')" @click="openImport">{{ store.permName('permission:create:batch-import', '批量导入') }}</a-button>
+      <a-button @click="toggleExpand">{{ expandedAll ? '收起' : '展开' }}</a-button>
     </div>
 
     <a-alert
@@ -54,8 +52,8 @@
         </template>
 
         <template v-else-if="column.key === 'type'">
-          <a-tag :color="record.type === 1 ? 'purple' : 'default'">
-            {{ record.typeDesc || (record.type === 1 ? '菜单' : '按钮') }}
+          <a-tag :color="typeColor(record.type)">
+            {{ typeLabel(record) }}
           </a-tag>
         </template>
 
@@ -75,11 +73,9 @@
               type="link"
               size="small"
               @click="openEdit(record)"
-            >
-              编辑
-            </a-button>
+            >{{ store.permName('permission:edit', '编辑') }}</a-button>
             <a-tooltip v-if="record.builtin" title="内置权限不可删除">
-              <a-button type="link" size="small" disabled>删除</a-button>
+              <a-button v-if="store.can('permission:delete')" type="link" size="small" disabled>{{ store.permName('permission:delete', '删除') }}</a-button>
             </a-tooltip>
             <a-button
               v-else-if="store.can('permission:delete')"
@@ -87,9 +83,7 @@
               size="small"
               danger
               @click="askRemove(record)"
-            >
-              删除
-            </a-button>
+            >{{ store.permName('permission:delete', '删除') }}</a-button>
           </a-space>
         </template>
       </template>
@@ -148,8 +142,10 @@
 
         <a-form-item label="类型" name="type" :rules="[{ required: true, message: '请选择类型' }]">
           <a-radio-group v-model:value="editForm.type">
-            <a-radio :value="2">按钮（操作级）</a-radio>
             <a-radio :value="1">菜单（页面级，可作分组节点）</a-radio>
+            <a-radio :value="2">按钮（操作级）</a-radio>
+            <a-radio :value="3">Tab（页签级）</a-radio>
+            <a-radio :value="4">卡片（统计卡级）</a-radio>
           </a-radio-group>
         </a-form-item>
 
@@ -201,11 +197,11 @@
             placeholder='[
   { "code": "cms", "name": "内容中心", "type": 1, "sort": 1 },
   { "code": "article:list", "name": "查看文章", "type": 2, "parentCode": "cms", "sort": 1 },
-  { "code": "article:publish", "name": "发布文章", "type": 2, "parentCode": "cms", "sort": 2 }
+  { "code": "article:view:publish", "name": "发布文章", "type": 2, "parentCode": "cms", "sort": 2 }
 ]'
           />
           <div class="field-tip">
-            <code>type</code>：1=菜单 2=按钮；<code>parentCode</code> 写上级菜单的 code（同应用内），
+            <code>type</code>：1=菜单 2=按钮 3=Tab 4=卡片；<code>parentCode</code> 写上级菜单的 code（同应用内），
             不用填 ID。导入后到「角色管理」勾选即可授权。
           </div>
         </a-form-item>
@@ -231,6 +227,16 @@ import { confirmAction } from '@/utils/confirm'
 import { appName } from '@/utils/appTitle'
 
 const store = useUserStore()
+
+/** 权限四类：1=菜单 2=按钮 3=Tab 4=卡片，颜色与文案统一在此维护 */
+const TYPE_LABEL: Record<number, string> = { 1: '菜单', 2: '按钮', 3: 'Tab', 4: '卡片' }
+const TYPE_COLOR: Record<number, string> = { 1: 'purple', 2: 'default', 3: 'blue', 4: 'green' }
+function typeLabel(record: any): string {
+  return TYPE_LABEL[record.type] || record.typeDesc || '按钮'
+}
+function typeColor(type: number): string {
+  return TYPE_COLOR[type] || 'default'
+}
 
 const columns = [
   // 权限名称：加宽到 300；超出部分由 .name-cell 的 CSS 截断为「…」，hover 出气泡看全文
@@ -429,6 +435,8 @@ async function submitEdit() {
       message.success('已创建，去「角色管理」把它授予相应角色')
     }
     editOpen.value = false
+    // 权限名/菜单名可能变了：刷新身份快照，让 permName()/菜单立即用上新名称
+    await store.refreshMe()
     await load()
   } catch (e: any) {
     message.error(e?.message || '保存失败')
@@ -466,6 +474,7 @@ async function submitImport() {
     message.success(`导入完成：新建 ${d?.created ?? 0} 条，更新 ${d?.updated ?? 0} 条`)
     importOpen.value = false
     selectedApp.value = importApp.value
+    await store.refreshMe()
     await load()
   } catch (e: any) {
     message.error(e?.message || '导入失败')
@@ -489,6 +498,7 @@ async function remove(record: PermissionVO) {
   try {
     await deletePermission(record.id)
     message.success('已删除')
+    await store.refreshMe()
     await load()
   } catch (e: any) {
     message.error(e?.message || '删除失败')

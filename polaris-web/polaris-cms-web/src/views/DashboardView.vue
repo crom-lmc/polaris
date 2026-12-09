@@ -98,11 +98,9 @@ onMounted(async () => {
           <div class="quick-bar">
             <a-space wrap>
               <span class="quick-title">快捷操作</span>
-              <a-button v-if="store.can('article:create')" type="primary" size="small" @click="router.push('/articles/new')">
-                新建文章
-              </a-button>
-              <a-button v-if="store.can('media:upload')" size="small" @click="router.push('/media')">上传媒体</a-button>
-              <a-button v-if="store.can('banner:manage')" size="small" @click="router.push('/banners')">管理 Banner</a-button>
+              <a-button v-if="store.can('article:create')" type="primary" size="small" @click="router.push('/articles/new')">{{ store.permName('article:create', '新建文章') }}</a-button>
+              <a-button v-if="store.can('media:upload')" size="small" @click="router.push('/media')">{{ store.permName('media:upload', '上传媒体') }}</a-button>
+              <a-button v-if="store.can('banner:manage')" size="small" @click="router.push('/banners')">{{ store.permName('banner:manage', '管理 Banner') }}</a-button>
             </a-space>
             <a v-if="stats && stats.pendingAudit > 0" class="pending-tip" @click="router.push('/articles?status=1')">
               {{ stats.pendingAudit }} 篇内容待审核，去处理 →
@@ -115,7 +113,7 @@ onMounted(async () => {
           <a-card
             v-if="store.can('article:view')"
             size="small"
-            title="最近内容"
+            :title="store.permName('cms:dashboard:chart:recent','最近内容')"
             class="fill-card"
             :body-style="{ padding: '0 16px' }"
           >
@@ -131,7 +129,7 @@ onMounted(async () => {
             </div>
           </a-card>
 
-          <a-card size="small" title="分类分布" class="fill-card" :body-style="{ padding: '8px 16px' }">
+          <a-card size="small" :title="store.permName('cms:dashboard:chart:category','分类分布')" class="fill-card" :body-style="{ padding: '8px 16px' }">
             <template #extra><a @click="router.push('/categories')">管理 →</a></template>
             <a-empty v-if="!categories.length" description="暂无分类" class="fill-empty" />
             <div v-else class="list-fill">

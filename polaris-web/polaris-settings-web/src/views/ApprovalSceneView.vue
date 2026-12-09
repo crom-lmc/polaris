@@ -30,7 +30,7 @@
           class="as-search"
           @change="() => {}"
         />
-        <a-button type="primary" @click="openScene()">注册场景</a-button>
+        <a-button v-if="store.can('approval:manage:register-scene')" type="primary" @click="openScene()">{{ store.permName('approval:manage:register-scene', '注册场景') }}</a-button>
       </div>
 
       <div class="as-table-wrap ft-scroll ft-bottom">
@@ -85,7 +85,7 @@
               <span v-else class="muted small">未绑定</span>
             </template>
             <template v-if="column.key === 'action'">
-              <a @click="openScene(record)">编辑</a>
+              <a @click="openScene(record)">{{ store.permName('approval:scene:edit', '编辑') }}</a>
             </template>
           </template>
         </a-table>
@@ -147,6 +147,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {

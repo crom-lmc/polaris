@@ -20,7 +20,7 @@
             {{ store.displayName || '未登录' }}
             <down-outlined class="caret" />
           </span>
-          <template #overlay>
+                    <template #overlay>
             <a-menu @click="onUserMenuClick">
               <a-menu-item key="logout">
                 <logout-outlined class="mi" />退出登录
@@ -40,45 +40,13 @@
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu
-          mode="inline"
-          :inline-collapsed="collapsed"
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="CMS_MENU_ROUTES"
           :selected-keys="selectedKeys"
-          @click="handleMenuClick"
-        >
-          <a-menu-item key="/dashboard">
-            <template #icon><dashboard-outlined /></template>
-            概览
-          </a-menu-item>
-          <a-menu-item v-if="store.can('article:view')" key="/articles">
-            <template #icon><file-text-outlined /></template>
-            内容管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('category:view')" key="/categories">
-            <template #icon><folder-outlined /></template>
-            分类管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('tag:view')" key="/tags">
-            <template #icon><tags-outlined /></template>
-            标签管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('media:view')" key="/media">
-            <template #icon><picture-outlined /></template>
-            媒体库
-          </a-menu-item>
-          <a-menu-item v-if="store.can('banner:view')" key="/banners">
-            <template #icon><flag-outlined /></template>
-            Banner 管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('link:view')" key="/links">
-            <template #icon><link-outlined /></template>
-            友情链接
-          </a-menu-item>
-          <a-menu-item v-if="store.can('portal:view')" key="/portal">
-            <template #icon><global-outlined /></template>
-            门户设置
-          </a-menu-item>
-        </a-menu>
+          :collapsed="collapsed"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content">
         <router-view />
@@ -90,19 +58,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import {
-  DashboardOutlined,
-  DownOutlined,
-  FileTextOutlined,
-  FlagOutlined,
-  FolderOutlined,
-  GlobalOutlined,
-  LinkOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  PictureOutlined,
-  TagsOutlined
-} from '@ant-design/icons-vue'
+import { DownOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { Modal } from 'ant-design-vue'
@@ -112,6 +68,8 @@ import { appName, resolveAppName } from '@/utils/appTitle'
 import { useSessionGuard } from '@/composables/useSessionGuard'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { CMS_MENU_ROUTES } from '@/config/menuRoutes'
 
 const router = useRouter()
 const route = useRoute()
@@ -137,9 +95,6 @@ function toggleCollapse() {
 
 const selectedKeys = computed(() => [route.path])
 
-function handleMenuClick({ key }: { key: string }) {
-  router.push(key as string)
-}
 
 function onUserMenuClick({ key }: { key: string }) {
   if (key === 'logout') {

@@ -88,7 +88,7 @@ onMounted(() => { void dicts.load(); void load() })
       </div>
 
       <div class="overview-grid">
-        <a-card size="small" title="热门知识" class="overview-card">
+        <a-card size="small" :title="store.permName('wiki:overview:hot','热门知识')" class="overview-card">
           <a-list :data-source="hot" size="small" :locale="{ emptyText: '暂无数据' }">
             <template #renderItem="{ item }">
               <a-list-item>
@@ -103,7 +103,7 @@ onMounted(() => { void dicts.load(); void load() })
           </a-list>
         </a-card>
 
-        <a-card size="small" title="最近更新" class="overview-card">
+        <a-card size="small" :title="store.permName('wiki:overview:recent','最近更新')" class="overview-card">
           <a-list :data-source="recent" size="small" :locale="{ emptyText: '暂无数据' }">
             <template #renderItem="{ item }">
               <a-list-item>
@@ -119,12 +119,12 @@ onMounted(() => { void dicts.load(); void load() })
         </a-card>
       </div>
 
-      <a-card size="small" title="常用入口" class="overview-card">
+      <a-card size="small" :title="store.permName('wiki:overview:entries','常用入口')" class="overview-card">
         <div class="quick-links">
-          <a-button @click="router.push('/browse')">知识浏览</a-button>
-          <a-button v-if="storeCanArticle" @click="router.push('/articles')">知识管理</a-button>
-          <a-button @click="router.push('/templates')">知识模板</a-button>
-          <a-button @click="router.push('/stats')">统计报表</a-button>
+          <a-button v-if="store.can('wiki:browse:list')" @click="router.push('/browse')">{{ store.permName('wiki:browse:list', '知识浏览') }}</a-button>
+          <a-button v-if="storeCanArticle" @click="router.push('/articles')">{{ store.permName('wiki:article:list', '知识管理') }}</a-button>
+          <a-button v-if="store.can('wiki:template:list')" @click="router.push('/templates')">{{ store.permName('wiki:template:list', '知识模板') }}</a-button>
+          <a-button v-if="store.can('wiki:stats:list')" @click="router.push('/stats')">{{ store.permName('wiki:stats:list', '统计报表') }}</a-button>
         </div>
       </a-card>
     </a-spin>

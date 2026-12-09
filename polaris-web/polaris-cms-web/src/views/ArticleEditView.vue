@@ -237,8 +237,8 @@ function fmt(s?: string) {
               <a-textarea v-model:value="form.seoDescription" :rows="2" :maxlength="500" />
             </a-form-item>
             <a-space>
-              <a-checkbox v-if="store.can('article:pin')" v-model:checked="form.pinned">置顶</a-checkbox>
-              <a-checkbox v-if="store.can('article:pin')" v-model:checked="form.recommended">推荐位</a-checkbox>
+              <a-checkbox v-if="store.can('article:view:pin')" v-model:checked="form.pinned">置顶</a-checkbox>
+              <a-checkbox v-if="store.can('article:view:pin')" v-model:checked="form.recommended">推荐位</a-checkbox>
             </a-space>
           </a-collapse-panel>
         </a-collapse>

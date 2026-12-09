@@ -10,9 +10,11 @@
       <h3>快速入口</h3>
       <a-space>
         <a-button type="primary" @click="router.push('/cards')">资产卡片</a-button>
-        <a-button @click="router.push('/inbounds')">入库管理</a-button>
-        <a-button @click="router.push('/uses')">领用归还</a-button>
-        <a-button @click="router.push('/reconcile')">账实核对</a-button>
+        <a-button @click="router.push('/inbounds')">{{ store.permName('asset:inbound:list','入库管理') }}</a-button>
+        <a-button @click="router.push('/uses')">{{ store.permName('asset:use:list:return','领用归还') }}</a-button>
+        <a-button v-if="store.can('asset:reconcile:list')" @click="router.push('/reconcile')">
+          {{ store.permName('asset:reconcile:list', '账实核对') }}
+        </a-button>
       </a-space>
     </div>
   </div>
@@ -21,6 +23,8 @@
 import { onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { get } from '@/api/app'
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 const router = useRouter()
 const data = reactive<Record<string, any>>({})
 onMounted(async () => {

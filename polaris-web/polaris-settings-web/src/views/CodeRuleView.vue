@@ -15,9 +15,9 @@
               style="width: 220px"
               @press-enter="load"
             />
-            <a-button @click="load">查询</a-button>
-            <a-button v-if="canManage" type="primary" @click="openCreate">新增规则</a-button>
-            <a-button v-if="canManage" :disabled="!selectedRule" @click="openAdjust">调整流水号</a-button>
+            <a-button v-if="store.can('code:view:query')" @click="load">{{ store.permName('code:view:query', '查询') }}</a-button>
+            <a-button v-if="canManage" type="primary" @click="openCreate">{{ store.permName('code:manage', '新增规则') }}</a-button>
+            <a-button v-if="canManage" :disabled="!selectedRule" @click="openAdjust">{{ store.permName('code:manage:adjust-no', '调整流水号') }}</a-button>
           </a-space>
         </div>
 
@@ -58,7 +58,7 @@
                 <span v-if="record.lastPeriod" class="muted last-period">（{{ record.lastPeriod }}）</span>
               </template>
               <template v-else-if="column.key === 'action'">
-                <a v-if="canManage" @click="openEdit(record)">编辑</a>
+                <a v-if="canManage" @click="openEdit(record)">{{ store.permName('code:manage:edit', '编辑') }}</a>
                 <span v-else class="muted">-</span>
               </template>
             </template>

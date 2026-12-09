@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
 import {
   ApartmentOutlined,
   AuditOutlined,
@@ -10,15 +12,16 @@ import {
 } from '@ant-design/icons-vue'
 
 const router = useRouter()
+const store = useUserStore()
 
-const stats = [
-  { label: '字典类型', value: 12, note: '覆盖 4 个应用', icon: ControlOutlined, color: '#2f54eb', bg: '#eef2ff' },
-  { label: '字典项', value: 36, note: '启用 34 项', icon: DatabaseOutlined, color: '#13c2c2', bg: '#e6fffb' },
-  { label: '主数据分类', value: 6, note: '全局共享', icon: ApartmentOutlined, color: '#722ed1', bg: '#f9f0ff' },
-  { label: '审批模板', value: 8, note: '启用 6 个', icon: AuditOutlined, color: '#fa8c16', bg: '#fff7e6' },
-  { label: '业务场景', value: 12, note: '接入 3 个应用', icon: BellOutlined, color: '#eb2f96', bg: '#fff0f6' },
-  { label: '单号规则', value: 6, note: '运行正常', icon: NumberOutlined, color: '#52c41a', bg: '#f6ffed' }
-]
+const stats = computed(() => [
+  { code: 'settings:dashboard:dict-type', label: store.permName('settings:dashboard:dict-type', '字典类型'), value: 12, note: '覆盖 4 个应用', icon: ControlOutlined, color: '#2f54eb', bg: '#eef2ff' },
+  { code: 'settings:dashboard:dict-item', label: store.permName('settings:dashboard:dict-item', '字典项'), value: 36, note: '启用 34 项', icon: DatabaseOutlined, color: '#13c2c2', bg: '#e6fffb' },
+  { code: 'settings:dashboard:master-data', label: store.permName('settings:dashboard:master-data', '主数据分类'), value: 6, note: '全局共享', icon: ApartmentOutlined, color: '#722ed1', bg: '#f9f0ff' },
+  { code: 'settings:dashboard:approval-template', label: store.permName('settings:dashboard:approval-template', '审批模板'), value: 8, note: '启用 6 个', icon: AuditOutlined, color: '#fa8c16', bg: '#fff7e6' },
+  { code: 'settings:dashboard:biz-scene', label: store.permName('settings:dashboard:biz-scene', '业务场景'), value: 12, note: '接入 3 个应用', icon: BellOutlined, color: '#eb2f96', bg: '#fff0f6' },
+  { code: 'settings:dashboard:code-rule', label: store.permName('settings:dashboard:code-rule', '单号规则'), value: 6, note: '运行正常', icon: NumberOutlined, color: '#52c41a', bg: '#f6ffed' }
+])
 
 const apps = [
   { name: '统一账号中心', code: 'account', dict: 6, approval: '—', notice: 3, status: '已接入' },
@@ -40,7 +43,7 @@ const changes = [
 <template>
   <div class="dashboard-page">
     <div class="stat-grid">
-      <a-card v-for="item in stats" :key="item.label" class="stat-card" :bordered="false">
+      <a-card v-for="item in stats" :key="item.code" class="stat-card" :bordered="false">
         <div class="stat-main">
           <div class="stat-icon" :style="{ color: item.color, background: item.bg }">
             <component :is="item.icon" />
@@ -60,17 +63,25 @@ const changes = [
       <div class="quick-bar">
         <a-space wrap :size="10">
           <span class="quick-title">快捷操作</span>
-          <a-button type="primary" size="small" @click="router.push('/dicts')">新建字典类型</a-button>
-          <a-button size="small" @click="router.push('/approvals')">新增审批模板</a-button>
-          <a-button size="small" @click="router.push('/notices')">消息渠道配置</a-button>
-          <a-button size="small" @click="router.push('/code-rules')">单号规则配置</a-button>
+          <a-button v-if="store.can('settings:dashboard:view:create-dict-type')" type="primary" size="small" @click="router.push('/dicts')">
+            {{ store.permName('settings:dashboard:view:create-dict-type', '新建字典类型') }}
+          </a-button>
+          <a-button v-if="store.can('settings:dashboard:view:create-approval-template')" size="small" @click="router.push('/approvals')">
+            {{ store.permName('settings:dashboard:view:create-approval-template', '新增审批模板') }}
+          </a-button>
+          <a-button v-if="store.can('settings:dashboard:view:notice-channel-config')" size="small" @click="router.push('/notices')">
+            {{ store.permName('settings:dashboard:view:notice-channel-config', '消息渠道配置') }}
+          </a-button>
+          <a-button v-if="store.can('settings:dashboard:view:code-rule-config')" size="small" @click="router.push('/code-rules')">
+            {{ store.permName('settings:dashboard:view:code-rule-config', '单号规则配置') }}
+          </a-button>
         </a-space>
         <span class="health"><span class="health-dot" />配置服务运行正常</span>
       </div>
     </a-card>
 
     <div class="main-grid">
-      <a-card class="fill-card" :bordered="false" title="应用配置概览" :body-style="{ padding: '0 16px' }">
+      <a-card class="fill-card" :bordered="false" :title="store.permName('settings:dashboard:app-overview', '应用配置概览')" :body-style="{ padding: '0 16px' }">
         <template #extra><span class="panel-extra">5 个应用</span></template>
         <div class="app-table">
           <div class="app-row app-header">
@@ -96,7 +107,7 @@ const changes = [
         </div>
       </a-card>
 
-      <a-card class="fill-card" :bordered="false" title="最近变更" :body-style="{ padding: '0 16px' }">
+      <a-card class="fill-card" :bordered="false" :title="store.permName('settings:dashboard:recent-changes', '最近变更')" :body-style="{ padding: '0 16px' }">
         <template #extra><span class="panel-extra">近期操作</span></template>
         <div class="change-list">
           <div v-for="item in changes.slice(0, 5)" :key="item.title" class="change-row">

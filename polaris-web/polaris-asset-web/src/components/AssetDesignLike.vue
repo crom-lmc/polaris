@@ -32,6 +32,29 @@ const props = defineProps<{ section: string }>()
 const emit = defineEmits<{ (e: 'navigate', section: string): void }>()
 const go = (s: string) => emit('navigate', s)
 
+/** 各台账的「刷新」按钮权限码：名称取 sso_permission.name，码不存在时保留内置文案。 */
+const SECTION_REFRESH_PERMS: Record<string, string> = {
+  'asset-cards': 'asset:card:list:refresh',
+  'asset-inbound': 'asset:inbound:list:refresh',
+  'asset-use': 'asset:use:list:refresh',
+  'asset-transfer': 'asset:transfer:list:refresh',
+  'asset-check': 'asset:check:list:refresh',
+  'asset-depreciation': 'asset:depreciation:list:refresh',
+  'asset-dispose': 'asset:dispose:list:refresh',
+  'asset-consumable': 'asset:consumable:list:refresh'
+}
+function sectionRefreshPerm(): string | undefined {
+  return SECTION_REFRESH_PERMS[props.section]
+}
+function canRefreshSection(): boolean {
+  const code = sectionRefreshPerm()
+  return !code || userStore.can(code)
+}
+function sectionRefreshLabel(): string {
+  const code = sectionRefreshPerm()
+  return code ? userStore.permName(code, '刷新') : '刷新'
+}
+
 // ---------- 入库新建：验收单弹窗选择，合同号/供应商自动带出 ----------
 const inboundFormOpen = ref(false)
 const inboundPickerOpen = ref(false)
@@ -1183,7 +1206,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
               </div>
             </div>
           </a-card>
-          <a-card class="ad-card" size="small" title="快速入口">
+          <a-card class="ad-card" size="small" :title="userStore.permName('asset:dashboard:quick:view','快速入口')">
             <div class="ad-quick">
               <a-button v-for="q in assetMenu.slice(2, 9)" :key="q.key" block @click="go(q.key)">{{ q.title }}</a-button>
             </div>
@@ -1216,9 +1239,9 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-select v-model:value="cardStatus" :options="statusOptions" placeholder="状态" style="width: 120px" allow-clear />
         <a-select v-model:value="cardCategory" :options="categoryOptions" placeholder="分类" style="width: 130px" allow-clear />
         <a-input v-model:value="cardOrg" placeholder="归属组织" style="width: 170px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" />
-        <a-button @click="exportCsv('资产台账.csv', cardList.rows, [{title:'资产编号',dataIndex:'cardNo'},{title:'资产名称',dataIndex:'name'},{title:'规格型号',dataIndex:'spec'},{title:'使用部门',dataIndex:'dept'},{title:'保管人',dataIndex:'custodian'},{title:'状态',dataIndex:'status'}])">导出</a-button>
+        <a-button @click="exportCsv('资产台账.csv', cardList.rows, [{title:'资产编号',dataIndex:'cardNo'},{title:'资产名称',dataIndex:'name'},{title:'规格型号',dataIndex:'spec'},{title:'使用部门',dataIndex:'dept'},{title:'保管人',dataIndex:'custodian'},{title:'状态',dataIndex:'status'}])">{{ userStore.permName('asset:card:list:export','导出') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="cardColumns" :data-source="cardList.rows"
@@ -1260,7 +1283,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       </section>
       <section class="ft-head toolbar">
         <a-input v-model:value="inboundList.keyword" placeholder="入库单号 / 合同 / 验收单 / 物品 / 凭证号" style="width: 320px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" /><a-button type="primary" @click="openInboundCreate">＋ 新建入库单</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
@@ -1298,7 +1321,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       </section>
       <section class="ft-head toolbar">
         <a-input v-model:value="useList.keyword" placeholder="领用单号 / 资产 / 申请人 / 用途" style="width: 280px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" /><a-button type="primary" @click="openUseCreate">＋ 新建领用单</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
@@ -1328,7 +1351,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <template v-else-if="props.section === 'asset-transfer'">
       <section class="ft-head toolbar">
         <a-input v-model:value="transferList.keyword" placeholder="调拨单号 / 资产卡片 / 资产 / 组织 / 保管人" style="width: 340px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" /><a-button type="primary" @click="openTransferCreate">＋ 新建调拨</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
@@ -1359,7 +1382,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <template v-else-if="props.section === 'asset-check'">
       <section class="ft-head toolbar">
         <a-input v-model:value="checkList.keyword" placeholder="盘点单号 / 盘点范围 / 组织 / 盘点人" style="width: 340px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" /><a-button type="primary" @click="openDocCreate('check')">＋ 新建盘点</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
@@ -1386,7 +1409,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       </section>
       <section class="ft-head toolbar">
         <a-input v-model:value="depList.keyword" placeholder="资产卡片 / 资产 / 期间 / 科目 / 凭证号" style="width: 340px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" />
         <a-button @click="openDepCreate">＋ 新建折旧</a-button>
       </section>
@@ -1420,7 +1443,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       </section>
       <section class="ft-head toolbar">
         <a-input v-model:value="disposeList.keyword" placeholder="处置单号 / 资产卡片 / 资产 / 原因 / 凭证号" style="width: 340px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" /><a-button type="primary" @click="openDocCreate('dispose')">＋ 报废申请</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
@@ -1455,7 +1478,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       </section>
       <section class="ft-head toolbar">
         <a-input v-model:value="consumableList.keyword" placeholder="物品名称 / 分类 / 规格 / 单位" style="width: 280px" allow-clear />
-        <a-button @click="refreshCurrentSection">刷新</a-button>
+        <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" /><a-button type="primary" @click="openConsumableCreate">＋ 新建物品</a-button>
       </section>
       <section class="ft-scroll ft-bottom">

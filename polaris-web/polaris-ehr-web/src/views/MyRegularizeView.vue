@@ -10,9 +10,9 @@
             刷新
           </a-button>
           <a-tooltip :title="disabledReason || ''">
-            <a-button type="primary" :disabled="!!disabledReason" @click="openApply">
+            <a-button v-if="store.can('regularize:apply')" type="primary" :disabled="!!disabledReason" @click="openApply">
               <template #icon><export-outlined /></template>
-              发起转正申请
+              {{ store.permName('regularize:apply', '发起转正申请') }}
             </a-button>
           </a-tooltip>
         </a-space>
@@ -73,7 +73,7 @@
       <div class="panel-head">
         <a-tabs v-model:activeKey="recordScope" class="record-tabs" size="small" @change="onScopeChange">
           <a-tab-pane key="mine" tab="我的" />
-          <a-tab-pane v-if="canViewAll" key="all" tab="全部" />
+          <a-tab-pane v-if="canViewAll" key="all" :tab="store.permName('regularize:view-all', '全部')" />
         </a-tabs>
         <span class="muted">共 {{ total }} 条</span>
       </div>

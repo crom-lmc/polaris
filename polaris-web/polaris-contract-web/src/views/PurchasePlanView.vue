@@ -310,8 +310,8 @@ onMounted(() => { load(); loadOrgDirectory() })
       <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
                       style="width: 240px" allow-clear @change="resetAndLoad" />
       <span class="grow" />
-      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
-      <a-button v-if="store.can('contract:plan:edit')" type="primary" @click="openCreate">＋ 新建计划</a-button>
+      <a-button v-if="store.can('contract:plan:list:refresh')" @click="load"><ReloadOutlined />{{ store.permName('contract:plan:list:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('contract:plan:edit')" type="primary" @click="openCreate">{{ store.permName('contract:plan:edit', '＋ 新建计划') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
@@ -405,8 +405,8 @@ onMounted(() => { load(); loadOrgDirectory() })
         <div class="drawer-footer">
           <a-button @click="detailOpen = false">关闭</a-button>
           <template v-if="store.can('contract:plan:edit') && detail">
-            <a-button v-if="detail.status === 'DRAFT'" @click="openEdit(detail)">编辑</a-button>
-            <a-button v-if="detail.status === 'DRAFT'" type="primary" @click="submitPlan(detail)">提交审批</a-button>
+            <a-button v-if="detail.status === 'DRAFT'" @click="openEdit(detail)">{{ store.permName('contract:plan:list:edit', '编辑') }}</a-button>
+            <a-button v-if="detail.status === 'DRAFT'" type="primary" @click="submitPlan(detail)">{{ store.permName('contract:plan:list:submit', '提交审批') }}</a-button>
             <a-button v-if="detail.status === 'APPROVED'" type="primary" @click="openConvert(detail)">转采购合同</a-button>
           </template>
         </div>

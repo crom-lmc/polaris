@@ -8,7 +8,7 @@
                 style="width: 130px" allow-clear @change="load" />
       <span class="filter-label">统计日期</span>
       <a-date-picker v-model:value="date" format="YYYY-MM-DD" :allow-clear="false" @change="load" />
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('meeting:usage:refresh')" @click="load">{{ store.permName('meeting:usage:refresh', '刷新') }}</a-button>
     </section>
     <section class="ft-scroll usage-scroll">
       <a-card size="small" class="usage-card" :extra="cardExtra">

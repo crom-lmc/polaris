@@ -10,9 +10,9 @@
             刷新
           </a-button>
           <a-tooltip :title="disabledReason || ''">
-            <a-button type="primary" danger :disabled="!!disabledReason" @click="openApply">
+            <a-button v-if="store.can('resign:apply')" type="primary" danger :disabled="!!disabledReason" @click="openApply">
               <template #icon><export-outlined /></template>
-              发起离职申请
+              {{ store.permName('resign:apply', '发起离职申请') }}
             </a-button>
           </a-tooltip>
         </a-space>
@@ -76,7 +76,7 @@
       <div class="panel-head">
         <a-tabs v-model:activeKey="recordScope" class="record-tabs" size="small" @change="onScopeChange">
           <a-tab-pane key="mine" tab="我的" />
-          <a-tab-pane v-if="canViewAll" key="all" tab="全部" />
+          <a-tab-pane v-if="canViewAll" key="all" :tab="store.permName('resign:view-all', '全部')" />
         </a-tabs>
         <span class="muted">共 {{ total }} 条</span>
       </div>
@@ -272,10 +272,10 @@ import {
 } from '@/api/approvals'
 
 const store = useUserStore()
-const canApply = computed(() => store.canAny('resign:apply', 'approval:resign:apply'))
-const canCancel = computed(() => store.canAny('resign:apply', 'approval:resign:cancel'))
+const canApply = computed(() => store.can('resign:apply'))
+const canCancel = computed(() => store.canAny('resign:apply', 'resign:apply:withdraw'))
 // 「全部」页签独立授权：HR 与部门负责人只拿查看码也能进入，不需要有发起权限
-const canViewAll = computed(() => store.canAny('resign:view-all', 'approval:resign:view-all'))
+const canViewAll = computed(() => store.can('resign:view-all'))
 
 /* ---------- 在途审批详情：审批动作统一在审批中心完成 ---------- */
 const approvalDrawerOpen = ref(false)

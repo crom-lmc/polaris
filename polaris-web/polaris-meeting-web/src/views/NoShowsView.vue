@@ -16,7 +16,7 @@
                 style="width: 130px" allow-clear @change="reload" />
       <span class="filter-label">统计区间</span>
       <a-range-picker v-model:value="range" format="YYYY-MM-DD" @change="reload" />
-      <a-button @click="reload">刷新</a-button>
+      <a-button v-if="store.can('meeting:noshow:refresh')" @click="reload">{{ store.permName('meeting:noshow:refresh', '刷新') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <a-table

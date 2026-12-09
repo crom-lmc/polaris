@@ -64,11 +64,28 @@ export interface MeInfo {
   superAdmin: boolean
   appCode: string
   permissions: string[]
+  /** 权限码→展示名称（来自 sso_permission.name） */
+  permissionNames?: Record<string, string>
 }
 
 export function fetchMe() {
+
+
   return request.get<never, MeInfo>('/api/ehr/me')
 }
+/** 后端下发的菜单元信息（名称/顺序/层级来自 sso_permission） */
+export interface MenuMeta {
+  code: string
+  name: string
+  sort: number
+  parentCode?: string | null
+}
+
+/** 侧栏菜单：走 auth 实时查库，改授权/改名后立即生效 */
+export function fetchMenus() {
+  return request.get<never, { menus?: MenuMeta[]; permissionNames?: Record<string, string> }>('/api/auth/me', { params: { app: 'ehr' } })
+}
+
 
 // ---------------- 组织架构 ----------------
 

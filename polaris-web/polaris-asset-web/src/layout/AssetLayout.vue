@@ -83,14 +83,14 @@ function toggleCollapse() {
 
 const menuRoutes: Record<string, { path: string; icon: any }> = {
   'asset:dashboard:view': { path: '/dashboard', icon: DashboardOutlined },
-  'asset:card:list': { path: '/cards', icon: DatabaseOutlined },
-  'asset:inbound:list': { path: '/inbounds', icon: ImportOutlined },
-  'asset:use:list': { path: '/uses', icon: SwapOutlined },
-  'asset:consumable:list': { path: '/consumables', icon: InboxOutlined },
-  'asset:transfer:list': { path: '/transfers', icon: SwapOutlined },
-  'asset:check:list': { path: '/checks', icon: AuditOutlined },
-  'asset:depreciation:list': { path: '/depreciations', icon: LineChartOutlined },
-  'asset:dispose:list': { path: '/disposes', icon: DeleteOutlined },
+  'asset:card:list:asset': { path: '/cards', icon: DatabaseOutlined },
+  'asset:inbound:list:inbound': { path: '/inbounds', icon: ImportOutlined },
+  'asset:return:list': { path: '/uses', icon: SwapOutlined },
+  'asset:consumable:list:low-value': { path: '/consumables', icon: InboxOutlined },
+  'asset:transfer:list:transfer': { path: '/transfers', icon: SwapOutlined },
+  'asset:check:list:inventory': { path: '/checks', icon: AuditOutlined },
+  'asset:depreciation:manage': { path: '/depreciations', icon: LineChartOutlined },
+  'asset:dispose:list:dispose': { path: '/disposes', icon: DeleteOutlined },
   'asset:reconcile:list': { path: '/reconcile', icon: CheckCircleOutlined }
 }
 /** 只渲染有权限的菜单：v-show 作用在 a-menu-item 上不可靠（组件重渲染会覆盖 display:none），

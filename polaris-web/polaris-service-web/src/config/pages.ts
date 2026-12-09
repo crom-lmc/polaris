@@ -34,6 +34,8 @@ export interface PageConfig {
   editableStatuses?: string[]
   createPerm?: string
   editPerm?: string
+  /** 列表刷新按钮权限码；不配则不显示刷新按钮 */
+  refreshPerm?: string
   minWidth: number
   hideTable?: boolean
   defaultForm?: Record<string, unknown>

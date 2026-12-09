@@ -5,6 +5,8 @@ import {
   type ContributorRowVO, type CategoryStatRowVO, type SpaceStatRowVO, type StatCardVO, type TrendRowVO
 } from '@/api/wiki'
 import { useWikiDicts } from '@/composables/useWikiDicts'
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 
 const dicts = useWikiDicts()
 const loading = ref(false)
@@ -88,7 +90,7 @@ onMounted(() => { void dicts.load(); void load() })
       </div>
 
       <div class="stats-grid">
-        <a-card size="small" title="发布 / 浏览趋势" class="rank-card">
+        <a-card size="small" :title="store.permName('wiki:stats:trend','发布 / 浏览趋势')" class="rank-card">
           <div class="chart-legend">
             <span><i class="dot income" />发布数</span>
             <span><i class="dot expense" />浏览量</span>
@@ -104,7 +106,7 @@ onMounted(() => { void dicts.load(); void load() })
           </div>
         </a-card>
 
-        <a-card size="small" title="分类分布" class="rank-card">
+        <a-card size="small" :title="store.permName('wiki:stats:category-dist','分类分布')" class="rank-card">
           <div class="category-list">
             <div v-for="row in categories" :key="row.category" class="category-row">
               <span class="category-name">{{ dicts.categoryText(row.category) }}</span>
@@ -116,7 +118,7 @@ onMounted(() => { void dicts.load(); void load() })
         </a-card>
       </div>
 
-      <a-card size="small" title="空间知识排行" class="rank-card rank-wide">
+      <a-card size="small" :title="store.permName('wiki:stats:space-rank','空间知识排行')" class="rank-card rank-wide">
         <section class="rank-table">
           <div class="ft-table" :style="{ '--ft-min-width': '660px' }">
             <a-table
@@ -131,7 +133,7 @@ onMounted(() => { void dicts.load(); void load() })
         </section>
       </a-card>
 
-      <a-card size="small" title="贡献榜" class="rank-card rank-wide">
+      <a-card size="small" :title="store.permName('wiki:stats:contributors-rank','贡献榜')" class="rank-card rank-wide">
         <section class="rank-table">
           <div class="ft-table" :style="{ '--ft-min-width': '580px' }">
             <a-table

@@ -21,7 +21,7 @@ export function loginByEmail(data: { email: string; code: string }) {
 
 /** 当前令牌对应的身份（含 permissions / apps） */
 export function me() {
-  return request.get<never, { data: AuthUser }>('/api/auth/me')
+  return request.get<never, { data: AuthUser }>('/api/auth/me', { params: { app: 'audit' } })
 }
 
 /**

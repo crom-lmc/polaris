@@ -12,14 +12,10 @@
         <span class="muted">共 {{ flat.length }} 个节点</span>
       </div>
       <div class="toolbar-right">
-        <a-button @click="chartOpen = true">
-          <template #icon><apartment-outlined /></template>
-          查看组织架构图
-        </a-button>
-        <a-button @click="load()">
-          <template #icon><reload-outlined /></template>
-          刷新
-        </a-button>
+        <a-button v-if="store.can('org:view:org-chart')" @click="chartOpen = true">
+          <template #icon><apartment-outlined /></template>{{ store.permName('org:view:org-chart', '查看组织架构图') }}</a-button>
+        <a-button v-if="store.can('org:view:refresh')" @click="load()">
+          <template #icon><reload-outlined /></template>{{ store.permName('org:view:refresh', '刷新') }}</a-button>
       </div>
     </div>
 

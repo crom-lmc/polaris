@@ -8,8 +8,8 @@
         allow-clear
         @search="handleSearch"
       />
-      <a-button @click="load">刷新</a-button>
-      <a-button v-if="store.can('role:create')" type="primary" @click="openCreate">新建角色</a-button>
+      <a-button v-if="store.can('role:list:refresh')" @click="load">{{ store.permName('role:list:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('role:create')" type="primary" @click="openCreate">{{ store.permName('role:create', '新建角色') }}</a-button>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -46,24 +46,16 @@
 
           <template v-else-if="column.key === 'action'">
             <div class="row-actions">
-              <a-button v-if="store.can('role:assign')" type="link" size="small" @click="openAssign(record)">
-                授权
-              </a-button>
-              <a-button v-if="canAssignUsers" type="link" size="small" @click="openUsers(record)">
-                分配用户
-              </a-button>
-              <a-button v-if="store.can('role:edit')" type="link" size="small" @click="openEdit(record)">
-                编辑
-              </a-button>
+              <a-button v-if="store.can('role:assign')" type="link" size="small" @click="openAssign(record)">{{ store.permName('role:assign', '授权') }}</a-button>
+              <a-button v-if="canAssignUsers" type="link" size="small" @click="openUsers(record)">{{ store.permName('role:assign:assign-user', '分配用户') }}</a-button>
+              <a-button v-if="store.can('role:edit')" type="link" size="small" @click="openEdit(record)">{{ store.permName('role:edit', '编辑') }}</a-button>
               <a-button
                 v-if="store.can('role:delete') && !record.builtin"
                 type="link"
                 size="small"
                 danger
                 @click="askDelete(record)"
-              >
-                删除
-              </a-button>
+              >{{ store.permName('role:delete', '删除') }}</a-button>
             </div>
           </template>
         </template>
@@ -110,7 +102,7 @@
             {{ expandAll ? '收起' : '展开' }}
           </a-button>
         </a-space>
-        <span class="muted">{{ checkedLeafCount }} / {{ allLeafIds.length }} 个按钮</span>
+        <span class="muted">{{ checkedLeafCount }} / {{ allLeafIds.length }} 个权限点</span>
       </div>
 
       <a-spin :spinning="assignLoading">
@@ -347,14 +339,17 @@ async function remove(record: RoleVO) {
  */
 const permCache = new Map<string, PermissionVO[]>()
 
+/** 授权树四类区分：菜单是分组节点不加前缀，Tab/卡片/按钮加类型前缀 */
+const TYPE_PREFIX: Record<number, string> = { 2: '按钮', 3: 'Tab', 4: '卡片' }
 function nodeOf(n: PermissionVO, leafOut: string[]): any {
   const hasChildren = !!(n.children && n.children.length)
   if (!hasChildren) {
     leafOut.push(n.id)
   }
+  const prefix = n.type && n.type !== 1 ? `【${TYPE_PREFIX[n.type] || '按钮'}】` : ''
   return {
     key: n.id,
-    title: `${n.name}（${n.code}）`,
+    title: `${prefix}${n.name}（${n.code}）`,
     children: hasChildren ? n.children!.map((c) => nodeOf(c, leafOut)) : undefined
   }
 }

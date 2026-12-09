@@ -31,9 +31,10 @@ export const assetPages: Record<string, PageConfig> = {
       { key: 'voucherNo', label: '固定资产凭证' }
     ],
     statusOptions: Object.entries(cardStatus).map(([value, label]) => ({ value, label })),
-    createPerm: 'asset:card:edit', editPerm: 'asset:card:edit', editableStatuses: ['IDLE', 'IN_USE', 'REPAIR'],
+    createPerm: 'asset:card:list:asset', editPerm: 'asset:card:list:asset', editableStatuses: ['IDLE', 'IN_USE', 'REPAIR'],
     rowActions: [{ label: '详情', path: '', perm: 'asset:card:list', detail: true }],
-    minWidth: 1300
+    minWidth: 1300,
+    refreshPerm: 'asset:card:list:refresh',
   },
   inbounds: {
     key: 'inbounds', path: 'inbounds', title: '入库管理', appCode: 'asset', searchPlaceholder: '入库单/验收单/物品',
@@ -54,7 +55,8 @@ export const assetPages: Record<string, PageConfig> = {
       { key: 'qty', label: '数量', type: 'number' as const, required: true }, { key: 'amount', label: '金额', type: 'number' as const, required: true },
       { key: 'supplierName', label: '供应商' }
     ],
-    createPerm: 'asset:inbound:edit', minWidth: 1040
+    createPerm: 'asset:inbound:edit', minWidth: 1040,
+    refreshPerm: 'asset:inbound:list:refresh',
   },
   uses: {
     key: 'uses', path: 'uses', title: '领用归还', appCode: 'asset', searchPlaceholder: '领用单/资产编号/领用人',
@@ -77,7 +79,8 @@ export const assetPages: Record<string, PageConfig> = {
     statusOptions, createPerm: 'asset:use:edit', minWidth: 1140,
     rowActions: [
       { label: '归还', path: 'uses/{id}/return', perm: 'asset:use:edit', visibleStatuses: ['IN_USE'] }
-    ]
+    ],
+    refreshPerm: 'asset:use:list:refresh',
   },
   consumables: {
     key: 'consumables', path: 'consumables', title: '低值易耗品', appCode: 'asset', searchPlaceholder: '物品名称/分类',
@@ -97,7 +100,8 @@ export const assetPages: Record<string, PageConfig> = {
       { key: 'spec', label: '规格', required: true }, { key: 'unit', label: '单位', required: true },
       { key: 'stock', label: '库存', type: 'number' as const, required: true }, { key: 'threshold', label: '预警阈值', type: 'number' as const }
     ],
-    createPerm: 'asset:consumable:edit', editPerm: 'asset:consumable:edit', minWidth: 730
+    createPerm: 'asset:consumable:edit', editPerm: 'asset:consumable:edit', minWidth: 730,
+    refreshPerm: 'asset:consumable:list:refresh',
   },
   consumableOuts: {
     key: 'consumableOuts', path: 'consumable-outs', title: '领用出库', appCode: 'asset', searchPlaceholder: '出库单/物品/费用单',
@@ -115,7 +119,8 @@ export const assetPages: Record<string, PageConfig> = {
       { key: 'applicantName', label: '领用人', type: 'person' as const, required: true, linkOrg: 'deptName' },
       { key: 'deptName', label: '使用部门', readonly: true, placeholder: '选择领用人后自动带出，不可修改' }
     ],
-    createPerm: 'asset:consumable:edit', minWidth: 850
+    createPerm: 'asset:consumable:edit', minWidth: 850,
+    refreshPerm: 'asset:consumable:list:refresh',
   },
   transfers: {
     key: 'transfers', path: 'transfers', title: '调拨管理', appCode: 'asset', searchPlaceholder: '调拨单/资产编号',
@@ -130,7 +135,8 @@ export const assetPages: Record<string, PageConfig> = {
       { key: 'toDept', label: '新部门', readonly: true, placeholder: '选择接收保管人后自动带出，不可修改' },
       { key: 'fromDept', label: '原部门', type: 'org' as const, required: true }
     ],
-    createPerm: 'asset:transfer:edit', editPerm: 'asset:transfer:edit', minWidth: 850
+    createPerm: 'asset:transfer:edit', editPerm: 'asset:transfer:edit', minWidth: 850,
+    refreshPerm: 'asset:transfer:list:refresh',
   },
   checks: {
     key: 'checks', path: 'checks', title: '盘点管理', appCode: 'asset', searchPlaceholder: '盘点单/盘点名称',
@@ -139,7 +145,8 @@ export const assetPages: Record<string, PageConfig> = {
       { title: '盘点日期', dataIndex: 'checkDate', width: 130 }, { title: '状态', dataIndex: 'status', width: 100, labels: docStatus }
     ],
     fields: [{ key: 'checkName', label: '盘点名称', required: true }, { key: 'checkDate', label: '盘点日期', type: 'date' as const, required: true, placeholder: 'yyyy-MM-dd' }],
-    createPerm: 'asset:check:edit', editPerm: 'asset:check:edit', minWidth: 620
+    createPerm: 'asset:check:edit', editPerm: 'asset:check:edit', minWidth: 620,
+    refreshPerm: 'asset:check:list:refresh',
   },
   depreciations: {
     key: 'depreciations', path: 'depreciations', title: '折旧管理', appCode: 'asset', searchPlaceholder: '资产编号/会计期间',
@@ -148,7 +155,8 @@ export const assetPages: Record<string, PageConfig> = {
       { title: '折旧额', dataIndex: 'amount', width: 120 }, { title: '凭证号', dataIndex: 'voucherNo', width: 190 }
     ],
     fields: [{ key: 'cardNo', label: '资产编号', type: 'asset' as const, required: true, placeholder: '点击选择资产编号' }, { key: 'period', label: '会计期间', type: 'month' as const, required: true, placeholder: 'YYYY-MM' }, { key: 'amount', label: '折旧额', type: 'number' as const, required: true }],
-    createPerm: 'asset:depreciation:edit', minWidth: 620
+    createPerm: 'asset:depreciation:edit', minWidth: 620,
+    refreshPerm: 'asset:depreciation:list:refresh',
   },
   disposes: {
     key: 'disposes', path: 'disposes', title: '报废处置', appCode: 'asset', searchPlaceholder: '处置单/资产编号',
@@ -159,7 +167,8 @@ export const assetPages: Record<string, PageConfig> = {
       { title: '状态', dataIndex: 'status', width: 100, labels: docStatus }
     ],
     fields: [{ key: 'cardNo', label: '资产编号', type: 'asset' as const, required: true, placeholder: '点击选择资产编号' }, { key: 'sourceCheckNo', label: '来源盘点单' }, { key: 'method', label: '处置方式', type: 'select' as const, options: [{ value: 'SCRAP', label: '报废' }, { value: 'TRANSFER', label: '调拨处置' }, { value: 'SALE', label: '变卖' }] }, { key: 'amount', label: '处置金额', type: 'number' as const }, { key: 'releasedBudget', label: '释放预算', type: 'number' as const }],
-    createPerm: 'asset:dispose:edit', editPerm: 'asset:dispose:edit', minWidth: 1090
+    createPerm: 'asset:dispose:edit', editPerm: 'asset:dispose:edit', minWidth: 1090,
+    refreshPerm: 'asset:dispose:list:refresh',
   },
   reconcile: {
     key: 'reconcile', path: 'reconcile', title: '账实核对', appCode: 'asset', searchPlaceholder: '会计期间',

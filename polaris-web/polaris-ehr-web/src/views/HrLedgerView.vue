@@ -16,7 +16,7 @@
 
     <section class="panel ledger-workbench">
       <a-tabs v-model:active-key="activeTab" class="ledger-tabs">
-        <a-tab-pane v-if="canWorkforce" key="workforce" tab="在职人员结构">
+        <a-tab-pane v-if="canWorkforce" key="workforce" :tab="store.permName('ledger:workforce', '在职人员结构')">
           <div class="filter-bar">
             <a-input
               :value="orgLabel(workforceFilters.org)"
@@ -95,7 +95,7 @@
           </a-table>
         </a-tab-pane>
 
-        <a-tab-pane v-if="canRegularization" key="regularization" tab="试用期转正">
+        <a-tab-pane v-if="canRegularization" key="regularization" :tab="store.permName('ledger:regularization', '试用期转正')">
           <div class="filter-bar">
             <a-input
               :value="orgLabel(regularizationFilters.org)"
@@ -174,7 +174,7 @@
           </a-table>
         </a-tab-pane>
 
-        <a-tab-pane v-if="canRecruitment" key="recruitment" tab="招聘转化台账">
+        <a-tab-pane v-if="canRecruitment" key="recruitment" :tab="store.permName('ledger:recruitment', '招聘转化台账')">
           <div class="filter-bar">
             <a-range-picker v-model:value="recruitmentFilters.dates" value-format="YYYY-MM-DD" style="width: 250px" />
             <a-input
@@ -264,7 +264,7 @@
           </a-table>
         </a-tab-pane>
 
-        <a-tab-pane v-if="canContract" key="contracts" tab="合同到期台账">
+        <a-tab-pane v-if="canContract" key="contracts" :tab="store.permName('ledger:contract', '合同到期台账')">
           <div class="filter-bar">
             <a-input
               :value="orgLabel(contractFilters.org)"
@@ -339,7 +339,7 @@
           </a-table>
         </a-tab-pane>
 
-        <a-tab-pane v-if="canMovement" key="movement" tab="人员流动台账">
+        <a-tab-pane v-if="canMovement" key="movement" :tab="store.permName('ledger:movement', '人员流动台账')">
           <div class="filter-bar">
             <a-range-picker v-model:value="movementFilters.months" picker="month" value-format="YYYY-MM" style="width: 240px" />
             <a-input
@@ -408,7 +408,7 @@
           </a-table>
         </a-tab-pane>
 
-        <a-tab-pane v-if="canLeaves" key="leaves" tab="请假统计">
+        <a-tab-pane v-if="canLeaves" key="leaves" :tab="store.permName('ledger:leaves', '请假统计')">
           <a-alert
             class="ledger-scope-note"
             type="warning"
@@ -487,7 +487,7 @@
           </a-table>
         </a-tab-pane>
 
-        <a-tab-pane v-if="canOvertimes" key="overtimes" tab="加班调休">
+        <a-tab-pane v-if="canOvertimes" key="overtimes" :tab="store.permName('ledger:overtimes', '加班调休')">
           <div class="filter-bar">
             <a-range-picker v-model:value="overtimeFilters.dates" value-format="YYYY-MM-DD" style="width: 250px" />
             <a-input
@@ -577,7 +577,7 @@
           </a-table>
         </a-tab-pane>
 
-        <a-tab-pane v-if="canAttendance" key="attendance" tab="考勤异常台账">
+        <a-tab-pane v-if="canAttendance" key="attendance" :tab="store.permName('ledger:attendance', '考勤异常台账')">
           <div class="filter-bar">
             <a-select v-model:value="attendanceFilters.month" :options="attendanceMonthOptions" style="width: 125px" />
             <a-input

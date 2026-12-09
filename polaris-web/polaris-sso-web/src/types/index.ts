@@ -13,6 +13,14 @@ export interface PageResult<T> {
   size: number
 }
 
+/** 后端下发的菜单元信息：名称、排序、父子层级只认这里 */
+export interface MenuMeta {
+  code: string
+  name: string
+  sort: number
+  parentCode?: string | null
+}
+
 /** 账户身份快照（来自 /api/auth/me 或登录响应） */
 export interface AuthUser {
   accountId: number
@@ -21,6 +29,10 @@ export interface AuthUser {
   superAdmin: boolean
   /** 按钮级权限码 */
   permissions: string[]
+  /** 权限码→展示名称（来自 sso_permission.name） */
+  permissionNames?: Record<string, string>
+  /** 菜单权限树（来自 sso_permission，按 sort 升序） */
+  menus?: MenuMeta[]
   /** 可访问的应用编码 */
   apps: string[]
 }
@@ -120,7 +132,7 @@ export interface PermissionVO {
   appCode?: string
   code: string
   name: string
-  /** 1=菜单 2=按钮 */
+  /** 1=菜单 2=按钮 3=Tab 4=卡片 */
   type: number
   typeDesc?: string
   parentId?: string

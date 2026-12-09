@@ -25,7 +25,7 @@ const router = createRouter({
           component: () => import('@/views/MyResignView.vue'),
           meta: {
             title: '离职申请',
-            perms: ['resign:apply', 'resign:view-all', 'approval:resign:apply', 'approval:resign:view-all']
+            perms: ['resign:apply', 'resign:view-all']
           }
         },
         {
@@ -45,7 +45,7 @@ const router = createRouter({
               'approval:cc',
               'approval:delegated',
               'approval:handover',
-              'approval:resign'
+              'resign'
             ]
           }
         },

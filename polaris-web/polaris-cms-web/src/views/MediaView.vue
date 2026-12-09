@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { createFileShare, deleteMedia, pageMedia, uploadMedia, type MediaItem } from '@/api/cms'
@@ -182,8 +184,8 @@ async function copyShareUrl() {
         allow-clear
         @search="() => { query.page = 1; load() }"
       />
-      <a-button :loading="uploading" type="primary" @click="pick">上传文件</a-button>
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('media:upload')" :loading="uploading" type="primary" @click="pick">{{ store.permName('media:upload', '上传文件') }}</a-button>
+      <a-button v-if="store.can('media:view:refresh')" @click="load">{{ store.permName('media:view:refresh', '刷新') }}</a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -199,9 +201,9 @@ async function copyShareUrl() {
         <template v-else-if="column.key === 'size'">{{ fmtSize(record.size) }}</template>
         <template v-else-if="column.key === 'action'">
           <a-space>
-            <a-button type="link" size="small" @click="copyUrl(record)">复制地址</a-button>
-            <a-button v-if="record.fileId" type="link" size="small" @click="openShare(record)">分享</a-button>
-            <a-button type="link" size="small" danger @click="askDelete(record)">删除</a-button>
+            <a-button v-if="store.can('media:view:copy-url')" type="link" size="small" @click="copyUrl(record)">{{ store.permName('media:view:copy-url', '复制地址') }}</a-button>
+            <a-button v-if="record.fileId" type="link" size="small" @click="openShare(record)">{{ store.permName('media:view:share', '分享') }}</a-button>
+            <a-button v-if="store.can('media:delete')" type="link" size="small" danger @click="askDelete(record)">{{ store.permName('media:delete', '删除') }}</a-button>
           </a-space>
         </template>
       </template>

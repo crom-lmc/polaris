@@ -205,10 +205,10 @@ async function submit() {
       <a-select v-model:value="sourceType" :options="sourceOptions" placeholder="来源类型" style="width: 130px" allow-clear />
       <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
                       style="width: 240px" allow-clear />
-      <a-button @click="reset">重置</a-button>
+      <a-button v-if="store.can('finance:voucher:reset')" @click="reset">{{ store.permName('finance:voucher:reset', '重置') }}</a-button>
       <span class="grow" />
-      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
-      <a-button v-if="canEdit()" type="primary" @click="openCreate">＋ 新增凭证</a-button>
+      <a-button v-if="store.can('finance:voucher:refresh')" @click="load"><ReloadOutlined />{{ store.permName('finance:voucher:refresh', '刷新') }}</a-button>
+      <a-button v-if="canEdit()" type="primary" @click="openCreate">{{ store.permName('finance:voucher:create', '＋ 新增凭证') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <a-table class="ft-table" style="--ft-min-width: 1780px" row-key="id" :columns="columns" :data-source="rows"

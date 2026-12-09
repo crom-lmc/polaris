@@ -21,8 +21,8 @@
         allow-clear
         :options="purposeFilterOptions"
       />
-      <a-button @click="load">刷新</a-button>
-      <a-button v-if="canCreate" type="primary" @click="openCreate">新增 API</a-button>
+      <a-button v-if="store.can('openapi:endpoint:refresh')" @click="load">{{ store.permName('openapi:endpoint:refresh', '刷新') }}</a-button>
+      <a-button v-if="canCreate" type="primary" @click="openCreate">{{ store.permName('openapi:endpoint:create', '新增 API') }}</a-button>
     </div>
 
     <section v-if="canList" class="ft-scroll ft-bottom">
@@ -62,7 +62,7 @@
             </a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button v-if="canEdit" type="link" size="small" @click="openEdit(record)">编辑</a-button>
+            <a-button v-if="canEdit" type="link" size="small" @click="openEdit(record)">{{ store.permName('openapi:endpoint:edit', '编辑') }}</a-button>
             <a-button
               v-if="canToggle"
               type="link"
@@ -72,7 +72,7 @@
             >
               {{ record.status === 1 ? '停用' : '启用' }}
             </a-button>
-            <a-button v-if="canDelete" type="link" size="small" danger @click="remove(record)">删除</a-button>
+            <a-button v-if="canDelete" type="link" size="small" danger @click="remove(record)">{{ store.permName('openapi:endpoint:delete', '删除') }}</a-button>
           </template>
         </template>
       </a-table>
@@ -180,7 +180,7 @@
       <template #footer>
         <div class="drawer-footer">
           <a-button style="margin-right: 8px" :disabled="saving" @click="drawerOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submit">保存</a-button>
+          <a-button v-if="store.can('openapi:setting:edit')" type="primary" :loading="saving" @click="submit">{{ store.permName('openapi:setting:edit', '保存') }}</a-button>
         </div>
       </template>
     </a-drawer>

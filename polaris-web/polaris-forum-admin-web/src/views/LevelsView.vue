@@ -199,7 +199,7 @@ async function saveRule(rule: ExperienceRule) {
         <h1>等级晋升路线</h1>
         <p>配置社区等级名称、经验门槛与权益，前台将按此路线展示成长进度。</p>
       </div>
-      <a-button v-if="store.can('forum:level:create')" type="primary" @click="openCreate"><PlusOutlined />新建等级</a-button>
+      <a-button v-if="store.can('forum:level:create')" type="primary" @click="openCreate"><PlusOutlined />{{ store.permName('forum:level:create', '新建等级') }}</a-button>
     </header>
 
     <a-card class="exp-rule-card" :bordered="false" title="经验获取规则">
@@ -208,7 +208,7 @@ async function saveRule(rule: ExperienceRule) {
         <div v-for="rule in rules" :key="rule.id" class="exp-rule-editor">
           <div class="exp-rule-name"><b>{{ rule.name }}</b><small>标识：{{ rule.ruleKey }}</small></div>
           <a-input-number v-model:value="ruleDrafts[rule.ruleKey]" :min="0" :precision="0" class="exp-rule-input" addon-after="经验" />
-          <a-button v-if="store.can('forum:level:edit')" type="primary" size="small" :loading="ruleSaving === rule.ruleKey" @click="saveRule(rule)">保存</a-button>
+          <a-button v-if="store.can('forum:level:edit')" type="primary" size="small" :loading="ruleSaving === rule.ruleKey" @click="saveRule(rule)">{{ store.permName('forum:level:edit', '保存') }}</a-button>
         </div>
         <div v-if="!rules.length" class="route-empty">暂无经验规则配置。</div>
       </div>
@@ -229,7 +229,7 @@ async function saveRule(rule: ExperienceRule) {
     <a-card class="table-card" :bordered="false">
       <div class="table-toolbar">
         <span class="toolbar-title">等级配置</span>
-        <a-button v-if="store.can('forum:level:view')" @click="reload"><ReloadOutlined />刷新</a-button>
+        <a-button v-if="store.can('forum:level:view')" @click="reload"><ReloadOutlined />{{ store.permName('forum:level:view', '刷新') }}</a-button>
       </div>
       <div class="table-scroll" :class="{ 'is-empty': !loading && !pagedLevels.length }">
         <a-table :columns="columns" :data-source="pagedLevels" :loading="loading" :pagination="pagination" row-key="id" size="middle" @change="onTableChange">
@@ -249,8 +249,8 @@ async function saveRule(rule: ExperienceRule) {
             <template v-else-if="column.key === 'enabled'"><a-tag :color="record.enabled !== false ? 'green' : 'default'">{{ record.enabled !== false ? '启用' : '停用' }}</a-tag></template>
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="0">
-                <a-button v-if="store.can('forum:level:edit')" type="link" size="small" @click="openEdit(record)">编辑</a-button>
-                <a-button v-if="!record.builtin && store.can('forum:level:delete')" type="link" size="small" danger @click="remove(record)">删除</a-button>
+                <a-button v-if="store.can('forum:level:edit:edit')" type="link" size="small" @click="openEdit(record)">{{ store.permName('forum:level:edit:edit', '编辑') }}</a-button>
+                <a-button v-if="!record.builtin && store.can('forum:level:delete')" type="link" size="small" danger @click="remove(record)">{{ store.permName('forum:level:delete', '删除') }}</a-button>
                 <span v-if="record.builtin" class="builtin-hint">内置</span>
               </a-space>
             </template>

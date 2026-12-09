@@ -129,8 +129,8 @@ function removeWord(word: SensitiveWord) {
     <a-card class="filter-card" :bordered="false">
       <div class="filters">
         <a-input v-model:value="newWord" class="filter-input" :maxlength="100" placeholder="输入敏感词" @press-enter="addWord" />
-        <a-button v-if="store.can('forum:sensitive:add')" type="primary" :loading="saving" @click="addWord"><PlusOutlined />新增敏感词</a-button>
-        <a-button v-if="store.can('forum:sensitive:view')" @click="reload"><ReloadOutlined />刷新</a-button>
+        <a-button v-if="store.can('forum:sensitive:add')" type="primary" :loading="saving" @click="addWord"><PlusOutlined />{{ store.permName('forum:sensitive:add', '新增敏感词') }}</a-button>
+        <a-button v-if="store.can('forum:sensitive:view')" @click="reload"><ReloadOutlined />{{ store.permName('forum:sensitive:view', '刷新') }}</a-button>
       </div>
     </a-card>
     <a-card class="table-card" :bordered="false">
@@ -144,7 +144,7 @@ function removeWord(word: SensitiveWord) {
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="0">
                 <a-button v-if="store.can('forum:sensitive:toggle')" type="link" size="small" :loading="savingId === record.id" @click="toggleWord(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
-                <a-button v-if="store.can('forum:sensitive:delete')" type="link" size="small" danger @click="removeWord(record)"><DeleteOutlined />删除</a-button>
+                <a-button v-if="store.can('forum:sensitive:delete')" type="link" size="small" danger @click="removeWord(record)"><DeleteOutlined />{{ store.permName('forum:sensitive:delete', '删除') }}</a-button>
               </a-space>
             </template>
           </template>

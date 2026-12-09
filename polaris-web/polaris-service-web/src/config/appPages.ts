@@ -44,7 +44,8 @@ export const servicePages: Record<string, PageConfig> = {
       { label: '提交', path: 'tickets/{id}/submit', perm: 'service:ticket:submit', visibleStatuses: ['DRAFT'] },
       { label: '删除', path: 'tickets/{id}', perm: 'service:ticket:delete', method: 'delete', visibleStatuses: ['DRAFT'], danger: true }
     ],
-    minWidth: 1120
+    minWidth: 1120,
+    refreshPerm: 'service:ticket:list:refresh',
   },
   pool: {
     key: 'pool', path: 'tickets', title: '工单池', appCode: 'service', searchPlaceholder: '单号/标题/申请人',
@@ -60,9 +61,10 @@ export const servicePages: Record<string, PageConfig> = {
     fields: ticketFields, statusOptions,
     rowActions: [
       { label: '详情', path: '', perm: 'service:pool:list', detail: true },
-      { label: '认领', path: 'tickets/{id}/claim', perm: 'service:ticket:claim', visibleStatuses: ['WAITING'] }
+      { label: '认领', path: 'tickets/{id}/claim', perm: 'service:pool:list:claim', visibleStatuses: ['WAITING'] }
     ],
-    minWidth: 1050
+    minWidth: 1050,
+    refreshPerm: 'service:pool:list:refresh',
   },
   handle: {
     key: 'handle', path: 'tickets', title: '接单处理', appCode: 'service', searchPlaceholder: '单号/标题/处理人',
@@ -97,7 +99,8 @@ export const servicePages: Record<string, PageConfig> = {
       { key: 'handlerName', label: '默认处理人', type: 'person' as const, required: true },
       { key: 'priority', label: '优先级', type: 'number' as const, required: true }
     ],
-    createPerm: 'service:rule:edit', editPerm: 'service:rule:edit', minWidth: 660
+    createPerm: 'service:rule:edit', editPerm: 'service:rule:edit', minWidth: 660,
+    refreshPerm: 'service:rule:list:refresh',
   },
   satisfaction: {
     key: 'satisfaction', path: 'satisfactions', title: '满意度评价', appCode: 'service', searchPlaceholder: '工单号/评价人',
@@ -112,7 +115,8 @@ export const servicePages: Record<string, PageConfig> = {
       { key: 'score', label: '评分', type: 'number' as const, required: true },
       { key: 'comment', label: '评价内容', type: 'textarea' as const }
     ],
-    minWidth: 700
+    minWidth: 700,
+    refreshPerm: 'service:satisfaction:list:refresh',
   },
   todos: {
     key: 'todos', path: 'todos', title: '统一待办', appCode: 'service', searchPlaceholder: '标题/来源',
@@ -123,7 +127,8 @@ export const servicePages: Record<string, PageConfig> = {
       { title: '创建时间', dataIndex: 'createdAt', width: 170 }
     ],
     fields: [{ key: 'title', label: '标题', required: true }, { key: 'source', label: '来源' }],
-    minWidth: 700
+    minWidth: 700,
+    refreshPerm: 'service:todo:list:refresh',
   },
   faqs: {
     key: 'faqs', path: 'faqs', title: 'FAQ 知识', appCode: 'service', searchPlaceholder: '问题/事项编码',

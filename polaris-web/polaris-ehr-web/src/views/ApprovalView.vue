@@ -36,9 +36,7 @@
         />
         <!-- 提交动作只在「离职申请」菜单里做，这里只做引导，避免两套表单各改一遍 -->
         <a-button v-if="canApplyResign" @click="$router.push('/my-resign')">
-          <template #icon><export-outlined /></template>
-          发起离职申请
-        </a-button>
+          <template #icon><export-outlined /></template>{{ store.permName('resign:apply', '发起离职申请') }}</a-button>
         <a-button @click="reload">
           <template #icon><reload-outlined /></template>
           刷新
@@ -112,13 +110,18 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <a-space size="small" @click.stop>
-                <a-button type="link" size="small" @click="openApprovalDetail(record.id, 'view')">查看</a-button>
                 <a-button
-                  v-if="(tab === 'todo' || record.myTaskId) && canProcessTodo"
+                  v-if="store.can('approval:view')"
+                  type="link"
+                  size="small"
+                  @click="openApprovalDetail(record.id, 'view')"
+                >{{ store.permName('approval:view', '查看') }}</a-button>
+                <a-button
+                  v-if="(tab === 'todo' || record.myTaskId) && canProcessTodo && store.can('approval:approval')"
                   type="link"
                   size="small"
                   @click="openApprovalDetail(record.id, 'approve')"
-                >审批</a-button>
+                >{{ store.permName('approval:approval', '审批') }}</a-button>
               </a-space>
             </template>
           </template>
@@ -355,8 +358,8 @@ const canProcessTodo = computed(() =>
   store.can('approval:todo:transfer') ||
   store.can('approval:todo:add-sign')
 )
-const canApplyResign = computed(() => store.can('approval:resign:apply'))
-const canCancelResign = computed(() => store.can('approval:resign:cancel'))
+const canApplyResign = computed(() => store.can('resign:apply'))
+const canCancelResign = computed(() => store.can('resign:apply:withdraw'))
 const canConfirmHandover = computed(() => store.can('approval:handover:confirm'))
 
 type TabKey = 'todo' | 'approved' | 'started' | 'cc' | 'delegated' | 'handover' | 'mine'
@@ -376,7 +379,7 @@ const TABS: { key: TabKey; label: string; permission: string }[] = [
   { key: 'cc', label: '抄送我', permission: 'approval:cc' },
   { key: 'delegated', label: '我委托的', permission: 'approval:delegated' },
   { key: 'handover', label: '待我交接', permission: 'approval:handover' },
-  { key: 'mine', label: '离职 / 减员申请', permission: 'approval:resign' }
+  { key: 'mine', label: '离职 / 减员申请', permission: 'resign' }
 ]
 const visibleTabs = computed(() => TABS.filter((t) => store.can(t.permission)))
 function resolveTab(requested: unknown): TabKey {
@@ -550,7 +553,7 @@ const minePage = ref(1)
 const mineSize = ref(10)
 const statusFilter = ref<number | undefined>(undefined)
 /** 「全部」只由离职/减员页签的查看全部权限决定，不再借用审批权限 */
-const mineScope = computed(() => (store.can('approval:resign:view-all') ? 'all' : 'mine'))
+const mineScope = computed(() => (store.can('resign:view-all') ? 'all' : 'mine'))
 
 async function loadMineApprovalBriefs(list: ResignApplyItem[]) {
   const refs = buildBizRefs(list.map((r) => r.id), ['ehr.resign', 'ehr.reduce'])

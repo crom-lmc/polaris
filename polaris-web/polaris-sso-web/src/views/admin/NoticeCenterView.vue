@@ -2,18 +2,18 @@
   <div class="notice-page ft-page">
     <div class="head ft-head">
       <a-tabs v-model:activeKey="tab" class="tabs">
-        <a-tab-pane key="todo">
+        <a-tab-pane v-if="store.can('messages:todo')" key="todo">
           <template #tab>
             <span class="tab">
-              待办
+              {{ store.permName('messages:todo', '待办') }}
               <a-badge v-if="unreadTodoCount" :count="unreadTodoCount" :overflow-count="99" class="badge" />
             </span>
           </template>
         </a-tab-pane>
-        <a-tab-pane key="msg">
+        <a-tab-pane v-if="store.can('messages:message')" key="msg">
           <template #tab>
             <span class="tab">
-              消息
+              {{ store.permName('messages:message', '消息') }}
               <a-badge v-if="unreadMsgCount" :count="unreadMsgCount" :overflow-count="99" class="badge" />
             </span>
           </template>
@@ -33,9 +33,20 @@
       />
       <a-input v-model:value="query.bizNo" placeholder="业务编码" allow-clear class="f-bizno" />
       <a-input v-model:value="query.applicant" placeholder="发起人" allow-clear class="f-applicant" />
-      <a-button type="primary" @click="applyQuery">搜索</a-button>
-      <a-button @click="resetQuery">重置</a-button>
-      <a-button v-if="tab === 'msg'" class="push-right" :disabled="!hasUnreadMsg" @click="readAll">全部已读</a-button>
+      <a-button v-if="store.can('messages:search')" type="primary" @click="applyQuery">
+        {{ store.permName('messages:search', '搜索') }}
+      </a-button>
+      <a-button v-if="store.can('messages:reset')" @click="resetQuery">
+        {{ store.permName('messages:reset', '重置') }}
+      </a-button>
+      <a-button
+        v-if="tab === 'msg' && store.can('messages:mark-all-read')"
+        class="push-right"
+        :disabled="!hasUnreadMsg"
+        @click="readAll"
+      >
+        {{ store.permName('messages:mark-all-read', '全部已读') }}
+      </a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -235,12 +246,12 @@ const applied = reactive({ subject: '', app: undefined as string | undefined, bi
 /** 「应用」下拉展示平台全部启用应用，不按登录人授权过滤（授权少的账号否则只看得到几个应用）；
  *  额外补「通用」项，对应没归属应用的待办/消息（同消息配置的「通用」分组）。
  *  接口失败时退回登录人可见应用，保证筛选仍可用。 */
-const userStore = useUserStore()
+const store = useUserStore()
 const GENERAL_APP = '__general__'
 const allApps = ref<Array<{ code: string; name: string }>>([])
 const appOptions = computed(() => [
   { value: GENERAL_APP, label: '通用' },
-  ...(allApps.value.length ? allApps.value : userStore.appList).map((a) => ({ value: a.code, label: a.name }))
+  ...(allApps.value.length ? allApps.value : store.appList).map((a) => ({ value: a.code, label: a.name }))
 ])
 
 async function loadAllApps() {
@@ -451,7 +462,8 @@ function bizTypeApp(bizType?: string) {
 /** 待办：已办结的在 load 时按置读剔除，这里只剩在途待办 */
 const rawTodos = computed(() => rows.value.filter((m) => m.kind === 1))
 
-/** 待办页签角标：未读待办数 */
+/** 待办页签角标：未读待办数（保持原有顺序） */
+
 const unreadTodoCount = computed(() => rawTodos.value.filter((m) => !m.readAt).length)
 
 /** 按已生效的筛选条件过滤，待办与消息共用 */

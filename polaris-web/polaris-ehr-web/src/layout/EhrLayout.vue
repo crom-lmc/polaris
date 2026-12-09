@@ -20,7 +20,7 @@
             {{ store.displayName || '未登录' }}
             <down-outlined class="caret" />
           </span>
-          <template #overlay>
+                    <template #overlay>
             <a-menu @click="onUserMenuClick">
               <a-menu-item key="logout">
                 <logout-outlined class="mi" />退出登录
@@ -40,85 +40,13 @@
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu
-          mode="inline"
-          :inline-collapsed="collapsed"
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="EHR_MENU_ROUTES"
           :selected-keys="selectedKeys"
-          @click="handleMenuClick"
-        >
-          <a-menu-item key="/dashboard">
-            <template #icon><appstore-outlined /></template>
-            概览
-          </a-menu-item>
-          <a-menu-item v-if="store.can('org:view')" key="/orgs">
-            <template #icon><apartment-outlined /></template>
-            组织架构
-          </a-menu-item>
-          <a-menu-item v-if="store.can('employee:view')" key="/employees">
-            <template #icon><team-outlined /></template>
-            人员管理
-          </a-menu-item>
-          <a-menu-item v-if="store.canAny('leave:mine', 'leave:all', 'leave:team')" key="/leaves">
-            <template #icon><calendar-outlined /></template>
-            请假管理
-          </a-menu-item>
-          <a-menu-item
-            v-if="store.canAny('resign:apply', 'resign:view-all', 'approval:resign:apply', 'approval:resign:view-all')"
-            key="/my-resign"
-          >
-            <template #icon><export-outlined /></template>
-            离职申请
-          </a-menu-item>
-          <a-menu-item v-if="store.canAny('regularize:apply', 'regularize:view-all')" key="/my-regularize">
-            <template #icon><rise-outlined /></template>
-            转正申请
-          </a-menu-item>
-          <a-menu-item v-if="store.canAny('recruit:board', 'recruit:offers', 'recruit:jobs', 'recruit:interviews')" key="/recruit">
-            <template #icon><user-add-outlined /></template>
-            招聘管理
-          </a-menu-item>
-          <a-menu-item
-            v-if="store.canAny(
-              'attendance:overtime',
-              'attendance:monthly',
-              'attendance:my',
-              'attendance:daily',
-              'attendance:punches',
-              'attendance:corrections',
-              'attendance:rules',
-              'attendance:calendar',
-              'attendance:annual'
-            )"
-            key="/attendance"
-          >
-            <template #icon><clock-circle-outlined /></template>
-            考勤管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('announcement:view')" key="/announcements">
-            <template #icon><notification-outlined /></template>
-            通知管理
-          </a-menu-item>
-          <a-menu-item
-            v-if="store.canAny(
-              'ledger:workforce',
-              'ledger:regularization',
-              'ledger:recruitment',
-              'ledger:contract',
-              'ledger:movement',
-              'ledger:leaves',
-              'ledger:overtimes',
-              'ledger:attendance'
-            )"
-            key="/hr-ledgers"
-          >
-            <template #icon><fund-outlined /></template>
-            人力台账
-          </a-menu-item>
-          <a-menu-item v-if="canSeeApproval" key="/approvals">
-            <template #icon><audit-outlined /></template>
-            审批中心
-          </a-menu-item>
-        </a-menu>
+          :collapsed="collapsed"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content">
         <router-view />
@@ -130,22 +58,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import {
-  ApartmentOutlined,
-  AppstoreOutlined,
-  AuditOutlined,
-  CalendarOutlined,
-  ClockCircleOutlined,
-  DownOutlined,
-  ExportOutlined,
-  FundOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  NotificationOutlined,
-  RiseOutlined,
-  TeamOutlined,
-  UserAddOutlined
-} from '@ant-design/icons-vue'
+import { DownOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { Modal } from 'ant-design-vue'
@@ -155,6 +68,8 @@ import { getRefreshToken } from '@/utils/token'
 import { useSessionGuard } from '@/composables/useSessionGuard'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { EHR_MENU_ROUTES } from '@/config/menuRoutes'
 
 const router = useRouter()
 const route = useRoute()
@@ -179,22 +94,6 @@ function toggleCollapse() {
 }
 
 const selectedKeys = computed(() => [route.path])
-
-const canSeeApproval = computed(() =>
-  store.canAny(
-    'approval:todo',
-    'approval:approved',
-    'approval:started',
-    'approval:cc',
-    'approval:delegated',
-    'approval:handover',
-    'approval:resign'
-  )
-)
-
-function handleMenuClick({ key }: { key: string }) {
-  router.push(key as string)
-}
 
 function onUserMenuClick({ key }: { key: string }) {
   if (key === 'logout') {

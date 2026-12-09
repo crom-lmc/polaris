@@ -14,8 +14,8 @@
         :options="statusOptions"
         @change="load"
       />
-      <a-button @click="load">刷新</a-button>
-      <a-button v-if="store.can('app:create')" type="primary" @click="openCreate">新建应用</a-button>
+      <a-button v-if="store.can('app:list:refresh')" @click="load">{{ store.permName('app:list:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('app:create')" type="primary" @click="openCreate">{{ store.permName('app:create', '新建应用') }}</a-button>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -65,35 +65,29 @@
             <!-- 内置应用（统一账号中心）：默认存在，不允许任何操作 -->
             <span v-if="record.builtIn" class="muted">内置应用，不可操作</span>
             <a-space v-else>
-              <a-button v-if="store.can('app:edit')" type="link" size="small" @click="openEdit(record)">
-                编辑
-              </a-button>
+              <a-button v-if="store.can('app:edit')" type="link" size="small" @click="openEdit(record)">{{ store.permName('app:edit', '编辑') }}</a-button>
               <a-button
-                v-if="store.can('app:edit')"
+                v-if="store.can('app:edit:toggle')"
                 type="link"
                 size="small"
                 :danger="record.status === 1"
                 @click="askToggle(record)"
               >
-                {{ record.status === 1 ? '停用' : '启用' }}
+                {{ store.permName('app:edit:toggle', '停用 / 启用') }}
               </a-button>
               <a-button
                 v-if="store.can('app:secret:reset')"
                 type="link"
                 size="small"
                 @click="askResetSecret(record)"
-              >
-                重置密钥
-              </a-button>
+              >{{ store.permName('app:secret:reset', '重置密钥') }}</a-button>
               <a-button
                 v-if="store.can('app:delete')"
                 type="link"
                 size="small"
                 danger
                 @click="askDelete(record)"
-              >
-                删除
-              </a-button>
+              >{{ store.permName('app:delete', '删除') }}</a-button>
             </a-space>
           </template>
         </template>
@@ -188,6 +182,7 @@ import {
   deleteApplication,
   fetchApplications,
   resetApplicationSecret,
+  toggleApplicationStatus,
   updateApplication
 } from '@/api/apps'
 import { dictOptions, type DictOption } from '@/api/announcement'
@@ -372,7 +367,7 @@ function askDelete(record: ApplicationVO) {
 
 async function toggleStatus(record: ApplicationVO) {
   try {
-    await updateApplication(record.id, { status: record.status === 1 ? 2 : 1 })
+    await toggleApplicationStatus(record.id, record.status === 1 ? 2 : 1)
     message.success(record.status === 1 ? '已停用' : '已启用')
     await load()
   } catch (e: any) {

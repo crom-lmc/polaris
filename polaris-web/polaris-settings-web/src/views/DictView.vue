@@ -2,7 +2,7 @@
   <div class="page-container dict-page">
     <div class="page-root">
       <a-tabs v-model:active-key="activeTab" class="dict-tabs" size="small">
-        <a-tab-pane key="split" tab="字典类型 / 字典项">
+        <a-tab-pane key="split" :tab="store.permName('dict:view:dict-type-item', '字典类型 / 字典项')">
           <div class="dict-split">
         <!-- 左：字典类型 -->
         <section class="panel">
@@ -16,10 +16,8 @@
                 style="width: 150px"
                 @press-enter="loadTypes"
               />
-              <a-button @click="loadTypes">查询</a-button>
-              <a-button v-if="store.can('dict:type:manage')" type="primary" @click="openTypeModal()">
-                新建类型
-              </a-button>
+              <a-button v-if="store.can('dict:view:query')" @click="loadTypes">{{ store.permName('dict:view:query', '查询') }}</a-button>
+              <a-button v-if="store.can('dict:type:manage')" type="primary" @click="openTypeModal()">{{ store.permName('dict:type:manage', '新建类型') }}</a-button>
             </a-space>
           </div>
           <div class="panel-body table-body type-body">
@@ -49,12 +47,12 @@
                 </template>
                 <template v-if="column.key === 'action'">
                   <a-space :size="12">
-                    <a v-if="store.can('dict:type:manage')" @click.stop="openTypeModal(record)">编辑</a>
+                    <a v-if="store.can('dict:type:manage')" @click.stop="openTypeModal(record)">{{ store.permName('dict:item:manage:edit', '编辑') }}</a>
                     <a
                       v-if="store.can('dict:type:manage') && record.builtIn !== 1"
                       class="danger"
                       @click.stop="removeType(record)"
-                    >删除</a>
+                    >{{ store.permName('dict:item:manage:delete', '删除') }}</a>
                     <a-tooltip v-else-if="record.builtIn === 1" title="内置类型不允许删除">
                       <span class="muted">内置</span>
                     </a-tooltip>
@@ -81,7 +79,7 @@
                 type="primary"
                 :disabled="!selected"
                 @click="openItemModal()"
-              >新建字典项</a-button>
+              >{{ store.permName('dict:item:manage', '新建字典项') }}</a-button>
             </a-space>
           </div>
           <div class="panel-body table-body">
@@ -118,12 +116,12 @@
                 </template>
                 <template v-if="column.key === 'action'">
                   <a-space :size="12">
-                    <a v-if="store.can('dict:item:manage')" @click="openItemModal(record)">编辑</a>
+                    <a v-if="store.can('dict:item:manage')" @click="openItemModal(record)">{{ store.permName('dict:item:manage:edit', '编辑') }}</a>
                     <a
                       v-if="store.can('dict:item:manage') && record.builtIn !== 1"
                       class="danger"
                       @click="removeItem(record)"
-                    >删除</a>
+                    >{{ store.permName('dict:item:manage:delete', '删除') }}</a>
                     <a-tooltip v-else-if="record.builtIn === 1" title="内置字典项不允许删除">
                       <span class="muted">内置</span>
                     </a-tooltip>
@@ -136,7 +134,7 @@
           </div>
         </a-tab-pane>
 
-        <a-tab-pane key="all" tab="全部字典项">
+        <a-tab-pane key="all" :tab="store.permName('dict:view:all-dict-items', '全部字典项')">
           <section class="all-items-panel">
             <div class="toolbar">
               <a-select
@@ -162,13 +160,13 @@
                 placeholder="全部状态"
                 style="width: 110px"
               />
-              <a-button @click="loadAllItems">查询</a-button>
+              <a-button v-if="store.can('dict:view:query')" @click="loadAllItems">{{ store.permName('dict:view:query', '查询') }}</a-button>
               <span class="grow" />
               <a-button
                 v-if="store.can('dict:item:manage')"
                 type="primary"
                 @click="openAllItemModal()"
-              >新建字典项</a-button>
+              >{{ store.permName('dict:item:manage', '新建字典项') }}</a-button>
             </div>
             <div class="all-items-body ft-scroll ft-bottom">
               <a-table
@@ -207,12 +205,12 @@
                   </template>
                   <template v-if="column.key === 'action'">
                     <a-space :size="12">
-                      <a v-if="store.can('dict:item:manage')" @click="openAllItemModal(record)">编辑</a>
+                      <a v-if="store.can('dict:item:manage')" @click="openAllItemModal(record)">{{ store.permName('dict:item:manage:edit', '编辑') }}</a>
                       <a
                         v-if="store.can('dict:item:manage') && record.builtIn !== 1"
                         class="danger"
                         @click="removeAllItem(record)"
-                      >删除</a>
+                      >{{ store.permName('dict:item:manage:delete', '删除') }}</a>
                       <a-tooltip v-else-if="record.builtIn === 1" title="内置字典项不允许删除">
                         <span class="muted">内置</span>
                       </a-tooltip>

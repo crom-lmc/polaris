@@ -124,8 +124,8 @@ onMounted(async () => { await dicts.load(); await load() })
       <a-input v-model:value="keyword" allow-clear placeholder="专题名称 / 维护人" class="topic-search" @pressEnter="resetAndLoad" />
       <a-input v-model:value="maintainer" allow-clear placeholder="维护人" class="topic-select" @pressEnter="resetAndLoad" />
       <span class="grow" />
-      <a-button @click="resetAndLoad">刷新</a-button>
-      <a-button v-if="store.can('wiki:topic:edit')" type="primary" @click="openCreate">＋ 新建专题</a-button>
+      <a-button v-if="store.can('wiki:topic:list:refresh')" @click="resetAndLoad">{{ store.permName('wiki:topic:list:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('wiki:topic:edit')" type="primary" @click="openCreate">{{ store.permName('wiki:topic:edit', '＋ 新建专题') }}</a-button>
     </section>
 
     <section class="ft-scroll ft-bottom">

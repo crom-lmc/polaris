@@ -12,9 +12,11 @@
         </a-button>
         <a-dropdown :trigger="['hover']">
           <span class="who">{{ store.displayName || '未登录' }}<down-outlined class="caret" /></span>
-          <template #overlay>
+                    <template #overlay>
             <a-menu @click="onUserMenuClick">
-              <a-menu-item key="logout"><logout-outlined class="menu-item-icon" />退出登录</a-menu-item>
+              <a-menu-item key="logout">
+                <logout-outlined class="menu-item-icon" />退出登录
+              </a-menu-item>
             </a-menu>
           </template>
         </a-dropdown>
@@ -22,44 +24,13 @@
     </a-layout-header>
     <a-layout class="body">
       <a-layout-sider class="sider" :theme="theme.mode" :width="208" collapsible :collapsed="collapsed" :trigger="null">
-        <a-menu mode="inline" :inline-collapsed="collapsed" :selected-keys="selectedKeys" @click="handleMenuClick">
-          <a-menu-item v-if="store.can('forum:overview')" key="/">
-            <template #icon><dashboard-outlined /></template>概览
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:content')" key="/threads">
-            <template #icon><file-text-outlined /></template>内容管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:comment')" key="/comments">
-            <template #icon><comment-outlined /></template>评论管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:report')" key="/reports">
-            <template #icon><flag-outlined /></template>举报管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:taxonomy')" key="/taxonomy">
-            <template #icon><appstore-outlined /></template>板块与标签
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:site')" key="/site">
-            <template #icon><setting-outlined /></template>站点管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:sensitive')" key="/sensitive-words">
-            <template #icon><safety-certificate-outlined /></template>敏感词管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:exchange')" key="/exchanges">
-            <template #icon><gift-outlined /></template>礼品发放
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:gift')" key="/gifts">
-            <template #icon><shopping-outlined /></template>礼品管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:badge')" key="/badges">
-            <template #icon><trophy-outlined /></template>勋章管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:level')" key="/levels">
-            <template #icon><rise-outlined /></template>等级晋升
-          </a-menu-item>
-          <a-menu-item v-if="store.can('forum:lottery')" key="/lottery">
-            <template #icon><aim-outlined /></template>抽奖配置
-          </a-menu-item>
-        </a-menu>
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="FORUM_ADMIN_MENU_ROUTES"
+          :selected-keys="selectedKeys"
+          :collapsed="collapsed"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content"><router-view /></a-layout-content>
     </a-layout>
@@ -70,26 +41,12 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Modal } from 'ant-design-vue'
-import {
-  AimOutlined,
-  AppstoreOutlined,
-  CommentOutlined,
-  DashboardOutlined,
-  DownOutlined,
-  FileTextOutlined,
-  FlagOutlined,
-  GiftOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  RiseOutlined,
-  SafetyCertificateOutlined,
-  SettingOutlined,
-  ShoppingOutlined,
-  TrophyOutlined
-} from '@ant-design/icons-vue'
+import { DownOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons-vue'
 import { gotoAuthorize, logoutSso } from '@/api/forum'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { FORUM_ADMIN_MENU_ROUTES } from '@/config/menuRoutes'
 import { useSessionGuard } from '@/composables/useSessionGuard'
 import { useThemeStore } from '@/stores/theme'
 import { useUserStore } from '@/stores/user'
@@ -116,9 +73,6 @@ function toggleCollapse() {
   collapsed.value = !collapsed.value
 }
 
-function handleMenuClick({ key }: { key: string }) {
-  void router.push(key)
-}
 
 function onUserMenuClick({ key }: { key: string }) {
   if (key !== 'logout') return

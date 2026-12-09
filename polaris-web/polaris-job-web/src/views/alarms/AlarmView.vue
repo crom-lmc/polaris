@@ -374,11 +374,11 @@ onMounted(async () => {
       />
     </a-card>
 
-    <a-card :bordered="false" title="报警规则">
+    <a-card :bordered="false" title="报警配置">
       <template #extra>
         <a-space>
           <a-tag>优先级：任务级 &gt; 应用级 &gt; 全局</a-tag>
-          <a-button v-if="user.hasPerm('job:manage')" type="primary" @click="openCreate">新建规则</a-button>
+          <a-button v-if="user.hasPerm('job:alarm:create')" type="primary" @click="openCreate">{{ user.permName('job:alarm:create','新建规则') }}</a-button>
         </a-space>
       </template>
       <a-table
@@ -409,17 +409,17 @@ onMounted(async () => {
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a-button v-if="user.hasPerm('job:manage')" type="link" size="small" @click="openEdit(record)">
-                编辑
+              <a-button v-if="user.hasPerm('job:alarm:edit')" type="link" size="small" @click="openEdit(record)">
+                {{ user.permName('job:alarm:edit','编辑') }}
               </a-button>
               <a-popconfirm
-                v-if="user.hasPerm('job:manage')"
+                v-if="user.hasPerm('job:alarm:delete')"
                 title="确认删除该报警规则？"
                 ok-text="删除"
                 cancel-text="取消"
                 @confirm="removeRule(record)"
               >
-                <a-button type="link" size="small" danger>删除</a-button>
+                <a-button type="link" size="small" danger>{{ user.permName('job:alarm:delete','删除规则') }}</a-button>
               </a-popconfirm>
             </a-space>
           </template>

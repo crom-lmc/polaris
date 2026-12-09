@@ -6,8 +6,10 @@ import { listLogs, getLog, type JobLogVO } from '@/api/log'
 import { listJobs, type JobInfo } from '@/api/job'
 import { appLabel } from '@/utils/apps'
 import { formatDateTime, formatDuration } from '@/utils/format'
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
+const user = useUserStore()
 
 const size = 20
 const loading = ref(false)
@@ -200,9 +202,9 @@ const timelineItems = computed(() => {
 
 <template>
   <section class="view">
-    <a-card :bordered="false" title="调度日志" class="fill-card">
+    <a-card :bordered="false" :title="user.permName('job:logs','调度日志')" class="fill-card">
       <template #extra>
-        <a-button @click="load">刷新</a-button>
+        <a-button @click="load">{{ user.permName('job:log:refresh','刷新') }}</a-button>
       </template>
 
       <a-space wrap style="margin-bottom: 12px">
@@ -223,8 +225,8 @@ const timelineItems = computed(() => {
           :options="statusOptions"
         />
         <a-range-picker v-model:value="range" show-time style="width: 380px" />
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="reset">重置</a-button>
+        <a-button type="primary" @click="search">{{ user.permName('job:log:search','查询') }}</a-button>
+        <a-button @click="reset">{{ user.permName('job:log:reset','重置') }}</a-button>
       </a-space>
 
       <a-table
@@ -271,7 +273,7 @@ const timelineItems = computed(() => {
             <a-tag v-if="record.retryIndex > 0" color="red">重试 {{ record.retryIndex }}</a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openDetail(record)">查看日志</a-button>
+            <a-button type="link" size="small" @click="openDetail(record)">{{ user.permName('job:log:detail','查看日志') }}</a-button>
           </template>
         </template>
       </a-table>

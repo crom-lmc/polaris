@@ -289,9 +289,9 @@ async function saveAndSubmit() {
       <a-select v-model:value="status" :options="statusOptions" placeholder="状态" style="width: 110px" allow-clear />
       <a-select v-model:value="dept" :options="deptOptions" placeholder="归属部门" style="width: 160px" allow-clear show-search :filter-option="filterOption" />
       <a-range-picker v-model:value="range" format="YYYY-MM-DD" />
-      <a-button @click="reset">重置</a-button>
+      <a-button v-if="store.can('finance:expense:reset')" @click="reset">{{ store.permName('finance:expense:reset', '重置') }}</a-button>
       <span class="grow" />
-      <a-button v-if="canCreate()" type="primary" @click="openCreate">＋ 发起报销</a-button>
+      <a-button v-if="canCreate()" type="primary" @click="openCreate">{{ store.permName('finance:expense:create', '＋ 发起报销') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <a-table class="ft-table" style="--ft-min-width: 1865px" row-key="id" :columns="columns" :data-source="rows"
@@ -408,9 +408,7 @@ async function saveAndSubmit() {
         <div class="drawer-footer">
           <a-button @click="drawerOpen = false">取消</a-button>
           <a-button :loading="saving" @click="submit">保存草稿</a-button>
-          <a-button v-if="store.can('finance:expense:create')" type="primary" :loading="saving" @click="saveAndSubmit">
-            保存并提交审批
-          </a-button>
+          <a-button v-if="store.can('finance:expense:create')" type="primary" :loading="saving" @click="saveAndSubmit">{{ store.permName('finance:expense:create', '保存并提交审批') }}</a-button>
         </div>
       </template>
     </a-drawer>

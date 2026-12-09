@@ -19,7 +19,7 @@ const router = createRouter({
         { path: 'material', component: () => import('@/views/MaterialView.vue'), meta: { title: '物料库', perm: 'contract:material:list' } },
         { path: 'material-maintain', component: () => import('@/views/MaterialMaintainView.vue'), meta: { title: '物料维护', perm: 'contract:material-maintain:list' } },
         { path: 'project', component: () => import('@/views/ProjectView.vue'), meta: { title: '项目维护', perm: 'contract:project:list' } },
-        { path: 'blacklist', component: () => import('@/views/BlacklistView.vue'), meta: { title: '供应商黑名单', perm: 'contract:blacklist:list' } },
+        { path: 'blacklist', component: () => import('@/views/BlacklistView.vue'), meta: { title: '供应商黑名单', perm: 'contract:blacklist:list:blacklist' } },
         { path: 'contract', redirect: '/contract/purchase' },
         { path: 'contract/purchase', component: () => import('@/views/ContractLedgerView.vue'), meta: { title: '采购合同', perm: 'contract:ledger:purchase:list', contractType: 'PURCHASE' } },
         { path: 'contract/sales', component: () => import('@/views/ContractLedgerView.vue'), meta: { title: '销售合同', perm: 'contract:ledger:sales:list', contractType: 'SALES' } },

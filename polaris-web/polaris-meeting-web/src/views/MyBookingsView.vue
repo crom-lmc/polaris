@@ -10,14 +10,14 @@
     <section v-if="mobile" class="ft-head mobile-toolbar">
       <a-button size="small" @click="filterOpen = true">筛选<span v-if="activeFilterCount"> ·{{ activeFilterCount }}</span></a-button>
       <span class="mt-hint">仅显示本人创建的预定</span>
-      <a-button size="small" @click="reload">刷新</a-button>
+      <a-button v-if="store.can('meeting:booking:my-refresh')" size="small" @click="reload">{{ store.permName('meeting:booking:my-refresh', '刷新') }}</a-button>
     </section>
     <section v-else class="ft-head toolbar">
       <a-select v-model:value="city" :options="cityOptions" placeholder="城市" style="width: 120px" allow-clear @change="reload" />
       <a-select v-model:value="status" :options="statusOptions" placeholder="状态" style="width: 130px" allow-clear @change="reload" />
       <a-input-search v-model:value="keyword" placeholder="主题/预定单号" style="width: 190px" allow-clear @search="reload" />
       <a-range-picker v-model:value="rangeDates" format="YYYY-MM-DD" @change="reload" />
-      <a-button @click="reload">刷新</a-button>
+      <a-button v-if="store.can('meeting:booking:my-refresh')" @click="reload">{{ store.permName('meeting:booking:my-refresh', '刷新') }}</a-button>
       <span class="grow" />
       <span class="hint">仅显示本人创建的预定；被邀请人可从消息链接查看会议详情</span>
     </section>
@@ -46,7 +46,7 @@
         </div>
       </div>
       <div v-if="visibleRows.length && rows.length < total" class="load-more">
-        <a-button size="small" :loading="loading" @click="loadMore">加载更多</a-button>
+        <a-button v-if="store.can('meeting:booking:my-loadmore')" size="small" :loading="loading" @click="loadMore">{{ store.permName('meeting:booking:my-loadmore', '加载更多') }}</a-button>
       </div>
       <div v-else-if="visibleRows.length" class="load-end">没有更多了</div>
     </section>
@@ -155,7 +155,7 @@
       </a-form>
       <template #footer>
         <div class="drawer-footer">
-          <a-button :disabled="saving" @click="editOpen = false">取消</a-button>
+          <a-button v-if="store.can('meeting:booking:cancel')" :disabled="saving" @click="editOpen = false">{{ store.permName('meeting:booking:cancel', '取消') }}</a-button>
           <a-button type="primary" :loading="saving" @click="submitEdit">确定</a-button>
         </div>
       </template>

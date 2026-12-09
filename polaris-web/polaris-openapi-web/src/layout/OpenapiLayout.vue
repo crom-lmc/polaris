@@ -20,7 +20,7 @@
             {{ store.displayName || '未登录' }}
             <down-outlined class="caret" />
           </span>
-          <template #overlay>
+                    <template #overlay>
             <a-menu @click="onUserMenuClick">
               <a-menu-item key="logout">
                 <logout-outlined class="mi" />退出登录
@@ -40,40 +40,13 @@
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu mode="inline" :selected-keys="selectedKeys" @click="handleMenuClick">
-          <a-menu-item v-if="store.can('openapi:dashboard')" key="/dashboard">
-            <template #icon><dashboard-outlined /></template>
-            概览
-          </a-menu-item>
-          <a-menu-item v-if="store.can('openapi:endpoint')" key="/endpoints">
-            <template #icon><api-outlined /></template>
-            API 管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('openapi:app')" key="/apps">
-            <template #icon><appstore-outlined /></template>
-            对接应用
-          </a-menu-item>
-          <a-menu-item v-if="store.can('openapi:app:auth')" key="/authz">
-            <template #icon><safety-certificate-outlined /></template>
-            应用授权
-          </a-menu-item>
-          <a-menu-item v-if="store.can('openapi:channel')" key="/channels">
-            <template #icon><send-outlined /></template>
-            出站渠道
-          </a-menu-item>
-          <a-menu-item v-if="store.can('openapi:log')" key="/logs">
-            <template #icon><file-search-outlined /></template>
-            调用日志
-          </a-menu-item>
-          <a-menu-item v-if="store.can('openapi:stat')" key="/stats">
-            <template #icon><bar-chart-outlined /></template>
-            统计报表
-          </a-menu-item>
-          <a-menu-item v-if="store.can('openapi:setting')" key="/settings">
-            <template #icon><setting-outlined /></template>
-            平台设置
-          </a-menu-item>
-        </a-menu>
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="OPENAPI_MENU_ROUTES"
+          :selected-keys="selectedKeys"
+          :collapsed="collapsed"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content">
         <router-view />
@@ -85,19 +58,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import {
-  ApiOutlined,
-  AppstoreOutlined,
-  BarChartOutlined,
-  DashboardOutlined,
-  DownOutlined,
-  FileSearchOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  SafetyCertificateOutlined,
-  SendOutlined,
-  SettingOutlined
-} from '@ant-design/icons-vue'
+import { DownOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { Modal } from 'ant-design-vue'
@@ -107,6 +68,8 @@ import { appName } from '@/utils/appTitle'
 import { useSessionGuard } from '@/composables/useSessionGuard'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { OPENAPI_MENU_ROUTES } from '@/config/menuRoutes'
 
 const router = useRouter()
 const route = useRoute()
@@ -125,9 +88,6 @@ function toggleCollapse() {
 
 const selectedKeys = computed(() => [route.path])
 
-function handleMenuClick({ key }: { key: string }) {
-  router.push(key as string)
-}
 
 function onUserMenuClick({ key }: { key: string }) {
   if (key === 'logout') {

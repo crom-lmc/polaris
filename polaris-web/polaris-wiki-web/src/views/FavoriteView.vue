@@ -131,9 +131,9 @@ onMounted(async () => { await dicts.load(); await load() })
   <section class="ft-page wiki-favorites">
     <section class="ft-head">
       <a-tabs v-model:activeKey="tab" class="wiki-tabs">
-        <a-tab-pane key="favorite" tab="我的收藏" />
-        <a-tab-pane key="like" tab="我点赞的" />
-        <a-tab-pane key="published" tab="我发布的" />
+        <a-tab-pane key="favorite" :tab="store.permName('wiki:favorite:list:my-favorite', '我的收藏')" />
+        <a-tab-pane key="like" :tab="store.permName('wiki:favorite:list:my-liked', '我点赞的')" />
+        <a-tab-pane key="published" :tab="store.permName('wiki:favorite:list:my-published', '我发布的')" />
       </a-tabs>
     </section>
 
@@ -143,7 +143,7 @@ onMounted(async () => { await dicts.load(); await load() })
       <a-input v-model:value="space" allow-clear placeholder="归属空间" class="fav-space" @pressEnter="resetAndLoad" />
       <a-input v-model:value="author" allow-clear placeholder="作者" class="fav-author" @pressEnter="resetAndLoad" />
       <span class="grow" />
-      <a-button @click="resetAndLoad">刷新</a-button>
+      <a-button v-if="store.can('wiki:favorite:list:refresh')" @click="resetAndLoad">{{ store.permName('wiki:favorite:list:refresh', '刷新') }}</a-button>
     </section>
 
     <section class="ft-scroll ft-bottom">
@@ -193,7 +193,7 @@ onMounted(async () => { await dicts.load(); await load() })
       <div v-else-if="detailTab === 'comments'" class="detail-pane">
         <div class="comment-form">
           <a-textarea v-model:value="commentText" :rows="3" maxlength="1000" placeholder="发表评论（最多 1000 字）" />
-          <a-button type="primary" :disabled="!store.can('wiki:favorite:edit')" @click="submitComment">发表评论</a-button>
+          <a-button type="primary" :disabled="!store.can('wiki:favorite:edit')" @click="submitComment">{{ store.permName('wiki:favorite:edit', '发表评论') }}</a-button>
         </div>
         <a-list :data-source="comments" size="small">
           <template #renderItem="{ item }">

@@ -4,28 +4,28 @@
     <a-row :gutter="14" class="stat-row">
       <a-col :span="6">
         <a-card class="stat-card">
-          <div class="stat-label"><span class="dot" style="background:#7c5cff"></span>文件总数</div>
+          <div class="stat-label"><span class="dot" style="background:#7c5cff"></span>{{ store.permName('file:overview:total', '文件总数') }}</div>
           <div class="stat-num">{{ fmt(overview.total) }}</div>
           <div class="stat-sub">今日新增 {{ fmt(overview.todayCount || 0) }}</div>
         </a-card>
       </a-col>
       <a-col :span="6">
         <a-card class="stat-card">
-          <div class="stat-label"><span class="dot" style="background:#52c41a"></span>公开文件</div>
+          <div class="stat-label"><span class="dot" style="background:#52c41a"></span>{{ store.permName('file:overview:public', '公开文件') }}</div>
           <div class="stat-num">{{ fmt(overview.publicCount) }}</div>
           <div class="stat-sub">占 {{ pct(overview.publicCount) }}% · 可匿名直链</div>
         </a-card>
       </a-col>
       <a-col :span="6">
         <a-card class="stat-card">
-          <div class="stat-label"><span class="dot" style="background:#1677ff"></span>私有文件</div>
+          <div class="stat-label"><span class="dot" style="background:#1677ff"></span>{{ store.permName('file:overview:private', '私有文件') }}</div>
           <div class="stat-num">{{ fmt(overview.privateCount) }}</div>
           <div class="stat-sub">占 {{ pct(overview.privateCount) }}% · 须签名访问</div>
         </a-card>
       </a-col>
       <a-col :span="6">
         <a-card class="stat-card">
-          <div class="stat-label"><span class="dot" style="background:#f59e0b"></span>占用空间</div>
+          <div class="stat-label"><span class="dot" style="background:#f59e0b"></span>{{ store.permName('file:overview:bytes', '占用空间') }}</div>
           <div class="stat-num">{{ mb.toFixed(2) }}<span class="unit">MB</span></div>
           <div class="stat-sub">字节落本地磁盘 · 软删延后清理</div>
         </a-card>
@@ -36,7 +36,7 @@
       <a-col :span="12">
         <a-card class="panel">
           <template #title>
-            <span class="card-title">存储分布</span>
+            <span class="card-title">{{ store.permName('file:overview:storage-dist', '存储分布') }}</span>
             <a-tooltip trigger="hover" placement="top">
               <template #title>
                 <div class="hint-tip">
@@ -65,7 +65,7 @@
       </a-col>
       <a-col :span="12">
         <a-card class="panel">
-          <template #title><span class="card-title">近 5 天上传统计</span></template>
+          <template #title><span class="card-title">{{ store.permName('file:overview:trend', '近 5 天上传统计') }}</span></template>
           <template #extra>
             <a-button type="link" size="small" @click="openTrendDrawer">查看更多</a-button>
           </template>
@@ -83,7 +83,7 @@
 
     <a-row :gutter="14" style="margin-top:14px">
       <a-col :span="24">
-        <a-card title="按存储策略统计" class="panel">
+        <a-card :title="store.permName('file:overview:policy-stat', '按存储策略统计')" class="panel">
           <a-table
             :columns="policyColumns"
             :data-source="policyRows"
@@ -120,7 +120,7 @@
     <a-row :gutter="14" style="margin-top:14px">
       <a-col :span="24">
         <a-card class="panel">
-          <template #title><span class="card-title">最近上传</span></template>
+          <template #title><span class="card-title">{{ store.permName('file:overview:recent', '最近上传') }}</span></template>
           <template #extra>
             <a-button type="link" size="small" @click="goFiles">查看更多</a-button>
           </template>
@@ -198,7 +198,9 @@ import { InfoCircleOutlined } from '@ant-design/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { getOverview, getUploadTrend, listPolicies } from '@/api/file'
 import type { DailyUploadStat, Overview, StoragePolicy } from '@/api/file'
+import { useUserStore } from '@/stores/user'
 
+const store = useUserStore()
 const overview = reactive<Overview>({
   total: 0, publicCount: 0, privateCount: 0, totalBytes: 0,
   todayCount: 0, byBizType: [], trend: [], recent: []

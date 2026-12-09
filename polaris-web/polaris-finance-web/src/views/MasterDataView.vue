@@ -18,6 +18,7 @@ const canEdit = () => store.can(kind.value === 'subject' ? 'finance:account-subj
 
 type Kind = 'subject' | 'budget'
 const kind = ref<Kind>(route.path === '/budget-subject' ? 'budget' : 'subject')
+const resetPerm = computed(() => kind.value === 'subject' ? 'finance:account-subject:reset' : 'finance:budget-subject:reset')
 const currentYear = dayjs().year()
 const yearOptions = [currentYear + 1, currentYear, currentYear - 1, currentYear - 2]
   .map((y) => ({ label: `${y} 年`, value: y }))
@@ -212,7 +213,7 @@ async function submit() {
         <a-select v-model:value="category" :options="categoryOptions" placeholder="科目类别" style="width: 120px" allow-clear />
       </template>
       <a-select v-else v-model:value="year" :options="yearOptions" placeholder="年度" style="width: 110px" allow-clear />
-      <a-button @click="resetFilter">重置</a-button>
+      <a-button v-if="store.can(resetPerm)" @click="resetFilter">{{ store.permName(resetPerm, '重置') }}</a-button>
       <span class="grow" />
       <a-button v-if="canEdit()" type="primary" @click="openCreate">＋ 新增{{ title }}</a-button>
     </section>

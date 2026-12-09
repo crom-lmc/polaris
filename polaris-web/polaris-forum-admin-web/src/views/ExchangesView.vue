@@ -115,7 +115,7 @@ function issue(record: ExchangeRecord) {
           <a-select-option value="SHIPPING">物流运输中</a-select-option>
           <a-select-option value="ISSUED">已发放</a-select-option>
         </a-select>
-        <a-button v-if="store.can('forum:exchange:view')" @click="reload"><ReloadOutlined />刷新</a-button>
+        <a-button v-if="store.can('forum:exchange:view')" @click="reload"><ReloadOutlined />{{ store.permName('forum:exchange:view', '刷新') }}</a-button>
       </div>
     </a-card>
     <a-card class="table-card" :bordered="false">
@@ -134,7 +134,7 @@ function issue(record: ExchangeRecord) {
               <div v-if="record.status === 'PENDING_ISSUE'" class="issue-detail">
                 <div class="issue-controls">
                   <a-input v-model:value="trackingNumbers[record.id]" :maxlength="100" placeholder="输入快递单号" :disabled="!exchangeEnabled" @press-enter="ship(record)" />
-                  <a-button v-if="store.can('forum:exchange:ship')" type="primary" :disabled="!exchangeEnabled" :loading="processingId === record.id" @click="ship(record)">登记物流</a-button>
+                  <a-button v-if="store.can('forum:exchange:ship')" type="primary" :disabled="!exchangeEnabled" :loading="processingId === record.id" @click="ship(record)">{{ store.permName('forum:exchange:ship', '登记物流') }}</a-button>
                 </div>
                 <a-input v-model:value="issueRemarks[record.id]" :maxlength="500" placeholder="发放备注（选填）" :disabled="!exchangeEnabled" />
               </div>
@@ -142,7 +142,7 @@ function issue(record: ExchangeRecord) {
                 <span>快递单号：{{ record.trackingNo }}</span>
                 <div class="issue-controls">
                   <a-input v-model:value="issueRemarks[record.id]" :maxlength="500" placeholder="签收备注（选填）" :disabled="!exchangeEnabled" />
-                  <a-button v-if="store.can('forum:exchange:issue')" type="primary" :disabled="!exchangeEnabled" :loading="processingId === record.id" @click="issue(record)">确认签收</a-button>
+                  <a-button v-if="store.can('forum:exchange:issue')" type="primary" :disabled="!exchangeEnabled" :loading="processingId === record.id" @click="issue(record)">{{ store.permName('forum:exchange:issue', '确认签收') }}</a-button>
                 </div>
                 <span class="secondary-text">请线下核实签收后再操作</span>
               </div>

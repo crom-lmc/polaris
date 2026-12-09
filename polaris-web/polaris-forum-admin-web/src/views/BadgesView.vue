@@ -178,7 +178,7 @@ function offline(badge: Badge) {
         <h1>勋章管理</h1>
         <p>配置单指标阈值规则，管理勋章草稿、发布和下线。</p>
       </div>
-      <a-button v-if="store.can('forum:badge:create')" type="primary" @click="openCreate"><PlusOutlined />新建勋章</a-button>
+      <a-button v-if="store.can('forum:badge:create')" type="primary" @click="openCreate"><PlusOutlined />{{ store.permName('forum:badge:create', '新建勋章') }}</a-button>
     </header>
     <a-alert class="rule-alert" type="info" show-icon message="发布后不可原地修改规则；发布时为历史达标用户补发，下线后停止发放但保留已获得记录。" />
     <a-card class="filter-card" :bordered="false">
@@ -189,7 +189,7 @@ function offline(badge: Badge) {
           <a-select-option value="PUBLISHED">已发布</a-select-option>
           <a-select-option value="OFFLINE">已下线</a-select-option>
         </a-select>
-        <a-button v-if="store.can('forum:badge:view')" @click="reload"><ReloadOutlined />刷新</a-button>
+        <a-button v-if="store.can('forum:badge:view')" @click="reload"><ReloadOutlined />{{ store.permName('forum:badge:view', '刷新') }}</a-button>
       </div>
     </a-card>
     <a-card class="table-card" :bordered="false">
@@ -213,9 +213,9 @@ function offline(badge: Badge) {
             <template v-else-if="column.key === 'publishedAt'">{{ record.publishedAt || '-' }}</template>
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="0">
-                <a-button v-if="store.can('forum:badge:edit') && record.status === 'DRAFT'" type="link" size="small" @click="openEdit(record)">编辑</a-button>
-                <a-button v-if="store.can('forum:badge:publish') && record.status === 'DRAFT'" type="link" size="small" @click="publish(record)">发布</a-button>
-                <a-button v-if="store.can('forum:badge:offline') && record.status === 'PUBLISHED'" type="link" size="small" danger @click="offline(record)">下线</a-button>
+                <a-button v-if="store.can('forum:badge:edit') && record.status === 'DRAFT'" type="link" size="small" @click="openEdit(record)">{{ store.permName('forum:badge:edit', '编辑') }}</a-button>
+                <a-button v-if="store.can('forum:badge:publish') && record.status === 'DRAFT'" type="link" size="small" @click="publish(record)">{{ store.permName('forum:badge:publish', '发布') }}</a-button>
+                <a-button v-if="store.can('forum:badge:offline') && record.status === 'PUBLISHED'" type="link" size="small" danger @click="offline(record)">{{ store.permName('forum:badge:offline', '下线') }}</a-button>
                 <span v-if="record.status === 'OFFLINE'" class="secondary-text">仅保留记录</span>
               </a-space>
             </template>

@@ -288,7 +288,7 @@ async function toggleBanner(banner: Banner) {
   <div class="admin-page site-page">
     <a-card class="site-card" :bordered="false" :loading="siteLoading">
       <template #title>站点信息</template>
-      <template #extra><a-button v-if="store.can('forum:site:edit')" type="primary" :loading="siteSaving" @click="saveSite">保存站点信息</a-button></template>
+      <template #extra><a-button v-if="store.can('forum:site:edit')" type="primary" :loading="siteSaving" @click="saveSite">{{ store.permName('forum:site:edit', '保存站点信息') }}</a-button></template>
       <a-form layout="vertical">
         <a-form-item label="关于页面内容">
           <a-textarea v-model:value="siteForm.aboutContent" :maxlength="50000" :rows="10" show-count placeholder="请输入关于页面的展示内容" />
@@ -303,8 +303,8 @@ async function toggleBanner(banner: Banner) {
       <template #title>友情链接</template>
       <template #extra>
         <a-space>
-          <a-button v-if="store.can('forum:site:view')" @click="reloadLinks"><ReloadOutlined />刷新</a-button>
-          <a-button v-if="store.can('forum:site:link:manage')" type="primary" @click="openLinkCreate"><PlusOutlined />新增友链</a-button>
+          <a-button v-if="store.can('forum:site:view')" @click="reloadLinks"><ReloadOutlined />{{ store.permName('forum:site:view', '刷新') }}</a-button>
+          <a-button v-if="store.can('forum:site:link:manage')" type="primary" @click="openLinkCreate"><PlusOutlined />{{ store.permName('forum:site:link:manage', '新增友链') }}</a-button>
         </a-space>
       </template>
       <div class="table-scroll" :class="{ 'is-empty': !linkLoading && !pagedLinks.length }">
@@ -322,7 +322,7 @@ async function toggleBanner(banner: Banner) {
             <template v-else-if="column.key === 'updatedAt'">{{ record.updatedAt || '-' }}</template>
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="0">
-                <a-button v-if="store.can('forum:site:link:manage')" type="link" size="small" @click="openLinkEdit(record)">编辑</a-button>
+                <a-button v-if="store.can('forum:site:link:manage:edit')" type="link" size="small" @click="openLinkEdit(record)">{{ store.permName('forum:site:link:manage:edit', '编辑') }}</a-button>
                 <a-button v-if="store.can('forum:site:link:manage')" type="link" size="small" :loading="savingLinkId === record.id" @click="toggleLink(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
               </a-space>
             </template>
@@ -335,8 +335,8 @@ async function toggleBanner(banner: Banner) {
       <template #title>首页轮播图</template>
       <template #extra>
         <a-space>
-          <a-button v-if="store.can('forum:site:view')" @click="reloadBanners"><ReloadOutlined />刷新</a-button>
-          <a-button v-if="store.can('forum:site:edit')" type="primary" @click="openBannerCreate"><PlusOutlined />新增轮播图</a-button>
+          <a-button v-if="store.can('forum:site:view')" @click="reloadBanners"><ReloadOutlined />{{ store.permName('forum:site:view', '刷新') }}</a-button>
+          <a-button v-if="store.can('forum:site:edit')" type="primary" @click="openBannerCreate"><PlusOutlined />{{ store.permName('forum:site:edit', '新增轮播图') }}</a-button>
         </a-space>
       </template>
       <div class="table-scroll" :class="{ 'is-empty': !bannerLoading && !pagedBanners.length }">
@@ -358,7 +358,7 @@ async function toggleBanner(banner: Banner) {
             </template>
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="0">
-                <a-button v-if="store.can('forum:site:edit')" type="link" size="small" @click="openBannerEdit(record)">编辑</a-button>
+                <a-button v-if="store.can('forum:site:link:manage:edit')" type="link" size="small" @click="openBannerEdit(record)">{{ store.permName('forum:site:link:manage:edit', '编辑') }}</a-button>
                 <a-button v-if="store.can('forum:site:edit')" type="link" size="small" :loading="savingBannerId === record.id" @click="toggleBanner(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
               </a-space>
             </template>

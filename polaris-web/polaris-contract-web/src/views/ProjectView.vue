@@ -332,7 +332,7 @@ onMounted(() => { load(); loadOrg() })
       <a-select v-model:value="query.status" :options="statusOptions" placeholder="全部状态" style="width: 120px" allow-clear @change="resetAndLoad" />
       <a-select v-model:value="query.teamCode" :options="teamFilterOptions" placeholder="全部项目组" style="width: 170px" allow-clear @change="resetAndLoad" />
       <span class="grow" />
-      <a-button v-if="store.can('contract:project:edit')" type="primary" @click="openEdit()">＋ 新增项目</a-button>
+      <a-button v-if="store.can('contract:project:edit')" type="primary" @click="openEdit()">{{ store.permName('contract:project:edit', '＋ 新增项目') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
@@ -446,7 +446,7 @@ onMounted(() => { load(); loadOrg() })
         <div class="drawer-footer">
           <a-button @click="detailOpen = false">关闭</a-button>
           <a-button v-if="detail" @click="openApproval(detail)">查看审批</a-button>
-          <a-button v-if="detail?.status === 'DRAFT'" @click="submitForApproval(detail)">提交审批</a-button>
+          <a-button v-if="detail?.status === 'DRAFT'" @click="submitForApproval(detail)">{{ store.permName('contract:project:list:submit', '提交审批') }}</a-button>
           <a-button v-if="store.can('contract:project:edit') && detail?.status === 'DRAFT'" type="primary" @click="openEdit(detail)">编辑档案</a-button>
         </div>
       </template>

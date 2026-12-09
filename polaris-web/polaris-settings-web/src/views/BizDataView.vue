@@ -14,7 +14,7 @@
               v-if="store.can('biz:manage')"
               type="primary"
               @click="openItemModal()"
-            >新建数据项</a-button>
+            >{{ store.permName('biz:manage', '新建数据项') }}</a-button>
           </a-space>
         </div>
         <div class="panel-body table-body ft-scroll">
@@ -39,12 +39,12 @@
               </template>
               <template v-if="column.key === 'action'">
                 <a-space :size="12">
-                  <a v-if="store.can('biz:manage')" @click="openItemModal(record)">编辑</a>
+                  <a v-if="store.can('biz:manage')" @click="openItemModal(record)">{{ store.permName('biz:manage:edit','编辑') }}</a>
                   <a
                     v-if="store.can('biz:manage') && record.builtIn !== 1"
                     class="danger"
                     @click="removeItem(record)"
-                  >删除</a>
+                  >{{ store.permName('biz:manage:delete','删除') }}</a>
                   <a-tooltip v-else-if="record.builtIn === 1" title="内置数据项不允许删除">
                     <span class="muted">内置</span>
                   </a-tooltip>

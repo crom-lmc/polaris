@@ -7,7 +7,7 @@
         show-icon
         message="这里维护允许接入的第三方应用（如用友、金蝶）。新增后把应用编码与密钥交给对方，再到「应用授权」为其配置可调用的接口；Polaris 内部系统不在此列。"
       />
-      <a-button v-if="canCreate" type="primary" @click="openCreate">新增对接应用</a-button>
+      <a-button v-if="canCreate" type="primary" @click="openCreate">{{ store.permName('openapi:app:create', '新增对接应用') }}</a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -47,16 +47,16 @@
             <span v-else>-</span>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button v-if="canEdit" type="link" size="small" @click="openEdit(record)">编辑</a-button>
+            <a-button v-if="canEdit" type="link" size="small" @click="openEdit(record)">{{ store.permName('openapi:app:edit', '编辑') }}</a-button>
             <a-button v-if="canToggle" type="link" size="small" @click="toggle(record)">
               {{ record.status === 1 ? '停用' : '启用' }}
             </a-button>
-            <a-button v-if="canReset" type="link" size="small" @click="viewSecret(record)">查看密钥</a-button>
-            <a-button v-if="canReset" type="link" size="small" @click="resetSecret(record)">重置密钥</a-button>
-            <a-tooltip v-if="canDelete && hasAuth(record.code)" title="该应用已授权接口，请先到「应用授权」撤销全部授权后再删除">
-              <span><a-button type="link" size="small" danger disabled>删除</a-button></span>
+            <a-button v-if="canReset" type="link" size="small" @click="viewSecret(record)">{{ store.permName('openapi:app:secret:reset', '查看密钥') }}</a-button>
+            <a-button v-if="canReset" type="link" size="small" @click="resetSecret(record)">{{ store.permName('openapi:app:secret:reset:reset-secret', '重置密钥') }}</a-button>
+            <a-tooltip v-if="canDelete && store.can('openapi:app:delete') && hasAuth(record.code)" title="该应用已授权接口，请先到「应用授权」撤销全部授权后再删除">
+              <span><a-button type="link" size="small" danger disabled>{{ store.permName('openapi:app:delete', '删除') }}</a-button></span>
             </a-tooltip>
-            <a-button v-else-if="canDelete" type="link" size="small" danger @click="remove(record)">删除</a-button>
+            <a-button v-else-if="canDelete && store.can('openapi:app:delete')" type="link" size="small" danger @click="remove(record)">{{ store.permName('openapi:app:delete', '删除') }}</a-button>
           </template>
         </template>
       </a-table>

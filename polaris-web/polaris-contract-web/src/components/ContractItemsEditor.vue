@@ -325,7 +325,7 @@ onMounted(() => { load() })
       <a-button v-if="!isSignMode && store.can('contract:ledger:list')" size="small" @click="openAcceptRecords">验收记录</a-button>
       <a-button v-if="isSignMode && store.can('contract:ledger:list')" size="small" @click="openSignRecords">签收记录</a-button>
       <template v-if="!readonly">
-        <a-button v-if="canEditItems && store.can('contract:item:edit')" type="primary" size="small" :loading="saving" @click="openAddPicker">＋ 新增清单行</a-button>
+        <a-button v-if="canEditItems && store.can('contract:item:edit')" type="primary" size="small" :loading="saving" @click="openAddPicker">{{ store.permName('contract:item:edit', '＋ 新增清单行') }}</a-button>
       </template>
     </div>
     <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading" :pagination="false"

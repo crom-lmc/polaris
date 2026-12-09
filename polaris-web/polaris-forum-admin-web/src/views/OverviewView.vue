@@ -131,7 +131,7 @@ onMounted(load)
         <h1>概览</h1>
         <p>北极星核·社区管理 · 论坛社区运营全貌</p>
       </div>
-      <a-button v-if="store.can('forum:overview:view')" size="small" :loading="loading" @click="load"><reload-outlined />刷新</a-button>
+      <a-button v-if="store.can('forum:overview:view')" size="small" :loading="loading" @click="load"><reload-outlined />{{ store.permName('forum:overview:view', '刷新') }}</a-button>
     </div>
 
     <a-spin :spinning="loading">
@@ -210,7 +210,7 @@ onMounted(load)
         </a-col>
 
         <a-col :span="12">
-          <a-card title="板块内容分布" size="small" class="chart-card">
+          <a-card :title="store.permName('forum:taxonomy:view:board-dist','板块内容分布')" size="small" class="chart-card">
             <div class="bar-list">
               <div v-for="row in boardBars" :key="row.name" class="bar-item">
                 <div class="bar-head">
@@ -229,7 +229,7 @@ onMounted(load)
       <!-- 成员等级分布：柱状图独占一行，横轴等级、纵轴人数 -->
       <a-row :gutter="16" class="stat-row">
         <a-col :span="24">
-          <a-card title="成员等级分布" size="small" class="chart-card level-bar-card">
+          <a-card :title="store.permName('forum:level:view:level-dist','成员等级分布')" size="small" class="chart-card level-bar-card">
             <template #extra>
               <span class="chart-legend">社区成员合计 <b>{{ levelTotal }}</b> 人</span>
             </template>

@@ -1,3 +1,4 @@
+import { DownOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons-vue'
 <template>
   <a-layout class="shell">
     <a-layout-header class="header">
@@ -38,32 +39,12 @@
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu mode="inline" :selected-keys="selectedKeys" @click="handleMenuClick">
-          <a-menu-item v-if="store.can('audit:overview:view')" key="overview">
-            <template #icon><dashboard-outlined /></template>
-            概览
-          </a-menu-item>
-          <a-menu-item v-if="store.can('audit:events:list')" key="events">
-            <template #icon><audit-outlined /></template>
-            审计事件
-          </a-menu-item>
-          <a-menu-item v-if="store.can('audit:login:list')" key="login-audit">
-            <template #icon><login-outlined /></template>
-            登录审计
-          </a-menu-item>
-          <a-menu-item v-if="store.can('audit:system-log:list')" key="system-logs">
-            <template #icon><file-text-outlined /></template>
-            系统日志
-          </a-menu-item>
-          <a-menu-item v-if="store.can('audit:system-log:list')" key="log-files">
-            <template #icon><file-outlined /></template>
-            日志文件
-          </a-menu-item>
-          <a-menu-item v-if="store.can('audit:setting:view')" key="settings">
-            <template #icon><setting-outlined /></template>
-            全局设置
-          </a-menu-item>
-        </a-menu>
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="AUDIT_MENU_ROUTES"
+          :selected-keys="selectedKeys"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content">
         <router-view />
@@ -75,17 +56,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  AuditOutlined,
-  DashboardOutlined,
-  DownOutlined,
-  FileOutlined,
-  FileTextOutlined,
-  LoginOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  SettingOutlined
-} from '@ant-design/icons-vue'
+
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { logout } from '@/api/auth'
@@ -93,6 +64,8 @@ import { clearTokens } from '@/utils/token'
 import { appName } from '@/utils/appTitle'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { AUDIT_MENU_ROUTES } from '@/config/menuRoutes'
 
 const route = useRoute()
 const router = useRouter()
@@ -109,9 +82,6 @@ function toggleCollapse() {
 
 const selectedKeys = computed(() => [route.name as string])
 
-function handleMenuClick({ key }: { key: string }) {
-  router.push({ name: key })
-}
 
 async function onUserMenuClick({ key }: { key: string }) {
   if (key === 'logout') {

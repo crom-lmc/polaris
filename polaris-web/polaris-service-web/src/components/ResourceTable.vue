@@ -5,7 +5,9 @@
       <a-select v-if="config.statusOptions?.length" v-model:value="status" placeholder="状态" allow-clear class="status-select"
                 :options="config.statusOptions" @change="load" />
       <span class="grow" />
-      <a-button title="刷新" @click="load">刷新</a-button>
+      <a-button v-if="config.refreshPerm && store.can(config.refreshPerm)" title="刷新" @click="load">
+        {{ store.permName(config.refreshPerm, '刷新') }}
+      </a-button>
       <a-button v-if="config.createPerm && store.can(config.createPerm)" type="primary" @click="openCreate">
         <PlusOutlined /> 新建
       </a-button>
@@ -22,8 +24,10 @@
           <template v-else-if="column.dataIndex === 'action'">
             <span class="action-links">
               <a-button v-for="a in visibleActions(record)" :key="a.label" type="link" size="small"
-                        :danger="a.danger" @click="runAction(a, record)">{{ a.label }}</a-button>
-              <a-button v-if="canEdit(record)" type="link" size="small" @click="openEdit(record)">编辑</a-button>
+                        :danger="a.danger" @click="runAction(a, record)">{{ store.permName(a.perm, a.label) }}</a-button>
+              <a-button v-if="canEdit(record) && config.editPerm" type="link" size="small" @click="openEdit(record)">
+                {{ store.permName(config.editPerm!, '编辑') }}
+              </a-button>
             </span>
           </template>
           <template v-else-if="column.ellipsis">

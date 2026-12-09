@@ -18,7 +18,15 @@
             <div class="notice-pop">
               <div class="notice-head">
                 <span class="notice-head-title">未读消息</span>
-                <a-button type="link" size="small" :disabled="!unreadCount" @click="readAll">全部已读</a-button>
+                <a-button
+                  v-if="store.can('messages:mark-all-read')"
+                  type="link"
+                  size="small"
+                  :disabled="!unreadCount"
+                  @click="readAll"
+                >
+                  {{ store.permName('messages:mark-all-read', '全部已读') }}
+                </a-button>
               </div>
               <a-spin :spinning="noticeLoading">
                 <div v-if="notices.length" class="notice-list">
@@ -80,49 +88,13 @@
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu
-          mode="inline"
-          :inline-collapsed="collapsed"
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="SSO_MENU_ROUTES"
           :selected-keys="selectedKeys"
-          @click="handleMenuClick"
-        >
-          <a-menu-item key="dashboard">
-            <template #icon><dashboard-outlined /></template>
-            概览
-          </a-menu-item>
-          <a-menu-item v-if="store.can('my-apps')" key="my-apps">
-            <template #icon><appstore-outlined /></template>
-            我的应用
-          </a-menu-item>
-          <a-menu-item key="approvals">
-            <template #icon><carry-out-outlined /></template>
-            审批中心
-          </a-menu-item>
-          <a-menu-item key="messages">
-            <template #icon><message-outlined /></template>
-            待办提醒
-          </a-menu-item>
-          <a-menu-item key="notices">
-            <template #icon><notification-outlined /></template>
-            通知中心
-          </a-menu-item>
-          <a-menu-item v-if="store.can('account:list')" key="accounts">
-            <template #icon><user-outlined /></template>
-            账户管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('role:list')" key="roles">
-            <template #icon><safety-certificate-outlined /></template>
-            角色管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('permission:list')" key="permissions">
-            <template #icon><key-outlined /></template>
-            权限管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('app:list')" key="apps">
-            <template #icon><appstore-outlined /></template>
-            应用管理
-          </a-menu-item>
-        </a-menu>
+          :collapsed="collapsed"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content">
         <router-view />
@@ -135,18 +107,11 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
-  AppstoreOutlined,
   BellOutlined,
-  CarryOutOutlined,
-  DashboardOutlined,
   DownOutlined,
-  KeyOutlined,
   LockOutlined,
   LogoutOutlined,
   MenuOutlined,
-  MessageOutlined,
-  NotificationOutlined,
-  SafetyCertificateOutlined,
   UserOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
@@ -164,6 +129,8 @@ import { getRefreshToken } from '@/utils/token'
 import { appName } from '@/utils/appTitle'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { SSO_MENU_ROUTES } from '@/config/menuRoutes'
 
 const router = useRouter()
 const route = useRoute()
@@ -248,7 +215,8 @@ async function readAll() {
   }
 }
 
-const selectedKeys = computed(() => [route.name as string])
+/** 菜单 key 现在是路由 path，与后端 code 解耦 */
+const selectedKeys = computed(() => [route.path])
 
 async function handleLogout() {
   try {
@@ -260,10 +228,6 @@ async function handleLogout() {
     // 硬跳转：绕过 Vue Router 内部状态残留，确保登录页干净挂载
     window.location.replace('/login?gl=1')
   }
-}
-
-function handleMenuClick({ key }: { key: string }) {
-  router.push({ name: key })
 }
 
 /** 右上角 hover 下拉：修改密码 / 个人信息 / 退出登录 */

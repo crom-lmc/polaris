@@ -318,8 +318,10 @@ watch([rows, loading, tab], async () => {
       <a-select v-model:value="status" allow-clear placeholder="状态" class="wiki-select"
                 :options="dicts.statuses.value" @change="resetAndLoad" />
       <span class="grow" />
-      <a-button @click="resetAndLoad">刷新</a-button>
-      <a-button v-if="store.can('wiki:article:create')" type="primary" @click="openCreate">新建知识</a-button>
+      <a-button v-if="store.can('wiki:article:list:refresh')" @click="resetAndLoad">
+        {{ store.permName('wiki:article:list:refresh', '刷新') }}
+      </a-button>
+      <a-button v-if="store.can('wiki:article:create')" type="primary" @click="openCreate">{{ store.permName('wiki:article:create', '新建知识') }}</a-button>
     </section>
 
     <section class="panel-tree-layout ft-bottom">
@@ -327,7 +329,7 @@ watch([rows, loading, tab], async () => {
         <WikiDirTree
           v-if="tab === 'public'"
           :nodes="dirTree" :selected="selectedDir"
-          :readonly="!store.can('wiki:dir:edit')"
+          :readonly="!store.can('wiki:article:list:kb-manage')"
           @select="(id: string) => { selectedDir = id; resetAndLoad() }"
           @create="openCreateDir" @rename="openRenameDir" @delete="removeDir"
         />
@@ -448,9 +450,7 @@ watch([rows, loading, tab], async () => {
         </div>
         <div class="version-footer">
           <a-button v-if="isOwner(versionRow) && store.can('wiki:article:edit') && (versionRow.status === 'DRAFT' || versionRow.status === 'ARCHIVED')"
-                    danger :disabled="!selectedVersion" :loading="versionSaving" @click="rollbackSelected">
-            回滚到该版本
-          </a-button>
+                    danger :disabled="!selectedVersion" :loading="versionSaving" @click="rollbackSelected">{{ store.permName('wiki:article:edit', '回滚到该版本') }}</a-button>
           <span v-else-if="isOwner(versionRow)" class="version-owner-tip">已发布或审批中的知识不可回滚，请先下线</span>
         </div>
       </template>

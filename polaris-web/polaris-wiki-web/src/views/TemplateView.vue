@@ -123,8 +123,10 @@ onMounted(async () => { await dicts.load(); await load() })
                 :options="[{ value: true, label: '启用' }, { value: false, label: '停用' }]"
                 @change="onEnabledChange" />
       <span class="grow" />
-      <a-button @click="resetAndLoad">刷新</a-button>
-      <a-button v-if="store.can('wiki:template:edit')" type="primary" @click="openCreate">新建模板</a-button>
+      <a-button v-if="store.can('wiki:template:list:refresh')" @click="resetAndLoad">
+        {{ store.permName('wiki:template:list:refresh', '刷新') }}
+      </a-button>
+      <a-button v-if="store.can('wiki:template:edit')" type="primary" @click="openCreate">{{ store.permName('wiki:template:edit', '新建模板') }}</a-button>
     </section>
 
     <section class="ft-scroll ft-bottom">

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** 工单处理记录：申请人与接单人双向对话，正文为富文本 HTML。 */
 import { computed, nextTick, ref, watch, onMounted } from 'vue'
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import ServiceRichEditor from './ServiceRichEditor.vue'
 import { hasRichTextContent, richTextDisplayHtml } from '@/utils/html'
 
@@ -164,7 +166,7 @@ function onChatClick(e: MouseEvent) {
       <div class="svc-chat-actions">
         <a-button size="small" @click="emit('draft')">存草稿</a-button>
         <a-button size="small" type="primary" @click="emit('send')">发送记录</a-button>
-        <a-button v-if="props.canConfirm" size="small" @click="emit('reopen')">打回</a-button>
+        <a-button v-if="props.canConfirm" size="small" @click="emit('reopen')">{{ store.permName('service:ticket:list:reject','打回') }}</a-button>
         <a-button v-if="props.canConfirm" size="small" type="primary" @click="emit('confirm')">确认完成</a-button>
       </div>
     </div>

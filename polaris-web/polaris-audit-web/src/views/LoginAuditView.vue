@@ -9,7 +9,7 @@
         @search="handleSearch"
       />
       <a-select v-model:value="loginType" style="width: 160px" :options="typeOptions" @change="handleSearch" />
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('audit:login:list:refresh')" @click="load">{{ store.permName('audit:login:list:refresh', '刷新') }}</a-button>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -52,6 +52,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, ref } from 'vue'
 import { fetchLoginLogs, type LoginLog } from '@/api/audit'
 

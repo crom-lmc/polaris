@@ -230,10 +230,8 @@ const toggleFlag = (r: ArticleItem, flag: 'pin' | 'recommend') =>
         :options="STATUS.map((s, i) => ({ label: s, value: i }))"
         @change="() => { query.page = 1; load() }"
       />
-      <a-button @click="load">刷新</a-button>
-      <a-button v-if="store.can('article:create')" type="primary" @click="router.push('/articles/new')">
-        新建文章
-      </a-button>
+      <a-button v-if="store.can('article:view:refresh')" @click="load">{{ store.permName('article:view:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('article:create')" type="primary" @click="router.push('/articles/new')">{{ store.permName('article:create', '新建文章') }}</a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -278,43 +276,43 @@ const toggleFlag = (r: ArticleItem, flag: 'pin' | 'recommend') =>
         <template v-else-if="column.key === 'action'">
           <a-space size="0">
             <a-button v-if="approvalBriefForRow(record)" type="link" size="small"
-              @click="openApprovalDetail(approvalBriefForRow(record)!.id)">查看审批</a-button>
+              @click="openApprovalDetail(approvalBriefForRow(record)!.id)">{{ store.permName('article:view:approval-view', '查看审批') }}</a-button>
             <a-button v-if="isCreator(record) && store.can('article:edit') && record.status !== STATUS_RECYCLED && record.status !== STATUS_PUBLISHED" type="link" size="small"
-              @click="router.push(`/articles/${record.id}/edit`)">编辑</a-button>
+              @click="router.push(`/articles/${record.id}/edit`)">{{ store.permName('article:edit', '编辑') }}</a-button>
             <a-button v-if="store.can('article:view') && record.status !== STATUS_RECYCLED" type="link" size="small"
-              @click="router.push(`/articles/${record.id}/edit`)">查看</a-button>
+              @click="router.push(`/articles/${record.id}/edit`)">{{ store.permName('article:view', '查看') }}</a-button>
             <template v-if="record.status === 0 || record.status === 4">
-              <a-button type="link" size="small" @click="askSubmit(record)">提审</a-button>
+              <a-button type="link" size="small" @click="askSubmit(record)">{{ store.permName('article:view:submit-review', '提审') }}</a-button>
             </template>
             <template v-if="record.status === 0 && isCreator(record) && store.can('article:delete')">
-              <a-button type="link" size="small" danger @click="askRecycle(record)">删除</a-button>
+              <a-button type="link" size="small" danger @click="askRecycle(record)">{{ store.permName('article:view:delete', '删除') }}</a-button>
             </template>
-            <template v-if="record.status === 2 && store.can('article:publish')">
-              <a-button type="link" size="small" @click="askPublish(record)">发布</a-button>
+            <template v-if="record.status === 2 && store.can('article:view:publish')">
+              <a-button type="link" size="small" @click="askPublish(record)">{{ store.permName('article:view:publish', '发布') }}</a-button>
             </template>
             <template v-if="record.status === 6 && runningBriefForRow(record) && isCreator(record) && store.can('article:edit')">
-              <a-button type="link" size="small" danger @click="askWithdraw(record)">撤回审批</a-button>
+              <a-button type="link" size="small" danger @click="askWithdraw(record)">{{ store.permName('article:view:withdraw-approval', '撤回审批') }}</a-button>
             </template>
             <template v-if="record.status === 1 && store.can('article:audit')">
               <a-button type="link" size="small" @click="askApprove(record)">通过</a-button>
               <a-button type="link" size="small" danger @click="openAskReject(record.id)">驳回</a-button>
             </template>
-            <template v-if="record.status === STATUS_PUBLISHED && store.can('article:publish')">
-              <a-button type="link" size="small" danger @click="askOffline(record)">下线</a-button>
+            <template v-if="record.status === STATUS_PUBLISHED && store.can('article:view:publish')">
+              <a-button type="link" size="small" danger @click="askOffline(record)">{{ store.permName('article:view:offline', '下线') }}</a-button>
             </template>
-            <template v-if="record.status !== STATUS_RECYCLED && store.can('article:pin')">
-              <a-button v-if="!record.pinned" type="link" size="small" @click="toggleFlag(record, 'pin')">置顶</a-button>
-              <a-button v-else type="link" size="small" @click="toggleFlag(record, 'pin')">取消置顶</a-button>
-              <a-button type="link" size="small" @click="toggleFlag(record, 'recommend')">
+            <template v-if="record.status !== STATUS_RECYCLED && (store.can('article:view:pin') || store.can('article:view:unpin'))">
+              <a-button v-if="!record.pinned && store.can('article:view:pin')" type="link" size="small" @click="toggleFlag(record, 'pin')">{{ store.permName('article:view:pin', '置顶') }}</a-button>
+              <a-button v-else-if="record.pinned && store.can('article:view:unpin')" type="link" size="small" @click="toggleFlag(record, 'pin')">{{ store.permName('article:view:unpin', '取消置顶') }}</a-button>
+              <a-button v-if="store.can('article:view:pin') || store.can('article:view:unpin')" type="link" size="small" @click="toggleFlag(record, 'recommend')">
                 {{ record.recommended ? '取消推荐' : '推荐' }}
               </a-button>
             </template>
             <template v-if="record.status === STATUS_OFFLINE && isCreator(record) && store.can('article:delete')">
-              <a-button type="link" size="small" danger @click="askRecycle(record)">删除</a-button>
+              <a-button type="link" size="small" danger @click="askRecycle(record)">{{ store.permName('article:view:delete', '删除') }}</a-button>
             </template>
             <template v-if="record.status === STATUS_RECYCLED">
-              <a-button v-if="isCreator(record) && store.can('article:delete')" type="link" size="small" @click="askRestore(record)">恢复</a-button>
-              <a-button v-if="isCreator(record) && store.can('article:delete')" type="link" size="small" danger @click="askForever(record)">彻底删除</a-button>
+              <a-button v-if="isCreator(record) && store.can('article:delete')" type="link" size="small" @click="askRestore(record)">{{ store.permName('article:delete', '恢复') }}</a-button>
+              <a-button v-if="isCreator(record) && store.can('article:delete:purge')" type="link" size="small" danger @click="askForever(record)">{{ store.permName('article:delete:purge', '彻底删除') }}</a-button>
             </template>
           </a-space>
         </template>

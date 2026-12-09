@@ -14,12 +14,12 @@ const router = createRouter({
       children: [
         { path: '', redirect: '/overview' },
         { path: 'overview', component: () => import('@/views/OverviewView.vue'), meta: { title: '知识工作台', perm: 'wiki:overview:view' } },
-        { path: 'browse', component: () => import('@/views/BrowseView.vue'), meta: { title: '知识浏览', perm: 'wiki:browse:list' } },
-        { path: 'articles', component: () => import('@/views/ArticleManageView.vue'), meta: { title: '知识管理', perm: 'wiki:article:list' } },
-        { path: 'templates', component: () => import('@/views/TemplateView.vue'), meta: { title: '知识模板', perm: 'wiki:template:list' } },
+        { path: 'browse', component: () => import('@/views/BrowseView.vue'), meta: { title: '知识浏览', perm: 'wiki:browse:list:kb-browse' } },
+        { path: 'articles', component: () => import('@/views/ArticleManageView.vue'), meta: { title: '知识管理', perm: 'wiki:article:list:kb-manage' } },
+        { path: 'templates', component: () => import('@/views/TemplateView.vue'), meta: { title: '知识模板', perm: 'wiki:template:list:kb-template' } },
         { path: 'topics', component: () => import('@/views/TopicView.vue'), meta: { title: '专题专辑', perm: 'wiki:topic:list' } },
         { path: 'favorites', component: () => import('@/views/FavoriteView.vue'), meta: { title: '我的收藏', perm: 'wiki:favorite:list' } },
-        { path: 'stats', component: () => import('@/views/StatsView.vue'), meta: { title: '统计报表', perm: 'wiki:stats:list' } },
+        { path: 'stats', component: () => import('@/views/StatsView.vue'), meta: { title: '统计报表', perm: 'wiki:stats:list:stats' } },
         { path: 'no-access', component: () => import('@/views/NoAccessView.vue'), meta: { title: '无权限', public: true } }
       ]
     },

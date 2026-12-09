@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { createBanner, deleteBanner, pageBanners, updateBanner, type BannerItem } from '@/api/cms'
@@ -104,8 +106,8 @@ const askDelete = (r: BannerItem) =>
 <template>
   <div class="ft-page">
     <div class="toolbar ft-head">
-      <a-button @click="load">刷新</a-button>
-      <a-button type="primary" @click="openCreate">新建 Banner</a-button>
+      <a-button v-if="store.can('banner:view:refresh')" @click="load">{{ store.permName('banner:view:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('banner:view:create-banner')" type="primary" @click="openCreate">{{ store.permName('banner:view:create-banner', '新建 Banner') }}</a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -121,8 +123,8 @@ const askDelete = (r: BannerItem) =>
         </template>
         <template v-else-if="column.key === 'action'">
           <a-space>
-            <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
-            <a-button type="link" size="small" danger @click="askDelete(record)">删除</a-button>
+            <a-button v-if="store.can('banner:view:edit')" type="link" size="small" @click="openEdit(record)">{{ store.permName('banner:view:edit', '编辑') }}</a-button>
+            <a-button v-if="store.can('banner:view:delete')" type="link" size="small" danger @click="askDelete(record)">{{ store.permName('banner:view:delete', '删除') }}</a-button>
           </a-space>
         </template>
       </template>

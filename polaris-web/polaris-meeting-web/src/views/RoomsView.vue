@@ -17,7 +17,7 @@
         <a-button disabled>＋ 新增会议室</a-button>
       </a-tooltip>
       <a-button v-else type="primary" @click="openForm()">＋ 新增会议室</a-button>
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('meeting:room:location-refresh')" @click="load">{{ store.permName('meeting:room:location-refresh', '刷新') }}</a-button>
     </section>
 
     <section class="ft-scroll ft-bottom">

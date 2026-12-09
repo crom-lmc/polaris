@@ -435,17 +435,17 @@ async function removeJob() {
   <section class="view">
     <div class="stat-row">
       <a-card :bordered="false" class="stat-card" :body-style="{ padding: '14px 16px' }">
-        <a-statistic title="任务总数" :value="stats.total" />
+        <a-statistic :title="user.permName('job:task:stat-total','任务总数')" :value="stats.total" />
         <div class="stat-foot">覆盖 {{ stats.apps }} 个服务</div>
       </a-card>
       <a-card :bordered="false" class="stat-card" :body-style="{ padding: '14px 16px' }">
-        <a-statistic title="运行中" :value="stats.running">
+        <a-statistic :title="user.permName('job:task:stat-running','运行中')" :value="stats.running">
           <template #suffix><span class="stat-unit">个</span></template>
         </a-statistic>
         <div class="stat-foot">{{ stats.paused }} 个已暂停</div>
       </a-card>
       <a-card :bordered="false" class="stat-card" :body-style="{ padding: '14px 16px' }">
-        <a-statistic title="今日执行" :value="stats.todayRuns">
+        <a-statistic :title="user.permName('job:task:stat-today','今日执行')" :value="stats.todayRuns">
           <template #suffix><span class="stat-unit">次</span></template>
         </a-statistic>
         <div class="stat-foot">
@@ -458,7 +458,7 @@ async function removeJob() {
       </a-card>
       <a-card :bordered="false" class="stat-card" :body-style="{ padding: '14px 16px' }">
         <a-statistic
-          title="今日失败"
+          :title="user.permName('job:task:stat-failed','今日失败')"
           :value="stats.todayFail"
           :value-style="stats.todayFail ? { color: 'var(--danger)' } : undefined"
         >
@@ -467,7 +467,7 @@ async function removeJob() {
         <div class="stat-foot">失败率 {{ failRate }}</div>
       </a-card>
       <a-card :bordered="false" class="stat-card" :body-style="{ padding: '14px 16px' }">
-        <a-statistic title="执行器在线" :value="stats.online">
+        <a-statistic :title="user.permName('job:task:stat-online','执行器在线')" :value="stats.online">
           <template #suffix><span class="stat-unit">/ {{ stats.execTotal }}</span></template>
         </a-statistic>
         <div class="stat-foot">
@@ -476,7 +476,7 @@ async function removeJob() {
       </a-card>
     </div>
 
-    <a-card :bordered="false" title="调用链路">
+    <a-card :bordered="false" :title="user.permName('job:task:trace','调用链路')">
       <template #extra>
         <a-tag>执行逻辑在应用内，调度中心只负责触发</a-tag>
       </template>
@@ -496,11 +496,11 @@ async function removeJob() {
       </div>
     </a-card>
 
-    <a-card :bordered="false" title="任务列表" class="fill-card">
+    <a-card :bordered="false" :title="user.permName('job:task:list','任务列表')" class="fill-card">
       <template #extra>
         <a-space>
-          <a-button @click="refresh">刷新</a-button>
-          <a-button v-if="user.hasPerm('job:manage')" type="primary" @click="openCreate">新建任务</a-button>
+          <a-button @click="refresh">{{ user.permName('job:task:refresh','刷新') }}</a-button>
+          <a-button v-if="user.hasPerm('job:manage')" type="primary" @click="openCreate">{{ user.permName('job:task:create','新建任务') }}</a-button>
         </a-space>
       </template>
 
@@ -526,8 +526,8 @@ async function removeJob() {
           allow-clear
           @press-enter="search"
         />
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="reset">重置</a-button>
+        <a-button type="primary" @click="search">{{ user.permName('job:task:search','查询') }}</a-button>
+        <a-button @click="reset">{{ user.permName('job:task:reset','重置') }}</a-button>
       </a-space>
 
       <a-table
@@ -567,15 +567,15 @@ async function removeJob() {
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
               <a-button v-if="user.hasPerm('job:run')" type="link" size="small" @click="onRun(record)">
-                执行一次
+                {{ user.permName('job:run','执行一次') }}
               </a-button>
               <a-button v-if="user.hasPerm('job:manage')" type="link" size="small" @click="onToggle(record)">
-                {{ record.status === 1 ? '暂停' : '恢复' }}
+                {{ record.status === 1 ? user.permName('job:task:toggle','暂停') : user.permName('job:task:toggle','恢复') }}
               </a-button>
               <a-button v-if="user.hasPerm('job:manage')" type="link" size="small" @click="openEdit(record)">
-                编辑
+                {{ user.permName('job:task:edit','编辑') }}
               </a-button>
-              <a-button type="link" size="small" @click="goLogs(record)">日志</a-button>
+              <a-button type="link" size="small" @click="goLogs(record)">{{ user.permName('job:task:log','日志') }}</a-button>
             </a-space>
           </template>
         </template>
@@ -753,7 +753,7 @@ async function removeJob() {
             cancel-text="取消"
             @confirm="removeJob"
           >
-            <a-button danger type="text">删除任务</a-button>
+            <a-button danger type="text">{{ user.permName('job:task:delete','删除任务') }}</a-button>
           </a-popconfirm>
           <span v-else />
           <a-space>

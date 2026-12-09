@@ -43,7 +43,7 @@ onMounted(async () => {
 
 <template>
   <div class="callback">
-    <a-card v-if="error" style="max-width: 460px" title="登录失败">
+    <a-card v-if="error" style="max-width: 460px" :title="store.permName('audit:overview:stat:login-fail','登录失败')">
       <a-alert type="error" show-icon :message="error" style="margin-bottom: 16px" />
       <a-space>
         <a-button type="primary" @click="retry">重新登录</a-button>

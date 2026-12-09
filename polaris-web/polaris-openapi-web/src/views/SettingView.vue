@@ -5,7 +5,7 @@
         <div class="setting-title">平台设置</div>
         <div class="setting-desc">网关级全局参数；保存后立即对所有调用生效</div>
       </div>
-      <a-button size="small" :loading="loading" @click="load">刷新</a-button>
+      <a-button v-if="store.can('openapi:setting:refresh')" size="small" :loading="loading" @click="load">{{ store.permName('openapi:setting:refresh', '刷新') }}</a-button>
     </div>
 
     <div class="ft-scroll setting-scroll">
@@ -41,9 +41,7 @@
               type="primary"
               :loading="savingWhitelist"
               @click="saveWhitelist"
-            >
-              保存
-            </a-button>
+            >{{ store.permName('openapi:setting:edit', '保存') }}</a-button>
           </div>
           <IpWhitelistEditor
             ref="whitelistRef"
@@ -86,9 +84,7 @@
                   type="primary"
                   :loading="savingKey === key"
                   @click="save(key)"
-                >
-                  保存
-                </a-button>
+                >{{ store.permName('openapi:setting:edit', '保存') }}</a-button>
               </div>
               <div class="field-hint">{{ metaOf(key).hint }}</div>
             </div>

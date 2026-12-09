@@ -12,8 +12,8 @@
       <a-select v-model:value="category" style="width: 150px" :options="categoryOptions" @change="handleSearch" />
       <a-select v-model:value="result" style="width: 120px" :options="resultOptions" @change="handleSearch" />
       <a-range-picker v-model:value="dateRange" style="width: 260px" @change="handleSearch" />
-      <a-button @click="load">刷新</a-button>
-      <a-button v-if="canExport && exportEnabled" :loading="exporting" @click="openExport">导出</a-button>
+      <a-button v-if="store.can('audit:events:list:refresh')" @click="load">{{ store.permName('audit:events:list:refresh', '刷新') }}</a-button>
+      <a-button v-if="canExport && exportEnabled" :loading="exporting" @click="openExport">{{ store.permName('audit:events:export', '导出') }}</a-button>
     </div>
 
     <a-modal
@@ -102,8 +102,8 @@
           </template>
           <template v-else-if="column.key === 'operation'">
             <a-space :size="4">
-              <a-button type="link" size="small" :disabled="!record.requestParams" @click="openDrawer('request', record)">入参</a-button>
-              <a-button type="link" size="small" :disabled="!record.responseSummary" @click="openDrawer('response', record)">响应</a-button>
+              <a-button v-if="store.can('audit:events:list:input')" type="link" size="small" :disabled="!record.requestParams" @click="openDrawer('request', record)">{{ store.permName('audit:events:list:input', '入参') }}</a-button>
+              <a-button v-if="store.can('audit:events:list:response')" type="link" size="small" :disabled="!record.responseSummary" @click="openDrawer('response', record)">{{ store.permName('audit:events:list:response', '响应') }}</a-button>
             </a-space>
           </template>
         </template>

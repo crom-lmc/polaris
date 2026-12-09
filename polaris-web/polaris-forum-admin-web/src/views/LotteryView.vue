@@ -243,7 +243,7 @@ function removePrize(prize: LotteryPrize) {
         <h1>抽奖配置</h1>
         <p>设置抽奖形态、消耗与次数，并维护奖项及中奖权重。</p>
       </div>
-      <a-button v-if="store.can('forum:lottery:config:view')" @click="load"><ReloadOutlined />刷新</a-button>
+      <a-button v-if="store.can('forum:lottery:config:view')" @click="load"><ReloadOutlined />{{ store.permName('forum:lottery:config:view', '刷新') }}</a-button>
     </header>
 
     <a-alert v-if="!lotteryEnabled" class="feature-off-alert" type="warning" show-icon
@@ -270,7 +270,7 @@ function removePrize(prize: LotteryPrize) {
           <b v-else>{{ config?.dailyLimit }}</b>
         </div>
         <div class="config-field config-action">
-          <a-button v-if="store.can('forum:lottery:config:edit')" type="primary" :loading="configSaving" :disabled="!lotteryEnabled" @click="saveConfig">保存配置</a-button>
+          <a-button v-if="store.can('forum:lottery:config:edit')" type="primary" :loading="configSaving" :disabled="!lotteryEnabled" @click="saveConfig">{{ store.permName('forum:lottery:config:edit', '保存配置') }}</a-button>
         </div>
       </div>
       <a-alert class="capacity-alert" type="info" show-icon
@@ -284,8 +284,8 @@ function removePrize(prize: LotteryPrize) {
           <span class="weight-total" :class="{ ok: weightOk, bad: !weightOk }">权重合计 {{ weightTotal }} / 100<span v-if="!weightOk">（需为 100）</span></span>
         </div>
         <a-space :size="8">
-          <a-button v-if="store.can('forum:lottery:config:edit') && !weightOk" size="small" :disabled="!lotteryEnabled" @click="doNormalize">一键归一化</a-button>
-          <a-button v-if="store.can('forum:lottery:config:edit')" type="primary" size="small" :disabled="!lotteryEnabled" @click="openCreate"><PlusOutlined />新增奖项</a-button>
+          <a-button v-if="store.can('forum:lottery:config:edit:normalize') && !weightOk" size="small" :disabled="!lotteryEnabled" @click="doNormalize">{{ store.permName('forum:lottery:config:edit:normalize', '一键归一化') }}</a-button>
+          <a-button v-if="store.can('forum:lottery:config:edit:prize-create')" type="primary" size="small" :disabled="!lotteryEnabled" @click="openCreate"><PlusOutlined />{{ store.permName('forum:lottery:config:edit:prize-create', '新增奖项') }}</a-button>
         </a-space>
       </div>
       <div class="table-scroll">
@@ -310,9 +310,9 @@ function removePrize(prize: LotteryPrize) {
             </template>
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="4">
-                <a-button v-if="store.can('forum:lottery:config:edit')" type="link" size="small" :disabled="!lotteryEnabled" @click="openEdit(record)"><EditOutlined />编辑</a-button>
+                <a-button v-if="store.can('forum:lottery:config:edit:edit')" type="link" size="small" :disabled="!lotteryEnabled" @click="openEdit(record)"><EditOutlined />{{ store.permName('forum:lottery:config:edit:edit', '编辑') }}</a-button>
                 <a-button v-if="store.can('forum:lottery:config:edit')" type="link" size="small" :disabled="!lotteryEnabled" :loading="savingPrizeId === record.id" @click="togglePrize(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
-                <a-button v-if="store.can('forum:lottery:config:edit')" type="link" size="small" :disabled="!lotteryEnabled" danger @click="removePrize(record)"><DeleteOutlined />删除</a-button>
+                <a-button v-if="store.can('forum:lottery:config:edit:delete')" type="link" size="small" :disabled="!lotteryEnabled" danger @click="removePrize(record)"><DeleteOutlined />{{ store.permName('forum:lottery:config:edit:delete', '删除') }}</a-button>
               </a-space>
             </template>
           </template>

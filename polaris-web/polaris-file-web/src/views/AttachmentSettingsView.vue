@@ -3,10 +3,9 @@
     <div class="toolbar ft-head">
       <span />
       <a-space>
-        <a-button v-if="canEdit" @click="loadAll">刷新</a-button>
+        <a-button v-if="canEdit" @click="loadAll">{{ store.permName('file:attachment-setting:refresh', '刷新') }}</a-button>
         <a-button v-if="canEdit" type="primary" :loading="saving" @click="doSave">
-          <template #icon><save-outlined /></template>保存设置
-        </a-button>
+          <template #icon><save-outlined /></template>{{ store.permName('file:watermark:edit', '保存设置') }}</a-button>
       </a-space>
     </div>
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom:12px" />
@@ -83,7 +82,7 @@
             </a-form>
 
             <div class="wm-form-actions">
-              <a-button type="primary" :loading="saving" @click="saveWatermarkConfig">{{ editing ? '保存修改' : '添加水印配置' }}</a-button>
+              <a-button v-if="store.can(editing ? 'file:watermark:edit:save' : 'file:watermark:edit:watermark')" type="primary" :loading="saving" @click="saveWatermarkConfig">{{ store.permName(editing ? 'file:watermark:edit:save' : 'file:watermark:edit:watermark', editing ? '保存修改' : '添加水印配置') }}</a-button>
               <a-button v-if="editing" @click="resetForm">取消编辑</a-button>
             </div>
           </div>
@@ -151,10 +150,10 @@
                 {{ record.layout === 'CENTER' ? '居中大字' : '整屏平铺' }}
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-space v-if="canEdit">
-                  <a @click="editWatermark(record)">编辑</a>
-                  <a-popconfirm title="删除该水印配置？" @confirm="removeWatermark(record)">
-                    <a class="danger">删除</a>
+                <a-space>
+                  <a v-if="store.can('file:watermark:edit:edit')" @click="editWatermark(record)">{{ store.permName('file:watermark:edit:edit', '编辑') }}</a>
+                  <a-popconfirm v-if="store.can('file:watermark:edit:delete')" title="删除该水印配置？" @confirm="removeWatermark(record)">
+                    <a class="danger">{{ store.permName('file:watermark:edit:delete', '删除') }}</a>
                   </a-popconfirm>
                 </a-space>
               </template>

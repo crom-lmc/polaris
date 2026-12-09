@@ -12,9 +12,7 @@
           :loading="saving"
           :disabled="!loaded"
           @click="save"
-        >
-          保存
-        </a-button>
+        >{{ store.permName('security:manage', '保存') }}</a-button>
       </div>
 
       <a-spin :spinning="loading">

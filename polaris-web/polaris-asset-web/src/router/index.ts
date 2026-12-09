@@ -13,14 +13,14 @@ const router = createRouter({
       children: [
         { path: '', redirect: '/dashboard' },
         { path: 'dashboard', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '资产概览', perm: 'asset:dashboard:view' } },
-        { path: 'cards', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '资产管理', perm: 'asset:card:list', page: 'cards' } },
-        { path: 'inbounds', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '入库管理', perm: 'asset:inbound:list', page: 'inbounds' } },
-        { path: 'uses', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '领用归还', perm: 'asset:use:list', page: 'uses' } },
-        { path: 'consumables', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '低值易耗品', perm: 'asset:consumable:list' } },
-        { path: 'transfers', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '调拨管理', perm: 'asset:transfer:list', page: 'transfers' } },
-        { path: 'checks', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '盘点管理', perm: 'asset:check:list', page: 'checks' } },
-        { path: 'depreciations', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '折旧管理', perm: 'asset:depreciation:list', page: 'depreciations' } },
-        { path: 'disposes', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '报废处置', perm: 'asset:dispose:list', page: 'disposes' } },
+        { path: 'cards', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '资产管理', perm: 'asset:card:list:asset', page: 'cards' } },
+        { path: 'inbounds', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '入库管理', perm: 'asset:inbound:list:inbound', page: 'inbounds' } },
+        { path: 'uses', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '领用归还', perm: 'asset:return:list', page: 'uses' } },
+        { path: 'consumables', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '低值易耗品', perm: 'asset:consumable:list:low-value' } },
+        { path: 'transfers', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '调拨管理', perm: 'asset:transfer:list:transfer', page: 'transfers' } },
+        { path: 'checks', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '盘点管理', perm: 'asset:check:list:inventory', page: 'checks' } },
+        { path: 'depreciations', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '折旧管理', perm: 'asset:depreciation:manage', page: 'depreciations' } },
+        { path: 'disposes', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '报废处置', perm: 'asset:dispose:list:dispose', page: 'disposes' } },
         { path: 'reconcile', component: () => import('@/views/DesignAssetView.vue'), meta: { title: '账实核对', perm: 'asset:reconcile:list', page: 'reconcile' } },
         { path: 'no-access', component: () => import('@/views/NoAccessView.vue'), meta: { title: '无权限', public: true } }
       ]

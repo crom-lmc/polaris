@@ -12,8 +12,8 @@
         option-filter-prop="label"
       />
       <a-input-search v-model:value="keyword" placeholder="搜 API 编码 / 名称 / 权限码" style="width: 280px" allow-clear />
-      <a-button v-if="canEdit" type="primary" @click="openGrant">新增授权</a-button>
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="canEdit" type="primary" @click="openGrant">{{ store.permName('openapi:app:auth:create-auth', '新增授权') }}</a-button>
+      <a-button v-if="store.can('openapi:app:auth:refresh')" @click="load">{{ store.permName('openapi:app:auth:refresh', '刷新') }}</a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -60,7 +60,7 @@
               {{ record.status === 1 ? '停用' : '启用' }}
             </a-button>
             <a-tooltip v-if="canEdit && record.status === 1" title="请先停用授权，再删除">
-              <a-button type="link" size="small" danger disabled>删除</a-button>
+              <a-button v-if="store.can('openapi:app:auth:delete')" type="link" size="small" danger disabled>{{ store.permName('openapi:app:auth:delete', '删除') }}</a-button>
             </a-tooltip>
             <a-popconfirm
               v-else-if="canEdit"
@@ -69,7 +69,7 @@
               cancel-text="取消"
               @confirm="doRevoke(record)"
             >
-              <a-button type="link" size="small" danger>删除</a-button>
+              <a-button v-if="store.can('openapi:app:auth:delete')" type="link" size="small" danger>{{ store.permName('openapi:app:auth:delete', '删除') }}</a-button>
             </a-popconfirm>
           </template>
         </template>

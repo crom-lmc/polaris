@@ -134,19 +134,19 @@
               type="primary"
               :loading="submitting"
               @click="submit(true)"
-            >通过</a-button>
+            >{{ store.permName('approval:todo:approve', '通过') }}</a-button>
             <a-button
               v-if="store.can('approval:todo:reject')"
               danger
               :loading="submitting"
               @click="submit(false)"
-            >驳回</a-button>
+            >{{ store.permName('approval:todo:reject', '驳回') }}</a-button>
             <a-dropdown v-if="canMoveTask">
               <a-button>更多 <down-outlined /></a-button>
               <template #overlay>
                 <a-menu @click="onMore">
-                  <a-menu-item v-if="store.can('approval:todo:transfer')" key="transfer">转办给他人</a-menu-item>
-                  <a-menu-item v-if="store.can('approval:todo:add-sign')" key="addSign">加签（临时插人）</a-menu-item>
+                  <a-menu-item v-if="store.can('approval:todo:transfer')" key="transfer">{{ store.permName('approval:todo:transfer', '转办给他人') }}</a-menu-item>
+                  <a-menu-item v-if="store.can('approval:todo:add-sign')" key="addSign">{{ store.permName('approval:todo:add-sign', '加签（临时插人）') }}</a-menu-item>
                 </a-menu>
               </template>
             </a-dropdown>

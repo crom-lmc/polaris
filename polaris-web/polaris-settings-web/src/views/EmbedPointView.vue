@@ -37,7 +37,7 @@
               style="width: 220px"
               @press-enter="load"
             />
-            <a-button @click="load">查询</a-button>
+            <a-button v-if="store.can('embed:view:query')" @click="load">{{ store.permName('embed:view:query', '查询') }}</a-button>
           </a-space>
         </div>
 
@@ -61,9 +61,9 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <a-space :size="12">
-                  <a v-if="canManage" @click="openEdit(record)">编辑</a>
-                  <a @click="openView(record)">查看</a>
-                  <a @click="openHistory(record)">历史记录</a>
+                  <a v-if="canManage" @click="openEdit(record)">{{ store.permName('embed:manage', '编辑') }}</a>
+                  <a @click="openView(record)">{{ store.permName('embed:view:view', '查看') }}</a>
+                  <a @click="openHistory(record)">{{ store.permName('embed:view:history', '历史记录') }}</a>
                 </a-space>
               </template>
             </template>
@@ -490,7 +490,7 @@
       <template v-if="drawerMode === 'edit'" #footer>
         <div class="drawer-actions">
           <a-button @click="drawerOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="submit">保存</a-button>
+          <a-button type="primary" :loading="saving" @click="submit">{{ store.permName('security:manage', '保存') }}</a-button>
         </div>
       </template>
     </a-drawer>

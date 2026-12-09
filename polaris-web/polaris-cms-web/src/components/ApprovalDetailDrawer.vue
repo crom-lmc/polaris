@@ -358,7 +358,7 @@ watch(() => [props.open, props.instanceId], ([o, id]) => { if (o && id) load() }
         <!-- 发起人撤回：仅进行中的单显示，与审批中心同款 -->
         <section v-if="canWithdraw" class="card action-card">
           <div class="card-title">发起人操作</div>
-          <a-button danger :loading="submitting" @click="withdraw">撤回审批</a-button>
+          <a-button danger :loading="submitting" @click="withdraw">{{ store.permName('article:view:withdraw-approval','撤回审批') }}</a-button>
         </section>
       </div>
       <a-empty v-else-if="!loading" description="审批单不存在或无权查看" />

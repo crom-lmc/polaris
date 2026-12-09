@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import {
@@ -127,8 +129,8 @@ const askDelete = (r: FriendLinkItem) =>
     <div class="toolbar ft-head">
       <div class="hint">这里的站点会出现在门户首页「友情链接」模块（按排序、仅启用）</div>
       <a-space>
-        <a-button @click="load">刷新</a-button>
-        <a-button type="primary" @click="openCreate">新建链接</a-button>
+        <a-button v-if="store.can('link:view:refresh')" @click="load">{{ store.permName('link:view:refresh', '刷新') }}</a-button>
+        <a-button v-if="store.can('link:manage')" type="primary" @click="openCreate">{{ store.permName('link:manage', '新建链接') }}</a-button>
       </a-space>
     </div>
 
@@ -157,8 +159,8 @@ const askDelete = (r: FriendLinkItem) =>
         </template>
         <template v-else-if="column.key === 'action'">
           <a-space>
-            <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
-            <a-button type="link" size="small" danger @click="askDelete(record)">删除</a-button>
+            <a-button v-if="store.can('link:manage:edit')" type="link" size="small" @click="openEdit(record)">{{ store.permName('link:manage:edit', '编辑') }}</a-button>
+            <a-button v-if="store.can('link:manage:delete')" type="link" size="small" danger @click="askDelete(record)">{{ store.permName('link:manage:delete', '删除') }}</a-button>
           </a-space>
         </template>
       </template>

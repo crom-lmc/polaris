@@ -93,8 +93,8 @@ async function changeComment(comment: ForumComment) {
           <a-select-option value="true">已删除</a-select-option>
         </a-select>
         <a-input v-model:value="keyword" class="filter-input" allow-clear placeholder="搜索评论内容" @press-enter="reload" />
-        <a-button v-if="store.can('forum:comment:view')" type="primary" @click="reload"><SearchOutlined />查询</a-button>
-        <a-button v-if="store.can('forum:comment:view')" @click="reload"><ReloadOutlined />刷新</a-button>
+        <a-button v-if="store.can('forum:comment:view')" type="primary" @click="reload"><SearchOutlined />{{ store.permName('forum:comment:view', '查询') }}</a-button>
+        <a-button v-if="store.can('forum:comment:view:refresh')" @click="reload"><ReloadOutlined />{{ store.permName('forum:comment:view:refresh', '刷新') }}</a-button>
       </div>
     </a-card>
     <a-card class="table-card" :bordered="false">

@@ -25,16 +25,12 @@
           style="width: 140px"
           @change="reload"
         />
-        <a-button @click="reload">
-          <template #icon><reload-outlined /></template>
-          刷新
-        </a-button>
+        <a-button v-if="store.can('announcement:view:refresh')" @click="reload">
+          <template #icon><reload-outlined /></template>{{ store.permName('announcement:view:refresh', '刷新') }}</a-button>
       </div>
       <div class="toolbar-right">
-        <a-button type="primary" @click="openCreate">
-          <template #icon><plus-outlined /></template>
-          新建通知
-        </a-button>
+        <a-button v-if="store.can('announcement:manage')" type="primary" @click="openCreate">
+          <template #icon><plus-outlined /></template>{{ store.permName('announcement:manage', '新建通知') }}</a-button>
       </div>
     </div>
 
@@ -248,6 +244,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, reactive, ref } from 'vue'
 import DOMPurify from 'dompurify'
 import { message } from 'ant-design-vue'

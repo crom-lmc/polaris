@@ -177,7 +177,9 @@ watch([rows, loading], async () => {
       <a-select v-model:value="category" allow-clear placeholder="分类" class="wiki-select"
                 :options="dicts.categories.value" @change="resetAndLoad" />
       <span class="grow" />
-      <a-button @click="resetAndLoad">刷新</a-button>
+      <a-button v-if="store.can('wiki:browse:list:refresh')" @click="resetAndLoad">
+        {{ store.permName('wiki:browse:list:refresh', '刷新') }}
+      </a-button>
     </section>
 
     <section class="panel-tree-layout ft-bottom">

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { ApplicationVO, AuthUser, SessionInfo, TokenResponse } from '@/types'
+import type { ApplicationVO, AuthUser, MenuMeta, SessionInfo, TokenResponse } from '@/types'
 import { me, sessionToken } from '@/api/auth'
 import { fetchMyApps } from '@/api/audit'
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from '@/utils/token'
@@ -21,6 +21,9 @@ export const useUserStore = defineStore('user', () => {
   const ready = ref(false)
 
   const permissions = computed(() => user.value?.permissions || [])
+  const permissionNames = computed<Record<string, string>>(() => user.value?.permissionNames || {})
+  /** 侧栏菜单：名称/顺序/层级由后端 menus 决定 */
+  const menus = computed<MenuMeta[]>(() => [...(user.value?.menus || [])].sort((a, b) => a.sort - b.sort))
   const apps = computed(() => user.value?.apps || [])
   const isSuperAdmin = computed(() => !!user.value?.superAdmin)
 
@@ -28,6 +31,10 @@ export const useUserStore = defineStore('user', () => {
   function can(code: string): boolean {
     if (!user.value) return false
     return user.value.superAdmin || permissions.value.includes(code)
+  }
+  /** 取权限点展示名称：优先 SSO 配置名，取不到用兜底中文 */
+  function permName(code: string, fallback: string): string {
+    return permissionNames.value[code] || fallback
   }
 
   /** 应用级授权判断 */
@@ -49,6 +56,8 @@ export const useUserStore = defineStore('user', () => {
       nickname: s.nickname,
       superAdmin: s.superAdmin,
       permissions: s.permissions || [],
+      permissionNames: s.permissionNames || {},
+      menus: s.menus || [],
       apps: s.apps || []
     }
     appList.value = s.appList || []
@@ -113,9 +122,11 @@ export const useUserStore = defineStore('user', () => {
     appList,
     ready,
     permissions,
+    menus,
     apps,
     isSuperAdmin,
     can,
+    permName,
     hasApp,
     applyTokens,
     applySession,

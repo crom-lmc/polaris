@@ -20,7 +20,7 @@
             {{ store.displayName || '未登录' }}
             <down-outlined class="caret" />
           </span>
-          <template #overlay>
+                    <template #overlay>
             <a-menu @click="onUserMenuClick">
               <a-menu-item key="logout">
                 <logout-outlined class="mi" />退出登录
@@ -40,49 +40,12 @@
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu mode="inline" :selected-keys="selectedKeys" @click="handleMenuClick">
-          <a-menu-item key="/dashboard">
-            <template #icon><dashboard-outlined /></template>
-            概览
-          </a-menu-item>
-          <a-sub-menu v-if="store.can('biz:view')" key="biz">
-            <template #icon><database-outlined /></template>
-            <template #title>主数据</template>
-            <a-menu-item v-for="c in bizMenu" :key="`/biz-data/${c.type}`">
-              {{ c.name }}
-            </a-menu-item>
-          </a-sub-menu>
-          <a-menu-item v-if="store.can('dict:view')" key="/dicts">
-            <template #icon><control-outlined /></template>
-            字典配置
-          </a-menu-item>
-          <a-sub-menu
-            v-if="store.can('approval:view') || store.can('approval:template') || store.can('approval:scene') || store.can('approval:bizpoint')"
-            key="approval"
-          >
-            <template #icon><audit-outlined /></template>
-            <template #title>审批配置</template>
-            <a-menu-item v-if="store.can('approval:template')" key="/approvals">审批模板</a-menu-item>
-            <a-menu-item v-if="store.can('approval:scene')" key="/approval-scenes">业务场景</a-menu-item>
-            <a-menu-item v-if="store.can('approval:bizpoint')" key="/biz-points">业务点配置</a-menu-item>
-          </a-sub-menu>
-          <a-menu-item v-if="store.can('security:view')" key="/security">
-            <template #icon><safety-outlined /></template>
-            安全配置
-          </a-menu-item>
-          <a-menu-item v-if="store.can('notice:view')" key="/notices">
-            <template #icon><bell-outlined /></template>
-            消息配置
-          </a-menu-item>
-          <a-menu-item v-if="store.can('embed:view')" key="/embed-points">
-            <template #icon><api-outlined /></template>
-            埋点配置
-          </a-menu-item>
-          <a-menu-item v-if="store.can('code:view')" key="/code-rules">
-            <template #icon><number-outlined /></template>
-            单号配置
-          </a-menu-item>
-        </a-menu>
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="SETTINGS_MENU_ROUTES"
+          :selected-keys="selectedKeys"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content">
         <router-view />
@@ -94,19 +57,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import {
-  ApiOutlined,
-  AuditOutlined,
-  BellOutlined,
-  ControlOutlined,
-  DashboardOutlined,
-  DatabaseOutlined,
-  DownOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  NumberOutlined,
-  SafetyOutlined
-} from '@ant-design/icons-vue'
+import { DownOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { Modal } from 'ant-design-vue'
@@ -116,6 +67,8 @@ import { getRefreshToken } from '@/utils/token'
 import { useSessionGuard } from '@/composables/useSessionGuard'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { SETTINGS_MENU_ROUTES } from '@/config/menuRoutes'
 
 const router = useRouter()
 const route = useRoute()
@@ -163,9 +116,6 @@ function toggleCollapse() {
 
 const selectedKeys = computed(() => [route.path])
 
-function handleMenuClick({ key }: { key: string }) {
-  router.push(key as string)
-}
 
 function onUserMenuClick({ key }: { key: string }) {
   if (key === 'logout') {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useRouter } from 'vue-router'
@@ -159,7 +161,7 @@ function goTraceSource() {
     <section class="ft-head toolbar">
       <a-range-picker v-model:value="range" format="YYYY-MM-DD" @change="load" />
       <span class="grow" />
-      <a-button :loading="loading" @click="load">刷新</a-button>
+      <a-button v-if="store.can('finance:overview:view:refresh')" :loading="loading" @click="load">{{ store.permName('finance:overview:view:refresh', '刷新') }}</a-button>
     </section>
     <section class="ft-scroll">
       <a-spin :spinning="loading">

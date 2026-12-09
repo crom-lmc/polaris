@@ -22,7 +22,7 @@ export interface PermissionPayload {
   appCode?: string
   code?: string
   name?: string
-  /** 1=菜单 2=按钮 */
+  /** 1=菜单 2=按钮 3=Tab 4=卡片 */
   type?: number
   parentId?: string
   /** 导入时用：上级权限码（同应用内），替代 parentId */

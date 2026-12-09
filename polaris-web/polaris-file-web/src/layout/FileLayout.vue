@@ -20,7 +20,7 @@
             {{ store.displayName || '未登录' }}
             <down-outlined class="caret" />
           </span>
-          <template #overlay>
+                    <template #overlay>
             <a-menu @click="onUserMenuClick">
               <a-menu-item key="logout">
                 <logout-outlined class="mi" />退出登录
@@ -40,32 +40,13 @@
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu mode="inline" :selected-keys="selectedKeys" @click="handleMenuClick">
-          <a-menu-item v-if="store.can('file:overview')" key="/overview">
-            <template #icon><dashboard-outlined /></template>
-            概览
-          </a-menu-item>
-          <a-menu-item v-if="store.can('file:files')" key="/files">
-            <template #icon><folder-outlined /></template>
-            文件管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('file:files')" key="/recycle">
-            <template #icon><delete-outlined /></template>
-            回收站
-          </a-menu-item>
-          <a-menu-item v-if="store.can('file:download')" key="/shares">
-            <template #icon><share-alt-outlined /></template>
-            分享管理
-          </a-menu-item>
-          <a-menu-item v-if="store.can('file:policy')" key="/policy">
-            <template #icon><setting-outlined /></template>
-            存储策略
-          </a-menu-item>
-          <a-menu-item v-if="store.can('file:attachment-setting')" key="/attachment-setting">
-            <template #icon><file-protect-outlined /></template>
-            附件设置
-          </a-menu-item>
-        </a-menu>
+        <DynamicMenu
+          :menus="store.menus"
+          :routes="FILE_MENU_ROUTES"
+          :selected-keys="selectedKeys"
+          :collapsed="collapsed"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
       <a-layout-content class="content">
         <router-view />
@@ -77,17 +58,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import {
-  DashboardOutlined,
-  DeleteOutlined,
-  DownOutlined,
-  FileProtectOutlined,
-  FolderOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  SettingOutlined,
-  ShareAltOutlined
-} from '@ant-design/icons-vue'
+import { DownOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
@@ -97,6 +68,8 @@ import { appName } from '@/utils/appTitle'
 import { useSessionGuard } from '@/composables/useSessionGuard'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { FILE_MENU_ROUTES } from '@/config/menuRoutes'
 
 const router = useRouter()
 const route = useRoute()
@@ -114,9 +87,6 @@ function toggleCollapse() {
 
 const selectedKeys = computed(() => [route.path])
 
-function handleMenuClick({ key }: { key: string }) {
-  router.push(key as string)
-}
 
 function onUserMenuClick({ key }: { key: string }) {
   if (key === 'logout') {

@@ -6,9 +6,9 @@
         <div class="sub">这里是人力中心：组织架构、人员档案与请假都在这一处维护。</div>
       </div>
       <div class="hero-actions">
-        <a-button v-if="store.can('org:view')" @click="$router.push('/orgs')">组织架构</a-button>
-        <a-button v-if="store.can('employee:view')" @click="$router.push('/employees')">人员名录</a-button>
-        <a-button v-if="store.can('leave:mine:apply')" type="primary" @click="$router.push('/leaves')">请假</a-button>
+        <a-button v-if="store.can('org:view')" @click="$router.push('/orgs')">{{ store.permName('org:view', '组织架构') }}</a-button>
+        <a-button v-if="store.can('employee:view')" @click="$router.push('/employees')">{{ store.permName('employee:view', '人员名录') }}</a-button>
+        <a-button v-if="store.can('leave:mine:apply')" type="primary" @click="$router.push('/leaves')">{{ store.permName('leave:mine:apply', '请假') }}</a-button>
       </div>
     </section>
 

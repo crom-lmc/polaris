@@ -285,16 +285,16 @@ async function toggleTag(tag: AdminTag) {
         <h1>板块与标签</h1>
         <p>一级板块下可维护二级板块；标签为全站内容标签。均可维护展示顺序与启停状态，创建后不可改名、不提供删除。</p>
       </div>
-      <a-button v-if="activeKey === 'primary' && store.can('forum:taxonomy:board:manage')" type="primary" @click="openBoardCreate('primary')"><PlusOutlined />新增一级板块</a-button>
-      <a-button v-else-if="activeKey === 'child' && store.can('forum:taxonomy:board:manage')" type="primary" @click="openBoardCreate('child')"><PlusOutlined />新增二级板块</a-button>
-      <a-button v-else-if="store.can('forum:taxonomy:tag:manage')" type="primary" @click="openTagCreate"><PlusOutlined />新增标签</a-button>
+      <a-button v-if="activeKey === 'primary' && store.can('forum:taxonomy:board:manage')" type="primary" @click="openBoardCreate('primary')"><PlusOutlined />{{ store.permName('forum:taxonomy:board:manage', '新增一级板块') }}</a-button>
+      <a-button v-else-if="activeKey === 'child' && store.can('forum:taxonomy:board:manage:create-sub-board')" type="primary" @click="openBoardCreate('child')"><PlusOutlined />{{ store.permName('forum:taxonomy:board:manage:create-sub-board', '新增二级板块') }}</a-button>
+      <a-button v-else-if="store.can('forum:taxonomy:tag:manage')" type="primary" @click="openTagCreate"><PlusOutlined />{{ store.permName('forum:taxonomy:tag:manage', '新增标签') }}</a-button>
     </header>
 
     <a-tabs v-model:active-key="activeKey">
-      <a-tab-pane key="primary" tab="一级板块">
+      <a-tab-pane key="primary" :tab="store.permName('forum:taxonomy:view:boards', '一级板块')">
         <a-card class="filter-card" :bordered="false">
           <div class="filters">
-            <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadBoards"><ReloadOutlined />刷新</a-button>
+            <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadBoards"><ReloadOutlined />{{ store.permName('forum:taxonomy:view', '刷新') }}</a-button>
           </div>
         </a-card>
         <a-card class="table-card" :bordered="false">
@@ -321,7 +321,7 @@ async function toggleTag(tag: AdminTag) {
                 <template v-else-if="column.key === 'updatedAt'">{{ record.updatedAt || '-' }}</template>
                 <template v-else-if="column.key === 'action'">
                   <a-space class="action-group" :size="0">
-                    <a-button v-if="store.can('forum:taxonomy:board:manage')" type="link" size="small" @click="openBoardEdit(record)">编辑</a-button>
+                    <a-button v-if="store.can('forum:taxonomy:board:manage:edit')" type="link" size="small" @click="openBoardEdit(record)">{{ store.permName('forum:taxonomy:board:manage:edit', '编辑') }}</a-button>
                     <a-button v-if="store.can('forum:taxonomy:board:manage')" type="link" size="small" :loading="savingBoardKey === record.key" @click="toggleBoard(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
                   </a-space>
                 </template>
@@ -334,7 +334,7 @@ async function toggleTag(tag: AdminTag) {
       <a-tab-pane key="child" tab="二级板块">
         <a-card class="filter-card" :bordered="false">
           <div class="filters">
-            <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadBoards"><ReloadOutlined />刷新</a-button>
+            <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadBoards"><ReloadOutlined />{{ store.permName('forum:taxonomy:view', '刷新') }}</a-button>
           </div>
         </a-card>
         <a-card class="table-card" :bordered="false">
@@ -351,7 +351,7 @@ async function toggleTag(tag: AdminTag) {
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <a-space class="action-group" :size="0">
-                    <a-button v-if="store.can('forum:taxonomy:board:manage')" type="link" size="small" @click="openBoardEdit(record)">编辑</a-button>
+                    <a-button v-if="store.can('forum:taxonomy:board:manage:edit')" type="link" size="small" @click="openBoardEdit(record)">{{ store.permName('forum:taxonomy:board:manage:edit', '编辑') }}</a-button>
                     <a-button v-if="store.can('forum:taxonomy:board:manage')" type="link" size="small" :loading="savingBoardKey === record.key" @click="toggleBoard(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
                   </a-space>
                 </template>
@@ -368,7 +368,7 @@ async function toggleTag(tag: AdminTag) {
               <a-select-option value="">全部板块</a-select-option>
               <a-select-option v-for="board in boards" :key="board.key" :value="board.key">{{ board.name }}{{ board.enabled ? '' : '（已停用）' }}</a-select-option>
             </a-select>
-            <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadTags"><ReloadOutlined />刷新</a-button>
+            <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadTags"><ReloadOutlined />{{ store.permName('forum:taxonomy:view', '刷新') }}</a-button>
           </div>
         </a-card>
         <a-card class="table-card" :bordered="false">
@@ -385,7 +385,7 @@ async function toggleTag(tag: AdminTag) {
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <a-space class="action-group" :size="0">
-                    <a-button v-if="store.can('forum:taxonomy:tag:manage')" type="link" size="small" @click="openTagSort(record)">排序</a-button>
+                    <a-button v-if="store.can('forum:taxonomy:tag:manage:sort')" type="link" size="small" @click="openTagSort(record)">{{ store.permName('forum:taxonomy:tag:manage:sort', '排序') }}</a-button>
                     <a-button v-if="store.can('forum:taxonomy:tag:manage')" type="link" size="small" :loading="savingTagId === record.id" @click="toggleTag(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
                   </a-space>
                 </template>

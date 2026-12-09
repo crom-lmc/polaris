@@ -12,9 +12,9 @@
         style="width: 380px"
       />
       <a-checkbox v-model:checked="onlyFailed">仅看失败</a-checkbox>
-      <a-button type="primary" @click="search">查询</a-button>
-      <a-button @click="reset">重置</a-button>
-      <a-button v-if="canExport" :loading="exporting" @click="doExport">导出</a-button>
+      <a-button v-if="store.can('openapi:log:list')" type="primary" @click="search">{{ store.permName('openapi:log:list', '查询') }}</a-button>
+      <a-button v-if="store.can('openapi:log:reset')" @click="reset">{{ store.permName('openapi:log:reset', '重置') }}</a-button>
+      <a-button v-if="canExport" :loading="exporting" @click="doExport">{{ store.permName('openapi:log:export', '导出') }}</a-button>
     </div>
 
     <section v-if="canList" class="ft-scroll ft-bottom">

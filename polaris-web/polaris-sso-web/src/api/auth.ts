@@ -19,9 +19,9 @@ export function loginByEmail(data: { email: string; code: string }) {
   return request.post<never, { data: TokenResponse }>('/api/auth/email/login', data)
 }
 
-/** 当前令牌对应的身份（含 permissions / apps） */
+/** 当前令牌对应的身份（含 permissions / menus / permissionNames / apps） */
 export function me() {
-  return request.get<never, { data: AuthUser }>('/api/auth/me')
+  return request.get<never, { data: AuthUser }>('/api/auth/me', { params: { app: 'sso' } })
 }
 
 /**

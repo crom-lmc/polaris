@@ -21,9 +21,9 @@
         </a-button>
       </div>
       <div class="toolbar-right">
-        <a-button v-if="scope === 'mine' && canApply" type="primary" @click="openApply">
+        <a-button v-if="scope === 'mine' && canApply && store.can('leave:mine:apply')" type="primary" @click="openApply">
           <template #icon><plus-outlined /></template>
-          申请请假
+          {{ store.permName('leave:mine:apply', '申请请假') }}
         </a-button>
       </div>
     </div>
@@ -36,7 +36,7 @@
       :message="`你还有 ${carryoverRemaining} 天上年结转年假未休完，将于 ${annualQuota?.carryoverExpireAt || ''} 到期作废，请及时休假或签署自动放弃`"
     >
       <template #action>
-        <a-button v-if="canWaiveCarryover" size="small" danger @click="openWaive">自动放弃</a-button>
+        <a-button v-if="canWaiveCarryover" size="small" danger @click="openWaive">{{ store.permName('leave:mine:waive-carryover', '自动放弃') }}</a-button>
       </template>
     </a-alert>
 

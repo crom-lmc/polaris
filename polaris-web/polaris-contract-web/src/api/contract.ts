@@ -87,6 +87,8 @@ export interface MeInfo {
   superAdmin: boolean
   appCode?: string
   permissions: string[]
+  /** 权限码→展示名称（来自 sso_permission.name） */
+  permissionNames?: Record<string, string>
   menus: MenuMeta[]
 }
 /** 带 app=contract 实时查库取权限码与菜单，改完授权立即生效，不必等令牌过期。 */

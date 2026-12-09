@@ -558,6 +558,29 @@ const weeklyTrend = computed(() => {
 
 // ---------- 设计视图按钮接真实后端 ----------
 const store = useUserStore()
+
+/** 各页面「刷新」按钮权限码：名称取 sso_permission.name，文档未收录的页面保留内置文案。 */
+const SECTION_REFRESH_PERMS: Record<string, string> = {
+  dashboard: 'service:dashboard:view:refresh',
+  catalog: 'service:catalog:list:refresh',
+  'my-tickets': 'service:ticket:list:refresh',
+  'ticket-pool': 'service:pool:list:refresh',
+  dispatch: 'service:rule:list:refresh',
+  satisfaction: 'service:satisfaction:list:refresh',
+  'unified-todo': 'service:todo:list:refresh'
+}
+function sectionRefreshPerm(): string | undefined {
+  return SECTION_REFRESH_PERMS[props.section]
+}
+function canRefreshSection(): boolean {
+  const code = sectionRefreshPerm()
+  return !code || store.can(code)
+}
+function sectionRefreshLabel(): string {
+  const code = sectionRefreshPerm()
+  return code ? store.permName(code, '刷新') : '刷新'
+}
+
 // 当前登录人的姓名/登录名，统一用于判断工单是否派给自己。
 // handlerName 存的是 EHR 中文姓名；登录名仅作兼容兜底。
 const currentUserNames = computed(() => [store.displayName, store.username]
@@ -1278,9 +1301,9 @@ function confirmOrgTree() {
           </div>
           <a-space wrap>
             <a-button type="primary" @click="openSubmit()">提交工单</a-button>
-            <a-button @click="go('catalog')">我要报修 / 咨询</a-button>
-            <a-button @click="go('my-tickets')">我的工单</a-button>
-            <a-button @click="go('faq')">知识自助</a-button>
+            <a-button @click="go('catalog')">{{ store.permName('service:dashboard:view:repair-consult','我要报修 / 咨询') }}</a-button>
+            <a-button @click="go('my-tickets')">{{ store.permName('service:dashboard:view:my-ticket','我的工单') }}</a-button>
+            <a-button @click="go('faq')">{{ store.permName('service:dashboard:view:kb-self-service','知识自助') }}</a-button>
           </a-space>
         </div>
         <div class="sd-stats">
@@ -1290,8 +1313,8 @@ function confirmOrgTree() {
           <div class="sd-stat clickable" @click="go('reports')"><span class="sd-stat-label">SLA 达标率</span><strong class="sd-stat-value">{{ serviceStats.slaRate ?? real.none }}<span>%</span></strong><span class="sd-stat-foot">{{ serviceStats.slaSample ? `${serviceStats.slaMet}/${serviceStats.slaSample} 单按时首次响应` : '暂无 SLA 统计' }}</span></div>
         </div>
         <div class="sd-grid-2-1 sd-mt">
-          <a-card title="我的待办" size="small" class="sd-todo-card">
-            <template #extra><a-space :size="4"><a-button type="link" size="small" @click="refreshAll">刷新</a-button><a-button type="link" size="small" @click="go('ticket-pool')">进入工单池</a-button></a-space></template>
+          <a-card :title="store.permName('service:dashboard:todo','我的待办')" size="small" class="sd-todo-card">
+            <template #extra><a-space :size="4"><a-button v-if="canRefreshSection()" type="link" size="small" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><a-button type="link" size="small" @click="go('ticket-pool')">{{ store.permName('service:dashboard:view:enter-pool','进入工单池') }}</a-button></a-space></template>
             <a-table
               :columns="ticketCols.slice(0, 5)" :data-source="myTodoTickets.slice(0, 3)"
               :pagination="false" size="small" row-key="id"
@@ -1307,7 +1330,7 @@ function confirmOrgTree() {
             </a-table>
           </a-card>
           <div class="sd-stack">
-            <a-card title="热门知识" size="small">
+            <a-card :title="store.permName('service:dashboard:hot-faq','热门知识')" size="small">
               <template #extra><a-button type="link" size="small" @click="go('faq')">全部</a-button></template>
               <div class="sd-list"><div v-for="(f, i) in faqs.slice(0, 4)" :key="f.q" class="sd-list-row">
                 <span class="sd-mono sd-faint">0{{ i + 1 }}</span><span class="sd-ellipsis">{{ f.q }}</span><span class="sd-mono sd-muted">{{ f.hits }}</span>
@@ -1315,7 +1338,7 @@ function confirmOrgTree() {
             </a-card>
           </div>
         </div>
-        <a-card title="工单生命周期" size="small" class="sd-mt">
+        <a-card :title="store.permName('service:dashboard:lifecycle','工单生命周期')" size="small" class="sd-mt">
           <template #extra>
             <span class="sd-desc">{{ dashboardTicket ? `${dashboardTicket.id} · ${statusText[dashboardTicket.status] || ''}` : '点击上方待办工单查看' }}</span>
           </template>
@@ -1339,7 +1362,7 @@ function confirmOrgTree() {
           </a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="catalogKeyword" placeholder="搜索服务事项，如 Wi-Fi、蓝屏、门禁" style="width:280px" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><span class="sd-desc">共 <b>{{ filteredServices.length }}</b> 项服务</span><a-button type="primary" @click="submitFromCatalog()">提交工单</a-button>
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><span class="sd-desc">共 <b>{{ filteredServices.length }}</b> 项服务</span><a-button type="primary" @click="submitFromCatalog()">提交工单</a-button>
           </div>
           <div class="sd-catalog-grid">
             <div v-for="s in filteredServices" :key="s.id" class="sd-catalog-card" @click="submitFor(s)">
@@ -1433,7 +1456,7 @@ function confirmOrgTree() {
             <a-input v-model:value="myTicketList.keyword" placeholder="工单号 / 标题 / 申请人 / 组织" style="width:260px" allow-clear />
             <a-select v-model:value="myCatFilter" placeholder="分类" style="width:130px" :options="catOptions" allow-clear />
             <a-select v-model:value="myTimeFilter" placeholder="时间" style="width:120px" :options="['近 30 天','近 90 天','今年'].map(v=>({value:v,label:v}))" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="exportCsv('我的工单.csv', myTicketList.filtered, myCols)">导出</a-button><a-button type="primary" @click="openSubmit()">新建工单</a-button>
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button @click="exportCsv('我的工单.csv', myTicketList.filtered, myCols)">{{ store.permName('service:ticket:list:export','导出') }}</a-button><a-button type="primary" @click="openSubmit()">{{ store.permName('service:ticket:list:create-ticket','新建工单') }}</a-button>
           </div>
           <div class="sd-table-wrap"><a-table :columns="myCols" :data-source="myTicketList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="myTicketList.pagination" @change="myTicketList.onChange">
             <template #bodyCell="{ column, record }">
@@ -1445,13 +1468,13 @@ function confirmOrgTree() {
               <template v-else-if="column.key === 'action'"><a-space :size="4">
                 <a-button type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">详情</a-button>
                 <template v-if="record.status === 'pending'">
-                  <a-button type="link" size="small" @click="confirmTicket(record)">确认</a-button>
-                  <a-button type="link" size="small" @click="reopenTicket(record)">打回</a-button>
+                  <a-button type="link" size="small" @click="confirmTicket(record)">{{ store.permName('service:ticket:list:confirm','确认') }}</a-button>
+                  <a-button type="link" size="small" @click="reopenTicket(record)">{{ store.permName('service:ticket:list:reject','打回') }}</a-button>
                 </template>
                 <template v-else-if="canRateRow(record)">
-                  <a-button type="link" size="small" @click="openRating(record.id)">评价</a-button>
+                  <a-button type="link" size="small" @click="openRating(record.id)">{{ store.permName('service:ticket:list:evaluate','评价') }}</a-button>
                 </template>
-                <a-button v-else-if="canUrge(record.status)" type="link" size="small" @click="urgeTicket(record)">催单</a-button>
+                <a-button v-else-if="canUrge(record.status)" type="link" size="small" @click="urgeTicket(record)">{{ store.permName('service:ticket:urge','催单') }}</a-button>
               </a-space></template>
             </template>
           </a-table></div>
@@ -1463,7 +1486,7 @@ function confirmOrgTree() {
     <template v-else-if="props.section === 'ticket-detail'">
       <section class="ft-head sd-page-head">
         <span class="grow" />
-        <a-button v-if="canUrge(currentTicket.status)" @click="urgeTicket(currentTicket)">催单</a-button>
+        <a-button v-if="canUrge(currentTicket.status)" @click="urgeTicket(currentTicket)">{{ store.permName('service:ticket:urge','催单') }}</a-button>
       </section>
       <section class="ft-scroll">
         <a-card size="small" class="sd-mt">
@@ -1544,7 +1567,7 @@ function confirmOrgTree() {
             <a-input v-model:value="poolList.keyword" placeholder="工单号 / 标题 / 申请人 / 组织" style="width:260px" allow-clear />
             <a-select v-model:value="poolCatFilter" placeholder="服务分类" style="width:130px" :options="catOptions" allow-clear />
             <a-select v-model:value="poolPriFilter" placeholder="优先级" style="width:110px" :options="prOptions" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button v-if="poolTab !== 'done'" type="primary" @click="assignSelected">批量派单</a-button>
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button v-if="poolTab !== 'done'" type="primary" @click="assignSelected">{{ store.permName('service:pool:list:batch-dispatch','批量派单') }}</a-button>
           </div>
           <div class="sd-table-wrap"><a-table :columns="poolCols" :data-source="poolList.filtered" :scroll="scrollCfg" size="small" row-key="id" :pagination="poolList.pagination" @change="poolList.onChange" :row-selection="{ selectedRowKeys: poolSelected, onChange: onPoolSelect, getCheckboxProps: poolCheckboxProps }">
             <template #bodyCell="{ column, record }">
@@ -1556,8 +1579,8 @@ function confirmOrgTree() {
               <template v-else-if="column.key === 'action'"><a-space :size="4">
                 <a-button type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">详情</a-button>
                 <a-button v-if="['open','progress','urgent'].includes(record.status) && isCurrentAgent(record)" type="link" size="small" @click="openTicket(ticketIdOf(record),'handle')">处理</a-button>
-                <a-button v-if="record.status === 'open'" type="primary" size="small" @click="claimTicket(record)">认领</a-button>
-                <a-button v-if="record.status === 'open'" size="small" @click="openAssign([ticketIdOf(record)])">派单</a-button>
+                <a-button v-if="record.status === 'open'" type="primary" size="small" @click="claimTicket(record)">{{ store.permName('service:pool:list:claim','认领') }}</a-button>
+                <a-button v-if="record.status === 'open'" size="small" @click="openAssign([ticketIdOf(record)])">{{ store.permName('service:pool:list:dispatch','派单') }}</a-button>
               </a-space></template>
             </template>
           </a-table></div>
@@ -1573,7 +1596,7 @@ function confirmOrgTree() {
         <a-button v-if="currentTicket.status === 'progress' && isCurrentAgent(currentTicket)"
                   @click="openReassign(currentTicket)">转派</a-button>
         <a-button v-if="currentTicket.status === 'progress' && isCurrentAgent(currentTicket) && store.can('service:ticket:resolve')"
-                  type="primary" @click="resolveTicket">标记已解决</a-button>
+                  type="primary" @click="resolveTicket">{{ store.permName('service:ticket:resolve', '标记已解决') }}</a-button>
       </section>
       <section class="ft-scroll">
         <a-card size="small" class="sd-mt">
@@ -1648,7 +1671,7 @@ function confirmOrgTree() {
               <div v-if="d.value" class="sd-bar" :style="{ height: Math.max(8, d.value / real.weeklyMax * 100) + '%' }" /><div class="sd-bar-lbl">{{ d.label }}</div>
             </div></div>
           </a-card>
-          <a-card title="工单状态分布" size="small">
+          <a-card :title="store.permName('service:stats:status-dist','工单状态分布')" size="small">
             <template #extra><span class="sd-desc">共 {{ real.all }} 单</span></template>
             <div class="sd-donut-wrap">
               <div class="sd-donut" :style="{ background: real.all ? donutGradient(real.statusDist) : 'conic-gradient(var(--border-subtle) 0 100%)' }"><div class="sd-donut-in"><b>{{ real.all }}</b><span>总工单</span></div></div>
@@ -1667,7 +1690,7 @@ function confirmOrgTree() {
             </template>
             <div v-else class="sd-empty-hint">暂无工单统计</div>
           </a-card>
-          <a-card title="坐席工作量" size="small">
+          <a-card :title="store.permName('service:stats:agent-workload','坐席工作量')" size="small">
             <template #extra><a-button type="link" size="small" title="按真实工单处理人统计" @click="agentAllOpen = true">查看全部</a-button></template>
             <template v-if="agentWorkload.length">
               <div v-for="a in agentWorkload" :key="a.name" class="sd-hbar">
@@ -1693,7 +1716,7 @@ function confirmOrgTree() {
           <template #extra><span class="sd-desc">按优先级从小到大匹配（数字越小越优先）</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="slaList.keyword" placeholder="规则编号 / 服务事项 / 优先级 / 超时升级" style="width:300px" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button type="primary" @click="message.info('SLA 规则由配置中心埋点维护')">新建 SLA 规则</a-button>
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button type="primary" @click="message.info('SLA 规则由配置中心埋点维护')">新建 SLA 规则</a-button>
           </div>
           <a-table :columns="[
             { title:'规则编号', dataIndex:'id', width:100 },
@@ -1708,7 +1731,7 @@ function confirmOrgTree() {
             <template #bodyCell="{ column, record }">
               <template v-if="column.dataIndex === 'level'"><a-tag :color="record.level==='紧急'?'red':record.level==='高'?'orange':'default'">{{ record.level }}</a-tag></template>
               <template v-else-if="column.dataIndex === 'enabled'"><a-tag :color="slaEnabled[record.id]?'success':'default'">{{ slaEnabled[record.id]?'已启用':'已停用' }}</a-tag></template>
-              <template v-else-if="column.key === 'action'"><a-space :size="4"><a-button type="link" size="small" @click="message.info('SLA 规则由配置中心埋点维护')">编辑</a-button><a-button type="link" size="small" @click="message.info('SLA 规则由配置中心埋点维护')">{{ slaEnabled[record.id]?'停用':'启用' }}</a-button></a-space></template>
+              <template v-else-if="column.key === 'action'"><a-space :size="4"><a-button type="link" size="small" @click="message.info('SLA 规则由配置中心埋点维护')">{{ store.permName('service:rule:list:edit','编辑') }}</a-button><a-button type="link" size="small" @click="message.info('SLA 规则由配置中心埋点维护')">{{ slaEnabled[record.id]?'停用':'启用' }}</a-button></a-space></template>
             </template>
           </a-table>
         </a-card>
@@ -1733,7 +1756,7 @@ function confirmOrgTree() {
           </a-card>
           <a-card size="small">
             <a-tabs class="seg-tabs"><a-tab-pane v-for="t in ['全部事项','已启用','已停用']" :key="t" :tab="t" /></a-tabs>
-            <div class="sd-toolbar"><a-input v-model:value="catalogCfgList.keyword" placeholder="事项名称 / 编号 / 分类 / 负责组" style="width:240px" allow-clear /><a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="message.info('事项顺序来自 settings 字典，请在配置中心维护')">保存排序</a-button><a-button type="primary" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">新增服务事项</a-button></div>
+            <div class="sd-toolbar"><a-input v-model:value="catalogCfgList.keyword" placeholder="事项名称 / 编号 / 分类 / 负责组" style="width:240px" allow-clear /><a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button @click="message.info('事项顺序来自 settings 字典，请在配置中心维护')">保存排序</a-button><a-button type="primary" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">新增服务事项</a-button></div>
             <a-table :columns="[
               { title:'编号', dataIndex:'id', width:110 },
               { title:'服务事项', dataIndex:'name', width:170 },
@@ -1745,7 +1768,7 @@ function confirmOrgTree() {
             ]" :data-source="catalogCfgList.filtered" :pagination="catalogCfgList.pagination" size="small" row-key="id" :scroll="{x:895}">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'st'"><a-tag :color="catalogCfgEnabled[record.id] ? 'success' : 'default'">{{ catalogCfgEnabled[record.id] ? '已启用' : '已停用' }}</a-tag></template>
-                <template v-else-if="column.key === 'action'"><a-space :size="4"><a-button type="link" size="small" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">编辑</a-button><a-button type="link" size="small" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">{{ catalogCfgEnabled[record.id] ? '停用' : '启用' }}</a-button></a-space></template>
+                <template v-else-if="column.key === 'action'"><a-space :size="4"><a-button type="link" size="small" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">{{ store.permName('service:rule:list:edit','编辑') }}</a-button><a-button type="link" size="small" @click="message.info('服务事项来自 settings 字典，请在配置中心维护')">{{ catalogCfgEnabled[record.id] ? '停用' : '启用' }}</a-button></a-space></template>
               </template>
             </a-table>
           </a-card>
@@ -1760,7 +1783,7 @@ function confirmOrgTree() {
           <template #extra><span class="sd-desc">命中多条按负载派单：在手工单数少者优先 → 优先级高者优先</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="dispatchList.keyword" placeholder="规则号 / 规则名称 / 匹配条件 / 分派目标" style="width:320px" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button type="primary" @click="openRule()">新建规则</a-button>
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button type="primary" @click="openRule()">{{ store.permName('service:rule:list:create-rule','新建规则') }}</a-button>
           </div>
           <a-table :columns="[
             { title:'规则名称', dataIndex:'name', key:'name', width:160 },
@@ -1775,7 +1798,7 @@ function confirmOrgTree() {
               <template v-if="column.key === 'itemText' || column.key === 'deptText'"><a-tooltip :title="text || '—'"><span class="cell-ellipsis">{{ text || '—' }}</span></a-tooltip></template>
               <template v-else-if="column.key === 'st'"><a-tag :color="record.enabled?'success':'default'">{{ record.enabled?'生效中':'停用' }}</a-tag></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
-                <a-button type="link" size="small" @click="openRule(record)">编辑</a-button>
+                <a-button type="link" size="small" @click="openRule(record)">{{ store.permName('service:rule:list:edit','编辑') }}</a-button>
                 <a-button type="link" size="small" @click="toggleRule(record)">{{ record.enabled?'停用':'启用' }}</a-button>
               </a-space></template>
             </template>
@@ -1794,7 +1817,7 @@ function confirmOrgTree() {
           <div class="sd-stat"><span class="sd-stat-label">差评工单</span><strong class="sd-stat-value" style="color:var(--st-urgent)">{{ real.badCount }}<span>单</span></strong><span class="sd-stat-foot">评分 1~2 星</span></div>
         </div>
         <div class="sd-grid-2 sd-mt">
-          <a-card title="评分分布" size="small">
+          <a-card :title="store.permName('service:satisfaction:rating-dist','评分分布')" size="small">
             <template v-if="scoreDist.length">
               <div v-for="l in scoreDist" :key="l[0]" class="sd-hbar">
                 <span class="sd-hbar-lbl">{{ l[0] }} 星</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width:l[1]+'%', background:String(l[2]) }" /></div><span class="sd-hbar-val">{{ l[1] }}%</span>
@@ -1802,7 +1825,7 @@ function confirmOrgTree() {
             </template>
             <div v-else class="sd-cell-sub">暂无评价数据</div>
           </a-card>
-          <a-card title="各服务组满意度" size="small">
+          <a-card :title="store.permName('service:satisfaction:group-dist','各服务组满意度')" size="small">
             <template v-if="groupScore.length">
               <div v-for="g in groupScore" :key="g[0]" class="sd-hbar">
                 <span class="sd-hbar-lbl">{{ g[0] }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width:(Number(g[1])/5*100)+'%', background:'#2f54eb' }" /></div><span class="sd-hbar-val">{{ g[1] }}</span>
@@ -1812,11 +1835,11 @@ function confirmOrgTree() {
             <div class="sd-callout sd-mt">评价人按真实账号展示，仅数据范围内可见；差评自动推送至组长跟进。</div>
           </a-card>
         </div>
-        <a-card title="评价明细" size="small" class="sd-mt">
+        <a-card :title="store.permName('service:satisfaction:detail','评价明细')" size="small" class="sd-mt">
           <template #extra><span class="sd-desc">全部评价</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="ratingList.keyword" placeholder="工单号 / 标题 / 评价人 / 评语 / 标签 / 坐席" style="width:340px" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="exportCsv('评价明细.csv', ratingList.filtered, ratingCols)">导出明细</a-button>
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button @click="exportCsv('评价明细.csv', ratingList.filtered, ratingCols)">{{ store.permName('service:satisfaction:list:export-detail','导出明细') }}</a-button>
           </div>
           <a-table :columns="[
             { title:'工单号', dataIndex:'ticket', width:165 },
@@ -1853,7 +1876,7 @@ function confirmOrgTree() {
             <template #extra><span class="sd-desc">按价值评分排序</span></template>
             <div class="sd-toolbar">
               <a-input v-model:value="knowledgeList.keyword" placeholder="工单号 / 标题 / 服务事项 / 坐席" style="width:300px" allow-clear />
-              <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="go('faq')">查看知识库</a-button>
+              <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button @click="go('faq')">查看知识库</a-button>
             </div>
             <a-table :columns="[
               { title:'工单号', dataIndex:'id', width:165 },
@@ -1891,7 +1914,7 @@ function confirmOrgTree() {
           <a-select placeholder="组织" style="width:200px" :options="['全部组织', ...orgNodes.map(n => n.name)].map(v=>({value:v,label:v}))" />
           <a-select placeholder="服务分类" style="width:130px" :options="catOptions" />
           <a-button @click="refreshAll">查询</a-button>
-          <a-button @click="refreshAll">刷新</a-button><span class="grow" /><a-button @click="exportAllTickets('服务台统计.csv', ticketCols)">生成报表</a-button><a-button type="primary" @click="exportAllTickets('服务台统计.csv', ticketCols)">导出 Excel</a-button>
+          <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><a-button @click="exportAllTickets('服务台统计.csv', ticketCols)">生成报表</a-button><a-button type="primary" @click="exportAllTickets('服务台统计.csv', ticketCols)">导出 Excel</a-button>
         </div>
         <div class="sd-stats">
           <div class="sd-stat"><span class="sd-stat-label">工单总量</span><strong class="sd-stat-value">{{ real.all }}<span>单</span></strong><span class="sd-stat-foot">工单总量</span></div>
@@ -1918,7 +1941,7 @@ function confirmOrgTree() {
           <template #extra><span class="sd-desc">按服务组对比</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="qualityList.keyword" placeholder="服务组 / 指标" style="width:240px" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" />
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" />
           </div>
           <a-table :columns="[
             { title:'服务组', dataIndex:0, width:120 },
@@ -1941,7 +1964,7 @@ function confirmOrgTree() {
     <!-- ============ 三期 · 知识自助 FAQ ============ -->
     <template v-else-if="props.section === 'faq'">
       <section class="ft-head sd-page-head">
-        <span class="grow" /><a-button type="primary" @click="openFaq()">我要提问 / 贡献知识</a-button>
+        <span class="grow" /><a-button type="primary" @click="openFaq()">{{ store.permName('service:faq:list:ask-contribute','我要提问 / 贡献知识') }}</a-button>
       </section>
       <section class="ft-scroll sd-fill">
         <div class="sd-faq-hero">
@@ -1994,7 +2017,7 @@ function confirmOrgTree() {
           <a-tabs class="seg-tabs"><a-tab-pane v-for="t in ['全部','协同中','待响应','已完成']" :key="t" :tab="t" /></a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="crossOrgList.keyword" placeholder="协同编号 / 事项 / 发起方 / 协同方 / 负责人" style="width:360px" allow-clear />
-            <a-button @click="refreshAll">刷新</a-button><span class="grow" />
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" />
           </div>
           <a-table :columns="[
             { title:'协同编号', dataIndex:'id', width:130 },
@@ -2028,7 +2051,7 @@ function confirmOrgTree() {
           <a-tabs class="seg-tabs" v-model:activeKey="todoTab"><a-tab-pane v-for="t in todoTabs" :key="t.key" :tab="t.label" /></a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="todoList.keyword" placeholder="编号 / 待办事项 / 类型 / 来源系统" style="width:300px" allow-clear />
-            <a-button title="重新读取待办数据" @click="refreshAll">刷新</a-button><span class="grow" />
+            <a-button v-if="canRefreshSection()" title="重新读取待办数据" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" />
           </div>
           <a-table :columns="[
             { title:'编号', dataIndex:'id', width:170 },

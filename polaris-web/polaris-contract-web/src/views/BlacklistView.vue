@@ -236,10 +236,12 @@ onMounted(load)
                 :options="Object.entries(statusLabel).map(([value, label]) => ({ value, label }))" />
       <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" format="YYYY-MM-DD"
                       :placeholder="['创建起日', '创建止日']" @change="load" />
-      <a-button @click="reset">重置</a-button>
+      <a-button v-if="store.can('contract:blacklist:list:reset')" @click="reset">{{ store.permName('contract:blacklist:list:reset', '重置') }}</a-button>
       <span class="grow" />
-      <a-button v-if="store.can('contract:blacklist:edit')" type="primary" @click="openCreate">移入黑名单</a-button>
-      <a-button :loading="loading" @click="load">刷新</a-button>
+      <a-button v-if="store.can('contract:blacklist:edit')" type="primary" @click="openCreate">{{ store.permName('contract:blacklist:edit', '移入黑名单') }}</a-button>
+      <a-button v-if="store.can('contract:blacklist:list:refresh')" :loading="loading" @click="load">
+        {{ store.permName('contract:blacklist:list:refresh', '刷新') }}
+      </a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid four">
@@ -320,9 +322,7 @@ onMounted(load)
         <div class="drawer-footer">
           <a-button @click="closeDrawer">取消</a-button>
           <a-button :loading="saving" @click="save">{{ editing ? '保存修改' : '保存申请' }}</a-button>
-          <a-button v-if="store.can('contract:blacklist:submit')" type="primary" :loading="saving" @click="saveAndSubmit">
-            保存并提交审批
-          </a-button>
+          <a-button v-if="store.can('contract:blacklist:submit')" type="primary" :loading="saving" @click="saveAndSubmit">{{ store.permName('contract:blacklist:submit', '保存并提交审批') }}</a-button>
         </div>
       </template>
     </a-drawer>

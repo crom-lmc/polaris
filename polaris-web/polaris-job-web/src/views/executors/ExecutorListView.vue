@@ -3,7 +3,9 @@ import { onMounted, ref } from 'vue'
 import { listExecutors, type ExecutorVO } from '@/api/executor'
 import { appLabel } from '@/utils/apps'
 import { formatDateTime } from '@/utils/format'
+import { useUserStore } from '@/stores/user'
 
+const user = useUserStore()
 const loading = ref(false)
 const data = ref<ExecutorVO[]>([])
 
@@ -31,9 +33,9 @@ function relTime(v?: string) {
 
 <template>
   <section class="view">
-    <a-card :bordered="false" title="执行器">
+    <a-card :bordered="false" :title="user.permName('job:executors','执行器')">
       <template #extra>
-        <a-button @click="load">刷新</a-button>
+        <a-button @click="load">{{ user.permName('job:executor:refresh','刷新') }}</a-button>
       </template>
 
       <a-spin :spinning="loading">

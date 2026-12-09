@@ -9,8 +9,8 @@
         format="YYYY-MM-DD HH:mm:ss"
         style="width: 380px"
       />
-      <a-button type="primary" @click="search">查询</a-button>
-      <a-button @click="reset">重置</a-button>
+      <a-button v-if="store.can('openapi:stat:view')" type="primary" @click="search">{{ store.permName('openapi:stat:view', '查询') }}</a-button>
+      <a-button v-if="store.can('openapi:stat:reset')" @click="reset">{{ store.permName('openapi:stat:reset', '重置') }}</a-button>
     </div>
 
     <div class="ft-scroll stat-scroll">
@@ -30,7 +30,7 @@
                 <span class="stat-mark" :style="{ background: card.color }" />
                 <div class="stat-text">
                   <div class="stat-value">{{ card.value }}</div>
-                  <div class="stat-label">{{ card.label }}</div>
+                  <div class="stat-label">{{ store.permName(card.perm, card.label) }}</div>
                 </div>
               </div>
             </a-card>
@@ -39,7 +39,7 @@
           <a-row :gutter="12" class="chart-row">
             <!-- 按天趋势：纯 SVG 折线，不引入图表库 -->
             <a-col :xs="24" :lg="16">
-              <a-card title="调用趋势（按天）" size="small" class="chart-card">
+              <a-card :title="store.permName('openapi:stat:trend', '调用趋势（按天）')" size="small" class="chart-card">
                 <template #extra>
                   <span class="chart-legend">
                     <i class="dot total" />调用量
@@ -80,7 +80,7 @@
 
             <!-- 失败 TOP API 表格 -->
             <a-col :xs="24" :lg="8">
-              <a-card title="失败 TOP API" size="small" class="chart-card">
+              <a-card :title="store.permName('openapi:stat:top-failed', '失败 TOP API')" size="small" class="chart-card">
                 <a-table
                   v-if="topFailedRows.length"
                   size="small"
@@ -106,7 +106,7 @@
           <!-- 按应用 / 按 API 排行 + 耗时分布（设计 §7.2 统计报表） -->
           <a-row :gutter="12" class="chart-row">
             <a-col :xs="24" :lg="8">
-              <a-card title="应用调用排行" size="small" class="chart-card">
+              <a-card :title="store.permName('openapi:stat:app-rank', '应用调用排行')" size="small" class="chart-card">
                 <a-table
                   v-if="topApps.length"
                   size="small" :columns="rankAppColumns" :data-source="topApps"
@@ -126,7 +126,7 @@
               </a-card>
             </a-col>
             <a-col :xs="24" :lg="8">
-              <a-card title="API 调用排行" size="small" class="chart-card">
+              <a-card :title="store.permName('openapi:stat:api-rank', 'API 调用排行')" size="small" class="chart-card">
                 <a-table
                   v-if="topApis.length"
                   size="small" :columns="rankApiColumns" :data-source="topApis"
@@ -146,7 +146,7 @@
               </a-card>
             </a-col>
             <a-col :xs="24" :lg="8">
-              <a-card title="耗时分布" size="small" class="chart-card">
+              <a-card :title="store.permName('openapi:stat:cost-dist', '耗时分布')" size="small" class="chart-card">
                 <div class="cost-list">
                   <div v-for="row in costRows" :key="row.label" class="bar-item">
                     <div class="bar-head">
@@ -280,10 +280,10 @@ const rateText = computed(() => {
 })
 
 const statCards = computed(() => [
-  { label: '调用总量', value: formatNumber(overview.value.total), color: '#2f54eb' },
-  { label: '成功率', value: rateText.value, color: '#13a8a8' },
-  { label: '平均耗时', value: `${formatNumber(overview.value.avgCostMs)} ms`, color: '#fa8c16' },
-  { label: 'P95 耗时', value: `${formatNumber(overview.value.p95CostMs)} ms`, color: '#722ed1' }
+  { label: '调用总量', perm: 'openapi:stat:total', value: formatNumber(overview.value.total), color: '#2f54eb' },
+  { label: '成功率', perm: 'openapi:stat:success-rate', value: rateText.value, color: '#13a8a8' },
+  { label: '平均耗时', perm: 'openapi:stat:avg-cost', value: `${formatNumber(overview.value.avgCostMs)} ms`, color: '#fa8c16' },
+  { label: 'P95 耗时', perm: 'openapi:stat:p95-cost', value: `${formatNumber(overview.value.p95CostMs)} ms`, color: '#722ed1' }
 ])
 
 /* 折线图坐标：viewBox 560x180，绘图区 x∈[34,552]，y∈[20,156] */

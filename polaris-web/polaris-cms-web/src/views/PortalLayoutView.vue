@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
@@ -267,10 +269,8 @@ onBeforeRouteLeave(async () => {
       </a-spin>
 
       <div class="side-foot">
-        <a-button block :disabled="!dirty" @click="reset">放弃修改</a-button>
-        <a-button block type="primary" :loading="saving" :disabled="!dirty" @click="save">
-          保存布局
-        </a-button>
+        <a-button v-if="store.can('portal:view:discard')" block :disabled="!dirty" @click="reset">{{ store.permName('portal:view:discard', '放弃修改') }}</a-button>
+        <a-button v-if="store.can('portal:config')" block type="primary" :loading="saving" :disabled="!dirty" @click="save">{{ store.permName('portal:config', '保存布局') }}</a-button>
       </div>
     </aside>
 

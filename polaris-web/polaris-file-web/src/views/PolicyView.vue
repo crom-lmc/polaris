@@ -12,9 +12,8 @@
       </a-space>
       <a-space>
         <a-button v-if="store.can('file:policy:edit')" type="primary" @click="openCreate">
-          <template #icon><plus-outlined /></template>新增业务类型
-        </a-button>
-        <a-button @click="load">刷新</a-button>
+          <template #icon><plus-outlined /></template>{{ store.permName('file:policy:edit', '新增业务类型') }}</a-button>
+        <a-button v-if="store.can('file:policy:refresh')" @click="load">{{ store.permName('file:policy:refresh', '刷新') }}</a-button>
       </a-space>
     </div>
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -55,7 +54,7 @@
             <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a v-if="store.can('file:policy:edit')" @click="openEdit(record)">编辑</a>
+            <a v-if="store.can('file:policy:edit:edit')" @click="openEdit(record)">{{ store.permName('file:policy:edit:edit', '编辑') }}</a>
             <span v-else class="muted">-</span>
           </template>
           <template v-else-if="column.key === 'remark'">

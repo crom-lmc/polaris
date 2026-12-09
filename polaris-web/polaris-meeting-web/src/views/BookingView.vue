@@ -40,10 +40,10 @@
       <span class="hint">可预约：{{ today }} ~ {{ maxDate }}（最多 {{ maxDays }} 天）</span>
       <span class="grow" />
       <a-tooltip v-if="!store.can('meeting:booking:create')" title="需要新建预定权限">
-        <a-button type="primary" disabled>＋ 新建预定</a-button>
+        <a-button type="primary" disabled>{{ store.permName('meeting:booking:create', '＋ 新建预定') }}</a-button>
       </a-tooltip>
-      <a-button v-else type="primary" @click="openCreate()">＋ 新建预定</a-button>
-      <a-button @click="load">刷新</a-button>
+      <a-button v-else type="primary" @click="openCreate()">{{ store.permName('meeting:booking:create', '＋ 新建预定') }}</a-button>
+      <a-button v-if="store.can('meeting:booking:refresh')" @click="load">{{ store.permName('meeting:booking:refresh', '刷新') }}</a-button>
     </section>
 
     <div v-if="!mobile" class="rule-line">

@@ -151,9 +151,9 @@ function onDelete(row: BudgetVO) {
     <section class="ft-head toolbar">
       <a-select v-model:value="year" :options="yearOptions" style="width: 110px" />
       <a-select v-model:value="dept" :options="deptOptions" placeholder="归属部门" style="width: 180px" allow-clear show-search :filter-option="filterOption" />
-      <a-button @click="reset">重置</a-button>
+      <a-button v-if="store.can('finance:budget:reset')" @click="reset">{{ store.permName('finance:budget:reset', '重置') }}</a-button>
       <span class="grow" />
-      <a-button v-if="canEdit()" type="primary" @click="openCreate">＋ 新增预算</a-button>
+      <a-button v-if="canEdit()" type="primary" @click="openCreate">{{ store.permName('finance:budget:create', '＋ 新增预算') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <a-table class="ft-table" style="--ft-min-width: 1500px" row-key="id" :columns="columns" :data-source="rows"

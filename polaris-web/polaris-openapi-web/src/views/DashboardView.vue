@@ -4,8 +4,8 @@
       <span class="dash-title">接口调用概览</span>
       <div class="dash-toolbar">
         <a-range-picker v-model:value="range" format="YYYY-MM-DD" style="width: 380px" />
-        <a-button type="primary" size="small" :loading="loading" @click="load">查询</a-button>
-        <a-button size="small" @click="reset">重置</a-button>
+        <a-button v-if="store.can('openapi:dashboard:query')" type="primary" size="small" :loading="loading" @click="load">{{ store.permName('openapi:dashboard:query', '查询') }}</a-button>
+        <a-button v-if="store.can('openapi:dashboard:reset')" size="small" @click="reset">{{ store.permName('openapi:dashboard:reset', '重置') }}</a-button>
       </div>
     </div>
 
@@ -18,7 +18,7 @@
               <span class="stat-mark" :style="{ background: card.color }" />
               <div class="stat-text">
                 <div class="stat-value">{{ card.value }}</div>
-                <div class="stat-label">{{ card.label }}</div>
+                <div class="stat-label">{{ store.permName(card.perm, card.label) }}</div>
               </div>
             </div>
           </a-card>
@@ -27,7 +27,7 @@
         <!-- 调用趋势（默认最近 10 天，独立于顶部日期）+ 失败 TOP API -->
         <a-row :gutter="12" class="chart-row">
           <a-col :xs="24" :lg="16">
-            <a-card title="调用趋势（按天）" size="small" class="chart-card">
+            <a-card :title="store.permName('openapi:dashboard:trend', '调用趋势（按天）')" size="small" class="chart-card">
               <template #extra>
                 <span class="chart-extra">
                   <span class="chart-legend">
@@ -44,7 +44,7 @@
           </a-col>
 
           <a-col :xs="24" :lg="8">
-            <a-card title="失败 TOP API" size="small" class="chart-card">
+            <a-card :title="store.permName('openapi:dashboard:top-failed', '失败 TOP API')" size="small" class="chart-card">
               <template #extra>
                 <a-button type="link" size="small" @click="openFailedModal">查看全部</a-button>
               </template>
@@ -69,7 +69,7 @@
         <!-- 最近异常：默认最新几条，独立于顶部日期 -->
         <a-row :gutter="12" class="chart-row">
           <a-col :span="24">
-            <a-card title="最近异常" size="small" class="chart-card">
+            <a-card :title="store.permName('openapi:dashboard:recent-error','最近异常')" size="small" class="chart-card">
               <template #extra>
                 <a-button type="link" size="small" @click="openErrorsModal">查看全部</a-button>
               </template>
@@ -118,8 +118,8 @@
     <a-drawer v-model:open="trendModalOpen" title="调用趋势（按天）" width="760" class="drawer-body-flex" :footer="null">
       <div class="modal-filter">
         <a-range-picker v-model:value="trendModalRange" format="YYYY-MM-DD" style="width: 320px" :allow-clear="false" />
-        <a-button type="primary" size="small" :loading="trendModalLoading" @click="loadTrendModal">查询</a-button>
-        <a-button size="small" @click="resetTrendModal">重置</a-button>
+        <a-button v-if="store.can('openapi:dashboard:query')" type="primary" size="small" :loading="trendModalLoading" @click="loadTrendModal">{{ store.permName('openapi:dashboard:query', '查询') }}</a-button>
+        <a-button v-if="store.can('openapi:dashboard:reset')" size="small" @click="resetTrendModal">{{ store.permName('openapi:dashboard:reset', '重置') }}</a-button>
       </div>
       <a-spin :spinning="trendModalLoading">
         <TrendChart :rows="trendModalFilledRows" :height="300" />
@@ -139,8 +139,8 @@
     <a-drawer v-model:open="failedModalOpen" title="失败 TOP API" width="680" class="drawer-body-flex" :footer="null">
       <div class="modal-filter">
         <a-range-picker v-model:value="failedModalRange" format="YYYY-MM-DD" style="width: 320px" />
-        <a-button type="primary" size="small" :loading="failedModalLoading" @click="loadFailedModal">查询</a-button>
-        <a-button size="small" @click="resetFailedModal">重置</a-button>
+        <a-button v-if="store.can('openapi:dashboard:query')" type="primary" size="small" :loading="failedModalLoading" @click="loadFailedModal">{{ store.permName('openapi:dashboard:query', '查询') }}</a-button>
+        <a-button v-if="store.can('openapi:dashboard:reset')" size="small" @click="resetFailedModal">{{ store.permName('openapi:dashboard:reset', '重置') }}</a-button>
         <span class="modal-hint">不选择时间则查询全部</span>
       </div>
       <a-spin :spinning="failedModalLoading">
@@ -166,8 +166,8 @@
     <a-drawer v-model:open="errorsModalOpen" title="最近异常" width="960" class="drawer-body-flex" :footer="null">
       <div class="modal-filter">
         <a-range-picker v-model:value="errorsModalRange" format="YYYY-MM-DD" style="width: 320px" />
-        <a-button type="primary" size="small" :loading="errorsModalLoading" @click="loadErrorsModal">查询</a-button>
-        <a-button size="small" @click="resetErrorsModal">重置</a-button>
+        <a-button v-if="store.can('openapi:dashboard:query')" type="primary" size="small" :loading="errorsModalLoading" @click="loadErrorsModal">{{ store.permName('openapi:dashboard:query', '查询') }}</a-button>
+        <a-button v-if="store.can('openapi:dashboard:reset')" size="small" @click="resetErrorsModal">{{ store.permName('openapi:dashboard:reset', '重置') }}</a-button>
         <span class="modal-hint">不选择时间则查询全部</span>
       </div>
       <a-spin :spinning="errorsModalLoading">
@@ -210,6 +210,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message } from 'ant-design-vue'
@@ -322,13 +324,13 @@ const rateText = computed(() => {
 })
 
 const statCards = computed(() => [
-  { label: '调用总量', value: formatNumber(overview.value.total), color: '#2f54eb' },
-  { label: '成功数', value: formatNumber(overview.value.success), color: '#52c41a' },
-  { label: '失败数', value: formatNumber(overview.value.failed), color: '#fa541c' },
-  { label: '成功率', value: rateText.value, color: '#13a8a8' },
-  { label: '平均耗时', value: `${formatNumber(overview.value.avgCostMs)} ms`, color: '#fa8c16' },
-  { label: 'P95 耗时', value: `${formatNumber(overview.value.p95CostMs)} ms`, color: '#722ed1' },
-  { label: '接入应用数', value: formatNumber(overview.value.appCount), color: '#597ef7' }
+  { label: '调用总量', perm: 'openapi:dashboard:total', value: formatNumber(overview.value.total), color: '#2f54eb' },
+  { label: '成功数', perm: 'openapi:dashboard:success', value: formatNumber(overview.value.success), color: '#52c41a' },
+  { label: '失败数', perm: 'openapi:dashboard:failed', value: formatNumber(overview.value.failed), color: '#fa541c' },
+  { label: '成功率', perm: 'openapi:dashboard:success-rate', value: rateText.value, color: '#13a8a8' },
+  { label: '平均耗时', perm: 'openapi:dashboard:avg-cost', value: `${formatNumber(overview.value.avgCostMs)} ms`, color: '#fa8c16' },
+  { label: 'P95 耗时', perm: 'openapi:dashboard:p95-cost', value: `${formatNumber(overview.value.p95CostMs)} ms`, color: '#722ed1' },
+  { label: '接入应用数', perm: 'openapi:dashboard:app-count', value: formatNumber(overview.value.appCount), color: '#597ef7' }
 ])
 
 /* ---------- 卡片独立数据（不跟随顶部日期） ---------- */

@@ -100,7 +100,7 @@ const menuRoutes: Record<string, { path: string; icon: any }> = {
   'contract:material:list': { path: '/material', icon: AppstoreOutlined },
   'contract:material-maintain:list': { path: '/material-maintain', icon: EditOutlined },
   'contract:project:list': { path: '/project', icon: ProjectOutlined },
-  'contract:blacklist:list': { path: '/blacklist', icon: WarningOutlined },
+  'contract:blacklist:list:blacklist': { path: '/blacklist', icon: WarningOutlined },
   'contract:ledger:list': { path: '/contract', icon: FileTextOutlined },
   'contract:ledger:purchase:list': { path: '/contract/purchase', icon: FileTextOutlined },
   'contract:ledger:sales:list': { path: '/contract/sales', icon: FileTextOutlined },

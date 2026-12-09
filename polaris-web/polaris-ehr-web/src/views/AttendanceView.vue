@@ -32,9 +32,7 @@
         </div>
         <div class="toolbar-right">
           <a-button v-if="canOvertimeSubmit" type="primary" @click="openApply">
-            <template #icon><plus-outlined /></template>
-            提交加班
-          </a-button>
+            <template #icon><plus-outlined /></template>{{ store.permName('attendance:overtime:submit', '提交加班') }}</a-button>
         </div>
       </div>
 
@@ -124,9 +122,7 @@
         </div>
         <div class="toolbar-right">
           <a-button v-if="canMonthExport" :loading="attendanceExporting" @click="doExportAttendance">
-            <template #icon><download-outlined /></template>
-            导出月度考勤
-          </a-button>
+            <template #icon><download-outlined /></template>{{ store.permName('attendance:monthly:export', '导出月度考勤') }}</a-button>
         </div>
       </div>
       <section class="panel month-panel">
@@ -163,7 +159,7 @@
                   size="small"
                   type="link"
                   @click="doConfirm(record)"
-                >确认</a-button>
+                >{{ store.permName('attendance:monthly:confirm','确认') }}</a-button>
                 <a-tag v-else-if="record.confirmed === 1" color="green">已确认</a-tag>
                 <span v-else class="muted">—</span>
               </template>
@@ -274,10 +270,8 @@
             value-format="YYYY-MM-DD"
             style="width: 130px"
           />
-          <a-button v-if="canDailyGenerate" type="primary" :loading="generating" @click="doGenerate">生成考勤</a-button>
-          <a-button v-if="canDailyMock" :loading="mockLoading" class="mock-btn" @click="doMock">
-            模拟数据
-          </a-button>
+          <a-button v-if="canDailyGenerate" type="primary" :loading="generating" @click="doGenerate">{{ store.permName('attendance:daily:generate', '生成考勤') }}</a-button>
+          <a-button v-if="canDailyMock" :loading="mockLoading" class="mock-btn" @click="doMock">{{ store.permName('attendance:daily:mock', '模拟数据') }}</a-button>
         </div>
       </div>
       <section class="panel ft-grow">
@@ -342,7 +336,7 @@
           </a-button>
         </div>
         <div v-if="canPunchCreate" class="toolbar-right">
-          <a-button type="primary" @click="openPunch">手工补录</a-button>
+          <a-button type="primary" @click="openPunch">{{ store.permName('attendance:punches:create','手工补录') }}</a-button>
         </div>
       </div>
       <section class="panel ft-grow">
@@ -454,7 +448,7 @@
           </a-button>
         </div>
         <div v-if="canRuleCreate" class="toolbar-right">
-          <a-button type="primary" @click="openRule()">新增规则</a-button>
+          <a-button type="primary" @click="openRule()">{{ store.permName('attendance:rules:create','新增规则') }}</a-button>
         </div>
       </div>
       <section class="panel ft-grow">
@@ -550,7 +544,7 @@
           >
             <a-button :loading="calImporting" style="margin-right: 8px">导入 CSV</a-button>
           </a-upload>
-          <a-button v-if="canCalendarSave" type="primary" :loading="calSaving" @click="saveCalendar">保存本月</a-button>
+          <a-button v-if="canCalendarSave" type="primary" :loading="calSaving" @click="saveCalendar">{{ store.permName('attendance:calendar:save', '保存本月') }}</a-button>
         </div>
       </div>
       <section class="panel ft-grow">
@@ -611,8 +605,8 @@
         </div>
         <div v-if="canAnnualGenerate || canAnnualCreate" class="toolbar-right">
           <a-input-number v-if="canAnnualGenerate" v-model:value="generateYear" :min="2000" :max="2100" style="width: 100px" />
-          <a-button v-if="canAnnualGenerate" :loading="annualGenerating" @click="doGenerateAnnual">生成年度额度</a-button>
-          <a-button v-if="canAnnualCreate" type="primary" @click="openPolicy()">新增策略</a-button>
+          <a-button v-if="canAnnualGenerate" :loading="annualGenerating" @click="doGenerateAnnual">{{ store.permName('attendance:annual:generate', '生成年度额度') }}</a-button>
+          <a-button v-if="canAnnualCreate" type="primary" @click="openPolicy()">{{ store.permName('attendance:annual:create', '新增策略') }}</a-button>
         </div>
       </div>
       <section class="panel ft-grow">

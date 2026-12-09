@@ -6,10 +6,10 @@
     <div v-if="visibleModes.length" class="toolbar">
       <div class="toolbar-left">
         <a-radio-group v-model:value="mode" button-style="solid" @change="onModeChange">
-          <a-radio-button v-if="store.can('recruit:board')" value="board">候选人看板</a-radio-button>
-          <a-radio-button v-if="store.can('recruit:offers')" value="offers">Offer 列表</a-radio-button>
-          <a-radio-button v-if="store.can('recruit:jobs')" value="jobs">职位管理</a-radio-button>
-          <a-radio-button v-if="store.can('recruit:interviews')" value="interviews">我的面试</a-radio-button>
+          <a-radio-button v-if="store.can('recruit:board')" value="board">{{ store.permName('recruit:board', '候选人看板') }}</a-radio-button>
+          <a-radio-button v-if="store.can('recruit:offers')" value="offers">{{ store.permName('recruit:offers', 'Offer 列表') }}</a-radio-button>
+          <a-radio-button v-if="store.can('recruit:jobs')" value="jobs">{{ store.permName('recruit:jobs', '职位管理') }}</a-radio-button>
+          <a-radio-button v-if="store.can('recruit:interviews')" value="interviews">{{ store.permName('recruit:interviews', '我的面试') }}</a-radio-button>
         </a-radio-group>
         <a-input-search
           v-if="mode !== 'interviews'"
@@ -52,15 +52,13 @@
           />
         </template>
         <a-button v-if="mode === 'jobs' && store.can('recruit:jobs:create')" type="primary" @click="openJobModal()">
-          <plus-outlined />新建职位
+          <plus-outlined />{{ store.permName('recruit:jobs:create', '新建职位') }}
         </a-button>
-        <a-button v-if="mode === 'offers' && store.can('recruit:offers:create')" @click="openOfferModal()">
-          发起 Offer
-        </a-button>
+        <a-button v-if="mode === 'offers' && store.can('recruit:offers:create')" @click="openOfferModal()">{{ store.permName('recruit:offers:create', '发起 Offer') }}</a-button>
         <template v-if="mode === 'board'">
-          <a-button v-if="store.can('recruit:board:offer:create')" @click="openOfferModal()">发起 Offer</a-button>
+          <a-button v-if="store.can('recruit:board:offer:create')" @click="openOfferModal()">{{ store.permName('recruit:board:offer:create', '发起 Offer') }}</a-button>
           <a-button v-if="store.can('recruit:board:candidate:create')" type="primary" @click="openCandidateModal()">
-            <plus-outlined />新建候选人
+            <plus-outlined />{{ store.permName('recruit:board:candidate:create', '新建候选人') }}
           </a-button>
         </template>
       </div>
@@ -547,7 +545,7 @@
             type="primary"
             :loading="candidateSaving"
             @click="saveCandidate"
-          >保存</a-button>
+          >{{ store.permName('recruit:board:candidate:edit', '保存') }}</a-button>
         </div>
       </template>
     </a-drawer>

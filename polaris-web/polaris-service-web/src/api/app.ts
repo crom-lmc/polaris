@@ -66,6 +66,8 @@ export interface MeInfo {
   superAdmin: boolean
   appCode?: string
   permissions: string[]
+  /** 权限码→展示名称（来自 sso_permission.name） */
+  permissionNames?: Record<string, string>
   menus: MenuMeta[]
 }
 export const fetchMe = () => request.get<never, MeInfo>('/api/auth/me', { params: { app: 'service' } })

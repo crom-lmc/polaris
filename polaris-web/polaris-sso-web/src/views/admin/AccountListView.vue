@@ -1,13 +1,13 @@
 <template>
   <div class="account-page">
     <!-- 左侧组织树：账号本身不存组织，按组织过滤由后端借 EHR 员工档案反查。
-         版式与 EHR「组织架构」页保持一致：标题栏 + 展开/收起全部 + 彩色类型标签 + 直属在职人数 -->
+         版式与 EHR「组织架构」页保持一致：标题栏 + 展开/收起 + 彩色类型标签 + 直属在职人数 -->
     <aside class="org-panel">
       <div class="panel-head">
         <span>组织架构</span>
         <span class="panel-tools">
-          <a-button size="small" type="link" @click="expandAllOrgs">展开全部</a-button>
-          <a-button size="small" type="link" @click="collapseAllOrgs">收起全部</a-button>
+          <a-button size="small" type="link" @click="expandAllOrgs">展开</a-button>
+          <a-button size="small" type="link" @click="collapseAllOrgs">收起</a-button>
         </span>
       </div>
       <div class="org-tools">
@@ -15,10 +15,7 @@
           type="link"
           size="small"
           :class="{ 'org-all-active': !selectedOrgId }"
-          @click="selectAllOrgs"
-        >
-          全部账号
-        </a-button>
+          @click="selectAllOrgs">全部账号</a-button>
         <a-input-search
           v-model:value="orgKeyword"
           placeholder="搜索组织"
@@ -67,7 +64,7 @@
         allow-clear
         @search="handleSearch"
       />
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('account:list:refresh')" @click="load">{{ store.permName('account:list:refresh', '刷新') }}</a-button>
       <a-tag v-if="selectedOrgName" color="blue" closable @close="selectAllOrgs">
         组织：{{ selectedOrgName }}
       </a-tag>
@@ -127,19 +124,15 @@
               type="link"
               size="small"
               @click="openRoles(record)"
-            >
-              角色
-            </a-button>
+            >{{ store.permName('account:edit', '角色') }}</a-button>
 
             <!-- 数据权限：决定这个账号能看哪些组织的数据 -->
             <a-button
-              v-if="store.can('account:edit')"
+              v-if="store.can('account:edit:data-scope')"
               type="link"
               size="small"
               @click="openDataScope(record)"
-            >
-              数据权限
-            </a-button>
+            >{{ store.permName('account:edit:data-scope', '数据权限') }}</a-button>
 
             <!-- 应用授权：决定这个账号能进哪些业务系统 -->
             <a-button
@@ -147,9 +140,7 @@
               type="link"
               size="small"
               @click="openApps(record)"
-            >
-              应用
-            </a-button>
+            >{{ store.permName('account:app:assign', '应用') }}</a-button>
 
             <template v-if="record.status === 3">
               <a-button
@@ -157,9 +148,7 @@
                 type="link"
                 size="small"
                 @click="askUnlock(record)"
-              >
-                解锁
-              </a-button>
+              >{{ store.permName('account:unlock', '解锁') }}</a-button>
             </template>
             <template v-else-if="record.status === 1">
               <a-button
@@ -168,9 +157,7 @@
                 size="small"
                 danger
                 @click="askDisable(record)"
-              >
-                禁用
-              </a-button>
+              >{{ store.permName('account:disable', '禁用') }}</a-button>
             </template>
             <template v-else>
               <a-button
@@ -178,9 +165,7 @@
                 type="link"
                 size="small"
                 @click="askEnable(record)"
-              >
-                启用
-              </a-button>
+              >{{ store.permName('account:enable', '启用') }}</a-button>
             </template>
 
             <a-button
@@ -188,9 +173,7 @@
               type="link"
               size="small"
               @click="openResetPwd(record)"
-            >
-              重置密码
-            </a-button>
+            >{{ store.permName('account:resetPassword', '重置密码') }}</a-button>
           </a-space>
         </template>
       </template>

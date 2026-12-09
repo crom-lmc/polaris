@@ -74,17 +74,13 @@
             style="width: 110px"
             @change="reload"
           />
-          <a-button @click="refreshAll">
-            <template #icon><reload-outlined /></template>
-            刷新
-          </a-button>
-          <a-button v-if="canViewSeniority" @click="openSeniorityLedger">司龄台账</a-button>
-          <a-button v-if="canViewLeaveQuota" @click="openAnnualLeaveLedger">年假台账</a-button>
+          <a-button v-if="store.can('employee:view:refresh')" @click="refreshAll">
+            <template #icon><reload-outlined /></template>{{ store.permName('employee:view:refresh', '刷新') }}</a-button>
+          <a-button v-if="canViewSeniority" @click="openSeniorityLedger">{{ store.permName('leave:quota:view', '司龄台账') }}</a-button>
+          <a-button v-if="canViewLeaveQuota" @click="openAnnualLeaveLedger">{{ store.permName('leave:quota:view:annual-leave', '年假台账') }}</a-button>
           <span class="spacer" />
           <a-button v-if="canCreate" type="primary" @click="openCreate">
-            <template #icon><user-add-outlined /></template>
-            新增人员
-          </a-button>
+            <template #icon><user-add-outlined /></template>{{ store.permName('employee:create', '新增人员') }}</a-button>
         </div>
 
         <div class="panel-body table-body">
@@ -952,10 +948,8 @@
           style="width: 220px"
           @search="loadSeniorityLedger"
         />
-        <a-button @click="loadSeniorityLedger">
-          <template #icon><reload-outlined /></template>
-          刷新
-        </a-button>
+        <a-button v-if="store.can('employee:view:refresh')" @click="loadSeniorityLedger">
+          <template #icon><reload-outlined /></template>{{ store.permName('employee:view:refresh', '刷新') }}</a-button>
       </div>
       <a-table
         :columns="seniorityColumns"
@@ -996,10 +990,8 @@
           style="width: 110px"
           @change="onAnnualLedgerYearChange"
         />
-        <a-button @click="loadAnnualLeaveLedger">
-          <template #icon><reload-outlined /></template>
-          刷新
-        </a-button>
+        <a-button v-if="store.can('employee:view:refresh')" @click="loadAnnualLeaveLedger">
+          <template #icon><reload-outlined /></template>{{ store.permName('employee:view:refresh', '刷新') }}</a-button>
       </div>
       <a-table
         :columns="annualLedgerColumns"

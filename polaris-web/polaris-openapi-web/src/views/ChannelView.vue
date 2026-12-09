@@ -1,8 +1,8 @@
 <template>
   <div class="ft-page channel-page">
     <div class="toolbar ft-head">
-      <a-button @click="load">刷新</a-button>
-      <a-button v-if="canCreate" type="primary" @click="openCreate">新增渠道</a-button>
+      <a-button v-if="store.can('openapi:channel:refresh')" @click="load">{{ store.permName('openapi:channel:refresh', '刷新') }}</a-button>
+      <a-button v-if="canCreate" type="primary" @click="openCreate">{{ store.permName('openapi:channel:create', '新增渠道') }}</a-button>
     </div>
 
     <section v-if="canList" class="ft-scroll ft-bottom">
@@ -32,10 +32,8 @@
             <a-tag v-else color="orange">未配置</a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button v-if="canCredential" type="link" size="small" @click="openCredential(record)">
-              维护凭证
-            </a-button>
-            <a-button v-if="canEdit" type="link" size="small" @click="openEdit(record)">编辑</a-button>
+            <a-button v-if="canCredential" type="link" size="small" @click="openCredential(record)">{{ store.permName('openapi:channel:credential', '维护凭证') }}</a-button>
+            <a-button v-if="canEdit" type="link" size="small" @click="openEdit(record)">{{ store.permName('openapi:channel:edit', '编辑') }}</a-button>
             <a-button
               v-if="canEdit"
               type="link"
@@ -45,7 +43,7 @@
             >
               {{ record.status === 1 ? '停用' : '启用' }}
             </a-button>
-            <a-button v-if="canDelete" type="link" size="small" danger @click="remove(record)">删除</a-button>
+            <a-button v-if="canDelete" type="link" size="small" danger @click="remove(record)">{{ store.permName('openapi:channel:delete', '删除') }}</a-button>
           </template>
         </template>
       </a-table>

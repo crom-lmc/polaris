@@ -69,6 +69,8 @@ export interface MeInfo {
   superAdmin: boolean
   appCode: string
   permissions: string[]
+  /** 权限码→展示名称（来自 sso_permission.name） */
+  permissionNames?: Record<string, string>
 }
 
 export function fetchMe() {

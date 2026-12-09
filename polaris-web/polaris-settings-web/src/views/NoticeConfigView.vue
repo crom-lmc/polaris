@@ -42,8 +42,8 @@
               style="width: 220px"
               @press-enter="load"
             />
-            <a-button @click="load">查询</a-button>
-            <a-button v-if="canManage" type="primary" @click="openCreate">新增配置</a-button>
+            <a-button v-if="store.can('notice:view:query')" @click="load">{{ store.permName('notice:view:query', '查询') }}</a-button>
+            <a-button v-if="canManage" type="primary" @click="openCreate">{{ store.permName('notice:manage', '新增配置') }}</a-button>
           </a-space>
         </div>
 
@@ -106,8 +106,8 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <a-space :size="12">
-                  <a v-if="canManage" @click="openEdit(record)">编辑</a>
-                  <a v-if="canManage && record.builtIn !== 1" class="danger" @click="remove(record)">删除</a>
+                  <a v-if="canManage" @click="openEdit(record)">{{ store.permName('notice:manage:edit', '编辑') }}</a>
+                  <a v-if="canManage && record.builtIn !== 1" class="danger" @click="remove(record)">{{ store.permName('notice:manage:delete', '删除') }}</a>
                   <a-tooltip v-else-if="record.builtIn === 1" title="内置配置不可删除，停用即可">
                     <span class="muted">内置</span>
                   </a-tooltip>

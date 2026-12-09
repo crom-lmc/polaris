@@ -9,6 +9,7 @@ export const useUserStore = defineStore('user', () => {
   const me = ref<MeInfo | null>(null)
   const ready = ref(false)
   const permissions = computed(() => me.value?.permissions || [])
+  const permissionNames = computed<Record<string, string>>(() => me.value?.permissionNames || {})
   const menus = computed(() => me.value?.menus || [])
   const isSuperAdmin = computed(() => !!me.value?.superAdmin)
   const username = computed(() => me.value?.username || me.value?.name || '')
@@ -18,6 +19,10 @@ export const useUserStore = defineStore('user', () => {
   function can(code: string): boolean {
     if (!me.value) return false
     return me.value.superAdmin || permissions.value.includes(code)
+  }
+  /** 取权限点展示名称：优先 SSO 配置名，取不到用兜底中文 */
+  function permName(code: string, fallback: string): string {
+    return permissionNames.value[code] || fallback
   }
 
   function applyMe(info: MeInfo) {
@@ -54,5 +59,5 @@ export const useUserStore = defineStore('user', () => {
     clearTokens(); me.value = null; ready.value = false
   }
 
-  return { me, ready, permissions, menus, isSuperAdmin, username, displayName, accountId, can, applyMe, bootstrap, logout }
+  return { me, ready, permissions, menus, isSuperAdmin, username, displayName, accountId, can, permName, applyMe, bootstrap, logout }
 })

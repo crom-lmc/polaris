@@ -10,13 +10,11 @@
         </h2>
       </div>
       <a-space>
-        <a-button :disabled="!dirty" @click="doReset">放弃修改</a-button>
-        <a-button :disabled="!canEdit" @click="restoreDefaults">
-          <template #icon><reload-outlined /></template>恢复默认
-        </a-button>
+        <a-button v-if="store.can('audit:setting:view:discard')" :disabled="!dirty" @click="doReset">{{ store.permName('audit:setting:view:discard', '放弃修改') }}</a-button>
+        <a-button v-if="store.can('audit:setting:edit')" :disabled="!canEdit" @click="restoreDefaults">
+          <template #icon><reload-outlined /></template>{{ store.permName('audit:setting:edit', '恢复默认') }}</a-button>
         <a-button v-if="canEdit" type="primary" :loading="saving" :disabled="!dirty" @click="doSave">
-          <template #icon><save-outlined /></template>保存设置
-        </a-button>
+          <template #icon><save-outlined /></template>{{ store.permName('audit:setting:edit:save', '保存设置') }}</a-button>
       </a-space>
     </div>
 
@@ -27,7 +25,7 @@
       <a-empty v-if="visibleTabs.length === 0" description="当前账号没有可见的设置分区，请联系管理员授权" style="padding:60px 0" />
       <a-tabs v-else v-model:activeKey="activeTab" class="settings-tabs">
         <!-- 采集策略 -->
-        <a-tab-pane v-if="canCollect" key="collect" tab="采集策略">
+        <a-tab-pane v-if="canCollect" key="collect" :tab="store.permName('audit:setting:collect', '采集策略')">
           <a-card size="small" class="panel" title="采集总开关">
             <template #extra>
               <a-tooltip title="四类数据源独立控制">
@@ -67,7 +65,7 @@
         </a-tab-pane>
 
         <!-- 忽略规则 -->
-        <a-tab-pane v-if="canIgnore" key="ignore" tab="忽略规则">
+        <a-tab-pane v-if="canIgnore" key="ignore" :tab="store.permName('audit:setting:ignore', '忽略规则')">
           <a-card size="small" class="panel" title="忽略路径前缀">
             <template #extra>
               <a-tooltip title="命中前缀的请求不再入库，按最长前缀匹配。匿名 /public/** 本就不在审计范围，此处仅用于降噪，不能替代权限控制。">
@@ -113,7 +111,7 @@
         </a-tab-pane>
 
         <!-- 留存与清理 -->
-        <a-tab-pane v-if="canRetention" key="retention" tab="留存与清理">
+        <a-tab-pane v-if="canRetention" key="retention" :tab="store.permName('audit:setting:retention', '留存与清理')">
           <a-card size="small" class="panel" title="留存周期">
             <template #extra>
               <a-tooltip title="超过保留期按天批量清理，清理任务由审计服务定时执行。清理不可逆，首次启用建议先核对保留天数，并在小批量上验证；清理动作本身写本地日志留痕。">
@@ -136,7 +134,7 @@
         </a-tab-pane>
 
         <!-- 脱敏与隐私 -->
-        <a-tab-pane v-if="canPrivacy" key="privacy" tab="脱敏与隐私">
+        <a-tab-pane v-if="canPrivacy" key="privacy" :tab="store.permName('audit:setting:privacy', '脱敏与隐私')">
           <a-card size="small" class="panel" title="脱敏规则">
             <template #extra>
               <a-tooltip title="匹配到的敏感键值统一替换为 ***">
@@ -167,7 +165,7 @@
         </a-tab-pane>
 
         <!-- 导出与合规 -->
-        <a-tab-pane v-if="canExport" key="export" tab="导出与合规">
+        <a-tab-pane v-if="canExport" key="export" :tab="store.permName('audit:setting:export', '导出与合规')">
           <a-card size="small" class="panel" title="审计数据导出">
             <template #extra>
               <a-tooltip title="在「审计事件」页工具栏导出，配置即时生效">

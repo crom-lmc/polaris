@@ -10,24 +10,22 @@
         <a-select v-model:value="city" :options="cityOptions" placeholder="全部地区" style="width: 120px" allow-clear @change="load" />
         <span class="filter-label">统计日期</span>
         <a-date-picker v-model:value="statDate" format="YYYY-MM-DD" :disabled-date="disabledDate" />
-        <a-button v-if="store.can('meeting:booking:create')" type="primary" @click="router.push('/booking')">
-          我要预定
-        </a-button>
-        <a-button @click="load">刷新</a-button>
+        <a-button v-if="store.can('meeting:overview:booking-entry')" type="primary" @click="router.push('/booking')">{{ store.permName('meeting:overview:booking-entry', '我要预定') }}</a-button>
+        <a-button v-if="store.can('meeting:overview:refresh')" @click="load">{{ store.permName('meeting:overview:refresh', '刷新') }}</a-button>
       </a-space>
     </section>
 
     <section class="ft-scroll overview-scroll">
       <a-row :gutter="12" class="stat-row">
-        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic title="当日会议" :value="data.meetingCount" /></a-card></a-col>
-        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic title="待签到" :value="data.toCheckinCount" /></a-card></a-col>
-        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic title="进行中" :value="data.inProgressCount" /></a-card></a-col>
-        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic title="可用会议室" :value="data.availableRooms" /></a-card></a-col>
+        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic :title="store.permName('meeting:overview:meeting-count','当日会议')" :value="data.meetingCount" /></a-card></a-col>
+        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic :title="store.permName('meeting:overview:to-checkin','待签到')" :value="data.toCheckinCount" /></a-card></a-col>
+        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic :title="store.permName('meeting:overview:in-progress','进行中')" :value="data.inProgressCount" /></a-card></a-col>
+        <a-col :xs="12" :sm="6"><a-card size="small"><a-statistic :title="store.permName('meeting:overview:available-rooms','可用会议室')" :value="data.availableRooms" /></a-card></a-col>
       </a-row>
 
       <a-row :gutter="12" class="overview-row">
         <a-col :xs="24" :md="18">
-          <a-card size="small" title="月历" class="fill-card">
+          <a-card size="small" :title="store.permName('meeting:overview:calendar','月历')" class="fill-card">
             <div class="cal-head">
               <a-button size="small" :disabled="!canPrevMonth" @click="shiftMonth(-1)"><left-outlined /></a-button>
               <strong>{{ monthLabel }}</strong>

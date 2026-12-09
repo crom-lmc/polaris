@@ -1,3 +1,4 @@
+import { DownOutlined, LogoutOutlined, MenuOutlined, MoreOutlined } from '@ant-design/icons-vue'
 <template>
   <a-layout class="shell">
     <a-layout-header class="header">
@@ -74,10 +75,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import {
-  BarChartOutlined, CalendarOutlined, DashboardOutlined, DownOutlined, EnvironmentOutlined,
-  LogoutOutlined, MenuOutlined, MoreOutlined, ScheduleOutlined, TeamOutlined, WarningOutlined
-} from '@ant-design/icons-vue'
+
 import { Modal } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
@@ -87,6 +85,7 @@ import { appName } from '@/utils/appTitle'
 import { useSessionGuard } from '@/composables/useSessionGuard'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import { MEETING_MENU_ROUTES } from '@/config/menuRoutes'
 import { useResponsiveCollapsed } from '@shared/useResponsiveCollapsed'
 
 const router = useRouter()
@@ -97,15 +96,20 @@ const theme = useThemeStore()
 const collapsed = useResponsiveCollapsed()
 useSessionGuard()
 
-const menus = [
-  { path: '/overview', title: '概览', short: '概览', icon: DashboardOutlined, perm: 'meeting:overview:view' },
-  { path: '/location', title: '位置维护', short: '位置', icon: EnvironmentOutlined, perm: 'meeting:room:list' },
-  { path: '/rooms', title: '会议室维护', short: '会议室', icon: TeamOutlined, perm: 'meeting:room:list' },
-  { path: '/booking', title: '会议室预定', short: '预定', tabLabel: '会议室预定', icon: CalendarOutlined, perm: 'meeting:booking:view' },
-  { path: '/my-bookings', title: '我的预定', short: '我的', tabLabel: '预定列表', icon: ScheduleOutlined, perm: 'meeting:booking:list' },
-  { path: '/no-shows', title: '爽约记录', short: '爽约', icon: WarningOutlined, perm: 'meeting:noshow:view' },
-  { path: '/usage', title: '会议室使用率', short: '使用率', icon: BarChartOutlined, perm: 'meeting:usage:view' }
-]
+/** 菜单完全由后端下发的 store.menus 驱动：名称/顺序/显隐只认 SSO 配置；这里只补路由、图标与移动端短标题 */
+const menus = computed(() => store.menus
+  .filter((m) => MEETING_MENU_ROUTES[m.code])
+  .map((m) => {
+    const meta = MEETING_MENU_ROUTES[m.code]
+    return {
+      path: meta.path,
+      title: m.name,
+      short: meta.short || m.name,
+      ...(meta.tabLabel ? { tabLabel: meta.tabLabel } : {}),
+      icon: meta.icon,
+      perm: m.code
+    }
+  }))
 
 const mobile = ref(false)
 const mq = window.matchMedia('(max-width: 767px)')
@@ -117,9 +121,9 @@ onMounted(() => {
 onBeforeUnmount(() => mq.removeEventListener('change', syncMobile))
 /** 只渲染有权限的菜单：v-show 作用在 a-menu-item 组件上不可靠（组件重渲染会覆盖内联 display:none），
  *  必须在数据层过滤，无权限项根本不进入 v-for。前后端口径一致，避免菜单可见但点进去 403。 */
-const visibleMenus = computed(() => menus.filter(m => store.can(m.perm)))
+const visibleMenus = computed(() => menus.value)
 /** 手机端只保留预定主流程两个入口：概览、维护、爽约记录、使用率一律不在手机端出现 */
-const mobileMenus = computed(() => menus.filter(m => ['/booking', '/my-bookings'].includes(m.path)))
+const mobileMenus = computed(() => menus.value.filter(m => ['/booking', '/my-bookings'].includes(m.path)))
 const visibleMobileMenus = computed(() => mobileMenus.value.filter(m => store.can(m.perm)))
 const MOBILE_HIDDEN_PATHS = ['/overview', '/location', '/rooms', '/no-shows', '/usage']
 const moreMenus = computed(() => visibleMenus.value.filter(m =>

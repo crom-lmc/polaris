@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { createCategory, deleteCategory, pageCategories, updateCategory, type TaxonomyItem } from '@/api/cms'
@@ -117,8 +119,8 @@ const askDelete = (r: TaxonomyItem) =>
         allow-clear
         @search="reload"
       />
-      <a-button @click="reload">刷新</a-button>
-      <a-button type="primary" @click="openCreate">新建分类</a-button>
+      <a-button v-if="store.can('category:view:refresh')" @click="reload">{{ store.permName('category:view:refresh', '刷新') }}</a-button>
+      <a-button v-if="store.can('category:view:create-category')" type="primary" @click="openCreate">{{ store.permName('category:view:create-category', '新建分类') }}</a-button>
     </div>
 
     <section class="ft-scroll ft-bottom">
@@ -126,8 +128,8 @@ const askDelete = (r: TaxonomyItem) =>
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'action'">
           <a-space>
-            <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
-            <a-button type="link" size="small" danger @click="askDelete(record)">删除</a-button>
+            <a-button type="link" size="small" @click="openEdit(record)">{{ store.permName('category:view:edit', '编辑') }}</a-button>
+            <a-button type="link" size="small" danger @click="askDelete(record)">{{ store.permName('category:view:delete', '删除') }}</a-button>
           </a-space>
         </template>
       </template>

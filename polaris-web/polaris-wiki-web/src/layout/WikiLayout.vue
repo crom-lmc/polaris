@@ -95,12 +95,12 @@ interface AppMenuItem {
 // 前端只保存「权限码 → 路由/图标」映射；菜单名称、排序、层级一律来自 SSO 权限树
 const menuRoutes: Record<string, { path: string; icon: any }> = {
   'wiki:overview:view': { path: '/overview', icon: DashboardOutlined },
-  'wiki:browse:list': { path: '/browse', icon: BookOutlined },
-  'wiki:article:list': { path: '/articles', icon: FileTextOutlined },
-  'wiki:template:list': { path: '/templates', icon: FileProtectOutlined },
+  'wiki:browse:list:kb-browse': { path: '/browse', icon: BookOutlined },
+  'wiki:article:list:kb-manage': { path: '/articles', icon: FileTextOutlined },
+  'wiki:template:list:kb-template': { path: '/templates', icon: FileProtectOutlined },
   'wiki:topic:list': { path: '/topics', icon: AppstoreOutlined },
   'wiki:favorite:list': { path: '/favorites', icon: StarOutlined },
-  'wiki:stats:list': { path: '/stats', icon: BarChartOutlined }
+  'wiki:stats:list:stats': { path: '/stats', icon: BarChartOutlined }
 }
 
 const menus = computed<AppMenuItem[]>(() => {

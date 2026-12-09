@@ -105,7 +105,7 @@ async function submitProcess() {
           <a-select-option value="thread">帖子</a-select-option>
           <a-select-option value="comment">评论</a-select-option>
         </a-select>
-        <a-button v-if="store.can('forum:report:view')" @click="reload"><ReloadOutlined />刷新</a-button>
+        <a-button v-if="store.can('forum:report:view')" @click="reload"><ReloadOutlined />{{ store.permName('forum:report:view', '刷新') }}</a-button>
       </div>
     </a-card>
     <a-card class="table-card" :bordered="false">
@@ -152,7 +152,7 @@ async function submitProcess() {
               <span v-else class="secondary-text">尚未处理</span>
             </template>
             <template v-else-if="column.key === 'action'">
-              <a-button v-if="store.can('forum:report:process') && record.status === 'PENDING'" type="link" size="small" @click="openProcess(record)">处理</a-button>
+              <a-button v-if="store.can('forum:report:process') && record.status === 'PENDING'" type="link" size="small" @click="openProcess(record)">{{ store.permName('forum:report:process', '处理') }}</a-button>
               <span v-else class="secondary-text">已处理</span>
             </template>
           </template>

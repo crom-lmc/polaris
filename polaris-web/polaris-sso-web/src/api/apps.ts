@@ -41,6 +41,11 @@ export function updateApplication(id: string, data: ApplicationPayload) {
   return request.put<never, { data: ApplicationVO }>(`/api/applications/${id}`, data)
 }
 
+/** 停用 / 启用应用：独立端点 + 独立权限码 app:edit:toggle，只改 status */
+export function toggleApplicationStatus(id: string, status: number) {
+  return request.put<never, { data: ApplicationVO }>(`/api/applications/${id}/status`, { status })
+}
+
 export function deleteApplication(id: string) {
   return request.delete<never, { data: void }>(`/api/applications/${id}`)
 }

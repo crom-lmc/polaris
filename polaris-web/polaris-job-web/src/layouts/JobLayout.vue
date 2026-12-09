@@ -15,6 +15,8 @@ import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
+import DynamicMenu from '@shared/DynamicMenu.vue'
+import { JOB_MENU_ROUTES } from '@/config/menuRoutes'
 
 const route = useRoute()
 const router = useRouter()
@@ -93,24 +95,12 @@ function onUserMenuClick({ key }: { key: string }) {
         :trigger="null"
         @collapse="(v: boolean) => (collapsed = v)"
       >
-        <a-menu mode="inline" :selected-keys="selectedKeys" @click="onMenuClick">
-          <a-menu-item key="/jobs">
-            <template #icon><clock-circle-outlined /></template>
-            任务管理
-          </a-menu-item>
-          <a-menu-item key="/logs">
-            <template #icon><file-text-outlined /></template>
-            调度日志
-          </a-menu-item>
-          <a-menu-item key="/executors">
-            <template #icon><cluster-outlined /></template>
-            执行器
-          </a-menu-item>
-          <a-menu-item key="/alarms">
-            <template #icon><bell-outlined /></template>
-            报警配置
-          </a-menu-item>
-        </a-menu>
+        <DynamicMenu
+          :menus="user.menus"
+          :routes="JOB_MENU_ROUTES"
+          :selected-keys="selectedKeys"
+          @select="(path: string) => router.push(path)"
+        />
       </a-layout-sider>
 
       <a-layout-content class="content" :class="{ 'is-fixed': currentPath === '/jobs' || currentPath === '/logs' }">

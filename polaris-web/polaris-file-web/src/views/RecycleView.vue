@@ -3,7 +3,7 @@
     <div class="toolbar ft-head">
       <a-input-search v-model:value="keyword" placeholder="文件名" style="width: 220px" allow-clear @search="handleSearch" />
       <a-select v-model:value="bizType" style="width: 180px" :options="bizOptions" allowClear @change="handleSearch" />
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('file:files:refresh')" @click="load">{{ store.permName('file:files:refresh', '刷新') }}</a-button>
       <span class="tip">软删除文件可按存储策略保留期恢复；彻底删除不可恢复</span>
     </div>
 
@@ -30,8 +30,8 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="store.can('file:delete')" @click="confirmRestore(record)">恢复</a>
-              <a v-if="store.can('file:delete')" class="danger" @click="confirmPurge(record)">彻底删除</a>
+              <a v-if="store.can('file:delete:restore')" @click="confirmRestore(record)">{{ store.permName('file:delete:restore', '恢复') }}</a>
+              <a v-if="store.can('file:delete:purge')" class="danger" @click="confirmPurge(record)">{{ store.permName('file:delete:purge', '彻底删除') }}</a>
             </a-space>
           </template>
         </template>

@@ -190,7 +190,7 @@ async function submit() {
         <h1>礼品管理</h1>
         <p>维护可兑换礼品的信息与库存；库存可随时增加或减少，前台兑换与抽奖发礼品都会实时扣减。</p>
       </div>
-      <a-button v-if="store.can('forum:gift:edit')" type="primary" :disabled="!exchangeEnabled" @click="openCreate"><PlusOutlined />新增礼品</a-button>
+      <a-button v-if="store.can('forum:gift:create')" type="primary" :disabled="!exchangeEnabled" @click="openCreate"><PlusOutlined />{{ store.permName('forum:gift:create', '新增礼品') }}</a-button>
     </header>
     <a-alert v-if="!exchangeEnabled" class="feature-off-alert" type="warning" show-icon message="礼品兑换功能当前已关闭" description="论坛前台不再展示兑换入口，本页面配置按钮已全部置灰。如需开启，请到「配置中心 - 埋点管理」修改 forum.exchange.enabled。" />
     <a-alert class="stock-alert" type="info" show-icon message="库存为 0 的礼品前台会显示「已兑完」并从抽奖盘面自动过滤；下架礼品不参与兑换与抽奖。修改库存后立即生效，无需重启。" />
@@ -202,7 +202,7 @@ async function submit() {
           <a-select-option value="1">上架中</a-select-option>
           <a-select-option value="0">已下架</a-select-option>
         </a-select>
-        <a-button v-if="store.can('forum:gift:view')" @click="reload"><ReloadOutlined />刷新</a-button>
+        <a-button v-if="store.can('forum:gift:view')" @click="reload"><ReloadOutlined />{{ store.permName('forum:gift:view', '刷新') }}</a-button>
       </div>
     </a-card>
     <a-card class="table-card" :bordered="false">
@@ -230,7 +230,7 @@ async function submit() {
             </template>
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="0">
-                <a-button v-if="store.can('forum:gift:edit')" type="link" size="small" :disabled="!exchangeEnabled" @click="openEdit(record)"><EditOutlined />编辑</a-button>
+                <a-button v-if="store.can('forum:gift:edit')" type="link" size="small" :disabled="!exchangeEnabled" @click="openEdit(record)"><EditOutlined />{{ store.permName('forum:gift:edit', '编辑') }}</a-button>
               </a-space>
             </template>
           </template>

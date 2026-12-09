@@ -10,7 +10,9 @@
           <info-circle-outlined class="title-info" />
         </a-tooltip>
       </a-space>
-      <a-button @click="load">刷新</a-button>
+      <a-button v-if="store.can('file:download:refresh')" @click="load">
+        {{ store.permName('file:download:refresh', '刷新') }}
+      </a-button>
     </div>
 
     <a-alert v-if="errorMsg" :message="errorMsg" type="warning" show-icon style="margin-bottom: 12px" />
@@ -54,9 +56,9 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a @click="copyUrl(record.url)">复制链接</a>
-              <a @click="openAccess(record)">打开</a>
-              <a v-if="store.can('file:download')" class="danger" @click="confirmRevoke(record)">撤销</a>
+              <a v-if="store.can('file:download:copy-link')" @click="copyUrl(record.url)">{{ store.permName('file:download:copy-link', '复制链接') }}</a>
+              <a v-if="store.can('file:download:open')" @click="openAccess(record)">{{ store.permName('file:download:open', '打开') }}</a>
+              <a v-if="store.can('file:download:withdraw')" class="danger" @click="confirmRevoke(record)">{{ store.permName('file:download:withdraw', '撤销') }}</a>
             </a-space>
           </template>
         </template>

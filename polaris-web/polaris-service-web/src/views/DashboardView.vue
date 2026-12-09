@@ -10,9 +10,13 @@
       <h3>快速入口</h3>
       <a-space>
         <a-button type="primary" @click="router.push('/submit')">提交工单</a-button>
-        <a-button @click="router.push('/tickets')">我的工单</a-button>
-        <a-button @click="router.push('/pool')">工单池</a-button>
-        <a-button @click="router.push('/catalog')">服务目录</a-button>
+        <a-button @click="router.push('/tickets')">{{ store.permName('service:dashboard:view:my-ticket','我的工单') }}</a-button>
+        <a-button v-if="store.can('service:pool:list')" @click="router.push('/pool')">
+          {{ store.permName('service:pool:list', '工单池') }}
+        </a-button>
+        <a-button v-if="store.can('service:catalog:list')" @click="router.push('/catalog')">
+          {{ store.permName('service:catalog:list', '服务目录') }}
+        </a-button>
       </a-space>
     </div>
   </div>
@@ -21,6 +25,8 @@
 import { onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { get } from '@/api/app'
+import { useUserStore } from '@/stores/user'
+const store = useUserStore()
 const router = useRouter()
 const data = reactive<Record<string, number>>({})
 onMounted(async () => {

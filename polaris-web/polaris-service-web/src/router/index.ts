@@ -14,7 +14,7 @@ const router = createRouter({
         { path: '', redirect: '/dashboard' },
         { path: 'dashboard', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '工作台', perm: 'service:dashboard:view' } },
         { path: 'catalog', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '服务目录', perm: 'service:catalog:list' } },
-        { path: 'submit', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '提交工单', perm: 'service:submit:create' } },
+        { path: 'submit', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '提交工单', perm: 'service:catalog:list:submit-ticket' } },
         { path: 'tickets', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '我的工单', perm: 'service:ticket:list', page: 'tickets' } },
         { path: 'detail', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '工单详情', perm: 'service:detail:list' } },
         { path: 'pool', component: () => import('@/views/DesignServiceView.vue'), meta: { title: '工单池', perm: 'service:pool:list', page: 'pool' } },
