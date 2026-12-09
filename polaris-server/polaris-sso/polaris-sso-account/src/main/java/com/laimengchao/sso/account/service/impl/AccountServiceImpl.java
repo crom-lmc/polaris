@@ -397,6 +397,7 @@ public class AccountServiceImpl implements AccountService {
         r.setAppCode(app);
         r.setPermissions(permissions);
         r.setMenus(buildMenus(app, permissions));
+        r.setPermissionNames(buildPermissionNames(app, permissions));
         r.setApps(apps);
         return r;
     }
@@ -429,6 +430,22 @@ public class AccountServiceImpl implements AccountService {
         // listAll 已按 sort 排序；这里再稳定排一次，确保任意调用方拿到的顺序一致
         menus.sort(Comparator.comparingInt(MenuMeta::getSort));
         return menus;
+    }
+
+    /**
+     * 当前账户在该应用内可见权限点的 code→name 映射，随身份快照下发。
+     * 前端按钮/卡片/Tab 的展示名称只认这里的值：改 sso_permission.name 即生效。
+     * 只放已授权码，且只取该应用范围，避免下发无关名称。
+     */
+    private Map<String, String> buildPermissionNames(String app, List<String> permissions) {
+        Set<String> granted = new HashSet<>(permissions);
+        Map<String, String> names = new HashMap<>();
+        for (PermissionVO p : permissionService.listAll(app)) {
+            if (p.getCode() != null && granted.contains(p.getCode()) && p.getName() != null) {
+                names.put(p.getCode(), p.getName());
+            }
+        }
+        return names;
     }
 
     // ---------------- 内部工具 ----------------

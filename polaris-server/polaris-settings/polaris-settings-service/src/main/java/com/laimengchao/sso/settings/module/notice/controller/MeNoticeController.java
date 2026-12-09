@@ -4,6 +4,7 @@ import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.settings.module.notice.service.NoticeAttachmentService;
 import com.laimengchao.sso.settings.module.notice.service.NoticeService;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeMessageVO;
@@ -79,7 +80,14 @@ public class MeNoticeController {
 
     @PostMapping("/my/read-all")
     public R<Integer> markAllRead() {
-        return R.ok(noticeService.markAllRead(currentAccountId()));
+        // 不走 settings 的 @Permit 切面：调用方是统一账号中心（app=sso-center），
+        // 会被切面的应用域校验拒绝。这里手工校验同一个权限码，保证前后端口径一致。
+        SecurityUser user = SecurityUtils.currentUser()
+                .orElseThrow(() -> new BizException(ErrorCode.UNAUTHORIZED));
+        if (!user.isSuperAdmin() && !user.getPermissions().contains(PermissionCodes.MESSAGES_MARK_ALL_READ)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "无权限：" + PermissionCodes.MESSAGES_MARK_ALL_READ);
+        }
+        return R.ok(noticeService.markAllRead(user.getAccountId()));
     }
 
     /**

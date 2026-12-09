@@ -36,8 +36,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 启动初始化：内置超级管理员账户 + SUPER_ADMIN 角色 + 全部内置权限。
- * 「存在则跳过」，重复启动安全。生产请通过环境变量修改默认口令。
+ * 启动初始化：内置超级管理员账户 + SUPER_ADMIN 角色 + 权限树授权。
+ *
+ * <p>权限点本身不再由代码播种，唯一真相源是按《权限重构层级清单》生成的覆盖 SQL；
+ * 这里只保证 SUPER_ADMIN 自动拿到权限表里现有的全部权限。重复启动安全。
+ * 生产请通过环境变量修改默认口令。
  */
 @Slf4j
 @Component
@@ -65,7 +68,8 @@ public class BootstrapInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         migrateSchema();
-        initPermissions();
+        // 权限点不再由代码播种：文档覆盖 SQL 是唯一真相源，避免旧权限码在重启后复活。
+        // initPermissions();
         initNoticeRoleBindings();
         initMeetingRoleBindings();
         initForumAdmin();
@@ -204,8 +208,7 @@ public class BootstrapInitializer implements ApplicationRunner {
         seedPermissions(PermissionConstants.PLATFORM_APP, PermissionConstants.BUILTIN);
         // 业务应用 ehr 的权限码（通知管理）同样幂等播种：sso_permission 按 app_code 隔离
         seedPermissions(PermissionConstants.EHR_APP, PermissionConstants.EHR_BUILTIN);
-        // 论坛双应用域：前台（北极星空）只有写操作码，管理端（北极星核）保留完整后台权限树
-        seedPermissions(PermissionConstants.FORUM_APP, PermissionConstants.FORUM_MEMBER_BUILTIN);
+        // 论坛前台不建权限点；管理端（北极星核）权限树由文档覆盖 SQL 提供
         seedPermissions(PermissionConstants.FORUM_ADMIN_APP, PermissionConstants.FORUM_ADMIN_BUILTIN);
         // 接口开放平台：管理端权限树 + 四类开放 API 调用码 + 邮件出站码
         seedPermissions(PermissionConstants.OPENAPI_APP, PermissionConstants.OPENAPI_BUILTIN);
@@ -268,7 +271,16 @@ public class BootstrapInitializer implements ApplicationRunner {
     private void initNoticeRoleBindings() {
         boolean changed = bindRolePermissions(PermissionConstants.NOTICE_ROLE_CODES,
                 PermissionConstants.PLATFORM_APP,
-                PermissionConstants.MENU_NOTICE, PermissionConstants.NOTICE_VIEW);
+                PermissionConstants.MENU_NOTICE, PermissionConstants.NOTICE_VIEW,
+                PermissionConstants.NOTICE_SEARCH, PermissionConstants.NOTICE_RESET);
+        // 待办提醒是员工自助能力：页签与查询/置读按钮随 EMPLOYEE_SELF 默认授权，
+        // 与其它「我的」页面一致，避免新码上线后所有非超管账号都看不到按钮。
+        changed |= bindRolePermissions(PermissionConstants.NOTICE_ROLE_CODES,
+                PermissionConstants.PLATFORM_APP,
+                PermissionConstants.MENU_MESSAGES,
+                PermissionConstants.MESSAGES_TODO, PermissionConstants.MESSAGES_MESSAGE,
+                PermissionConstants.MESSAGES_SEARCH, PermissionConstants.MESSAGES_RESET,
+                PermissionConstants.MESSAGES_MARK_ALL_READ);
         changed |= bindRolePermissions(PermissionConstants.ANNOUNCEMENT_MANAGE_ROLE_CODES,
                 PermissionConstants.EHR_APP,
                 PermissionConstants.EHR_MENU_ANNOUNCEMENT, PermissionConstants.EHR_ANNOUNCEMENT_MANAGE);
@@ -484,11 +496,11 @@ public class BootstrapInitializer implements ApplicationRunner {
     }
 
     /**
-     * 初始化论坛用户角色（北极星空前台）。权限只含写操作码，查看类不设权限。
+     * 初始化论坛用户角色（北极星空前台）。
      *
-     * <p>角色权限每次启动按内置清单补齐；账号绑定只在角色首次创建时回填一次，
-     * 之后由「账号管理」授权论坛应用时同步（见 {@code AccountAppServiceImpl}），
-     * 避免重启把管理员手工撤销的授权又加回来。
+     * <p>forum 前台不进入用户 RBAC，不授予任何权限码；该角色只用于标记论坛应用访问权。
+     * 账号绑定只在角色首次创建时回填一次，之后由「账号管理」授权论坛应用时同步
+     * （见 {@code AccountAppServiceImpl}），避免重启把管理员手工撤销的授权又加回来。
      */
     private void initForumMemberRole() {
         SsoRole role = roleMapper.selectByCode(PermissionConstants.FORUM_MEMBER_ROLE_CODE);
@@ -498,16 +510,11 @@ public class BootstrapInitializer implements ApplicationRunner {
             role.setCode(PermissionConstants.FORUM_MEMBER_ROLE_CODE);
             role.setAppCode(PermissionConstants.FORUM_APP);
             role.setName("论坛用户");
-            role.setRemark("内置：北极星空前台写操作权限，查看类不设权限");
+            role.setRemark("内置：北极星空前台应用访问权，不授予权限码");
             roleMapper.insert(role);
             log.info("已播种论坛用户角色：{}", PermissionConstants.FORUM_MEMBER_ROLE_CODE);
         }
 
-        String[] permCodes = PermissionConstants.FORUM_MEMBER_PERMISSIONS.toArray(String[]::new);
-        if (bindRolePermissions(List.of(PermissionConstants.FORUM_MEMBER_ROLE_CODE),
-                PermissionConstants.FORUM_APP, permCodes)) {
-            log.info("论坛用户角色权限已补齐");
-        }
         if (!firstCreated) {
             return;
         }

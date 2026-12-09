@@ -61,19 +61,19 @@ public class AdminAlarmController {
     }
 
     @PostMapping("/rules")
-    @Permit(PermissionCodes.JOB_MANAGE)
+    @Permit({PermissionCodes.JOB_ALARM_CREATE, PermissionCodes.JOB_MANAGE})
     public R<JobAlarm> createRule(@RequestBody AlarmRuleRequest req) {
         return R.ok(alarmService.saveRule(null, req));
     }
 
     @PutMapping("/rules/{id}")
-    @Permit(PermissionCodes.JOB_MANAGE)
+    @Permit({PermissionCodes.JOB_ALARM_EDIT, PermissionCodes.JOB_MANAGE})
     public R<JobAlarm> updateRule(@PathVariable Long id, @RequestBody AlarmRuleRequest req) {
         return R.ok(alarmService.saveRule(id, req));
     }
 
     @DeleteMapping("/rules/{id}")
-    @Permit(PermissionCodes.JOB_MANAGE)
+    @Permit({PermissionCodes.JOB_ALARM_DELETE, PermissionCodes.JOB_MANAGE})
     public R<Void> deleteRule(@PathVariable Long id) {
         alarmService.deleteRule(id);
         return R.ok();

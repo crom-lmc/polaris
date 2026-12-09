@@ -13,7 +13,6 @@ import com.laimengchao.sso.account.service.AccountService;
 import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,12 +63,8 @@ public class AccountController {
         return R.ok(accountService.update(id, req));
     }
 
-    @DeleteMapping("/{id}")
-    @Permit(PermissionConstants.ACCOUNT_DELETE)
-    public R<Void> delete(@PathVariable Long id) {
-        accountService.delete(id);
-        return R.ok();
-    }
+    // 账号删除不在权限清单内：统一走「禁用」，避免文档外权限码。
+    // 如需物理删除，请由运维按数据治理流程处理，不再暴露该接口。
 
     @PostMapping("/{id}/enable")
     @Permit(PermissionConstants.ACCOUNT_ENABLE)

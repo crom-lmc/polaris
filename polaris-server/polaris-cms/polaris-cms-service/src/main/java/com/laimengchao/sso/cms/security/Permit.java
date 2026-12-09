@@ -10,7 +10,7 @@ import java.lang.annotation.Target;
  *
  * <pre>
  *   &#64;Permit("article:edit")                    // 需要 article:edit
- *   &#64;Permit(value = {"article:publish", "article:audit"})  // 任一即可
+ *   &#64;Permit(value = {"article:view:publish", "article:audit"})  // 任一即可
  * </pre>
  */
 @Target(ElementType.METHOD)

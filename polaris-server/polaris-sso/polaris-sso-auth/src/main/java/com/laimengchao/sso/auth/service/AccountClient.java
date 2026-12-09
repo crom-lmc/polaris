@@ -196,6 +196,7 @@ public class AccountClient {
                     meta.setParentCode(m.getParentCode());
                     return meta;
                 }).toList());
+        target.setPermissionNames(user.getPermissionNames());
         target.setApps(user.getApps());
         return target;
     }

@@ -100,7 +100,7 @@ public class FileAdminController {
      * mode: IMAGE / PDF / TEXT / UNSUPPORTED；url 为内联预览签名链接（TEXT 需前端文本渲染）。
      */
     @GetMapping("/files/{id}/preview")
-    @Permit(PermissionCodes.FILE_DOWNLOAD)
+    @Permit({PermissionCodes.FILE_FILES_PREVIEW, PermissionCodes.FILE_DOWNLOAD})
     public R<Map<String, Object>> preview(@PathVariable("id") String id, HttpServletRequest request) {
         FileObject obj = fileService.meta(id);
         if (obj == null) {
@@ -203,7 +203,7 @@ public class FileAdminController {
 
     /** 回收站恢复。 */
     @PostMapping("/files/{id}/restore")
-    @Permit(PermissionCodes.FILE_DELETE)
+    @Permit({PermissionCodes.FILE_DELETE_RESTORE, PermissionCodes.FILE_DELETE})
     @AuditLog(action = "FILE_RESTORE", targetType = "FILE")
     public R<Void> restore(@PathVariable("id") String id) {
         fileService.restore(id);
@@ -212,7 +212,7 @@ public class FileAdminController {
 
     /** 回收站彻底删除（物理删字节，秒传共享时保留字节）。 */
     @DeleteMapping("/files/{id}/purge")
-    @Permit(PermissionCodes.FILE_DELETE)
+    @Permit({PermissionCodes.FILE_DELETE_PURGE, PermissionCodes.FILE_DELETE})
     @AuditLog(action = "FILE_PURGE", targetType = "FILE")
     public R<Void> purge(@PathVariable("id") String id) {
         fileService.purge(id);
@@ -226,7 +226,7 @@ public class FileAdminController {
     }
 
     @PutMapping("/policies")
-    @Permit(PermissionCodes.FILE_POLICY_EDIT)
+    @Permit({PermissionCodes.FILE_POLICY_EDIT, PermissionCodes.FILE_POLICY_EDIT_EDIT})
     @AuditLog(action = "FILE_POLICY_SAVE", targetType = "FILE_POLICY")
     public R<Void> savePolicy(@RequestBody StoragePolicyRequest policy) {
         fileService.savePolicy(policy);

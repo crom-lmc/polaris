@@ -97,8 +97,8 @@ public class PermissionServiceImpl implements PermissionService {
                 "权限码只能是小写字母开头，含小写字母/数字/冒号/下划线/中划线，2-64 位");
 
         int type = req.getType() == null ? PermissionType.BUTTON.getCode() : req.getType();
-        Asserts.isTrue(type == PermissionType.MENU.getCode() || type == PermissionType.BUTTON.getCode(),
-                ErrorCode.PARAM_ERROR, "权限类型只能是 1(菜单) 或 2(按钮)");
+        Asserts.isTrue(PermissionType.isValid(type), ErrorCode.PARAM_ERROR,
+                "权限类型只能是 1(菜单) 2(按钮) 3(Tab) 4(卡片)");
         Long parentId = resolveParentId(appCode, req);
         checkParent(parentId, appCode);
 
@@ -131,13 +131,14 @@ public class PermissionServiceImpl implements PermissionService {
         int type = req.getType() == null ? (p.getType() == null ? PermissionType.BUTTON.getCode() : p.getType())
                 : req.getType();
         if (req.getType() != null) {
-            Asserts.isTrue(type == PermissionType.MENU.getCode() || type == PermissionType.BUTTON.getCode(),
-                    ErrorCode.PARAM_ERROR, "权限类型只能是 1(菜单) 或 2(按钮)");
-            // 菜单降级成按钮前必须没有子节点，否则子节点会变成孤儿
-            if (type == PermissionType.BUTTON.getCode() && p.getType() != null
+            Asserts.isTrue(PermissionType.isValid(type), ErrorCode.PARAM_ERROR,
+                    "权限类型只能是 1(菜单) 2(按钮) 3(Tab) 4(卡片)");
+            // 菜单降级成非菜单（按钮/Tab/卡片）前必须没有子节点，否则子节点会变成孤儿
+            // checkParent 只允许挂在菜单类型下，非菜单节点不能作为上级
+            if (type != PermissionType.MENU.getCode() && p.getType() != null
                     && p.getType() == PermissionType.MENU.getCode()) {
                 Asserts.isTrue(childrenOf(id).isEmpty(), ErrorCode.CONFLICT,
-                        "该菜单下还有子权限，不能改为按钮类型");
+                        "该菜单下还有子权限，不能改为非菜单类型");
             }
         }
 
@@ -387,8 +388,8 @@ public class PermissionServiceImpl implements PermissionService {
         Asserts.isTrue(CODE_PATTERN.matcher(code).matches(), ErrorCode.PARAM_ERROR,
                 "权限码格式不合法：" + code);
         int type = item.getType() == null ? PermissionType.BUTTON.getCode() : item.getType();
-        Asserts.isTrue(type == PermissionType.MENU.getCode() || type == PermissionType.BUTTON.getCode(),
-                ErrorCode.PARAM_ERROR, "权限类型只能是 1(菜单) 或 2(按钮)：" + code);
+        Asserts.isTrue(PermissionType.isValid(type), ErrorCode.PARAM_ERROR,
+                "权限类型只能是 1(菜单) 2(按钮) 3(Tab) 4(卡片)：" + code);
         Long parentId = resolveParentId(appCode, item);
 
         SsoPermission cur = permissionMapper.selectByCode(appCode, code);

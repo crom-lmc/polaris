@@ -6,7 +6,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 权限实体。type=1 菜单（页面级），type=2 按钮（操作级/按钮级权限）。
+ * 权限实体。type=1 菜单（页面级），type=2 按钮（操作级），type=3 Tab（页签级），type=4 卡片（统计卡片）。
  * code 形如 account:create，是 @Permit 注解与前端按钮显隐的契约。
  *
  * <p>{@code appCode} 决定这条权限属于哪个应用：{@code sso} 是平台自身（内置 28 个码），

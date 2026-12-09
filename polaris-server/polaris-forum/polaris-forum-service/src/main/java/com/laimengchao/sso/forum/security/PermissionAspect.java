@@ -21,6 +21,8 @@ import java.util.Set;
  *
  * <p>论坛双应用域：管理端接口对应 {@code forum-admin}，前台写操作对应 {@code forum}。
  * 作用域不匹配一律拒绝，前台令牌进不了管理端，管理端令牌也不会被前台码误判。
+ * 前台 {@code forum} 不进入用户 RBAC（权限清单未建前台权限码），只需登录和作用域正确；
+ * 管理端仍按 {@code forum-admin} 权限码校验。
  */
 @Slf4j
 @Aspect
@@ -42,6 +44,11 @@ public class PermissionAspect {
                     user.getUsername(), joinPoint.getSignature().toShortString());
             throw new BizException(ErrorCode.FORBIDDEN,
                     "该接口仅限 " + expectedApp + " 令牌访问（当前作用域：" + user.getAppCode() + "）");
+        }
+        // 论坛前台不纳入用户 RBAC：权限清单未给 forum 应用建任何权限码，
+        // 登录且令牌作用域正确即可；管理端仍按 forum-admin 权限码校验。
+        if (PermissionCodes.APP_FORUM.equals(expectedApp)) {
+            return;
         }
         if (user.isSuperAdmin()) {
             return;

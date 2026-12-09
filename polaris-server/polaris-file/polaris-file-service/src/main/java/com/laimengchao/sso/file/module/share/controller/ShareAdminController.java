@@ -34,14 +34,14 @@ public class ShareAdminController {
     }
 
     @PostMapping
-    @Permit(PermissionCodes.FILE_DOWNLOAD)
+    @Permit({PermissionCodes.FILE_DOWNLOAD_SHARE, PermissionCodes.FILE_DOWNLOAD})
     @AuditLog(action = "FILE_SHARE_CREATE", targetType = "FILE_SHARE")
     public R<FileShare> create(@RequestBody ShareCreateRequest request) {
         return R.ok(shareService.create(request, AccountContext.getAccountId()));
     }
 
     @DeleteMapping("/{id}")
-    @Permit(PermissionCodes.FILE_DOWNLOAD)
+    @Permit({PermissionCodes.FILE_DOWNLOAD_WITHDRAW, PermissionCodes.FILE_DOWNLOAD})
     @AuditLog(action = "FILE_SHARE_REVOKE", targetType = "FILE_SHARE")
     public R<Void> revoke(@PathVariable("id") String id) {
         shareService.revoke(Long.valueOf(id), AccountContext.getAccountId());

@@ -39,6 +39,7 @@ public final class PermissionCodes {
     public static final String SSO_MENU_PERMISSION = "permission";
     public static final String SSO_MENU_APP = "app";
     public static final String SSO_MENU_NOTICE = "notice";
+    public static final String SSO_MENU_MESSAGES = "messages";
 
     /* 账户按钮 */
     public static final String ACCOUNT_LIST = "account:list";
@@ -73,6 +74,15 @@ public final class PermissionCodes {
 
     /* 通知中心（账号中心展示人力中心发布的内部通知） */
     public static final String NOTICE_VIEW = "notice:view";
+    public static final String NOTICE_SEARCH = "notice:search";
+    public static final String NOTICE_RESET = "notice:reset";
+
+    /* 待办提醒（账号中心员工自助） */
+    public static final String MESSAGES_TODO = "messages:todo";
+    public static final String MESSAGES_MESSAGE = "messages:message";
+    public static final String MESSAGES_SEARCH = "messages:search";
+    public static final String MESSAGES_RESET = "messages:reset";
+    public static final String MESSAGES_MARK_ALL_READ = "messages:mark-all-read";
 
     /* ============================================================
      * EHR 人力中心（app_code = ehr）
@@ -227,7 +237,7 @@ public final class PermissionCodes {
     public static final String APPROVAL_CC = "approval:cc";
     public static final String APPROVAL_DELEGATED = "approval:delegated";
     public static final String APPROVAL_HANDOVER = "approval:handover";
-    public static final String APPROVAL_RESIGN = "approval:resign";
+    public static final String APPROVAL_RESIGN = "resign";
     /* 审批中心：按钮 */
     public static final String APPROVAL_TODO_APPROVE = "approval:todo:approve";
     public static final String APPROVAL_TODO_REJECT = "approval:todo:reject";
@@ -235,9 +245,9 @@ public final class PermissionCodes {
     public static final String APPROVAL_TODO_ADD_SIGN = "approval:todo:add-sign";
     public static final String APPROVAL_STARTED_WITHDRAW = "approval:started:withdraw";
     public static final String APPROVAL_HANDOVER_CONFIRM = "approval:handover:confirm";
-    public static final String APPROVAL_RESIGN_APPLY = "approval:resign:apply";
-    public static final String APPROVAL_RESIGN_CANCEL = "approval:resign:cancel";
-    public static final String APPROVAL_RESIGN_VIEW_ALL = "approval:resign:view-all";
+    public static final String APPROVAL_RESIGN_APPLY = "resign:apply";
+    public static final String APPROVAL_RESIGN_CANCEL = "resign:apply:withdraw";
+    public static final String APPROVAL_RESIGN_VIEW_ALL = "resign:view-all";
 
     /* 通知管理（人力中心） */
     public static final String ANNOUNCEMENT_MANAGE = "announcement:manage";
@@ -248,6 +258,9 @@ public final class PermissionCodes {
     public static final String JOB_MENU = "job";
     public static final String JOB_VIEW = "job:view";
     public static final String JOB_MANAGE = "job:manage";
+    public static final String JOB_ALARM_CREATE = "job:alarm:create";
+    public static final String JOB_ALARM_EDIT = "job:alarm:edit";
+    public static final String JOB_ALARM_DELETE = "job:alarm:delete";
     public static final String JOB_RUN = "job:run";
     public static final String LOG_VIEW = "log:view";
 
@@ -302,11 +315,11 @@ public final class PermissionCodes {
     /* 文章 */
     public static final String ARTICLE_CREATE = "article:create";
     public static final String ARTICLE_EDIT = "article:edit";
-    public static final String ARTICLE_PUBLISH = "article:publish";
+    public static final String ARTICLE_PUBLISH = "article:view:publish";
     public static final String ARTICLE_DELETE = "article:delete";
     public static final String ARTICLE_VIEW = "article:view";
     public static final String ARTICLE_AUDIT = "article:audit";
-    public static final String ARTICLE_PIN = "article:pin";
+    public static final String ARTICLE_PIN = "article:view:pin";
     public static final String ARTICLE_ROLLBACK = "article:rollback";
     public static final String ARTICLE_VERSION = "article:version";
 
@@ -469,6 +482,7 @@ public final class PermissionCodes {
     public static final String OPENAPI_LOG_EXPORT = "openapi:log:export";
     public static final String OPENAPI_STAT_VIEW = "openapi:stat:view";
     public static final String OPENAPI_SETTING_EDIT = "openapi:setting:edit";
+    public static final String OPENAPI_SETTING_REFRESH = "openapi:setting:refresh";
 
     /* 开放 API 调用权限码（注册在 openapi 域，授权给第三方应用） */
     public static final String INBOUND_MASTER_LIST = "inbound:master:list";
@@ -493,17 +507,29 @@ public final class PermissionCodes {
     public static final String FILE_MENU_POLICY = "file:policy";
 
     /* 管理端按钮 */
-    public static final String FILE_OVERVIEW_VIEW = "file:overview:view";
-    public static final String FILE_LIST = "file:list";
+    public static final String FILE_OVERVIEW_VIEW = "file:overview";
+    public static final String FILE_LIST = "file:files";
     public static final String FILE_UPLOAD = "file:upload";
     public static final String FILE_DOWNLOAD = "file:download";
     public static final String FILE_DELETE = "file:delete";
+    public static final String FILE_FILES_PREVIEW = "file:files:preview";
+    public static final String FILE_DOWNLOAD_SHARE = "file:download:share";
+    public static final String FILE_DOWNLOAD_WITHDRAW = "file:download:withdraw";
+    public static final String FILE_DOWNLOAD_COPY_LINK = "file:download:copy-link";
+    public static final String FILE_DOWNLOAD_OPEN = "file:download:open";
+    public static final String FILE_DELETE_RESTORE = "file:delete:restore";
+    public static final String FILE_DELETE_PURGE = "file:delete:purge";
+    public static final String FILE_POLICY_EDIT_EDIT = "file:policy:edit:edit";
     public static final String FILE_POLICY_LIST = "file:policy:list";
     public static final String FILE_POLICY_EDIT = "file:policy:edit";
     /* 附件设置（水印 + 其他附件设置）菜单与按钮 */
     public static final String FILE_MENU_ATTACHMENT_SETTING = "file:attachment-setting";
     public static final String FILE_WATERMARK_VIEW = "file:watermark:view";
     public static final String FILE_WATERMARK_EDIT = "file:watermark:edit";
+    public static final String FILE_WATERMARK_EDIT_WATERMARK = "file:watermark:edit:watermark";
+    public static final String FILE_WATERMARK_EDIT_SAVE = "file:watermark:edit:save";
+    public static final String FILE_WATERMARK_EDIT_EDIT = "file:watermark:edit:edit";
+    public static final String FILE_WATERMARK_EDIT_DELETE = "file:watermark:edit:delete";
 
     /* ============================================================
      * 统一审计中心（app_code = audit）
@@ -643,7 +669,7 @@ public final class PermissionCodes {
     public static final String WIKI_ARTICLE_SUBMIT = "wiki:article:submit";
     public static final String WIKI_ARTICLE_DELETE = "wiki:article:delete";
     public static final String WIKI_ARTICLE_ATTACHMENT_UPLOAD = "wiki:article:attachment:upload";
-    public static final String WIKI_DIR_EDIT = "wiki:dir:edit";
+    public static final String WIKI_DIR_EDIT = "wiki:article:list:kb-manage";
     public static final String WIKI_TEMPLATE_EDIT = "wiki:template:edit";
     public static final String WIKI_TOPIC_EDIT = "wiki:topic:edit";
     public static final String WIKI_FAVORITE_EDIT = "wiki:favorite:edit";
@@ -657,7 +683,7 @@ public final class PermissionCodes {
     /* 一期菜单 */
     public static final String SERVICE_DASHBOARD_VIEW = "service:dashboard:view";
     public static final String SERVICE_CATALOG_LIST = "service:catalog:list";
-    public static final String SERVICE_SUBMIT_CREATE = "service:submit:create";
+    public static final String SERVICE_SUBMIT_CREATE = "service:catalog:list:submit-ticket";
     public static final String SERVICE_TICKET_LIST = "service:ticket:list";
     public static final String SERVICE_DETAIL_LIST = "service:detail:list";
     public static final String SERVICE_POOL_LIST = "service:pool:list";
@@ -671,11 +697,11 @@ public final class PermissionCodes {
     public static final String SERVICE_TODO_LIST = "service:todo:list";
 
     /* 按钮 */
-    public static final String SERVICE_TICKET_CREATE = "service:ticket:create";
+    public static final String SERVICE_TICKET_CREATE = "service:ticket:list:create-ticket";
     public static final String SERVICE_TICKET_EDIT = "service:ticket:edit";
     public static final String SERVICE_TICKET_SUBMIT = "service:ticket:submit";
     public static final String SERVICE_TICKET_DELETE = "service:ticket:delete";
-    public static final String SERVICE_TICKET_CLAIM = "service:ticket:claim";
+    public static final String SERVICE_TICKET_CLAIM = "service:pool:list:claim";
     public static final String SERVICE_TICKET_RESOLVE = "service:ticket:resolve";
     public static final String SERVICE_TICKET_CLOSE = "service:ticket:close";
     /** 申请人催办：与坐席认领/处理权限解耦，避免因缺少坐席码导致催办必 403。 */
@@ -705,7 +731,7 @@ public final class PermissionCodes {
     public static final String ASSET_RECONCILE_LIST = "asset:reconcile:list";
 
     /* 按钮 */
-    public static final String ASSET_CARD_EDIT = "asset:card:edit";
+    public static final String ASSET_CARD_EDIT = "asset:card:list:asset";
     public static final String ASSET_INBOUND_EDIT = "asset:inbound:edit";
     public static final String ASSET_USE_EDIT = "asset:use:edit";
     public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";

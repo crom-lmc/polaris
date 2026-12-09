@@ -21,7 +21,7 @@ public class CreatePermissionRequest {
     private String code;
     private String name;
 
-    /** 1=菜单 2=按钮，默认按钮 */
+    /** 1=菜单 2=按钮 3=Tab 4=卡片，默认按钮 */
     private Integer type;
 
     /** 上级权限ID（菜单做分组节点时填），顶级为 0 */

@@ -28,6 +28,8 @@ public final class PermissionConstants {
     public static final String MENU_APP = "app";
     /** 通知中心（统一账号中心展示人力中心发布的内部通知，员工基本功能） */
     public static final String MENU_NOTICE = "notice";
+    /** 待办提醒（员工基本功能：待办 + 消息） */
+    public static final String MENU_MESSAGES = "messages";
 
     /** 账户模块按钮级权限 */
     public static final String ACCOUNT_LIST = "account:list";
@@ -57,6 +59,8 @@ public final class PermissionConstants {
     public static final String APP_CREATE = "app:create";
     public static final String APP_EDIT = "app:edit";
     public static final String APP_DELETE = "app:delete";
+    /** 停用 / 启用应用：状态变更单独拆码，与内容编辑解耦 */
+    public static final String APP_EDIT_TOGGLE = "app:edit:toggle";
     /** 重置应用密钥：属高危操作，单独拆一个码，避免有编辑权的人随手换掉密钥 */
     public static final String APP_SECRET_RESET = "app:secret:reset";
     /** 给账号分配可访问应用 */
@@ -76,6 +80,15 @@ public final class PermissionConstants {
 
     /** 通知中心按钮级权限 */
     public static final String NOTICE_VIEW = "notice:view";
+    public static final String NOTICE_SEARCH = "notice:search";
+    public static final String NOTICE_RESET = "notice:reset";
+
+    /** 待办提醒：页签与按钮级权限（员工自助） */
+    public static final String MESSAGES_TODO = "messages:todo";
+    public static final String MESSAGES_MESSAGE = "messages:message";
+    public static final String MESSAGES_SEARCH = "messages:search";
+    public static final String MESSAGES_RESET = "messages:reset";
+    public static final String MESSAGES_MARK_ALL_READ = "messages:mark-all-read";
 
     /** 内置权限定义（菜单 + 按钮）。parentCode 为 null 表示顶级菜单。 */
     public record PermDef(String name, String code, PermissionType type, String parentCode, int sort) {
@@ -89,14 +102,22 @@ public final class PermissionConstants {
             new PermDef("角色管理", MENU_ROLE, PermissionType.MENU, null, 2),
             new PermDef("权限管理", MENU_PERMISSION, PermissionType.MENU, null, 3),
             new PermDef("应用管理", MENU_APP, PermissionType.MENU, null, 4),
+            new PermDef("待办提醒", MENU_MESSAGES, PermissionType.MENU, null, 7),
             new PermDef("通知中心", MENU_NOTICE, PermissionType.MENU, null, 6),
             // —— 通知中心按钮 ——
             new PermDef("查看通知", NOTICE_VIEW, PermissionType.BUTTON, MENU_NOTICE, 1),
+            new PermDef("搜索", NOTICE_SEARCH, PermissionType.BUTTON, MENU_NOTICE, 2),
+            new PermDef("重置", NOTICE_RESET, PermissionType.BUTTON, MENU_NOTICE, 3),
+            // —— 待办提醒（员工自助，页面路由 messages） ——
+            new PermDef("待办", MESSAGES_TODO, PermissionType.TAB, MENU_MESSAGES, 0),
+            new PermDef("消息", MESSAGES_MESSAGE, PermissionType.TAB, MENU_MESSAGES, 1),
+            new PermDef("搜索", MESSAGES_SEARCH, PermissionType.BUTTON, MENU_MESSAGES, 2),
+            new PermDef("重置", MESSAGES_RESET, PermissionType.BUTTON, MENU_MESSAGES, 3),
+            new PermDef("全部已读", MESSAGES_MARK_ALL_READ, PermissionType.BUTTON, MENU_MESSAGES, 4),
             // —— 账户按钮 ——
             new PermDef("查询账户", ACCOUNT_LIST, PermissionType.BUTTON, MENU_ACCOUNT, 1),
             new PermDef("新建账户", ACCOUNT_CREATE, PermissionType.BUTTON, MENU_ACCOUNT, 2),
             new PermDef("编辑账户", ACCOUNT_EDIT, PermissionType.BUTTON, MENU_ACCOUNT, 3),
-            new PermDef("删除账户", ACCOUNT_DELETE, PermissionType.BUTTON, MENU_ACCOUNT, 4),
             new PermDef("启用账户", ACCOUNT_ENABLE, PermissionType.BUTTON, MENU_ACCOUNT, 5),
             new PermDef("禁用账户", ACCOUNT_DISABLE, PermissionType.BUTTON, MENU_ACCOUNT, 6),
             new PermDef("解锁账户", ACCOUNT_UNLOCK, PermissionType.BUTTON, MENU_ACCOUNT, 7),
@@ -118,7 +139,8 @@ public final class PermissionConstants {
             new PermDef("新建应用", APP_CREATE, PermissionType.BUTTON, MENU_APP, 2),
             new PermDef("编辑应用", APP_EDIT, PermissionType.BUTTON, MENU_APP, 3),
             new PermDef("删除应用", APP_DELETE, PermissionType.BUTTON, MENU_APP, 4),
-            new PermDef("重置应用密钥", APP_SECRET_RESET, PermissionType.BUTTON, MENU_APP, 5)
+            new PermDef("重置应用密钥", APP_SECRET_RESET, PermissionType.BUTTON, MENU_APP, 5),
+            new PermDef("停用 / 启用应用", APP_EDIT_TOGGLE, PermissionType.BUTTON, MENU_APP, 6)
     );
 
     private PermissionConstants() {
@@ -172,6 +194,7 @@ public final class PermissionConstants {
     public static final String OPENAPI_LOG_EXPORT = "openapi:log:export";
     public static final String OPENAPI_STAT_VIEW = "openapi:stat:view";
     public static final String OPENAPI_SETTING_EDIT = "openapi:setting:edit";
+    public static final String OPENAPI_SETTING_REFRESH = "openapi:setting:refresh";
     /* —— 开放 API 调用权限（授权给第三方应用，无菜单，parentCode=null） —— */
     public static final String INBOUND_MASTER_LIST = "inbound:master:list";
     public static final String INBOUND_DICT_LIST = "inbound:dict:list";
@@ -215,16 +238,9 @@ public final class PermissionConstants {
             new PermDef("导出日志", OPENAPI_LOG_EXPORT, PermissionType.BUTTON, OPENAPI_MENU_LOG, 3),
             new PermDef("查看统计报表", OPENAPI_STAT_VIEW, PermissionType.BUTTON, OPENAPI_MENU_STAT, 1),
             new PermDef("修改平台设置", OPENAPI_SETTING_EDIT, PermissionType.BUTTON, OPENAPI_MENU_SETTING, 1),
-            /* 开放 API 调用权限：无菜单，parentCode=null */
-            new PermDef("获取主数据", INBOUND_MASTER_LIST, PermissionType.BUTTON, null, 20),
-            new PermDef("获取字典", INBOUND_DICT_LIST, PermissionType.BUTTON, null, 21),
-            new PermDef("获取人员信息", INBOUND_EMPLOYEE_LIST, PermissionType.BUTTON, null, 22),
-            new PermDef("获取组织信息", INBOUND_ORG_TREE, PermissionType.BUTTON, null, 23),
-            new PermDef("调用邮件渠道", OUTBOUND_EMAIL_INVOKE, PermissionType.BUTTON, null, 24),
-            new PermDef("上传文件", INBOUND_FILE_UPLOAD, PermissionType.BUTTON, null, 25),
-            new PermDef("查询文件元数据", INBOUND_FILE_META, PermissionType.BUTTON, null, 26),
-            new PermDef("下载文件", INBOUND_FILE_DOWNLOAD, PermissionType.BUTTON, null, 27),
-            new PermDef("删除文件", INBOUND_FILE_DELETE, PermissionType.BUTTON, null, 28)
+            new PermDef("刷新1", OPENAPI_SETTING_REFRESH, PermissionType.BUTTON, OPENAPI_MENU_SETTING, 0)
+            // 开放 API 调用权限（inbound:* / outbound:*）不进入用户 RBAC：
+            // 由开放平台应用凭证 + api_client_app_permission 授权，不放进 sso_permission。
     );
 
     /* ---------- 业务应用 file（统一文件服务）的内置权限 ---------- */
@@ -236,17 +252,29 @@ public final class PermissionConstants {
     public static final String FILE_MENU_FILES = "file:files";
     public static final String FILE_MENU_POLICY = "file:policy";
     /* —— 管理端按钮 —— */
-    public static final String FILE_OVERVIEW_VIEW = "file:overview:view";
-    public static final String FILE_LIST = "file:list";
+    public static final String FILE_OVERVIEW_VIEW = "file:overview";
+    public static final String FILE_LIST = "file:files";
     public static final String FILE_UPLOAD = "file:upload";
     public static final String FILE_DOWNLOAD = "file:download";
     public static final String FILE_DELETE = "file:delete";
+    public static final String FILE_FILES_PREVIEW = "file:files:preview";
+    public static final String FILE_DOWNLOAD_SHARE = "file:download:share";
+    public static final String FILE_DOWNLOAD_WITHDRAW = "file:download:withdraw";
+    public static final String FILE_DOWNLOAD_COPY_LINK = "file:download:copy-link";
+    public static final String FILE_DOWNLOAD_OPEN = "file:download:open";
+    public static final String FILE_DELETE_RESTORE = "file:delete:restore";
+    public static final String FILE_DELETE_PURGE = "file:delete:purge";
+    public static final String FILE_POLICY_EDIT_EDIT = "file:policy:edit:edit";
     public static final String FILE_POLICY_LIST = "file:policy:list";
     public static final String FILE_POLICY_EDIT = "file:policy:edit";
     /* —— 附件设置（水印 + 其他附件设置）—— */
     public static final String FILE_MENU_ATTACHMENT_SETTING = "file:attachment-setting";
     public static final String FILE_WATERMARK_VIEW = "file:watermark:view";
     public static final String FILE_WATERMARK_EDIT = "file:watermark:edit";
+    public static final String FILE_WATERMARK_EDIT_WATERMARK = "file:watermark:edit:watermark";
+    public static final String FILE_WATERMARK_EDIT_SAVE = "file:watermark:edit:save";
+    public static final String FILE_WATERMARK_EDIT_EDIT = "file:watermark:edit:edit";
+    public static final String FILE_WATERMARK_EDIT_DELETE = "file:watermark:edit:delete";
 
     public static final java.util.List<PermDef> FILE_BUILTIN = java.util.List.of(
             new PermDef("统一文件服务-概览", FILE_MENU_OVERVIEW, PermissionType.MENU, null, 1),
@@ -499,7 +527,7 @@ public final class PermissionConstants {
     public static final String WIKI_ARTICLE_SUBMIT = "wiki:article:submit";
     public static final String WIKI_ARTICLE_DELETE = "wiki:article:delete";
     public static final String WIKI_ARTICLE_ATTACHMENT_UPLOAD = "wiki:article:attachment:upload";
-    public static final String WIKI_DIR_EDIT = "wiki:dir:edit";
+    public static final String WIKI_DIR_EDIT = "wiki:article:list:kb-manage";
     public static final String WIKI_TEMPLATE_EDIT = "wiki:template:edit";
     public static final String WIKI_TOPIC_EDIT = "wiki:topic:edit";
     public static final String WIKI_FAVORITE_EDIT = "wiki:favorite:edit";
@@ -534,7 +562,7 @@ public final class PermissionConstants {
     public static final String SERVICE_APP = "service";
     public static final String SERVICE_DASHBOARD_VIEW = "service:dashboard:view";
     public static final String SERVICE_CATALOG_LIST = "service:catalog:list";
-    public static final String SERVICE_SUBMIT_CREATE = "service:submit:create";
+    public static final String SERVICE_SUBMIT_CREATE = "service:catalog:list:submit-ticket";
     public static final String SERVICE_TICKET_LIST = "service:ticket:list";
     public static final String SERVICE_DETAIL_LIST = "service:detail:list";
     public static final String SERVICE_POOL_LIST = "service:pool:list";
@@ -545,11 +573,11 @@ public final class PermissionConstants {
     public static final String SERVICE_SATISFACTION_LIST = "service:satisfaction:list";
     public static final String SERVICE_FAQ_LIST = "service:faq:list";
     public static final String SERVICE_TODO_LIST = "service:todo:list";
-    public static final String SERVICE_TICKET_CREATE = "service:ticket:create";
+    public static final String SERVICE_TICKET_CREATE = "service:ticket:list:create-ticket";
     public static final String SERVICE_TICKET_EDIT = "service:ticket:edit";
     public static final String SERVICE_TICKET_SUBMIT = "service:ticket:submit";
     public static final String SERVICE_TICKET_DELETE = "service:ticket:delete";
-    public static final String SERVICE_TICKET_CLAIM = "service:ticket:claim";
+    public static final String SERVICE_TICKET_CLAIM = "service:pool:list:claim";
     public static final String SERVICE_TICKET_RESOLVE = "service:ticket:resolve";
     public static final String SERVICE_TICKET_CLOSE = "service:ticket:close";
     public static final String SERVICE_TICKET_URGE = "service:ticket:urge";
@@ -600,7 +628,7 @@ public final class PermissionConstants {
     public static final String ASSET_DEPRECIATION_LIST = "asset:depreciation:list";
     public static final String ASSET_DISPOSE_LIST = "asset:dispose:list";
     public static final String ASSET_RECONCILE_LIST = "asset:reconcile:list";
-    public static final String ASSET_CARD_EDIT = "asset:card:edit";
+    public static final String ASSET_CARD_EDIT = "asset:card:list:asset";
     public static final String ASSET_INBOUND_EDIT = "asset:inbound:edit";
     public static final String ASSET_USE_EDIT = "asset:use:edit";
     public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";
@@ -744,11 +772,12 @@ public final class PermissionConstants {
     );
 
     /**
-     * 社区论坛（forum / 北极星空）前台的内置权限：只控制需要登录才能操作的按钮。
+     * 社区论坛（forum / 北极星空）前台的写操作常量。
      *
-     * <p>前台没有后台菜单，浏览类接口（帖子、板块、评论、用户主页）完全公开，
-     * 因此这里不设任何 {@code *:view} 码，只有写操作才需要判权。
-     * 默认由 {@link #FORUM_MEMBER_ROLE_CODE} 角色全量授予，撤销即等价于限制该用户的社区互动。
+     * <p>权限清单未给 forum 应用建任何权限码：前台不进入用户 RBAC，
+     * 只要求登录且令牌作用域为 forum（见 forum 的 PermissionAspect）。
+     * 这些常量仅保留给 {@code @Permit} 注解表达语义，不再播种到 sso_permission，
+     * 也不再授予 {@link #FORUM_MEMBER_ROLE_CODE} 角色。
      */
     public static final String FORUM_MENU_OPS = "forum:ops";
     public static final String FORUM_POST_CREATE = "forum:post:create";
@@ -765,27 +794,8 @@ public final class PermissionConstants {
     public static final String FORUM_LOTTERY_DRAW = "forum:lottery:draw";
     public static final String FORUM_GIFT_REDEEM = "forum:gift:redeem";
 
-    public static final java.util.List<PermDef> FORUM_MEMBER_BUILTIN = java.util.List.of(
-            // —— 分组菜单：权限管理里平铺展示，前台没有对应路由 ——
-            new PermDef("社区操作", FORUM_MENU_OPS, PermissionType.MENU, null, 0),
-            new PermDef("发布内容", FORUM_POST_CREATE, PermissionType.BUTTON, FORUM_MENU_OPS, 1),
-            new PermDef("发表评论", FORUM_COMMENT_CREATE, PermissionType.BUTTON, FORUM_MENU_OPS, 2),
-            new PermDef("点赞/取消点赞", FORUM_LIKE, PermissionType.BUTTON, FORUM_MENU_OPS, 3),
-            new PermDef("收藏/取消收藏", FORUM_FAVORITE, PermissionType.BUTTON, FORUM_MENU_OPS, 4),
-            new PermDef("关注/取消关注", FORUM_FOLLOW, PermissionType.BUTTON, FORUM_MENU_OPS, 5),
-            new PermDef("举报内容", FORUM_REPORT_CREATE, PermissionType.BUTTON, FORUM_MENU_OPS, 6),
-            new PermDef("参与投票", FORUM_VOTE, PermissionType.BUTTON, FORUM_MENU_OPS, 7),
-            new PermDef("草稿箱", FORUM_DRAFT, PermissionType.BUTTON, FORUM_MENU_OPS, 8),
-            new PermDef("上传附件", FORUM_ATTACHMENT_UPLOAD, PermissionType.BUTTON, FORUM_MENU_OPS, 9),
-            new PermDef("编辑个人资料", FORUM_PROFILE_EDIT, PermissionType.BUTTON, FORUM_MENU_OPS, 10),
-            new PermDef("每日签到", FORUM_CHECKIN, PermissionType.BUTTON, FORUM_MENU_OPS, 11),
-            new PermDef("积分抽奖", FORUM_LOTTERY_DRAW, PermissionType.BUTTON, FORUM_MENU_OPS, 12),
-            new PermDef("兑换礼品", FORUM_GIFT_REDEEM, PermissionType.BUTTON, FORUM_MENU_OPS, 13)
-    );
-
-    /** 前台操作权限码清单（授给论坛用户角色时用） */
-    public static final java.util.List<String> FORUM_MEMBER_PERMISSIONS =
-            FORUM_MEMBER_BUILTIN.stream().map(PermDef::code).toList();
+    // FORUM_MEMBER_BUILTIN / FORUM_MEMBER_PERMISSIONS 已移除：
+    // forum 前台不建权限点、不授权限码，避免旧码回到角色授权树。
 
     /** 论坛用户：拥有论坛访问权的账号默认绑定该角色，只含前台写操作权限 */
     public static final String FORUM_MEMBER_ROLE_CODE = "FORUM_MEMBER";

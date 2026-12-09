@@ -39,7 +39,7 @@ public class WatermarkAdminController {
     }
 
     @PostMapping
-    @Permit(PermissionCodes.FILE_WATERMARK_EDIT)
+    @Permit({PermissionCodes.FILE_WATERMARK_EDIT, PermissionCodes.FILE_WATERMARK_EDIT_WATERMARK, PermissionCodes.FILE_WATERMARK_EDIT_SAVE, PermissionCodes.FILE_WATERMARK_EDIT_EDIT})
     @AuditLog(action = "FILE_WATERMARK_SAVE", targetType = "FILE_WATERMARK")
     public R<WatermarkConfig> save(@RequestBody WatermarkConfigRequest req) {
         validate(req);
@@ -60,7 +60,7 @@ public class WatermarkAdminController {
     }
 
     @DeleteMapping("/{id}")
-    @Permit(PermissionCodes.FILE_WATERMARK_EDIT)
+    @Permit({PermissionCodes.FILE_WATERMARK_EDIT, PermissionCodes.FILE_WATERMARK_EDIT_DELETE})
     @AuditLog(action = "FILE_WATERMARK_DELETE", targetType = "FILE_WATERMARK")
     public R<Void> delete(@PathVariable("id") String id) {
         try {

@@ -84,6 +84,15 @@ public class ApplicationController {
         return R.ok(applicationService.update(id, req));
     }
 
+    /** 停用 / 启用应用：独立权限码，与内容编辑解耦；只改 status，其余字段不动 */
+    @PutMapping("/{id}/status")
+    @Permit(PermissionConstants.APP_EDIT_TOGGLE)
+    public R<ApplicationVO> toggleStatus(@PathVariable Long id, @RequestBody ApplicationRequest req) {
+        ApplicationRequest onlyStatus = new ApplicationRequest();
+        onlyStatus.setStatus(req == null ? null : req.getStatus());
+        return R.ok(applicationService.update(id, onlyStatus));
+    }
+
     @DeleteMapping("/{id}")
     @Permit(PermissionConstants.APP_DELETE)
     public R<Void> delete(@PathVariable Long id) {

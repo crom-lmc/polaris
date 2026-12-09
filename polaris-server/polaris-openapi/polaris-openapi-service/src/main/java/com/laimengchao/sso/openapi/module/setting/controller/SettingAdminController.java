@@ -37,7 +37,7 @@ public class SettingAdminController {
     private final AccountApi accountApi;
 
     @GetMapping("/list")
-    @Permit(PermissionCodes.OPENAPI_SETTING_EDIT)
+    @Permit({PermissionCodes.OPENAPI_SETTING_EDIT, PermissionCodes.OPENAPI_SETTING_REFRESH})
     public com.laimengchao.sso.common.R<List<ApiOpenSetting>> list() {
         return com.laimengchao.sso.common.R.ok(settingService.list());
     }
@@ -59,7 +59,7 @@ public class SettingAdminController {
      * 应用级未配置时 effectiveFrom=GLOBAL（回退全局），全局也空则 NONE（不限制）。
      */
     @GetMapping("/ip-whitelist")
-    @Permit(PermissionCodes.OPENAPI_SETTING_EDIT)
+    @Permit({PermissionCodes.OPENAPI_SETTING_EDIT, PermissionCodes.OPENAPI_SETTING_REFRESH})
     public com.laimengchao.sso.common.R<List<AppIpWhitelistVo>> ipWhitelist() {
         R<List<AppInfo>> resp;
         try {

@@ -232,8 +232,7 @@ public class ApprovalController {
 
     /** scope=mine 我提交的离职/减员申请；scope=all 全部（需查看全部权限） */
     @GetMapping("/resigns")
-    @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.APPROVAL_RESIGN_APPLY,
-            PermissionCodes.APPROVAL_RESIGN_VIEW_ALL, PermissionCodes.RESIGN_APPLY, PermissionCodes.RESIGN_VIEW_ALL})
+    @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.RESIGN_APPLY, PermissionCodes.RESIGN_VIEW_ALL})
     public R<R.Page<ResignApplyVO>> pageResigns(
             @RequestParam(defaultValue = "mine") String scope,
             @RequestParam(required = false) Integer status,
@@ -244,7 +243,7 @@ public class ApprovalController {
 
     /** 员工自助提交离职申请（被办理人 = 自己），支持独立自助页和审批中心两个入口。 */
     @PostMapping("/resigns")
-    @Permit({PermissionCodes.APPROVAL_RESIGN_APPLY, PermissionCodes.RESIGN_APPLY})
+    @Permit(PermissionCodes.RESIGN_APPLY)
     public R<ResignApplyVO> submitResign(@Valid @RequestBody(required = false) ResignApplyRequest req) {
         return R.ok(resignApplyService.submitSelf(req));
     }
@@ -257,8 +256,7 @@ public class ApprovalController {
 
     /** 单据详情（含交接清单），审批弹窗用 */
     @GetMapping("/resigns/{id}")
-    @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.APPROVAL_RESIGN_APPLY,
-            PermissionCodes.APPROVAL_RESIGN_VIEW_ALL, PermissionCodes.APPROVAL_HANDOVER,
+    @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.APPROVAL_HANDOVER,
             PermissionCodes.RESIGN_APPLY, PermissionCodes.RESIGN_VIEW_ALL, PermissionCodes.EMPLOYEE_RESIGN})
     public R<ResignApplyVO> resignDetail(@PathVariable Long id) {
         return R.ok(resignApplyService.detail(id));
