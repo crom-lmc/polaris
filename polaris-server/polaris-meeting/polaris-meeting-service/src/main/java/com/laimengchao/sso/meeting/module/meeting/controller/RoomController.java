@@ -53,20 +53,20 @@ public class RoomController {
     }
 
     @PostMapping
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_CREATE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<MeetingRoom> save(@RequestBody MeetingRequests.RoomSaveRequest req) {
         return R.ok(roomService.save(req));
     }
 
     @PutMapping("/{id}")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_ROOMS_EDIT, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Void> update(@PathVariable("id") Long id, @RequestBody MeetingRequests.RoomSaveRequest req) {
         roomService.update(id, req);
         return R.ok();
     }
 
     @DeleteMapping("/{id}")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_ROOMS_DELETE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Void> delete(@PathVariable("id") Long id) {
         roomService.delete(id);
         return R.ok();
@@ -74,7 +74,8 @@ public class RoomController {
 
     /** 状态切换：可用 / 维护 / 停用，均不自动取消历史预定 */
     @PostMapping("/{id}/status")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_ROOMS_MAINTAIN, PermissionCodes.MEETING_ROOM_ROOMS_DISABLE,
+            PermissionCodes.MEETING_ROOM_ROOMS_RESTORE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Void> changeStatus(@PathVariable("id") Long id, @RequestBody StatusChangeRequest body) {
         roomService.changeStatus(id, body == null ? null : body.getStatus());
         return R.ok();

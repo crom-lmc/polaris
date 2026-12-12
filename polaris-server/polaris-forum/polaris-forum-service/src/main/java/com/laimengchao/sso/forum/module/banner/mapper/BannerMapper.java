@@ -14,4 +14,6 @@ public interface BannerMapper {
     int insertBanner(Banner values);
 
     int updateBanner(Banner values);
+
+    int deleteBanner(@Param("id") long id);
 }

@@ -52,4 +52,8 @@
     <update id="updateLink">
         UPDATE forum_friend_link SET name=#{name},url=#{url},sort_no=#{sortNo},enabled=#{enabled} WHERE id=#{id}
     </update>
+
+    <delete id="deleteLink">
+        DELETE FROM forum_friend_link WHERE id=#{id}
+    </delete>
 </mapper>

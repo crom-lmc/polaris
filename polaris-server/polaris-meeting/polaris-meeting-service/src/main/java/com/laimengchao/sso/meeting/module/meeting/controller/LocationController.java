@@ -64,7 +64,7 @@ public class LocationController {
     }
 
     @PutMapping("/buildings/{id}")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_LOCATION_EDIT, PermissionCodes.MEETING_ROOM_LOCATION_TOGGLE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Void> updateBuilding(@PathVariable("id") Long id,
                                   @RequestBody MeetingRequests.BuildingSaveRequest req) {
         locationService.updateBuilding(id, req);
@@ -72,7 +72,7 @@ public class LocationController {
     }
 
     @DeleteMapping("/buildings/{id}")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_LOCATION_DELETE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Void> deleteBuilding(@PathVariable("id") Long id) {
         locationService.deleteBuilding(id);
         return R.ok();
@@ -86,21 +86,21 @@ public class LocationController {
     }
 
     @PostMapping("/floors")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_LOCATION_FLOOR_CREATE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<MeetingFloor> saveFloor(@RequestParam("buildingId") Long buildingId,
                                      @RequestBody MeetingRequests.FloorSaveRequest req) {
         return R.ok(locationService.saveFloor(buildingId, req));
     }
 
     @PutMapping("/floors/{id}")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_LOCATION_EDIT, PermissionCodes.MEETING_ROOM_LOCATION_TOGGLE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Void> updateFloor(@PathVariable("id") Long id, @RequestBody MeetingRequests.FloorSaveRequest req) {
         locationService.updateFloor(id, req);
         return R.ok();
     }
 
     @DeleteMapping("/floors/{id}")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_LOCATION_DELETE, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Void> deleteFloor(@PathVariable("id") Long id) {
         locationService.deleteFloor(id);
         return R.ok();

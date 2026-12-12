@@ -19,4 +19,6 @@ public interface SiteMapper {
     int insertLink(FriendLink values);
 
     int updateLink(FriendLink values);
+
+    int deleteLink(@Param("id") long id);
 }

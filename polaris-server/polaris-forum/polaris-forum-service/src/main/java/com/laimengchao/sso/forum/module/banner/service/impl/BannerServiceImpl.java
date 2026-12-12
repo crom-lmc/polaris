@@ -66,6 +66,10 @@ public class BannerServiceImpl implements BannerService {
         return view(require(id));
     }
 
+    public void delete(long id) {
+        if (mapper.deleteBanner(id) != 1) throw new BizException(ErrorCode.NOT_FOUND, "轮播图不存在");
+    }
+
     private Banner require(long id) {
         Banner banner = mapper.findBanner(id);
         if (banner == null) throw new BizException(ErrorCode.NOT_FOUND, "轮播图不存在");

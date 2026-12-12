@@ -27,7 +27,7 @@ public class RoomFileController {
     private final FileApi fileApi;
 
     @PostMapping("/upload")
-    @Permit(PermissionCodes.MEETING_ROOM_EDIT)
+    @Permit({PermissionCodes.MEETING_ROOM_CREATE, PermissionCodes.MEETING_ROOM_ROOMS_EDIT, PermissionCodes.MEETING_ROOM_EDIT})
     public R<Map<String, Object>> upload(@RequestBody UploadBodyRequest body) {
         if (body == null || body.getContent() == null || body.getContent().isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "文件内容不能为空");

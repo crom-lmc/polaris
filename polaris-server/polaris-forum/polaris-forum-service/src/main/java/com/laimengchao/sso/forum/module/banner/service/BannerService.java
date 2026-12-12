@@ -21,4 +21,6 @@ public interface BannerService {
     BannerVO create(BannerRequest body);
 
     BannerVO update(long id, BannerRequest body);
+
+    void delete(long id);
 }

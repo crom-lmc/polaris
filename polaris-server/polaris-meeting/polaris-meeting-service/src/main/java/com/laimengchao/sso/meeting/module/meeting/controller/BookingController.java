@@ -55,7 +55,7 @@ public class BookingController {
 
     /** 被邀请人凭消息链接看详情仍需基础查看权限（booking:list 或 booking:view） */
     @GetMapping("/{id}")
-    @Permit({PermissionCodes.MEETING_BOOKING_LIST, PermissionCodes.MEETING_BOOKING_VIEW})
+    @Permit({PermissionCodes.MEETING_BOOKING_MY_DETAIL, PermissionCodes.MEETING_BOOKING_LIST, PermissionCodes.MEETING_BOOKING_VIEW})
     public R<MeetingBooking> detail(@PathVariable("id") Long id) {
         return R.ok(bookingService.detail(id));
     }
@@ -67,7 +67,7 @@ public class BookingController {
     }
 
     @PutMapping("/{id}")
-    @Permit(PermissionCodes.MEETING_BOOKING_CREATE)
+    @Permit({PermissionCodes.MEETING_BOOKING_EDIT, PermissionCodes.MEETING_BOOKING_CREATE})
     public R<Void> update(@PathVariable("id") Long id, @RequestBody MeetingRequests.BookingSaveRequest req) {
         bookingService.update(id, req);
         return R.ok();

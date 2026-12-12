@@ -2608,6 +2608,8 @@ FROM (
   UNION ALL SELECT 'forum:site:view','查看站点信息','forum:site',1
   UNION ALL SELECT 'forum:site:edit','保存站点信息','forum:site',2
   UNION ALL SELECT 'forum:site:link:manage','友链增删改启停','forum:site',3
+  UNION ALL SELECT 'forum:site:link:manage:delete','删除友链','forum:site',4
+  UNION ALL SELECT 'forum:site:edit:delete-banner','删除轮播图','forum:site',5
   UNION ALL SELECT 'forum:sensitive:view','查看敏感词','forum:sensitive',1
   UNION ALL SELECT 'forum:sensitive:add','新增敏感词','forum:sensitive',2
   UNION ALL SELECT 'forum:sensitive:toggle','启用/停用敏感词','forum:sensitive',3

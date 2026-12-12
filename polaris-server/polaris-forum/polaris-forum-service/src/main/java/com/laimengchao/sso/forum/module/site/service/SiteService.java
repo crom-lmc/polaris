@@ -24,4 +24,6 @@ public interface SiteService {
     FriendLinkVO createLink(FriendLinkRequest body);
 
     FriendLinkVO updateLink(long id, FriendLinkRequest body);
+
+    void deleteLink(long id);
 }

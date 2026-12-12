@@ -39,4 +39,8 @@
         UPDATE forum_banner SET title=#{title},image_attachment_id=#{imageAttachmentId},
         link_url=#{linkUrl},sort_no=#{sortNo},enabled=#{enabled} WHERE id=#{id}
     </update>
+
+    <delete id="deleteBanner">
+        DELETE FROM forum_banner WHERE id=#{id}
+    </delete>
 </mapper>

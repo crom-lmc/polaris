@@ -81,6 +81,10 @@ public class SiteServiceImpl implements SiteService {
         return linkView(requireLink(id));
     }
 
+    public void deleteLink(long id) {
+        if (mapper.deleteLink(id) != 1) throw new BizException(ErrorCode.NOT_FOUND, "友情链接不存在");
+    }
+
     private SiteConfig config() {
         SiteConfig config = mapper.findConfig();
         if (config == null) throw new BizException(ErrorCode.NOT_FOUND, "站点配置不存在");

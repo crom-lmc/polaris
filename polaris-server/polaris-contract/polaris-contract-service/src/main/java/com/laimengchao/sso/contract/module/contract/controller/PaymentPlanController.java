@@ -79,7 +79,7 @@ public class PaymentPlanController {
     }
 
     @DeleteMapping("/{id}")
-    @Permit(PermissionCodes.CONTRACT_PAYMENT_EDIT)
+    @Permit({PermissionCodes.CONTRACT_PAYMENT_PURCHASE_DELETE, PermissionCodes.CONTRACT_PAYMENT_SALES_DELETE, PermissionCodes.CONTRACT_PAYMENT_EDIT})
     public R<Void> delete(@PathVariable("id") Long id) {
         planService.delete(id);
         return R.ok();

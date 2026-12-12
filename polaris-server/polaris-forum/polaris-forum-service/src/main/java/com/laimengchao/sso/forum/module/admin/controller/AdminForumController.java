@@ -91,6 +91,13 @@ public class AdminForumController {
         return R.ok(bannerService.update(id, body));
     }
 
+    @Permit(PermissionCodes.FORUM_SITE_BANNER_DELETE)
+    @DeleteMapping("/banners/{id}")
+    public R<Void> deleteBanner(@PathVariable long id) {
+        bannerService.delete(id);
+        return R.ok();
+    }
+
     @Permit(PermissionCodes.FORUM_SITE_VIEW)
     @GetMapping("/site")
     public R<SiteConfig> site() {
@@ -119,6 +126,13 @@ public class AdminForumController {
     @PatchMapping("/friend-links/{id}")
     public R<FriendLinkVO> updateFriendLink(@PathVariable long id, @RequestBody FriendLinkRequest body) {
         return R.ok(siteService.updateLink(id, body));
+    }
+
+    @Permit(PermissionCodes.FORUM_SITE_LINK_DELETE)
+    @DeleteMapping("/friend-links/{id}")
+    public R<Void> deleteFriendLink(@PathVariable long id) {
+        siteService.deleteLink(id);
+        return R.ok();
     }
 
     @Permit(PermissionCodes.FORUM_TAXONOMY_VIEW)

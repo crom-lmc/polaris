@@ -111,7 +111,7 @@ public class PurchasePlanController {
     }
 
     @DeleteMapping("/{id}")
-    @Permit(PermissionCodes.CONTRACT_PLAN_EDIT)
+    @Permit({PermissionCodes.CONTRACT_PLAN_LIST_DELETE, PermissionCodes.CONTRACT_PLAN_EDIT})
     public R<Void> delete(@PathVariable("id") Long id) {
         planService.delete(id);
         return R.ok();

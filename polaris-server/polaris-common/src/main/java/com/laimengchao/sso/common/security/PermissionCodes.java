@@ -139,6 +139,12 @@ public final class PermissionCodes {
     public static final String RECRUIT_JOBS_DELETE = "recruit:jobs:delete";
     /* 招聘：我的面试按钮 */
     public static final String RECRUIT_INTERVIEWS_FEEDBACK = "recruit:interviews:feedback";
+    /* 招聘：操作列与刷新（前端名称配置化） */
+    public static final String RECRUIT_REFRESH = "recruit:refresh";
+    public static final String RECRUIT_BOARD_CANDIDATE_VIEW = "recruit:board:candidate:view";
+    public static final String RECRUIT_BOARD_CANDIDATE_DETAIL = "recruit:board:candidate:detail";
+    public static final String RECRUIT_BOARD_APPROVAL_DETAIL = "recruit:board:approval-detail";
+    public static final String RECRUIT_OFFERS_APPROVAL_DETAIL = "recruit:offers:approval-detail";
 
     /* 请假：页签 */
     public static final String LEAVE_MINE = "leave:mine";
@@ -214,6 +220,20 @@ public final class PermissionCodes {
     public static final String ATTENDANCE_ANNUAL_ENABLE = "attendance:annual:enable";
     public static final String ATTENDANCE_ANNUAL_GENERATE = "attendance:annual:generate";
     public static final String ATTENDANCE_ANNUAL_RECALCULATE = "attendance:annual:recalculate";
+    /* 考勤：操作列与刷新查询（前端名称配置化） */
+    public static final String ATTENDANCE_OVERTIME_REFRESH = "attendance:overtime:refresh";
+    public static final String ATTENDANCE_OVERTIME_VIEW = "attendance:overtime:view";
+    public static final String ATTENDANCE_OVERTIME_APPROVAL_DETAIL = "attendance:overtime:approval-detail";
+    public static final String ATTENDANCE_MONTHLY_REFRESH = "attendance:monthly:refresh";
+    public static final String ATTENDANCE_MY_REFRESH = "attendance:my:refresh";
+    public static final String ATTENDANCE_DAILY_QUERY = "attendance:daily:query";
+    public static final String ATTENDANCE_PUNCHES_QUERY = "attendance:punches:query";
+    public static final String ATTENDANCE_CORRECTIONS_QUERY = "attendance:corrections:query";
+    public static final String ATTENDANCE_CORRECTIONS_VIEW = "attendance:corrections:view";
+    public static final String ATTENDANCE_CORRECTIONS_APPROVAL_DETAIL = "attendance:corrections:approval-detail";
+    public static final String ATTENDANCE_RULES_REFRESH = "attendance:rules:refresh";
+    public static final String ATTENDANCE_CALENDAR_REFRESH = "attendance:calendar:refresh";
+    public static final String ATTENDANCE_ANNUAL_REFRESH = "attendance:annual:refresh";
 
     /* 人员数据范围 */
     public static final String EMPLOYEE_DATA_ALL = "employee:data:all";
@@ -395,6 +415,8 @@ public final class PermissionCodes {
     public static final String FORUM_SITE_VIEW = "forum:site:view";
     public static final String FORUM_SITE_EDIT = "forum:site:edit";
     public static final String FORUM_SITE_LINK_MANAGE = "forum:site:link:manage";
+    public static final String FORUM_SITE_LINK_DELETE = "forum:site:link:manage:delete";
+    public static final String FORUM_SITE_BANNER_DELETE = "forum:site:edit:delete-banner";
 
     /* 管理端：敏感词管理按钮 */
     public static final String FORUM_SENSITIVE_VIEW = "forum:sensitive:view";
@@ -567,12 +589,27 @@ public final class PermissionCodes {
     /* 菜单（页面级，前端路由 meta.perm） */
     public static final String MEETING_OVERVIEW_VIEW = "meeting:overview:view";
     public static final String MEETING_ROOM_LIST = "meeting:room:list";
+    public static final String MEETING_ROOM_ROOMS = "meeting:room:rooms";
     public static final String MEETING_ROOM_EDIT = "meeting:room:edit";
+    public static final String MEETING_ROOM_LOCATION_REFRESH = "meeting:room:location-refresh";
+    public static final String MEETING_ROOM_LOCATION_FLOOR_CREATE = "meeting:room:location-floor-create";
+    public static final String MEETING_ROOM_LOCATION_EDIT = "meeting:room:location-edit";
+    public static final String MEETING_ROOM_LOCATION_TOGGLE = "meeting:room:location-toggle";
+    public static final String MEETING_ROOM_LOCATION_DELETE = "meeting:room:location-delete";
+    public static final String MEETING_ROOM_CREATE = "meeting:room:create";
+    public static final String MEETING_ROOM_ROOMS_REFRESH = "meeting:room:rooms-refresh";
+    public static final String MEETING_ROOM_ROOMS_EDIT = "meeting:room:rooms-edit";
+    public static final String MEETING_ROOM_ROOMS_MAINTAIN = "meeting:room:rooms-maintain";
+    public static final String MEETING_ROOM_ROOMS_DISABLE = "meeting:room:rooms-disable";
+    public static final String MEETING_ROOM_ROOMS_RESTORE = "meeting:room:rooms-restore";
+    public static final String MEETING_ROOM_ROOMS_DELETE = "meeting:room:rooms-delete";
     public static final String MEETING_BOOKING_VIEW = "meeting:booking:view";
     public static final String MEETING_BOOKING_LIST = "meeting:booking:list";
 
     /* 按钮级（前端 hasPerm + 服务端 @Permit） */
     public static final String MEETING_BOOKING_CREATE = "meeting:booking:create";
+    public static final String MEETING_BOOKING_MY_DETAIL = "meeting:booking:my-detail";
+    public static final String MEETING_BOOKING_EDIT = "meeting:booking:edit";
     public static final String MEETING_BOOKING_CHECKIN = "meeting:booking:checkin";
     public static final String MEETING_BOOKING_EXTEND = "meeting:booking:extend";
     public static final String MEETING_BOOKING_CANCEL = "meeting:booking:cancel";
@@ -612,6 +649,8 @@ public final class PermissionCodes {
     public static final String APP_CONTRACT = "contract";
     public static final String CONTRACT_PLAN_LIST = "contract:plan:list";
     public static final String CONTRACT_PLAN_EDIT = "contract:plan:edit";
+    /** 采购计划草稿删除：独立按钮码，不复用新增/编辑权限 */
+    public static final String CONTRACT_PLAN_LIST_DELETE = "contract:plan:list:delete";
     public static final String CONTRACT_PARTNER_LIST = "contract:partner:list";
     public static final String CONTRACT_PARTNER_EDIT = "contract:partner:edit";
     public static final String CONTRACT_MATERIAL_LIST = "contract:material:list";
@@ -627,6 +666,10 @@ public final class PermissionCodes {
     public static final String CONTRACT_PURCHASE_LEDGER_LIST = "contract:ledger:purchase:list";
     public static final String CONTRACT_SALES_LEDGER_LIST = "contract:ledger:sales:list";
     public static final String CONTRACT_LEDGER_EDIT = "contract:ledger:edit";
+    /** 采购合同草稿删除：独立按钮码，不复用新增/编辑权限 */
+    public static final String CONTRACT_LEDGER_EDIT_DELETE = "contract:ledger:edit:delete";
+    /** 销售合同草稿删除：独立按钮码，不复用新增/编辑权限 */
+    public static final String CONTRACT_SALES_LEDGER_DELETE = "contract:ledger:sales:delete";
     public static final String CONTRACT_ITEM_EDIT = "contract:item:edit";
     public static final String CONTRACT_SIGN_EDIT = "contract:sign:edit";
     public static final String CONTRACT_PAYMENT_LIST = "contract:payment:list";
@@ -634,6 +677,10 @@ public final class PermissionCodes {
     public static final String CONTRACT_PAYMENT_PURCHASE_LIST = "contract:payment:purchase:list";
     public static final String CONTRACT_PAYMENT_SALES_LIST = "contract:payment:sales:list";
     public static final String CONTRACT_PAYMENT_EDIT = "contract:payment:edit";
+    /** 付款计划待申请删除：独立按钮码，不复用发起申请权限 */
+    public static final String CONTRACT_PAYMENT_PURCHASE_DELETE = "contract:payment:purchase:list:delete";
+    /** 收款计划待申请删除：独立按钮码，不复用发起申请权限 */
+    public static final String CONTRACT_PAYMENT_SALES_DELETE = "contract:payment:sales:list:delete";
     public static final String CONTRACT_PARTNER_BANK_VIEW = "contract:partner:bank:view";
     /** 合同附件：各类单据各自独立按钮权限，不复用新增/编辑权限 */
     public static final String CONTRACT_PLAN_ATTACHMENT_UPLOAD = "contract:plan:attachment:upload";

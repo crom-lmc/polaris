@@ -75,6 +75,29 @@ public final class PermissionConstants {
     /** 离职/转正自助页「全部」页签：HR 与部门负责人查看记录，仍受组织数据范围限制 */
     public static final String EHR_RESIGN_VIEW_ALL = "resign:view-all";
     public static final String EHR_REGULARIZE_VIEW_ALL = "regularize:view-all";
+    /** 考勤：操作列与刷新查询（前端名称配置化） */
+    public static final String EHR_ATTENDANCE_OVERTIME_MINE = "attendance:overtime:mine";
+    public static final String EHR_ATTENDANCE_OVERTIME_TEAM = "attendance:overtime:team";
+    public static final String EHR_ATTENDANCE_OVERTIME_ALL = "attendance:overtime:all";
+    public static final String EHR_ATTENDANCE_OVERTIME_REFRESH = "attendance:overtime:refresh";
+    public static final String EHR_ATTENDANCE_OVERTIME_VIEW = "attendance:overtime:view";
+    public static final String EHR_ATTENDANCE_OVERTIME_APPROVAL_DETAIL = "attendance:overtime:approval-detail";
+    public static final String EHR_ATTENDANCE_MONTHLY_REFRESH = "attendance:monthly:refresh";
+    public static final String EHR_ATTENDANCE_MY_REFRESH = "attendance:my:refresh";
+    public static final String EHR_ATTENDANCE_DAILY_QUERY = "attendance:daily:query";
+    public static final String EHR_ATTENDANCE_PUNCHES_QUERY = "attendance:punches:query";
+    public static final String EHR_ATTENDANCE_CORRECTIONS_QUERY = "attendance:corrections:query";
+    public static final String EHR_ATTENDANCE_CORRECTIONS_VIEW = "attendance:corrections:view";
+    public static final String EHR_ATTENDANCE_CORRECTIONS_APPROVAL_DETAIL = "attendance:corrections:approval-detail";
+    public static final String EHR_ATTENDANCE_RULES_REFRESH = "attendance:rules:refresh";
+    public static final String EHR_ATTENDANCE_CALENDAR_REFRESH = "attendance:calendar:refresh";
+    public static final String EHR_ATTENDANCE_ANNUAL_REFRESH = "attendance:annual:refresh";
+    /** 招聘：操作列与刷新（前端名称配置化） */
+    public static final String EHR_RECRUIT_REFRESH = "recruit:refresh";
+    public static final String EHR_RECRUIT_BOARD_CANDIDATE_VIEW = "recruit:board:candidate:view";
+    public static final String EHR_RECRUIT_BOARD_CANDIDATE_DETAIL = "recruit:board:candidate:detail";
+    public static final String EHR_RECRUIT_BOARD_APPROVAL_DETAIL = "recruit:board:approval-detail";
+    public static final String EHR_RECRUIT_OFFERS_APPROVAL_DETAIL = "recruit:offers:approval-detail";
     /** 审批运营：时效统计、积压看板、催办、导出（HR / 超管） */
     public static final String APPROVAL_OPS = "approval:ops";
 
@@ -156,7 +179,28 @@ public final class PermissionConstants {
             new PermDef("通知管理", EHR_MENU_ANNOUNCEMENT, PermissionType.MENU, null, 6),
             new PermDef("维护通知", EHR_ANNOUNCEMENT_MANAGE, PermissionType.BUTTON, EHR_MENU_ANNOUNCEMENT, 1),
             new PermDef("查看全部离职申请", EHR_RESIGN_VIEW_ALL, PermissionType.BUTTON, "resign", 2),
-            new PermDef("查看全部转正申请", EHR_REGULARIZE_VIEW_ALL, PermissionType.BUTTON, "regularize", 2)
+            new PermDef("查看全部转正申请", EHR_REGULARIZE_VIEW_ALL, PermissionType.BUTTON, "regularize", 2),
+            new PermDef("我的加班", EHR_ATTENDANCE_OVERTIME_MINE, PermissionType.TAB, "attendance:overtime", 0),
+            new PermDef("团队加班", EHR_ATTENDANCE_OVERTIME_TEAM, PermissionType.TAB, "attendance:overtime", 1),
+            new PermDef("全部加班", EHR_ATTENDANCE_OVERTIME_ALL, PermissionType.TAB, "attendance:overtime", 2),
+            new PermDef("刷新加班", EHR_ATTENDANCE_OVERTIME_REFRESH, PermissionType.BUTTON, "attendance", 30),
+            new PermDef("查看加班", EHR_ATTENDANCE_OVERTIME_VIEW, PermissionType.BUTTON, "attendance", 31),
+            new PermDef("加班审批详情", EHR_ATTENDANCE_OVERTIME_APPROVAL_DETAIL, PermissionType.BUTTON, "attendance", 32),
+            new PermDef("刷新月度考勤", EHR_ATTENDANCE_MONTHLY_REFRESH, PermissionType.BUTTON, "attendance", 33),
+            new PermDef("刷新我的考勤", EHR_ATTENDANCE_MY_REFRESH, PermissionType.BUTTON, "attendance", 34),
+            new PermDef("查询日结果", EHR_ATTENDANCE_DAILY_QUERY, PermissionType.BUTTON, "attendance", 35),
+            new PermDef("查询打卡记录", EHR_ATTENDANCE_PUNCHES_QUERY, PermissionType.BUTTON, "attendance", 36),
+            new PermDef("查询补卡审批", EHR_ATTENDANCE_CORRECTIONS_QUERY, PermissionType.BUTTON, "attendance", 37),
+            new PermDef("查看补卡", EHR_ATTENDANCE_CORRECTIONS_VIEW, PermissionType.BUTTON, "attendance", 38),
+            new PermDef("补卡审批详情", EHR_ATTENDANCE_CORRECTIONS_APPROVAL_DETAIL, PermissionType.BUTTON, "attendance", 39),
+            new PermDef("刷新考勤规则", EHR_ATTENDANCE_RULES_REFRESH, PermissionType.BUTTON, "attendance", 40),
+            new PermDef("刷新工作日历", EHR_ATTENDANCE_CALENDAR_REFRESH, PermissionType.BUTTON, "attendance", 41),
+            new PermDef("刷新年假策略", EHR_ATTENDANCE_ANNUAL_REFRESH, PermissionType.BUTTON, "attendance", 42),
+            new PermDef("刷新招聘", EHR_RECRUIT_REFRESH, PermissionType.BUTTON, "recruit", 24),
+            new PermDef("查看候选人", EHR_RECRUIT_BOARD_CANDIDATE_VIEW, PermissionType.BUTTON, "recruit", 25),
+            new PermDef("候选人详情", EHR_RECRUIT_BOARD_CANDIDATE_DETAIL, PermissionType.BUTTON, "recruit", 26),
+            new PermDef("看板审批详情", EHR_RECRUIT_BOARD_APPROVAL_DETAIL, PermissionType.BUTTON, "recruit", 27),
+            new PermDef("Offer 审批详情", EHR_RECRUIT_OFFERS_APPROVAL_DETAIL, PermissionType.BUTTON, "recruit", 28)
     );
 
     /* ---------- 业务应用 openapi（接口开放平台）的内置权限 ---------- */
@@ -343,11 +387,26 @@ public final class PermissionConstants {
     /* —— 菜单（页面级：概览 / 位置维护 / 会议室维护 / 会议室预定 / 我的预定） —— */
     public static final String MEETING_OVERVIEW_VIEW = "meeting:overview:view";
     public static final String MEETING_ROOM_LIST = "meeting:room:list";
+    public static final String MEETING_ROOM_ROOMS = "meeting:room:rooms";
     public static final String MEETING_ROOM_EDIT = "meeting:room:edit";
+    public static final String MEETING_ROOM_LOCATION_REFRESH = "meeting:room:location-refresh";
+    public static final String MEETING_ROOM_LOCATION_FLOOR_CREATE = "meeting:room:location-floor-create";
+    public static final String MEETING_ROOM_LOCATION_EDIT = "meeting:room:location-edit";
+    public static final String MEETING_ROOM_LOCATION_TOGGLE = "meeting:room:location-toggle";
+    public static final String MEETING_ROOM_LOCATION_DELETE = "meeting:room:location-delete";
+    public static final String MEETING_ROOM_CREATE = "meeting:room:create";
+    public static final String MEETING_ROOM_ROOMS_REFRESH = "meeting:room:rooms-refresh";
+    public static final String MEETING_ROOM_ROOMS_EDIT = "meeting:room:rooms-edit";
+    public static final String MEETING_ROOM_ROOMS_MAINTAIN = "meeting:room:rooms-maintain";
+    public static final String MEETING_ROOM_ROOMS_DISABLE = "meeting:room:rooms-disable";
+    public static final String MEETING_ROOM_ROOMS_RESTORE = "meeting:room:rooms-restore";
+    public static final String MEETING_ROOM_ROOMS_DELETE = "meeting:room:rooms-delete";
     public static final String MEETING_BOOKING_VIEW = "meeting:booking:view";
     public static final String MEETING_BOOKING_LIST = "meeting:booking:list";
     /* —— 按钮级 —— */
     public static final String MEETING_BOOKING_CREATE = "meeting:booking:create";
+    public static final String MEETING_BOOKING_MY_DETAIL = "meeting:booking:my-detail";
+    public static final String MEETING_BOOKING_EDIT = "meeting:booking:edit";
     public static final String MEETING_BOOKING_CHECKIN = "meeting:booking:checkin";
     public static final String MEETING_BOOKING_EXTEND = "meeting:booking:extend";
     public static final String MEETING_BOOKING_CANCEL = "meeting:booking:cancel";
@@ -369,8 +428,23 @@ public final class PermissionConstants {
             new PermDef("我的预定", MEETING_BOOKING_LIST, PermissionType.MENU, null, 4),
             new PermDef("爽约记录", MEETING_NOSHOW_VIEW, PermissionType.MENU, null, 5),
             new PermDef("会议室使用率", MEETING_USAGE_VIEW, PermissionType.MENU, null, 6),
+            new PermDef("会议室维护", MEETING_ROOM_ROOMS, PermissionType.MENU, null, 7),
             new PermDef("维护位置与会议室", MEETING_ROOM_EDIT, PermissionType.BUTTON, MEETING_ROOM_LIST, 1),
+            new PermDef("刷新位置维护", MEETING_ROOM_LOCATION_REFRESH, PermissionType.BUTTON, MEETING_ROOM_LIST, 2),
+            new PermDef("新增楼层", MEETING_ROOM_LOCATION_FLOOR_CREATE, PermissionType.BUTTON, MEETING_ROOM_LIST, 3),
+            new PermDef("编辑位置", MEETING_ROOM_LOCATION_EDIT, PermissionType.BUTTON, MEETING_ROOM_LIST, 4),
+            new PermDef("停用/恢复位置", MEETING_ROOM_LOCATION_TOGGLE, PermissionType.BUTTON, MEETING_ROOM_LIST, 5),
+            new PermDef("删除位置", MEETING_ROOM_LOCATION_DELETE, PermissionType.BUTTON, MEETING_ROOM_LIST, 6),
+            new PermDef("新增会议室", MEETING_ROOM_CREATE, PermissionType.BUTTON, MEETING_ROOM_ROOMS, 0),
+            new PermDef("刷新会议室维护", MEETING_ROOM_ROOMS_REFRESH, PermissionType.BUTTON, MEETING_ROOM_ROOMS, 1),
+            new PermDef("编辑会议室", MEETING_ROOM_ROOMS_EDIT, PermissionType.BUTTON, MEETING_ROOM_ROOMS, 2),
+            new PermDef("维护会议室", MEETING_ROOM_ROOMS_MAINTAIN, PermissionType.BUTTON, MEETING_ROOM_ROOMS, 3),
+            new PermDef("停用会议室", MEETING_ROOM_ROOMS_DISABLE, PermissionType.BUTTON, MEETING_ROOM_ROOMS, 4),
+            new PermDef("恢复可用会议室", MEETING_ROOM_ROOMS_RESTORE, PermissionType.BUTTON, MEETING_ROOM_ROOMS, 5),
+            new PermDef("删除会议室", MEETING_ROOM_ROOMS_DELETE, PermissionType.BUTTON, MEETING_ROOM_ROOMS, 6),
             new PermDef("新建/修改预定", MEETING_BOOKING_CREATE, PermissionType.BUTTON, MEETING_BOOKING_VIEW, 1),
+            new PermDef("详情", MEETING_BOOKING_MY_DETAIL, PermissionType.BUTTON, MEETING_BOOKING_LIST, 2),
+            new PermDef("修改预定", MEETING_BOOKING_EDIT, PermissionType.BUTTON, MEETING_BOOKING_LIST, 3),
             new PermDef("签到", MEETING_BOOKING_CHECKIN, PermissionType.BUTTON, MEETING_BOOKING_LIST, 1),
             new PermDef("延时", MEETING_BOOKING_EXTEND, PermissionType.BUTTON, MEETING_BOOKING_LIST, 2),
             new PermDef("取消预定", MEETING_BOOKING_CANCEL, PermissionType.BUTTON, MEETING_BOOKING_LIST, 3),
@@ -443,6 +517,8 @@ public final class PermissionConstants {
     public static final String CONTRACT_APP = "contract";
     public static final String CONTRACT_PLAN_LIST = "contract:plan:list";
     public static final String CONTRACT_PLAN_EDIT = "contract:plan:edit";
+    /** 采购计划草稿删除：独立按钮码，不复用新增/编辑权限 */
+    public static final String CONTRACT_PLAN_LIST_DELETE = "contract:plan:list:delete";
     public static final String CONTRACT_PARTNER_LIST = "contract:partner:list";
     public static final String CONTRACT_PARTNER_EDIT = "contract:partner:edit";
     public static final String CONTRACT_MATERIAL_LIST = "contract:material:list";
@@ -458,12 +534,16 @@ public final class PermissionConstants {
     public static final String CONTRACT_PURCHASE_LEDGER_LIST = "contract:ledger:purchase:list";
     public static final String CONTRACT_SALES_LEDGER_LIST = "contract:ledger:sales:list";
     public static final String CONTRACT_LEDGER_EDIT = "contract:ledger:edit";
+    public static final String CONTRACT_LEDGER_EDIT_DELETE = "contract:ledger:edit:delete";
+    public static final String CONTRACT_SALES_LEDGER_DELETE = "contract:ledger:sales:delete";
     public static final String CONTRACT_ITEM_EDIT = "contract:item:edit";
     public static final String CONTRACT_SIGN_EDIT = "contract:sign:edit";
     public static final String CONTRACT_PAYMENT_LIST = "contract:payment:list";
     public static final String CONTRACT_PAYMENT_PURCHASE_LIST = "contract:payment:purchase:list";
     public static final String CONTRACT_PAYMENT_SALES_LIST = "contract:payment:sales:list";
     public static final String CONTRACT_PAYMENT_EDIT = "contract:payment:edit";
+    public static final String CONTRACT_PAYMENT_PURCHASE_DELETE = "contract:payment:purchase:list:delete";
+    public static final String CONTRACT_PAYMENT_SALES_DELETE = "contract:payment:sales:list:delete";
     public static final String CONTRACT_PARTNER_BANK_VIEW = "contract:partner:bank:view";
     public static final String CONTRACT_PLAN_ATTACHMENT_UPLOAD = "contract:plan:attachment:upload";
     public static final String CONTRACT_LEDGER_ATTACHMENT_UPLOAD = "contract:ledger:attachment:upload";
@@ -498,11 +578,16 @@ public final class PermissionConstants {
             new PermDef("新增物料", CONTRACT_MATERIAL_ADD, PermissionType.BUTTON, CONTRACT_MATERIAL_MAINTAIN_LIST, 2),
             new PermDef("维护项目", CONTRACT_PROJECT_EDIT, PermissionType.BUTTON, CONTRACT_PROJECT_LIST, 1),
             new PermDef("新增/编辑合同", CONTRACT_LEDGER_EDIT, PermissionType.BUTTON, CONTRACT_LEDGER_LIST, 1),
+            new PermDef("采购合同草稿删除", CONTRACT_LEDGER_EDIT_DELETE, PermissionType.BUTTON, CONTRACT_PURCHASE_LEDGER_LIST, 10),
+            new PermDef("销售合同草稿删除", CONTRACT_SALES_LEDGER_DELETE, PermissionType.BUTTON, CONTRACT_SALES_LEDGER_LIST, 10),
             new PermDef("维护合同清单", CONTRACT_ITEM_EDIT, PermissionType.BUTTON, CONTRACT_LEDGER_LIST, 2),
             new PermDef("到货签收", CONTRACT_SIGN_EDIT, PermissionType.BUTTON, CONTRACT_LEDGER_LIST, 5),
             new PermDef("发起付款", CONTRACT_PAYMENT_EDIT, PermissionType.BUTTON, CONTRACT_PAYMENT_LIST, 1),
+            new PermDef("付款计划待申请删除", CONTRACT_PAYMENT_PURCHASE_DELETE, PermissionType.BUTTON, CONTRACT_PAYMENT_PURCHASE_LIST, 10),
+            new PermDef("收款计划待申请删除", CONTRACT_PAYMENT_SALES_DELETE, PermissionType.BUTTON, CONTRACT_PAYMENT_SALES_LIST, 10),
             new PermDef("查看往来单位银行账号", CONTRACT_PARTNER_BANK_VIEW, PermissionType.BUTTON, CONTRACT_PARTNER_LIST, 2),
             new PermDef("上传采购计划附件", CONTRACT_PLAN_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_PLAN_LIST, 2),
+            new PermDef("删除采购计划草稿", CONTRACT_PLAN_LIST_DELETE, PermissionType.BUTTON, CONTRACT_PLAN_LIST, 10),
             new PermDef("上传合同附件", CONTRACT_LEDGER_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_LEDGER_LIST, 3),
             new PermDef("上传验收凭证", CONTRACT_ITEM_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_LEDGER_LIST, 4),
             new PermDef("上传付款凭证", CONTRACT_PAYMENT_ATTACHMENT_UPLOAD, PermissionType.BUTTON, CONTRACT_PAYMENT_LIST, 2),
@@ -696,6 +781,8 @@ public final class PermissionConstants {
     public static final String FORUM_SITE_VIEW = "forum:site:view";
     public static final String FORUM_SITE_EDIT = "forum:site:edit";
     public static final String FORUM_SITE_LINK_MANAGE = "forum:site:link:manage";
+    public static final String FORUM_SITE_LINK_DELETE = "forum:site:link:manage:delete";
+    public static final String FORUM_SITE_BANNER_DELETE = "forum:site:edit:delete-banner";
     /* —— 敏感词管理按钮 —— */
     public static final String FORUM_SENSITIVE_VIEW = "forum:sensitive:view";
     public static final String FORUM_SENSITIVE_ADD = "forum:sensitive:add";
@@ -751,6 +838,8 @@ public final class PermissionConstants {
             new PermDef("查看站点信息", FORUM_SITE_VIEW, PermissionType.BUTTON, FORUM_SITE_MANAGE, 1),
             new PermDef("保存站点信息", FORUM_SITE_EDIT, PermissionType.BUTTON, FORUM_SITE_MANAGE, 2),
             new PermDef("友链增删改启停", FORUM_SITE_LINK_MANAGE, PermissionType.BUTTON, FORUM_SITE_MANAGE, 3),
+            new PermDef("删除友链", FORUM_SITE_LINK_DELETE, PermissionType.BUTTON, FORUM_SITE_MANAGE, 6),
+            new PermDef("删除轮播图", FORUM_SITE_BANNER_DELETE, PermissionType.BUTTON, FORUM_SITE_MANAGE, 7),
             // —— 敏感词管理按钮 ——
             new PermDef("查看敏感词", FORUM_SENSITIVE_VIEW, PermissionType.BUTTON, FORUM_SENSITIVE_MANAGE, 1),
             new PermDef("新增敏感词", FORUM_SENSITIVE_ADD, PermissionType.BUTTON, FORUM_SENSITIVE_MANAGE, 2),
@@ -827,7 +916,8 @@ public final class PermissionConstants {
                     java.util.List.of(FORUM_REPORT_MANAGE, FORUM_TAXONOMY_MANAGE, FORUM_SITE_MANAGE,
                             FORUM_REPORT_VIEW, FORUM_REPORT_PROCESS,
                             FORUM_TAXONOMY_VIEW, FORUM_TAXONOMY_BOARD_MANAGE, FORUM_TAXONOMY_TAG_MANAGE,
-                            FORUM_SITE_VIEW, FORUM_SITE_EDIT, FORUM_SITE_LINK_MANAGE)),
+                            FORUM_SITE_VIEW, FORUM_SITE_EDIT, FORUM_SITE_LINK_MANAGE,
+                            FORUM_SITE_LINK_DELETE, FORUM_SITE_BANNER_DELETE)),
             new ForumRoleDef(FORUM_ACTIVITY_OPS_ROLE, "论坛活动运营", "运营中心-活动运营：礼品发放、勋章与抽奖配置",
                     java.util.List.of(FORUM_EXCHANGE_MANAGE, FORUM_BADGE_MANAGE, FORUM_LOTTERY_MANAGE,
                             FORUM_EXCHANGE_VIEW, FORUM_EXCHANGE_SHIP, FORUM_EXCHANGE_ISSUE,

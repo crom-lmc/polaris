@@ -36,7 +36,8 @@ public class AccountController {
     private final AccountAppService accountAppService;
 
     @GetMapping
-    @Permit(PermissionConstants.ACCOUNT_LIST)
+
+
     public R<PageResult<AccountVO>> page(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,

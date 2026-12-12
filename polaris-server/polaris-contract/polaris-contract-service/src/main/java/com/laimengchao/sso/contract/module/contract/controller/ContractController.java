@@ -102,7 +102,7 @@ public class ContractController {
     }
 
     @DeleteMapping("/{id}")
-    @Permit(PermissionCodes.CONTRACT_LEDGER_EDIT)
+    @Permit({PermissionCodes.CONTRACT_LEDGER_EDIT_DELETE, PermissionCodes.CONTRACT_SALES_LEDGER_DELETE, PermissionCodes.CONTRACT_LEDGER_EDIT})
     public R<Void> delete(@PathVariable("id") Long id) {
         contractService.delete(id);
         return R.ok();
