@@ -7,6 +7,8 @@ import { useUserStore } from '@/stores/user'
 import {
   createAdminBanner,
   createAdminFriendLink,
+  deleteAdminBanner,
+  deleteAdminFriendLink,
   fetchAdminBanners,
   fetchAdminFriendLinks,
   fetchAdminSite,
@@ -20,6 +22,7 @@ import {
   type FriendLinkInput,
   type SiteConfig
 } from '@/api/forum'
+import { confirmAction } from '@/utils/confirm'
 
 const siteForm = reactive<SiteConfig>({ aboutContent: '', footerText: '' })
 const links = ref<FriendLink[]>([])
@@ -39,7 +42,7 @@ const linkColumns = [
   { title: '排序', dataIndex: 'sortNo', width: 80 },
   { title: '状态', key: 'status', width: 100 },
   { title: '更新时间', key: 'updatedAt', width: 170 },
-  { title: '操作', key: 'action', width: 150 }
+  { title: '操作', key: 'action', width: 220 }
 ]
 
 onMounted(() => {
@@ -157,6 +160,26 @@ async function toggleLink(link: FriendLink) {
   }
 }
 
+function removeLink(link: FriendLink) {
+  confirmAction({
+    title: '删除友情链接',
+    content: `删除“${link.name}”后不可恢复，确认删除吗？`,
+    okText: '删除',
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await deleteAdminFriendLink(link.id)
+        message.success('友情链接已删除')
+        resetLinkPage()
+        await loadLinks()
+      } catch (cause) {
+        message.error(cause instanceof Error ? cause.message : '删除失败')
+        throw cause
+      }
+    }
+  })
+}
+
 const banners = ref<Banner[]>([])
 const bannerLoading = ref(false)
 const bannerSaving = ref(false)
@@ -172,7 +195,7 @@ const bannerColumns = [
   { title: '跳转地址', key: 'linkUrl', width: 280 },
   { title: '排序', dataIndex: 'sortNo', width: 80 },
   { title: '状态', key: 'status', width: 100 },
-  { title: '操作', key: 'action', width: 150 }
+  { title: '操作', key: 'action', width: 230 }
 ]
 
 onMounted(() => {
@@ -282,6 +305,26 @@ async function toggleBanner(banner: Banner) {
     savingBannerId.value = ''
   }
 }
+
+function removeBanner(banner: Banner) {
+  confirmAction({
+    title: '删除轮播图',
+    content: `删除“${banner.title || '未命名轮播图'}”后不可恢复，确认删除吗？`,
+    okText: '删除',
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await deleteAdminBanner(banner.id)
+        message.success('轮播图已删除')
+        resetBannerPage()
+        await loadBanners()
+      } catch (cause) {
+        message.error(cause instanceof Error ? cause.message : '删除失败')
+        throw cause
+      }
+    }
+  })
+}
 </script>
 
 <template>
@@ -324,6 +367,7 @@ async function toggleBanner(banner: Banner) {
               <a-space class="action-group" :size="0">
                 <a-button v-if="store.can('forum:site:link:manage:edit')" type="link" size="small" @click="openLinkEdit(record)">{{ store.permName('forum:site:link:manage:edit', '编辑') }}</a-button>
                 <a-button v-if="store.can('forum:site:link:manage')" type="link" size="small" :loading="savingLinkId === record.id" @click="toggleLink(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
+                <a-button v-if="store.can('forum:site:link:manage:delete')" type="link" size="small" danger @click="removeLink(record)">{{ store.permName('forum:site:link:manage:delete', '删除友链') }}</a-button>
               </a-space>
             </template>
           </template>
@@ -360,6 +404,7 @@ async function toggleBanner(banner: Banner) {
               <a-space class="action-group" :size="0">
                 <a-button v-if="store.can('forum:site:link:manage:edit')" type="link" size="small" @click="openBannerEdit(record)">{{ store.permName('forum:site:link:manage:edit', '编辑') }}</a-button>
                 <a-button v-if="store.can('forum:site:edit')" type="link" size="small" :loading="savingBannerId === record.id" @click="toggleBanner(record)">{{ record.enabled ? '停用' : '启用' }}</a-button>
+                <a-button v-if="store.can('forum:site:edit:delete-banner')" type="link" size="small" danger @click="removeBanner(record)">{{ store.permName('forum:site:edit:delete-banner', '删除轮播图') }}</a-button>
               </a-space>
             </template>
           </template>

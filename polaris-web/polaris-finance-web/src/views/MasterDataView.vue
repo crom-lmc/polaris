@@ -19,6 +19,9 @@ const canEdit = () => store.can(kind.value === 'subject' ? 'finance:account-subj
 type Kind = 'subject' | 'budget'
 const kind = ref<Kind>(route.path === '/budget-subject' ? 'budget' : 'subject')
 const resetPerm = computed(() => kind.value === 'subject' ? 'finance:account-subject:reset' : 'finance:budget-subject:reset')
+const createPerm = computed(() => kind.value === 'subject' ? 'finance:account-subject:create' : 'finance:budget-subject:create')
+const editPerm = computed(() => kind.value === 'subject' ? 'finance:account-subject:edit' : 'finance:budget-subject:edit')
+const deletePerm = computed(() => kind.value === 'subject' ? 'finance:account-subject:delete' : 'finance:budget-subject:delete')
 const currentYear = dayjs().year()
 const yearOptions = [currentYear + 1, currentYear, currentYear - 1, currentYear - 2]
   .map((y) => ({ label: `${y} 年`, value: y }))
@@ -215,7 +218,7 @@ async function submit() {
       <a-select v-else v-model:value="year" :options="yearOptions" placeholder="年度" style="width: 110px" allow-clear />
       <a-button v-if="store.can(resetPerm)" @click="resetFilter">{{ store.permName(resetPerm, '重置') }}</a-button>
       <span class="grow" />
-      <a-button v-if="canEdit()" type="primary" @click="openCreate">＋ 新增{{ title }}</a-button>
+      <a-button v-if="canEdit() && store.can(createPerm)" type="primary" @click="openCreate">{{ store.permName(createPerm, '＋ 新增' + title) }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <a-table class="ft-table" style="--ft-min-width: 1280px" row-key="id" :columns="columns" :data-source="rows"
@@ -242,9 +245,9 @@ async function submit() {
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
               <template v-if="canEdit()">
-                <a @click="openEdit(record)">编辑</a>
+                <a v-if="store.can(editPerm)" @click="openEdit(record)">{{ store.permName(editPerm, '编辑') }}</a>
                 <a @click="onToggle(record)">{{ record.status === 'ENABLED' ? '停用' : '启用' }}</a>
-                <a @click="onDelete(record)">删除</a>
+                <a v-if="store.can(deletePerm)" @click="onDelete(record)">{{ store.permName(deletePerm, '删除') }}</a>
               </template>
               <span v-else class="muted">只读</span>
             </a-space>

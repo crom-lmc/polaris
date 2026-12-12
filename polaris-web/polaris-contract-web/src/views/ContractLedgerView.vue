@@ -24,6 +24,24 @@ const route = useRoute()
 /** 合同台账按菜单拆分为采购/销售两个入口，类型由当前路由固定，不再由用户切换 */
 const fixedType = computed(() => route.meta.contractType as 'PURCHASE' | 'SALES' | undefined)
 const partnerLabel = computed(() => fixedType.value === 'SALES' ? '客户' : '供应商')
+/** 采购/销售共用本组件，按当前路由选对应操作权限码（名称统一取后端配置） */
+const opPerm = computed(() => fixedType.value === 'SALES'
+  ? {
+      view: 'contract:ledger:sales:list:view', approval: 'contract:ledger:sales:list:approval',
+      withdraw: 'contract:ledger:sales:list:withdraw', edit: 'contract:ledger:sales:edit',
+      sign: 'contract:sign:edit:sign', accept: 'contract:item:edit:accept',
+      submit: 'contract:ledger:sales:list:submit', terminate: 'contract:ledger:sales:list:terminate',
+      delete: 'contract:ledger:sales:delete', refresh: 'contract:ledger:sales:list:refresh',
+      create: 'contract:ledger:edit:create-sale'
+    }
+  : {
+      view: 'contract:ledger:purchase:list:view', approval: 'contract:ledger:purchase:list:approval',
+      withdraw: 'contract:ledger:purchase:list:withdraw', edit: 'contract:ledger:edit:edit',
+      sign: 'contract:sign:edit', accept: 'contract:item:edit',
+      submit: 'contract:ledger:purchase:list:submit', terminate: 'contract:ledger:purchase:list:terminate',
+      delete: 'contract:ledger:edit:delete', refresh: 'contract:ledger:purchase:list:refresh',
+      create: 'contract:ledger:edit'
+    })
 
 const loading = ref(false)
 const rows = ref<ContractVO[]>([])
@@ -228,8 +246,8 @@ onMounted(() => { load(); loadOptions() })
       <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
                       style="width: 240px" allow-clear @change="resetAndLoad" />
       <span class="grow" />
-      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
-      <a-button v-if="store.can('contract:ledger:edit')" type="primary" @click="openCreate">＋ 新增{{ fixedType === 'SALES' ? '销售合同' : '采购合同' }}</a-button>
+      <a-button v-if="store.can(opPerm.refresh)" @click="load"><ReloadOutlined /> {{ store.permName(opPerm.refresh, '刷新') }}</a-button>
+      <a-button v-if="store.can(opPerm.create)" type="primary" @click="openCreate">{{ store.permName(opPerm.create, fixedType === 'SALES' ? '＋ 新增销售合同' : '＋ 新增采购合同') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
@@ -285,16 +303,19 @@ onMounted(() => { load(); loadOptions() })
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
-              <a @click="openDetail(record.id)">查看</a>
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
-              <a v-if="store.can('contract:ledger:edit') && record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
-              <a v-if="store.can('contract:sign:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && !record.signDone" @click="openSign(record)">签收</a>
-              <a v-if="store.can('contract:item:edit') && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && record.acceptReady && !record.acceptanceDone" @click="openAccept(record)">验收</a>
+              <a v-if="store.can(opPerm.view)" @click="openDetail(record.id)">{{ store.permName(opPerm.view, '查看') }}</a>
+              <a v-if="store.can(opPerm.approval) && record.status !== 'DRAFT'" @click="openApproval(record)">{{ store.permName(opPerm.approval, '审批信息') }}</a>
+              <a v-if="store.can(opPerm.withdraw) && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName(opPerm.withdraw, '撤回') }}</a>
+              <a v-if="store.can(opPerm.edit) && record.status === 'DRAFT'" @click="openEdit(record)">{{ store.permName(opPerm.edit, '编辑') }}</a>
+              <a v-if="store.can(opPerm.sign) && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && !record.signDone" @click="openSign(record)">{{ store.permName(opPerm.sign, '签收') }}</a>
+              <a v-if="store.can(opPerm.accept) && ['EFFECTIVE', 'EXECUTING'].includes(record.status) && record.acceptReady && !record.acceptanceDone" @click="openAccept(record)">{{ store.permName(opPerm.accept, '验收') }}</a>
               <template v-if="store.can('contract:ledger:edit')">
-                <a v-for="action in statusActionsOf(record)" :key="action.target" @click="requestStatusAction(action, record)">{{ action.label }}</a>
+                <template v-for="action in statusActionsOf(record)" :key="action.target">
+                  <a v-if="store.can(action.target === 'PENDING' ? opPerm.submit : opPerm.terminate)"
+                     @click="requestStatusAction(action, record)">{{ store.permName(action.target === 'PENDING' ? opPerm.submit : opPerm.terminate, action.label) }}</a>
+                </template>
               </template>
-              <a v-if="store.can('contract:ledger:edit') && record.status === 'DRAFT'" @click="remove(record)">删除</a>
+              <a v-if="store.can(opPerm.delete) && record.status === 'DRAFT'" @click="remove(record)">{{ store.permName(opPerm.delete, '删除') }}</a>
             </a-space>
           </template>
         </template>

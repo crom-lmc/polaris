@@ -21,6 +21,20 @@ const route = useRoute()
 /** 菜单固定方向：付款计划=PURCHASE(FK)，收款计划=SALES(SK) */
 const direction = computed(() => (route.meta.direction === 'SALES' ? 'SALES' : 'PURCHASE') as 'PURCHASE' | 'SALES')
 const planWord = computed(() => direction.value === 'SALES' ? '收款' : '付款')
+/** 付款/收款共用本组件，按当前方向选对应操作权限码 */
+const opPerm = computed(() => direction.value === 'SALES'
+  ? {
+      refresh: 'contract:payment:sales:list:refresh', create: 'contract:payment:edit:create-receipt',
+      view: 'contract:payment:sales:list:view', approval: 'contract:payment:sales:list:approval',
+      withdraw: 'contract:payment:sales:list:withdraw', edit: 'contract:payment:sales:list:edit',
+      delete: 'contract:payment:sales:list:delete', apply: 'contract:payment:sales:apply'
+    }
+  : {
+      refresh: 'contract:payment:purchase:list:refresh', create: 'contract:payment:edit',
+      view: 'contract:payment:purchase:list:view', approval: 'contract:payment:purchase:list:approval',
+      withdraw: 'contract:payment:purchase:list:withdraw', edit: 'contract:payment:purchase:list:edit',
+      delete: 'contract:payment:purchase:list:delete', apply: 'contract:payment:edit:apply'
+    })
 const isMobile = useIsMobile()
 const drawerWidth = computed(() => (isMobile.value ? '100%' : 560))
 
@@ -346,8 +360,8 @@ onMounted(() => {
       <a-range-picker v-model:value="createdRange" value-format="YYYY-MM-DD" :placeholder="['创建起日', '创建止日']"
                       style="width: 240px" allow-clear @change="resetPage" />
       <span class="grow" />
-      <a-button @click="load"><ReloadOutlined /> 刷新</a-button>
-      <a-button v-if="store.can('contract:payment:edit')" type="primary" @click="openApply">＋ 发起{{ planWord }}计划</a-button>
+      <a-button v-if="store.can(opPerm.refresh)" @click="load"><ReloadOutlined /> {{ store.permName(opPerm.refresh, '刷新') }}</a-button>
+      <a-button v-if="store.can(opPerm.create)" type="primary" @click="openApply">{{ store.permName(opPerm.create, '＋ 发起' + planWord + '计划') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
@@ -393,17 +407,17 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
-              <a @click="openView(record)">查看</a>
-              <a v-if="record.status !== 'WAITING'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
-              <template v-if="store.can('contract:payment:edit') && record.status === 'WAITING'">
-                <a @click="openEdit(record)">编辑</a>
-                <a-popconfirm :title="'确认删除该待申请' + planWord + '计划？'" ok-text="删除" cancel-text="取消" @confirm="remove(record)">
-                  <a class="link-danger">删除</a>
+              <a v-if="store.can(opPerm.view)" @click="openView(record)">{{ store.permName(opPerm.view, '查看') }}</a>
+              <a v-if="store.can(opPerm.approval) && record.status !== 'WAITING'" @click="openApproval(record)">{{ store.permName(opPerm.approval, '审批信息') }}</a>
+              <a v-if="store.can(opPerm.withdraw) && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName(opPerm.withdraw, '撤回') }}</a>
+              <template v-if="record.status === 'WAITING'">
+                <a v-if="store.can(opPerm.edit)" @click="openEdit(record)">{{ store.permName(opPerm.edit, '编辑') }}</a>
+                <a-popconfirm v-if="store.can(opPerm.delete)" :title="'确认删除该待申请' + planWord + '计划？'" ok-text="删除" cancel-text="取消" @confirm="remove(record)">
+                  <a class="link-danger">{{ store.permName(opPerm.delete, '删除') }}</a>
                 </a-popconfirm>
               </template>
-              <a v-if="store.can('contract:payment:edit') && (record.status === 'WAITING' || record.status === 'REJECTED')"
-                 @click="apply(record)">发起申请</a>
+              <a v-if="store.can(opPerm.apply) && (record.status === 'WAITING' || record.status === 'REJECTED')"
+                 @click="apply(record)">{{ store.permName(opPerm.apply, '发起申请') }}</a>
             </a-space>
           </template>
         </template>
@@ -488,7 +502,7 @@ onMounted(() => {
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="viewOpen = false">关闭</a-button>
-          <a-button v-if="viewRow" type="primary" @click="openApproval(viewRow)">查看审批</a-button>
+          <a-button v-if="viewRow && store.can(opPerm.approval)" type="primary" @click="openApproval(viewRow)">{{ store.permName(opPerm.approval, '查看审批') }}</a-button>
         </div>
       </template>
     </a-drawer>

@@ -32,12 +32,12 @@ const STATUS_COLOR = ['default', 'orange', 'purple', 'green', 'red', 'default', 
 
 /* 统计卡：图标/配色/说明沿用配置中心概览的视觉语言 */
 const cards = [
-  { key: 'total', label: '全部内容', note: '含各状态内容', perm: 'article:view', icon: FileTextOutlined, color: '#2f54eb', bg: '#eef2ff' },
-  { key: 'published', label: '已发布', note: '对外可见', perm: 'article:view', icon: CheckCircleOutlined, color: '#52c41a', bg: '#f6ffed' },
-  { key: 'pendingAudit', label: '待审核', note: '等待审批', perm: 'article:view', icon: AuditOutlined, color: '#fa8c16', bg: '#fff7e6' },
-  { key: 'draft', label: '草稿箱', note: '尚未提交', perm: 'article:view', icon: EditOutlined, color: '#722ed1', bg: '#f9f0ff' },
-  { key: 'media', label: '媒体文件', note: '图片 / 附件', perm: 'media:view', icon: PictureOutlined, color: '#13c2c2', bg: '#e6fffb' },
-  { key: 'banners', label: 'Banner', note: '首页轮播', perm: 'banner:view', icon: FlagOutlined, color: '#eb2f96', bg: '#fff0f6' }
+  { key: 'total', label: '全部内容', note: '含各状态内容', perm: 'cms:dashboard:stat:total', icon: FileTextOutlined, color: '#2f54eb', bg: '#eef2ff' },
+  { key: 'published', label: '已发布', note: '对外可见', perm: 'cms:dashboard:stat:published', icon: CheckCircleOutlined, color: '#52c41a', bg: '#f6ffed' },
+  { key: 'pendingAudit', label: '待审核', note: '等待审批', perm: 'cms:dashboard:stat:pending', icon: AuditOutlined, color: '#fa8c16', bg: '#fff7e6' },
+  { key: 'draft', label: '草稿箱', note: '尚未提交', perm: 'cms:dashboard:stat:draft', icon: EditOutlined, color: '#722ed1', bg: '#f9f0ff' },
+  { key: 'media', label: '媒体文件', note: '图片 / 附件', perm: 'cms:dashboard:stat:media', icon: PictureOutlined, color: '#13c2c2', bg: '#e6fffb' },
+  { key: 'banners', label: 'Banner', note: '首页轮播', perm: 'cms:dashboard:stat:banner', icon: FlagOutlined, color: '#eb2f96', bg: '#fff0f6' }
 ]
 
 const visibleCards = computed(() => cards.filter((c) => store.can(c.perm)))
@@ -85,7 +85,7 @@ onMounted(async () => {
               <div class="stat-text">
                 <div class="stat-value">{{ stats ? (stats as any)[c.key] : '-' }}</div>
                 <div class="stat-sub">
-                  <span class="stat-label">{{ c.label }}</span>
+                  <span class="stat-label">{{ store.permName(c.perm, c.label) }}</span>
                   <span class="stat-note">{{ c.note }}</span>
                 </div>
               </div>

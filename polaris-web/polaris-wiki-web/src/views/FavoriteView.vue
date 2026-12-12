@@ -172,7 +172,7 @@ onMounted(async () => { await dicts.load(); await load() })
             <template v-else-if="column.key === 'category'">{{ dicts.categoryText(record.category) }}</template>
             <template v-else-if="column.key === 'updatedAt'">{{ fmtTime(record.updatedAt) }}</template>
             <template v-else-if="column.key === 'action'">
-              <span class="action-links"><a @click="openView(record)">查看</a></span>
+              <span class="action-links"><a v-if="store.can('wiki:favorite:list:view')" @click="openView(record)">{{ store.permName('wiki:favorite:list:view', '查看') }}</a></span>
             </template>
           </template>
         </a-table>

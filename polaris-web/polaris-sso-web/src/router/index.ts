@@ -3,6 +3,11 @@ import LoginView from '@/views/LoginView.vue'
 import AdminLayout from '@/views/admin/AdminLayout.vue'
 import { useUserStore } from '@/stores/user'
 import { renderAppTitle, resolveAppName } from '@/utils/appTitle'
+import { firstMenuPath } from '@shared/firstMenuPath'
+import { SSO_MENU_ROUTES } from '@/config/menuRoutes'
+
+/** 首次进入应用才把概览改成左侧第一个菜单；应用内点概览保持原样 */
+let entryHandled = false
 
 /**
  * 路由表。
@@ -109,7 +114,7 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   if (to.meta.public) {
     return true
   }
@@ -120,6 +125,14 @@ router.beforeEach(async (to) => {
   }
   // 应用名取登录接口登记的实际名称（北极星钥·认证中心…），只取一次；就绪后刷新浏览器标签
   void resolveAppName('sso-center').then(() => renderAppTitle(to.meta.title as string | undefined))
+  // 首次进入应用（from 无 name）：默认落左侧第一个有权限菜单，而不是固定概览。
+  // 之后用户在应用内主动点概览不受影响，避免永远进不去概览页。
+  if (!entryHandled && !from.name && (to.path === '/' || to.path === '/dashboard')) {
+    entryHandled = true
+    const first = firstMenuPath(store.menus, SSO_MENU_ROUTES)
+    if (first && first !== to.path) return first
+  }
+  entryHandled = true
   const perm = to.meta.perm as string | undefined
   if (perm && !store.can(perm)) {
     // 没有该菜单权限：回概览并带上原因，由页面提示，而不是静默跳走

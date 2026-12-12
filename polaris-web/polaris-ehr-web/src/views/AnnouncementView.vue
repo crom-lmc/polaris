@@ -82,36 +82,36 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <div class="row-actions">
-                <a v-if="record.status === 1" class="act" @click="openView(record)">查看</a>
-                <a v-else class="act" @click="openEdit(record)">编辑</a>
+                <a v-if="record.status === 1 && store.can('announcement:view:view')" class="act" @click="openView(record)">{{ store.permName('announcement:view:view', '查看') }}</a>
+                <a v-else-if="store.can('announcement:manage:edit')" class="act" @click="openEdit(record)">{{ store.permName('announcement:manage:edit', '编辑') }}</a>
 
                 <a-popconfirm
-                  v-if="record.status !== 1"
+                  v-if="record.status !== 1 && store.can('announcement:manage:publish')"
                   title="发布后通知会立即出现在账号中心的通知中心，确定发布？"
                   ok-text="发布"
                   cancel-text="取消"
                   @confirm="doPublish(record)"
                 >
-                  <a class="act">发布</a>
+                  <a class="act">{{ store.permName('announcement:manage:publish', '发布') }}</a>
                 </a-popconfirm>
                 <a-popconfirm
-                  v-else
+                  v-else-if="store.can('announcement:manage:offline')"
                   title="下架后账号中心将不再展示该通知，确定下架？"
                   ok-text="下架"
                   cancel-text="取消"
                   @confirm="doOffline(record)"
                 >
-                  <a class="act">下架</a>
+                  <a class="act">{{ store.permName('announcement:manage:offline', '下架') }}</a>
                 </a-popconfirm>
 
                 <a-popconfirm
-                  v-if="record.status !== 1"
+                  v-if="record.status !== 1 && store.can('announcement:manage:delete')"
                   title="删除后不可恢复，确定删除？"
                   ok-text="删除"
                   cancel-text="取消"
                   @confirm="doDelete(record)"
                 >
-                  <a class="act danger">删除</a>
+                  <a class="act danger">{{ store.permName('announcement:manage:delete', '删除') }}</a>
                 </a-popconfirm>
               </div>
             </template>

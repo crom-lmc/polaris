@@ -2,6 +2,11 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { gotoAuthorize } from '@/api/cms'
 import { renderAppTitle, resolveAppName } from '@/utils/appTitle'
+import { firstMenuPath } from '@shared/firstMenuPath'
+import { CMS_MENU_ROUTES } from '@/config/menuRoutes'
+
+/** 首次进入应用才把概览改成左侧第一个菜单；应用内点概览保持原样 */
+let entryHandled = false
 
 const router = createRouter({
   history: createWebHistory(),
@@ -29,7 +34,7 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   renderAppTitle(to.meta.title as string | undefined)
   if (to.meta.public) return true
   const store = useUserStore()
@@ -40,6 +45,13 @@ router.beforeEach(async (to) => {
   }
   // 应用名取登录接口登记的实际名称（北极星源·内容管理…），只取一次；就绪后刷新标签
   void resolveAppName(store.me?.appCode || 'cms').then(() => renderAppTitle(to.meta.title as string | undefined))
+  // 首次进入应用（from 无 name）：默认落左侧第一个有权限菜单，而不是固定概览
+  if (!entryHandled && !from.name && (to.path === '/' || to.path === '/dashboard')) {
+    entryHandled = true
+    const first = firstMenuPath(store.menus, CMS_MENU_ROUTES)
+    if (first && first !== to.path) return first
+  }
+  entryHandled = true
   if (to.meta.perm && !store.can(to.meta.perm as string)) {
     return '/no-access'
   }

@@ -168,10 +168,10 @@ function recommendThread(thread: Thread) {
             </template>
             <template v-else-if="column.key === 'action'">
               <a-space class="action-group" :size="0">
-                <a-button v-if="store.can('forum:content:pin')" type="link" size="small" :disabled="savingId === record.id" @click="changeThread(record, { pinned: !record.pinned })">{{ record.pinned ? '取消置顶' : '置顶' }}</a-button>
-                <a-button v-if="store.can('forum:content:recommend')" type="link" size="small" :disabled="savingId === record.id" @click="recommendThread(record)">{{ record.recommended ? '取消推荐' : '推荐' }}</a-button>
-                <a-button v-if="store.can('forum:content:solve') && record.kind === 'question'" type="link" size="small" :disabled="savingId === record.id" @click="changeThread(record, { solved: !record.solved })">{{ record.solved ? '取消解决' : '标记解决' }}</a-button>
-                <a-button v-if="store.can('forum:content:delete')" type="link" size="small" :danger="!record.deleted" :disabled="savingId === record.id" @click="changeThread(record, { deleted: !record.deleted })">{{ record.deleted ? '恢复' : '删除' }}</a-button>
+                <a-button v-if="store.can('forum:content:pin')" type="link" size="small" :disabled="savingId === record.id" @click="changeThread(record, { pinned: !record.pinned })">{{ store.permName('forum:content:pin', record.pinned ? '取消置顶' : '置顶') }}</a-button>
+                <a-button v-if="store.can('forum:content:recommend')" type="link" size="small" :disabled="savingId === record.id" @click="recommendThread(record)">{{ store.permName('forum:content:recommend', record.recommended ? '取消推荐' : '推荐') }}</a-button>
+                <a-button v-if="store.can('forum:content:solve') && record.kind === 'question'" type="link" size="small" :disabled="savingId === record.id" @click="changeThread(record, { solved: !record.solved })">{{ store.permName('forum:content:solve', record.solved ? '取消解决' : '标记解决') }}</a-button>
+                <a-button v-if="store.can('forum:content:delete')" type="link" size="small" :danger="!record.deleted" :disabled="savingId === record.id" @click="changeThread(record, { deleted: !record.deleted })">{{ store.permName('forum:content:delete', record.deleted ? '恢复' : '删除') }}</a-button>
               </a-space>
             </template>
           </template>

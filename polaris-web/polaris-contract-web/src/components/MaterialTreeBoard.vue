@@ -325,12 +325,12 @@ onMounted(async () => { await loadTree(); await loadRows() })
       <template v-if="!manage">
         <a-button v-if="canAddCategoryPerm" :disabled="!categoryLevelOk"
                   :title="categoryLevelOk ? '' : '请选中一级或二级分类'"
-                  @click="openCreate">＋ 新增分类</a-button>
+                  @click="openCreate">{{ store.permName('contract:material:category:add', '＋ 新增分类') }}</a-button>
       </template>
       <template v-else>
         <a-button v-if="canAddMaterialPerm" type="primary" :disabled="!materialLevelOk"
                   :title="materialLevelOk ? '' : '请选中三级分类'"
-                  @click="openCreate">＋ 新增物料</a-button>
+                  @click="openCreate">{{ store.permName('contract:material:add', '＋ 新增物料') }}</a-button>
       </template>
     </section>
     <section class="ft-scroll">
@@ -374,16 +374,16 @@ onMounted(async () => { await loadTree(); await loadRows() })
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <a-space v-if="manage ? canEditMaterialPerm : canEditCategoryPerm" :size="4">
-                    <a @click="openEdit(record)">编辑</a>
+                    <a v-if="manage ? canEditMaterialPerm : canEditCategoryPerm" @click="openEdit(record)">{{ store.permName(manage ? 'contract:material:edit' : 'contract:material:category:edit', '编辑') }}</a>
                     <template v-if="!manage && canStatusCategoryPerm">
-                      <a @click="toggleStatus(record as MaterialCategoryVO)">{{ record.status === 'DISABLED' ? '启用' : '停用' }}</a>
+                      <a @click="toggleStatus(record as MaterialCategoryVO)">{{ record.status === 'DISABLED' ? store.permName('contract:material:category:status', '启用') : store.permName('contract:material:category:status', '停用') }}</a>
                     </template>
                     <template v-if="!manage && !canDeleteRow(record)">
                       <a-tooltip :title="deleteHint(record)">
-                        <a class="link-disabled">删除</a>
+                        <a class="link-disabled">{{ store.permName(manage ? 'contract:material-maintain:list:delete' : 'contract:material:list:delete', '删除') }}</a>
                       </a-tooltip>
                     </template>
-                    <a v-else @click="remove(record)">删除</a>
+                    <a v-else @click="remove(record)">{{ store.permName(manage ? 'contract:material-maintain:list:delete' : 'contract:material:list:delete', '删除') }}</a>
                   </a-space>
                   <span v-else class="muted">只读</span>
                 </template>

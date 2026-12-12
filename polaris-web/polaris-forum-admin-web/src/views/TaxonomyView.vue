@@ -291,7 +291,7 @@ async function toggleTag(tag: AdminTag) {
     </header>
 
     <a-tabs v-model:active-key="activeKey">
-      <a-tab-pane key="primary" :tab="store.permName('forum:taxonomy:view:boards', '一级板块')">
+      <a-tab-pane v-if="store.can('forum:taxonomy:view:boards')" key="primary" :tab="store.permName('forum:taxonomy:view:boards', '一级板块')">
         <a-card class="filter-card" :bordered="false">
           <div class="filters">
             <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadBoards"><ReloadOutlined />{{ store.permName('forum:taxonomy:view', '刷新') }}</a-button>
@@ -331,7 +331,7 @@ async function toggleTag(tag: AdminTag) {
         </a-card>
       </a-tab-pane>
 
-      <a-tab-pane key="child" tab="二级板块">
+      <a-tab-pane v-if="store.can('forum:taxonomy:view:child-boards')" key="child" :tab="store.permName('forum:taxonomy:view:child-boards', '二级板块')">
         <a-card class="filter-card" :bordered="false">
           <div class="filters">
             <a-button v-if="store.can('forum:taxonomy:view')" @click="reloadBoards"><ReloadOutlined />{{ store.permName('forum:taxonomy:view', '刷新') }}</a-button>
@@ -361,7 +361,7 @@ async function toggleTag(tag: AdminTag) {
         </a-card>
       </a-tab-pane>
 
-      <a-tab-pane key="tags" tab="标签管理">
+      <a-tab-pane v-if="store.can('forum:taxonomy:view:tag-manage')" key="tags" :tab="store.permName('forum:taxonomy:view:tag-manage', '标签管理')">
         <a-card class="filter-card" :bordered="false">
           <div class="filters">
             <a-select v-model:value="boardFilter" class="filter-select" placeholder="全部板块" @change="reloadTags">

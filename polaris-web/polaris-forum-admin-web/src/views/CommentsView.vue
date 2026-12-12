@@ -113,7 +113,7 @@ async function changeComment(comment: ForumComment) {
             <template v-else-if="column.key === 'status'"><a-tag :color="record.deleted ? 'red' : 'green'">{{ record.deleted ? '已删除' : '公开' }}</a-tag></template>
             <template v-else-if="column.key === 'time'">{{ record.createdAt || record.time }}</template>
             <template v-else-if="column.key === 'action'">
-              <a-button v-if="store.can('forum:comment:delete')" type="link" size="small" :danger="!record.deleted" :loading="savingId === record.id" @click="changeComment(record)">{{ record.deleted ? '恢复' : '删除' }}</a-button>
+              <a-button v-if="store.can('forum:comment:delete')" type="link" size="small" :danger="!record.deleted" :loading="savingId === record.id" @click="changeComment(record)">{{ store.permName('forum:comment:delete', record.deleted ? '恢复' : '删除') }}</a-button>
             </template>
           </template>
         </a-table>

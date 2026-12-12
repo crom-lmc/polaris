@@ -374,14 +374,14 @@ onMounted(() => { load(); loadOrg() })
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a @click="openDetail(record.id)">详情</a>
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
+              <a v-if="store.can('contract:project:list:detail')" @click="openDetail(record.id)">{{ store.permName('contract:project:list:detail', '详情') }}</a>
+              <a v-if="store.can('contract:project:list:approval') && record.status !== 'DRAFT'" @click="openApproval(record)">{{ store.permName('contract:project:list:approval', '审批信息') }}</a>
+              <a v-if="store.can('contract:project:list:withdraw') && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName('contract:project:list:withdraw', '撤回') }}</a>
               <template v-if="store.can('contract:project:edit')">
-                <a v-if="record.status === 'DRAFT'" @click="submitForApproval(record)">提交审批</a>
-                <a v-if="record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
-                <a v-if="nextStatus(record.status)" @click="applyStatus(record)">{{ nextStatus(record.status)?.label }}</a>
-                <a v-if="record.status === 'DRAFT'" @click="remove(record)">删除</a>
+                <a v-if="store.can('contract:project:list:submit') && record.status === 'DRAFT'" @click="submitForApproval(record)">{{ store.permName('contract:project:list:submit', '提交审批') }}</a>
+                <a v-if="store.can('contract:project:list:edit') && record.status === 'DRAFT'" @click="openEdit(record)">{{ store.permName('contract:project:list:edit', '编辑') }}</a>
+                <a v-if="store.can('contract:project:list:pause-resume') && nextStatus(record.status)" @click="applyStatus(record)">{{ store.permName('contract:project:list:pause-resume', nextStatus(record.status)?.label || '') }}</a>
+                <a v-if="store.can('contract:project:list:delete') && record.status === 'DRAFT'" @click="remove(record)">{{ store.permName('contract:project:list:delete', '删除') }}</a>
               </template>
             </a-space>
           </template>
@@ -445,9 +445,9 @@ onMounted(() => { load(); loadOrg() })
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="detailOpen = false">关闭</a-button>
-          <a-button v-if="detail" @click="openApproval(detail)">查看审批</a-button>
+          <a-button v-if="detail && store.can('contract:project:list:approval')" @click="openApproval(detail)">{{ store.permName('contract:project:list:approval', '查看审批') }}</a-button>
           <a-button v-if="detail?.status === 'DRAFT'" @click="submitForApproval(detail)">{{ store.permName('contract:project:list:submit', '提交审批') }}</a-button>
-          <a-button v-if="store.can('contract:project:edit') && detail?.status === 'DRAFT'" type="primary" @click="openEdit(detail)">编辑档案</a-button>
+          <a-button v-if="store.can('contract:project:list:edit') && detail?.status === 'DRAFT'" type="primary" @click="openEdit(detail)">{{ store.permName('contract:project:list:edit', '编辑档案') }}</a-button>
         </div>
       </template>
     </a-drawer>

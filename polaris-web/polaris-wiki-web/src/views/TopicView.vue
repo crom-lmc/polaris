@@ -26,7 +26,7 @@ const columns: any[] = [
   { title: '所属空间', dataIndex: 'spaceName', key: 'spaceName', width: 140 },
   { title: '文章数', dataIndex: 'articleCount', key: 'articleCount', width: 90, align: 'right' },
   { title: '更新', dataIndex: 'updatedAt', key: 'updatedAt', width: 150 },
-  { title: '操作', key: 'action', width: 160, align: 'left' }
+  { title: '操作', key: 'action', width: 190, align: 'left' }
 ]
 
 async function load() {
@@ -129,7 +129,7 @@ onMounted(async () => { await dicts.load(); await load() })
     </section>
 
     <section class="ft-scroll ft-bottom">
-      <div class="ft-table" :style="{ '--ft-min-width': '1120px' }">
+      <div class="ft-table" :style="{ '--ft-min-width': '1150px' }">
         <a-table
           :columns="columns" :data-source="rows" :loading="loading"
           :pagination="{
@@ -137,7 +137,7 @@ onMounted(async () => { await dicts.load(); await load() })
             showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`,
             pageSizeOptions: ['10', '20', '50', '100']
           }"
-          :scroll="rows.length ? { x: 1120 } : undefined"
+          :scroll="rows.length ? { x: 1150 } : undefined"
           :class="{ 'tbl-empty-mode': !loading && !rows.length }"
           row-key="id" size="middle" @change="onPageChange"
         >
@@ -154,9 +154,9 @@ onMounted(async () => { await dicts.load(); await load() })
             <template v-else-if="column.key === 'updatedAt'">{{ fmtTime(record.updatedAt) }}</template>
             <template v-else-if="column.key === 'action'">
               <span class="action-links">
-                <a @click="openDetail(record)">详情</a>
-                <a v-if="store.can('wiki:topic:edit')" @click="openEdit(record)">编辑</a>
-                <a v-if="store.can('wiki:topic:edit')" @click="remove(record)">删除</a>
+                <a v-if="store.can('wiki:topic:list:detail')" @click="openDetail(record)">{{ store.permName('wiki:topic:list:detail', '详情') }}</a>
+                <a v-if="store.can('wiki:topic:edit') && store.can('wiki:topic:edit:edit')" @click="openEdit(record)">{{ store.permName('wiki:topic:edit:edit', '编辑') }}</a>
+                <a v-if="store.can('wiki:topic:edit') && store.can('wiki:topic:edit:delete')" @click="remove(record)">{{ store.permName('wiki:topic:edit:delete', '删除') }}</a>
               </span>
             </template>
           </template>

@@ -706,7 +706,10 @@ async function submitDep() {
 }
 
 // ---------- 资产管理（我的资产 / 全部资产） ----------
-const cardTab = ref<'我的资产' | '全部资产'>('我的资产')
+const cardTab = ref<'我的资产' | '全部资产'>(
+  userStore.can('asset:card:list:my-asset') ? '我的资产'
+    : userStore.can('asset:card:list:all-asset') ? '全部资产' : '我的资产'
+)
 const cardKeyword = ref('')
 const cardStatus = ref<AssetStatus | undefined>()
 const cardCategory = ref<AssetCategory | undefined>()
@@ -809,7 +812,13 @@ function viewInboundVoucher(record: any) {
 }
 
 // ---------- 领用归还 ----------
-const useTab = ref('全部')
+const useTabs = [
+  { key: '全部', perm: 'asset:use:list:all' },
+  { key: '审批中', perm: 'asset:use:list:approving' },
+  { key: '已领用', perm: 'asset:use:list:received' },
+  { key: '逾期未还', perm: 'asset:use:list:overdue' }
+]
+const useTab = ref(useTabs.find((t) => userStore.can(t.perm))?.key || '全部')
 const useColumns = [
   { title: '领用单号', dataIndex: 'useNo', width: 155 },
   { title: '类型', dataIndex: 'kind', width: 80 },
@@ -987,13 +996,13 @@ const emptyTableClass = computed(() => {
 
 // ---------- 通用入口选择 ----------
 const assetMenu = [
-  { key: 'asset-overview', title: '资产概览' }, { key: 'asset-cards', title: '资产管理' },
-  { key: 'asset-inbound', title: '入库管理' }, { key: 'asset-use', title: '领用归还' },
-  { key: 'asset-transfer', title: '调拨管理' },
-  { key: 'asset-check', title: '盘点管理' }, { key: 'asset-depreciation', title: '折旧管理' },
-  { key: 'asset-dispose', title: '报废处置' }, { key: 'asset-consumable', title: '低值易耗品' },
-  { key: 'asset-loop', title: '业务闭环' }, { key: 'asset-reconcile', title: '账实核对' },
-  { key: 'asset-reuse', title: '平台能力复用' }
+  { key: 'asset-overview', title: '资产概览', perm: 'asset:dashboard:view' }, { key: 'asset-cards', title: '资产管理', perm: 'asset:card:list:asset' },
+  { key: 'asset-inbound', title: '入库管理', perm: 'asset:inbound:list:inbound' }, { key: 'asset-use', title: '领用归还', perm: 'asset:return:list' },
+  { key: 'asset-transfer', title: '调拨管理', perm: 'asset:transfer:list:transfer' },
+  { key: 'asset-check', title: '盘点管理', perm: 'asset:check:list:inventory' }, { key: 'asset-depreciation', title: '折旧管理', perm: 'asset:depreciation:manage' },
+  { key: 'asset-dispose', title: '报废处置', perm: 'asset:dispose:list:dispose' }, { key: 'asset-consumable', title: '低值易耗品', perm: 'asset:consumable:list:low-value' },
+  { key: 'asset-loop', title: '业务闭环', perm: '' }, { key: 'asset-reconcile', title: '账实核对', perm: 'asset:reconcile:list' },
+  { key: 'asset-reuse', title: '平台能力复用', perm: '' }
 ]
 const isMobile = ref(false)
 function onResize() { isMobile.value = window.innerWidth < 768 }
@@ -1177,27 +1186,28 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <template v-if="props.section === 'asset-overview'">
       <section class="ft-scroll ad-fill">
         <div class="ad-stats">
-          <div class="ad-stat clickable" @click="go('asset-cards')">
-            <span class="ad-stat-label">资产卡片</span><strong class="ad-stat-value">{{ assetStats.total }}<span>台</span></strong>
+          <div v-if="userStore.can('asset:dashboard:stat:card')" class="ad-stat clickable" @click="go('asset-cards')">
+            <span class="ad-stat-label">{{ userStore.permName('asset:dashboard:stat:card', '资产卡片') }}</span><strong class="ad-stat-value">{{ assetStats.total }}<span>台</span></strong>
             <span class="ad-stat-foot">一物一卡 · 台账真相源</span>
           </div>
-          <div class="ad-stat clickable" @click="go('asset-cards')">
-            <span class="ad-stat-label">资产原值</span><strong class="ad-stat-value">{{ (assetStats.originalValue / 10000).toFixed(1) }}<span>万元</span></strong>
+          <div v-if="userStore.can('asset:dashboard:stat:original')" class="ad-stat clickable" @click="go('asset-cards')">
+            <span class="ad-stat-label">{{ userStore.permName('asset:dashboard:stat:original', '资产原值') }}</span><strong class="ad-stat-value">{{ (assetStats.originalValue / 10000).toFixed(1) }}<span>万元</span></strong>
             <span class="ad-stat-foot">来源均可追溯到合同验收</span>
           </div>
-          <div class="ad-stat clickable" @click="go('asset-depreciation')">
-            <span class="ad-stat-label">资产净值</span><strong class="ad-stat-value">{{ (assetStats.netValue / 10000).toFixed(1) }}<span>万元</span></strong>
+          <div v-if="userStore.can('asset:dashboard:stat:net')" class="ad-stat clickable" @click="go('asset-depreciation')">
+            <span class="ad-stat-label">{{ userStore.permName('asset:dashboard:stat:net', '资产净值') }}</span><strong class="ad-stat-value">{{ (assetStats.netValue / 10000).toFixed(1) }}<span>万元</span></strong>
             <span class="ad-stat-foot">资产中心算明细 · 财务出凭证</span>
           </div>
-          <div class="ad-stat clickable" @click="go('asset-use')">
-            <span class="ad-stat-label">在用 / 在库</span><strong class="ad-stat-value">{{ assetStats.inUse }}<span>/ {{ assetStats.inStock }}</span></strong>
+          <div v-if="userStore.can('asset:dashboard:stat:use')" class="ad-stat clickable" @click="go('asset-use')">
+            <span class="ad-stat-label">{{ userStore.permName('asset:dashboard:stat:use', '在用 / 在库') }}</span><strong class="ad-stat-value">{{ assetStats.inUse }}<span>/ {{ assetStats.inStock }}</span></strong>
             <span class="ad-stat-foot">维修 {{ assetStats.repairing }} · 处置审批中 {{ assetStats.toDispose }}</span>
           </div>
         </div>
         <a-alert v-if="DESIGN_DEMO" class="ad-alert" type="info" show-icon message="台账边界"
                  description="只有需要管到报废的实物（电脑、投影、门禁设备）才建资产卡片；办公用品等低值易耗品领用后直接走费用，不进固定资产台账。领用由资产中心自主发起并走审批中心，不依赖服务台工单。" />
         <div class="ad-grid-2">
-          <a-card class="ad-card" size="small" title="资产分类分布">
+          <a-card v-if="userStore.can('asset:dashboard:category-dist')" class="ad-card" size="small"
+                  :title="userStore.permName('asset:dashboard:category-dist','资产分类分布')">
             <div class="ad-bar-list">
               <div v-for="c in categoryStats" :key="c.category" class="ad-bar-row">
                 <span class="ad-bar-name">{{ c.category }}</span>
@@ -1206,13 +1216,16 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
               </div>
             </div>
           </a-card>
-          <a-card class="ad-card" size="small" :title="userStore.permName('asset:dashboard:quick:view','快速入口')">
+          <a-card v-if="userStore.can('asset:dashboard:quick:view')" class="ad-card" size="small" :title="userStore.permName('asset:dashboard:quick:view','快速入口')">
             <div class="ad-quick">
-              <a-button v-for="q in assetMenu.slice(2, 9)" :key="q.key" block @click="go(q.key)">{{ q.title }}</a-button>
+              <template v-for="q in assetMenu.slice(2, 9)" :key="q.key">
+                <a-button v-if="!q.perm || userStore.can(q.perm)" block @click="go(q.key)">{{ q.perm ? userStore.permName(q.perm, q.title) : q.title }}</a-button>
+              </template>
             </div>
           </a-card>
         </div>
-        <a-card class="ad-card" size="small" title="业务闭环速览">
+        <a-card v-if="userStore.can('asset:dashboard:closed-loop')" class="ad-card" size="small"
+                :title="userStore.permName('asset:dashboard:closed-loop','业务闭环速览')">
           <div class="ad-loop-strip">
             <template v-for="(s, i) in closedLoopSteps" :key="s.key">
               <div class="ad-loop-node" @click="jumpLoop(s.to)">
@@ -1230,8 +1243,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <template v-else-if="props.section === 'asset-cards'">
       <section class="ft-head">
         <a-tabs class="seg-tabs" v-model:activeKey="cardTab">
-          <a-tab-pane key="我的资产" tab="我的资产" />
-          <a-tab-pane key="全部资产" tab="全部资产" />
+          <a-tab-pane v-if="userStore.can('asset:card:list:my-asset')" key="我的资产" :tab="userStore.permName('asset:card:list:my-asset', '我的资产')" />
+          <a-tab-pane v-if="userStore.can('asset:card:list:all-asset')" key="全部资产" :tab="userStore.permName('asset:card:list:all-asset', '全部资产')" />
         </a-tabs>
       </section>
       <section class="ft-head toolbar">
@@ -1263,11 +1276,11 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'status'"><a-tag :color="statusColor[record.status as AssetStatus]">{{ record.status }}</a-tag></template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="8" class="action-links">
-                <a @click="openCard(record)">详情</a>
-                <a v-if="record.status === '在库'" @click="go('asset-use')">领用</a>
-                <a v-if="record.status === '在用'" @click="go('asset-transfer')">调拨</a>
-                <a v-if="record.status === '在用'" @click="go('asset-dispose')">报废</a>
-                <a v-if="record.status === '已报废'" @click="go('asset-dispose')">查看处置单</a>
+                <a v-if="userStore.can('asset:card:list:detail')" @click="openCard(record)">{{ userStore.permName('asset:card:list:detail', '详情') }}</a>
+                <a v-if="userStore.can('asset:card:list:receive') && record.status === '在库'" @click="go('asset-use')">{{ userStore.permName('asset:card:list:receive', '领用') }}</a>
+                <a v-if="userStore.can('asset:card:list:transfer') && record.status === '在用'" @click="go('asset-transfer')">{{ userStore.permName('asset:card:list:transfer', '调拨') }}</a>
+                <a v-if="userStore.can('asset:card:list:scrap') && record.status === '在用'" @click="go('asset-dispose')">{{ userStore.permName('asset:card:list:scrap', '报废') }}</a>
+                <a v-if="userStore.can('asset:card:list:dispose') && record.status === '已报废'" @click="go('asset-dispose')">{{ userStore.permName('asset:card:list:dispose', '查看处置单') }}</a>
               </a-space>
             </template>
           </template>
@@ -1284,7 +1297,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       <section class="ft-head toolbar">
         <a-input v-model:value="inboundList.keyword" placeholder="入库单号 / 合同 / 验收单 / 物品 / 凭证号" style="width: 320px" allow-clear />
         <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
-        <span class="grow" /><a-button type="primary" @click="openInboundCreate">＋ 新建入库单</a-button>
+        <span class="grow" />
+        <a-button v-if="userStore.can('asset:inbound:edit')" type="primary" @click="openInboundCreate">{{ userStore.permName('asset:inbound:edit', '＋ 新建入库单') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="inboundColumns" :data-source="inboundList.rows"
@@ -1297,15 +1311,16 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'apNo'"><EllipsisText :value="record.apNo" /></template>
             <template v-else-if="column.key === 'amount'">{{ yuan(record.amount) }}</template>
             <template v-else-if="column.key === 'voucherNo'">
-              <a-tooltip v-if="record.voucherNo" :title="record.voucherNo">
+              <a-tooltip v-if="record.voucherNo && userStore.can('asset:inbound:list:voucher')" :title="record.voucherNo">
                 <a class="cell-ellipsis" @click="message.info('凭证 ' + record.voucherNo)">{{ record.voucherNo }}</a>
               </a-tooltip>
+              <span v-else-if="record.voucherNo" class="cell-ellipsis">{{ record.voucherNo }}</span>
               <span v-else class="ad-muted">待生成</span>
             </template>
             <template v-else-if="column.key === 'status'"><a-tag :color="inboundStatusColor[record.status]">{{ record.status }}</a-tag></template>
             <template v-else-if="column.key === 'action'">
-              <a @click="viewInboundAssets(record)">查看资产</a>
-              <a style="margin-left:12px" @click="viewInboundVoucher(record)">查看凭证号</a>
+              <a v-if="userStore.can('asset:inbound:list:asset-view')" @click="viewInboundAssets(record)">{{ userStore.permName('asset:inbound:list:asset-view', '查看资产') }}</a>
+              <a v-if="userStore.can('asset:inbound:list:voucher')" style="margin-left:12px" @click="viewInboundVoucher(record)">{{ userStore.permName('asset:inbound:list:voucher', '查看凭证号') }}</a>
             </template>
           </template>
         </a-table>
@@ -1316,13 +1331,16 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
     <template v-else-if="props.section === 'asset-use'">
       <section class="ft-head">
         <a-tabs class="seg-tabs" v-model:activeKey="useTab">
-          <a-tab-pane v-for="t in ['全部','审批中','已领用','逾期未还']" :key="t" :tab="t" />
+          <template v-for="t in useTabs" :key="t.key">
+            <a-tab-pane v-if="userStore.can(t.perm)" :key="t.key" :tab="userStore.permName(t.perm, t.key)" />
+          </template>
         </a-tabs>
       </section>
       <section class="ft-head toolbar">
         <a-input v-model:value="useList.keyword" placeholder="领用单号 / 资产 / 申请人 / 用途" style="width: 280px" allow-clear />
         <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
-        <span class="grow" /><a-button type="primary" @click="openUseCreate">＋ 新建领用单</a-button>
+        <span class="grow" />
+        <a-button v-if="userStore.can('asset:use:edit')" type="primary" @click="openUseCreate">{{ userStore.permName('asset:use:edit', '＋ 新建领用单') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="useColumns" :data-source="useList.rows"
@@ -1336,10 +1354,10 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'status'"><a-tag :color="record.status === '逾期未还' ? 'red' : record.status === '审批中' ? 'processing' : record.status === '已归还' ? 'default' : 'green'">{{ record.status }}</a-tag></template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="8">
-                <a @click="openUseDetail(record)">详情</a>
-                <a v-if="record.approvalInstanceId" @click="openApproval(record)">审批详情</a>
-                <a v-if="record.status === '已领用' && canReturn(record)" @click="returnUse(record)">归还</a>
-                <a v-if="record.status === '逾期未还'" @click="message.info('催办通知已提交')">催办</a>
+                <a v-if="userStore.can('asset:use:list:detail')" @click="openUseDetail(record)">{{ userStore.permName('asset:use:list:detail', '详情') }}</a>
+                <a v-if="userStore.can('asset:use:list:approval-detail') && record.approvalInstanceId" @click="openApproval(record)">{{ userStore.permName('asset:use:list:approval-detail', '审批详情') }}</a>
+                <a v-if="userStore.can('asset:use:list:return:return') && record.status === '已领用' && canReturn(record)" @click="returnUse(record)">{{ userStore.permName('asset:use:list:return:return', '归还') }}</a>
+                <a v-if="userStore.can('asset:use:list:urge') && record.status === '逾期未还'" @click="message.info('催办通知已提交')">{{ userStore.permName('asset:use:list:urge', '催办') }}</a>
               </a-space>
             </template>
           </template>
@@ -1352,7 +1370,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       <section class="ft-head toolbar">
         <a-input v-model:value="transferList.keyword" placeholder="调拨单号 / 资产卡片 / 资产 / 组织 / 保管人" style="width: 340px" allow-clear />
         <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
-        <span class="grow" /><a-button type="primary" @click="openTransferCreate">＋ 新建调拨</a-button>
+        <span class="grow" />
+        <a-button v-if="userStore.can('asset:transfer:edit')" type="primary" @click="openTransferCreate">{{ userStore.permName('asset:transfer:edit', '＋ 新建调拨') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="transferColumns" :data-source="transferList.rows"
@@ -1369,8 +1388,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'status'"><a-tag :color="record.status === '已接收' ? 'green' : record.status === '待接收' ? 'processing' : 'default'">{{ record.status }}</a-tag></template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="8">
-                <a @click="openTransferDetail(record)">查看</a>
-                <a v-if="canConfirmTransfer(record)" @click="confirmTransfer(record)">{{ transferConfirming === String(record.id) ? '确认中…' : '确认接收' }}</a>
+                <a v-if="userStore.can('asset:transfer:list:view')" @click="openTransferDetail(record)">{{ userStore.permName('asset:transfer:list:view', '查看') }}</a>
+                <a v-if="userStore.can('asset:transfer:list:confirm-receive') && canConfirmTransfer(record)" @click="confirmTransfer(record)">{{ transferConfirming === String(record.id) ? '确认中…' : userStore.permName('asset:transfer:list:confirm-receive', '确认接收') }}</a>
               </a-space>
             </template>
           </template>
@@ -1383,7 +1402,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       <section class="ft-head toolbar">
         <a-input v-model:value="checkList.keyword" placeholder="盘点单号 / 盘点范围 / 组织 / 盘点人" style="width: 340px" allow-clear />
         <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
-        <span class="grow" /><a-button type="primary" @click="openDocCreate('check')">＋ 新建盘点</a-button>
+        <span class="grow" />
+        <a-button v-if="userStore.can('asset:check:edit')" type="primary" @click="openDocCreate('check')">{{ userStore.permName('asset:check:edit', '＋ 新建盘点') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="checkColumns" :data-source="checkList.rows"
@@ -1395,7 +1415,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'checker'"><EllipsisText :value="record.checker" /></template>
             <template v-else-if="column.key === 'status'"><a-tag :color="record.status === '已完成' ? 'green' : record.status === '待复盘' ? 'orange' : 'processing'">{{ record.status }}</a-tag></template>
             <template v-else-if="column.key === 'lossCount'"><span :class="record.lossCount > 0 ? 'ad-up' : ''">{{ record.lossCount }}</span></template>
-            <template v-else-if="column.key === 'disposeNo'"><a v-if="record.disposeNo" @click="go('asset-dispose')">{{ record.disposeNo }}</a><span v-else class="ad-muted">—</span></template>
+            <template v-else-if="column.key === 'disposeNo'"><a v-if="record.disposeNo && userStore.can('asset:check:list:dispose')" @click="go('asset-dispose')">{{ record.disposeNo }}</a><span v-else-if="record.disposeNo">{{ record.disposeNo }}</span><span v-else class="ad-muted">—</span></template>
           </template>
         </a-table>
       </section>
@@ -1411,7 +1431,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         <a-input v-model:value="depList.keyword" placeholder="资产卡片 / 资产 / 期间 / 科目 / 凭证号" style="width: 340px" allow-clear />
         <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
         <span class="grow" />
-        <a-button @click="openDepCreate">＋ 新建折旧</a-button>
+        <a-button v-if="userStore.can('asset:depreciation:edit')" @click="openDepCreate">{{ userStore.permName('asset:depreciation:edit', '＋ 新建折旧') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="depColumns" :data-source="depList.rows"
@@ -1425,9 +1445,10 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'costCenter'"><EllipsisText :value="costCenterName(record.costCenter)" /></template>
             <template v-else-if="column.key === 'subject'"><EllipsisText :value="record.subject" /></template>
             <template v-else-if="column.key === 'voucherNo'">
-              <a-tooltip v-if="record.voucherNo" :title="record.voucherNo">
+              <a-tooltip v-if="record.voucherNo && userStore.can('asset:depreciation:list:voucher')" :title="record.voucherNo">
                 <a class="cell-ellipsis" @click="message.info('凭证 ' + record.voucherNo)">{{ record.voucherNo }}</a>
               </a-tooltip>
+              <span v-else-if="record.voucherNo" class="cell-ellipsis">{{ record.voucherNo }}</span>
               <span v-else class="ad-muted">—</span>
             </template>
           </template>
@@ -1444,7 +1465,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       <section class="ft-head toolbar">
         <a-input v-model:value="disposeList.keyword" placeholder="处置单号 / 资产卡片 / 资产 / 原因 / 凭证号" style="width: 340px" allow-clear />
         <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
-        <span class="grow" /><a-button type="primary" @click="openDocCreate('dispose')">＋ 报废申请</a-button>
+        <span class="grow" />
+        <a-button v-if="userStore.can('asset:dispose:edit')" type="primary" @click="openDocCreate('dispose')">{{ userStore.permName('asset:dispose:edit', '＋ 报废申请') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="disposeColumns" :data-source="disposeList.rows"
@@ -1458,9 +1480,10 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'reason'"><EllipsisText :value="record.reason" /></template>
             <template v-else-if="column.key === 'checkNo'"><EllipsisText :value="record.checkNo" /></template>
             <template v-else-if="column.key === 'clearVoucherNo'">
-              <a-tooltip v-if="record.clearVoucherNo" :title="record.clearVoucherNo">
+              <a-tooltip v-if="record.clearVoucherNo && userStore.can('asset:dispose:list:clear-voucher')" :title="record.clearVoucherNo">
                 <a class="cell-ellipsis" @click="message.info('凭证 ' + record.clearVoucherNo)">{{ record.clearVoucherNo }}</a>
               </a-tooltip>
+              <span v-else-if="record.clearVoucherNo" class="cell-ellipsis">{{ record.clearVoucherNo }}</span>
               <span v-else class="ad-muted">待生成</span>
             </template>
             <template v-else-if="column.key === 'releasedBudget'">{{ record.releasedBudget ? yuan(record.releasedBudget) : '—' }}</template>
@@ -1479,7 +1502,8 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       <section class="ft-head toolbar">
         <a-input v-model:value="consumableList.keyword" placeholder="物品名称 / 分类 / 规格 / 单位" style="width: 280px" allow-clear />
         <a-button v-if="canRefreshSection()" @click="refreshCurrentSection">{{ sectionRefreshLabel() }}</a-button>
-        <span class="grow" /><a-button type="primary" @click="openConsumableCreate">＋ 新建物品</a-button>
+        <span class="grow" />
+        <a-button v-if="userStore.can('asset:consumable:edit')" type="primary" @click="openConsumableCreate">{{ userStore.permName('asset:consumable:edit', '＋ 新建物品') }}</a-button>
       </section>
       <section class="ft-scroll ft-bottom">
         <a-table class="ft-table" :class="emptyTableClass" row-key="id" :columns="consumableColumns" :data-source="consumableList.rows"
@@ -1490,11 +1514,13 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
             <template v-else-if="column.key === 'stock'"><span :class="record.stock < record.threshold ? 'ad-up' : ''">{{ record.stock }}</span></template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="8">
-                <a v-if="record.stock > 0" @click="openConsumableOut(record)">领用出库</a>
-                <a-tooltip v-else title="库存为 0，无法领用出库"><span class="ad-muted">库存不足</span></a-tooltip>
-                <a @click="openConsumableOutHistory(record)">领用记录</a>
-                <a @click="openConsumableRestock(record)">补充库存</a>
-                <a @click="openConsumableRestockHistory(record)">补充记录</a>
+                <template v-if="userStore.can('asset:consumable:list:receive-out')">
+                  <a v-if="record.stock > 0" @click="openConsumableOut(record)">{{ userStore.permName('asset:consumable:list:receive-out', '领用出库') }}</a>
+                  <a-tooltip v-else title="库存为 0，无法领用出库"><span class="ad-muted">库存不足</span></a-tooltip>
+                </template>
+                <a v-if="userStore.can('asset:consumable:list:receive-record')" @click="openConsumableOutHistory(record)">{{ userStore.permName('asset:consumable:list:receive-record', '领用记录') }}</a>
+                <a v-if="userStore.can('asset:consumable:list:replenish')" @click="openConsumableRestock(record)">{{ userStore.permName('asset:consumable:list:replenish', '补充库存') }}</a>
+                <a v-if="userStore.can('asset:consumable:list:replenish-record')" @click="openConsumableRestockHistory(record)">{{ userStore.permName('asset:consumable:list:replenish-record', '补充记录') }}</a>
               </a-space>
             </template>
           </template>

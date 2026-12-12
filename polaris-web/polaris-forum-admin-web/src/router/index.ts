@@ -1,8 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { firstAllowedRoutePath } from '@shared/firstAllowedRoute'
+import { firstMenuPath } from '@shared/firstMenuPath'
+import { FORUM_ADMIN_MENU_ROUTES } from '@/config/menuRoutes'
 import { gotoAuthorize } from '@/api/forum'
 import { useUserStore } from '@/stores/user'
 import { applyAppTitle } from '@/utils/appTitle'
+
+/** 首次进入应用才把概览改成左侧第一个菜单；应用内点概览保持原样 */
+let entryHandled = false
 
 const router = createRouter({
   history: createWebHistory('/admin/'),
@@ -31,7 +36,7 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   void applyAppTitle('forum-admin')
   if (to.meta.public) return true
   const store = useUserStore()
@@ -40,6 +45,13 @@ router.beforeEach(async (to) => {
     return false
   }
   void applyAppTitle(store.me?.appCode || 'forum-admin')
+  // 首次进入应用（from 无 name）：默认落左侧第一个有权限菜单，而不是固定概览
+  if (!entryHandled && !from.name && to.path === '/') {
+    entryHandled = true
+    const first = firstMenuPath(store.menus, FORUM_ADMIN_MENU_ROUTES)
+    if (first && first !== to.path) return first
+  }
+  entryHandled = true
   if (to.meta.perm && !store.can(to.meta.perm as string)) {
     if (to.path === '/') {
       const fallback = firstAllowedRoutePath(router.options.routes, (code) => store.can(code))

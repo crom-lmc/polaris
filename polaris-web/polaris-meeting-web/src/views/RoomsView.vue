@@ -13,17 +13,17 @@
       <a-select v-model:value="status" :options="dictOptions('meeting.room_status')" placeholder="状态" style="width: 110px"
                 allow-clear @change="load" />
       <a-input-search v-model:value="keyword" placeholder="房间名/房间号" style="width: 180px" allow-clear @search="load" />
-      <a-tooltip v-if="!store.can('meeting:room:edit')" title="需要会议室维护权限">
-        <a-button disabled>＋ 新增会议室</a-button>
+      <a-tooltip v-if="!store.can('meeting:room:create')" title="需要新增会议室权限">
+        <a-button disabled>{{ store.permName('meeting:room:create', '＋ 新增会议室') }}</a-button>
       </a-tooltip>
-      <a-button v-else type="primary" @click="openForm()">＋ 新增会议室</a-button>
-      <a-button v-if="store.can('meeting:room:location-refresh')" @click="load">{{ store.permName('meeting:room:location-refresh', '刷新') }}</a-button>
+      <a-button v-else type="primary" @click="openForm()">{{ store.permName('meeting:room:create', '＋ 新增会议室') }}</a-button>
+      <a-button v-if="store.can('meeting:room:rooms-refresh')" @click="load">{{ store.permName('meeting:room:rooms-refresh', '刷新') }}</a-button>
     </section>
 
     <section class="ft-scroll ft-bottom">
       <a-table class="ft-table rooms-table" row-key="id" :columns="columns" :data-source="rooms"
                :class="{ 'tbl-empty-mode': !loading && !rooms.length }"
-               :loading="loading" :pagination="false" :scroll="rooms.length ? { x: 1180 } : undefined">
+               :loading="loading" :pagination="false" :scroll="rooms.length ? { x: 1240 } : undefined">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'name'">
             <a-tooltip :title="record.name"><span class="cell-ellipsis">{{ record.name }}</span></a-tooltip>
@@ -50,13 +50,11 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="store.can('meeting:room:edit')" @click="openForm(record)">编辑</a>
-              <template v-if="store.can('meeting:room:edit')">
-                <a v-if="roomStatus(record.status) !== '可用'" @click="setStatus(record.id, '可用')">恢复可用</a>
-                <a v-if="roomStatus(record.status) === '可用'" @click="setStatus(record.id, '维护')">维护</a>
-                <a v-if="roomStatus(record.status) === '可用'" @click="setStatus(record.id, '停用')">停用</a>
-                <a class="danger" @click="remove(record)">删除</a>
-              </template>
+              <a v-if="store.can('meeting:room:rooms-edit')" @click="openForm(record)">{{ store.permName('meeting:room:rooms-edit', '编辑') }}</a>
+              <a v-if="store.can('meeting:room:rooms-restore') && roomStatus(record.status) !== '可用'" @click="setStatus(record.id, '可用')">{{ store.permName('meeting:room:rooms-restore', '恢复可用') }}</a>
+              <a v-if="store.can('meeting:room:rooms-maintain') && roomStatus(record.status) === '可用'" @click="setStatus(record.id, '维护')">{{ store.permName('meeting:room:rooms-maintain', '维护') }}</a>
+              <a v-if="store.can('meeting:room:rooms-disable') && roomStatus(record.status) === '可用'" @click="setStatus(record.id, '停用')">{{ store.permName('meeting:room:rooms-disable', '停用') }}</a>
+              <a v-if="store.can('meeting:room:rooms-delete')" class="danger" @click="remove(record)">{{ store.permName('meeting:room:rooms-delete', '删除') }}</a>
             </a-space>
           </template>
         </template>
@@ -179,7 +177,7 @@ const columns = [
   { title: '容量', key: 'capacity', width: 160 },
   { title: '设备', key: 'devices', width: 200 },
   { title: '状态', key: 'status', align: 'center', width: 90 },
-  { title: '操作', key: 'action', align: 'left', width: 240 }
+  { title: '操作', key: 'action', align: 'left', width: 300 }
 ]
 
 const form = reactive({
@@ -288,7 +286,7 @@ onMounted(async () => {
 
 <style scoped>
 .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-.rooms-table { min-width: 1180px; }
+.rooms-table { min-width: 1240px; }
 .muted { color: var(--text-secondary, #8c8c8c); font-size: 11px; }
 .danger { color: #ff4d4f; }
 .device-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }

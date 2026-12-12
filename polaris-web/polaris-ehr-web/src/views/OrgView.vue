@@ -79,7 +79,7 @@
                 :disabled="selectedRoot.status === 2 || !(selectedRoot.allowedChildTypes || []).length"
                 @click="openCreate(selectedRoot)"
               >
-                在选中节点下新增
+                {{ store.permName('org:manage', '在选中节点下新增') }}
               </a-button>
             </a-tooltip>
           </span>
@@ -148,16 +148,16 @@
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <a-space :size="10" wrap class="row-actions">
-                    <a @click="openView(record)">查看</a>
+                    <a v-if="store.can('org:view:view')" @click="openView(record)">{{ store.permName('org:view:view', '查看') }}</a>
                     <!-- 审批入口统一放操作列：在途看流程、驳回看意见 -->
                     <a
-                      v-if="runningBriefForRow(record)"
+                      v-if="store.can('org:view:approval-detail') && runningBriefForRow(record)"
                       @click="openApprovalDetail(runningBriefForRow(record)!.id)"
-                    >审批详情</a>
+                    >{{ store.permName('org:view:approval-detail', '审批详情') }}</a>
                     <a
-                      v-else-if="rejectedBriefForRow(record)"
+                      v-else-if="store.can('org:view:approval-detail') && rejectedBriefForRow(record)"
                       @click="openApprovalDetail(rejectedBriefForRow(record)!.id)"
-                    >审批信息</a>
+                    >{{ store.permName('org:view:approval-detail', '审批信息') }}</a>
                     <template v-if="canManage">
                       <a-tooltip
                         v-if="(record.allowedChildTypes || []).length"
@@ -167,17 +167,17 @@
                           :class="{ 'op-disabled': record.status === 2 }"
                           @click="record.status === 2 ? undefined : openCreate(record)"
                         >
-                          新增下级
+                          {{ store.permName('org:manage', '新增下级') }}
                         </a>
                       </a-tooltip>
-                      <a @click="openLeader(record)">
-                        {{ record.leaderEmployeeId ? '更换负责人' : '设置负责人' }}
+                      <a v-if="store.can('org:manage:set-owner')" @click="openLeader(record)">
+                        {{ record.leaderEmployeeId ? '变更负责人' : '设置负责人' }}
                       </a>
                       <a-tooltip :title="toggleTip(record)">
-                        <a v-if="toggleTip(record)" class="op-disabled">{{ record.status === 2 ? '启用' : '禁用' }}</a>
+                        <a v-if="store.can('org:manage:toggle') && toggleTip(record)" class="op-disabled">{{ store.permName('org:manage:toggle', record.status === 2 ? '启用' : '禁用') }}</a>
                       </a-tooltip>
                       <a-popconfirm
-                        v-if="!toggleTip(record)"
+                        v-if="store.can('org:manage:toggle') && !toggleTip(record)"
                         :title="record.status === 2
                           ? '启用后该节点重新参与审批流转，确定启用？'
                           : '禁用后该节点不再参与审批流转，可随时重新启用。确定禁用？'"
@@ -185,20 +185,20 @@
                         cancel-text="取消"
                         @confirm="doToggle(record)"
                       >
-                        <a :class="{ danger: record.status !== 2 }">{{ record.status === 2 ? '启用' : '禁用' }}</a>
+                        <a :class="{ danger: record.status !== 2 }">{{ store.permName('org:manage:toggle', record.status === 2 ? '启用' : '禁用') }}</a>
                       </a-popconfirm>
-                      <a @click="openEdit(record)">编辑</a>
+                      <a v-if="store.can('org:manage:edit')" @click="openEdit(record)">{{ store.permName('org:manage:edit', '编辑') }}</a>
                       <a-tooltip :title="deleteTip(record)">
-                        <a v-if="deleteTip(record)" class="op-disabled">删除</a>
+                        <a v-if="store.can('org:manage:delete') && deleteTip(record)" class="op-disabled">{{ store.permName('org:manage:delete', '删除') }}</a>
                       </a-tooltip>
                       <a-popconfirm
-                        v-if="!deleteTip(record)"
+                        v-if="store.can('org:manage:delete') && !deleteTip(record)"
                         title="删除后不可恢复，确定删除该节点？"
                         ok-text="删除"
                         cancel-text="取消"
                         @confirm="doRemove(record)"
                       >
-                        <a class="danger">删除</a>
+                        <a class="danger">{{ store.permName('org:manage:delete', '删除') }}</a>
                       </a-popconfirm>
                     </template>
                   </a-space>

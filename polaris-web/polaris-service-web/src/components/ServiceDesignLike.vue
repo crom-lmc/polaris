@@ -59,6 +59,13 @@ const STATUS_LIFE_STEP: Record<string, number> = {
 }
 
 const catalogCat = ref('全部服务')
+// 服务目录 Tab：key 沿用分类名（过滤逻辑依赖它），perm 为配置化展示码。
+const catalogTabs = [
+  { key: '全部服务', label: '全部服务', perm: 'service:catalog:list:all-service' },
+  { key: 'IT 服务', label: 'IT 服务', perm: 'service:catalog:list:it-service' },
+  { key: '行政服务', label: '行政服务', perm: 'service:catalog:list:admin-service' },
+  { key: 'HR 服务', label: 'HR 服务', perm: 'service:catalog:list:hr-service' }
+]
 const catalogKeyword = ref('')
 const filteredServices = computed(() => services.filter((s) =>
   (catalogCat.value === '全部服务' || s.cat === catalogCat.value) &&
@@ -165,11 +172,13 @@ const myStat = computed(() => ({
   pending: Number(myTicketStat.pending || 0),
   done: Number(myTicketStat.done || 0)
 }))
+// Tab 权限码：与权限重构清单 service 段一致，纯前端展示码（接口仍用粗粒度 menu 码），
+// 用 v-if 控制显隐、permName 取后台配置名。
 const myTabs = computed(() => [
-  { key: 'all', label: `全部 ${myStat.value.all}` },
-  { key: 'progress', label: `处理中 ${myStat.value.progress}` },
-  { key: 'pending', label: `待确认 ${myStat.value.pending}` },
-  { key: 'done', label: `已完成 ${myStat.value.done}` }
+  { key: 'all', label: `全部 ${myStat.value.all}`, perm: 'service:ticket:list:all' },
+  { key: 'progress', label: `处理中 ${myStat.value.progress}`, perm: 'service:ticket:list:processing' },
+  { key: 'pending', label: `待确认 ${myStat.value.pending}`, perm: 'service:ticket:list:pending-confirm' },
+  { key: 'done', label: `已完成 ${myStat.value.done}`, perm: 'service:ticket:list:done' }
 ])
 const poolStat = computed(() => ({
   open: Number(overview.waiting || 0),
@@ -178,18 +187,18 @@ const poolStat = computed(() => ({
   urgent: Number(overview.urgent || 0)
 }))
 const poolTabs = computed(() => [
-  { key: 'open', label: `待认领 ${poolStat.value.open}` },
-  { key: 'progress', label: `我处理中 ${poolStat.value.progress}` },
-  { key: 'all', label: `全部工单 ${Number(overview.total || 0)}` },
-  { key: 'done', label: `已完成 ${poolStat.value.done}` },
-  { key: 'urgent', label: `超时预警 ${poolStat.value.urgent}` }
+  { key: 'open', label: `待认领 ${poolStat.value.open}`, perm: 'service:pool:list:unclaimed' },
+  { key: 'progress', label: `我处理中 ${poolStat.value.progress}`, perm: 'service:pool:list:my-processing' },
+  { key: 'all', label: `全部工单 ${Number(overview.total || 0)}`, perm: 'service:pool:list:all-ticket' },
+  { key: 'done', label: `已完成 ${poolStat.value.done}`, perm: 'service:pool:list:done' },
+  { key: 'urgent', label: `超时预警 ${poolStat.value.urgent}`, perm: 'service:pool:list:timeout-alert' }
 ])
 // 待办计数由后端聚合下发（真实总数，不受历史 limit=100 截断），页签/卡片都取真实值。
 const todoStat = todoStats
 const todoTabs = computed(() => [
-  { key: 'all', label: `全部 ${todoStat.all}` },
-  { key: 'waiting', label: `待处理 ${todoStat.waiting}` },
-  { key: 'done', label: `已完成 ${todoStat.done}` }
+  { key: 'all', label: `全部 ${todoStat.all}`, perm: 'service:todo:list:all' },
+  { key: 'waiting', label: `待处理 ${todoStat.waiting}`, perm: 'service:todo:list:pending' },
+  { key: 'done', label: `已完成 ${todoStat.done}`, perm: 'service:todo:list:done' }
 ])
 // ---------- 各列表：服务端真分页（current/size/total 来自后端）----------
 // 我的工单：view=mine，tab 映射后端 status；分类/时间筛选交给后端。
@@ -558,6 +567,24 @@ const weeklyTrend = computed(() => {
 
 // ---------- 设计视图按钮接真实后端 ----------
 const store = useUserStore()
+
+// 默认落到有权限的 Tab：只授部分页签的角色不会停在已隐藏的页签上。
+// 在权限名加载完成后回退一次（store.me 异步），后续由用户点击切换。
+watch(() => store.me, () => {
+  if (!store.me) return
+  if (!store.can(myTabs.value.find((t) => t.key === myTab.value)?.perm || '')) {
+    myTab.value = myTabs.value.find((t) => store.can(t.perm))?.key || myTab.value
+  }
+  if (!store.can(poolTabs.value.find((t) => t.key === poolTab.value)?.perm || '')) {
+    poolTab.value = poolTabs.value.find((t) => store.can(t.perm))?.key || poolTab.value
+  }
+  if (!store.can(todoTabs.value.find((t) => t.key === todoTab.value)?.perm || '')) {
+    todoTab.value = todoTabs.value.find((t) => store.can(t.perm))?.key || todoTab.value
+  }
+  if (!store.can(catalogTabs.find((t) => t.key === catalogCat.value)?.perm || '')) {
+    catalogCat.value = catalogTabs.find((t) => store.can(t.perm))?.key || catalogCat.value
+  }
+}, { immediate: true })
 
 /** 各页面「刷新」按钮权限码：名称取 sso_permission.name，文档未收录的页面保留内置文案。 */
 const SECTION_REFRESH_PERMS: Record<string, string> = {
@@ -1300,17 +1327,17 @@ function confirmOrgTree() {
             <div class="sd-desc">您有 <b style="color:var(--brand)">{{ real.todos }}</b> 项待办，欢迎使用服务台自助解决常见问题。</div>
           </div>
           <a-space wrap>
-            <a-button type="primary" @click="openSubmit()">提交工单</a-button>
-            <a-button @click="go('catalog')">{{ store.permName('service:dashboard:view:repair-consult','我要报修 / 咨询') }}</a-button>
-            <a-button @click="go('my-tickets')">{{ store.permName('service:dashboard:view:my-ticket','我的工单') }}</a-button>
-            <a-button @click="go('faq')">{{ store.permName('service:dashboard:view:kb-self-service','知识自助') }}</a-button>
+            <a-button v-if="store.can('service:dashboard:view:submit-ticket')" type="primary" @click="openSubmit()">{{ store.permName('service:dashboard:view:submit-ticket','提交工单') }}</a-button>
+            <a-button v-if="store.can('service:dashboard:view:repair-consult')" @click="go('catalog')">{{ store.permName('service:dashboard:view:repair-consult','我要报修 / 咨询') }}</a-button>
+            <a-button v-if="store.can('service:dashboard:view:my-ticket')" @click="go('my-tickets')">{{ store.permName('service:dashboard:view:my-ticket','我的工单') }}</a-button>
+            <a-button v-if="store.can('service:dashboard:view:kb-self-service')" @click="go('faq')">{{ store.permName('service:dashboard:view:kb-self-service','知识自助') }}</a-button>
           </a-space>
         </div>
         <div class="sd-stats">
-          <div class="sd-stat clickable" @click="go('ticket-pool')"><span class="sd-stat-label">待我处理</span><strong class="sd-stat-value">{{ myPendingTickets.length }}<span>单</span></strong><span class="sd-stat-foot">当前接单人待处理工单</span></div>
-          <div class="sd-stat clickable" @click="go('ticket-pool')"><span class="sd-stat-label">今日新增</span><strong class="sd-stat-value">{{ real.today }}<span>单</span></strong><span class="sd-stat-foot">今日新增工单</span></div>
-          <div class="sd-stat clickable" @click="go('basic-stats')"><span class="sd-stat-label">平均响应</span><strong class="sd-stat-value">{{ serviceStats.avgResponseMinutes ?? real.none }}<span>分钟</span></strong><span class="sd-stat-foot">{{ serviceStats.responseSample ? `基于 ${serviceStats.responseSample} 单首次受理` : '暂无响应时长统计' }}</span></div>
-          <div class="sd-stat clickable" @click="go('reports')"><span class="sd-stat-label">SLA 达标率</span><strong class="sd-stat-value">{{ serviceStats.slaRate ?? real.none }}<span>%</span></strong><span class="sd-stat-foot">{{ serviceStats.slaSample ? `${serviceStats.slaMet}/${serviceStats.slaSample} 单按时首次响应` : '暂无 SLA 统计' }}</span></div>
+          <div v-if="store.can('service:dashboard:pending')" class="sd-stat clickable" @click="go('ticket-pool')"><span class="sd-stat-label">{{ store.permName('service:dashboard:pending','待我处理') }}</span><strong class="sd-stat-value">{{ myPendingTickets.length }}<span>单</span></strong><span class="sd-stat-foot">当前接单人待处理工单</span></div>
+          <div v-if="store.can('service:dashboard:today')" class="sd-stat clickable" @click="go('ticket-pool')"><span class="sd-stat-label">{{ store.permName('service:dashboard:today','今日新增') }}</span><strong class="sd-stat-value">{{ real.today }}<span>单</span></strong><span class="sd-stat-foot">今日新增工单</span></div>
+          <div v-if="store.can('service:dashboard:avg-response')" class="sd-stat clickable" @click="go('basic-stats')"><span class="sd-stat-label">{{ store.permName('service:dashboard:avg-response','平均响应') }}</span><strong class="sd-stat-value">{{ serviceStats.avgResponseMinutes ?? real.none }}<span>分钟</span></strong><span class="sd-stat-foot">{{ serviceStats.responseSample ? `基于 ${serviceStats.responseSample} 单首次受理` : '暂无响应时长统计' }}</span></div>
+          <div v-if="store.can('service:dashboard:sla-rate')" class="sd-stat clickable" @click="go('reports')"><span class="sd-stat-label">{{ store.permName('service:dashboard:sla-rate','SLA 达标率') }}</span><strong class="sd-stat-value">{{ serviceStats.slaRate ?? real.none }}<span>%</span></strong><span class="sd-stat-foot">{{ serviceStats.slaSample ? `${serviceStats.slaMet}/${serviceStats.slaSample} 单按时首次响应` : '暂无 SLA 统计' }}</span></div>
         </div>
         <div class="sd-grid-2-1 sd-mt">
           <a-card :title="store.permName('service:dashboard:todo','我的待办')" size="small" class="sd-todo-card">
@@ -1331,7 +1358,7 @@ function confirmOrgTree() {
           </a-card>
           <div class="sd-stack">
             <a-card :title="store.permName('service:dashboard:hot-faq','热门知识')" size="small">
-              <template #extra><a-button type="link" size="small" @click="go('faq')">全部</a-button></template>
+              <template #extra><a-button v-if="store.can('service:dashboard:view:all')" type="link" size="small" @click="go('faq')">{{ store.permName('service:dashboard:view:all','全部') }}</a-button></template>
               <div class="sd-list"><div v-for="(f, i) in faqs.slice(0, 4)" :key="f.q" class="sd-list-row">
                 <span class="sd-mono sd-faint">0{{ i + 1 }}</span><span class="sd-ellipsis">{{ f.q }}</span><span class="sd-mono sd-muted">{{ f.hits }}</span>
               </div></div>
@@ -1358,11 +1385,13 @@ function confirmOrgTree() {
       <section class="ft-scroll">
         <a-card size="small">
           <a-tabs class="seg-tabs" v-model:activeKey="catalogCat">
-            <a-tab-pane v-for="c in ['全部服务', 'IT 服务', '行政服务', 'HR 服务']" :key="c" :tab="c" />
+            <template v-for="t in catalogTabs" :key="t.key">
+              <a-tab-pane v-if="store.can(t.perm)" :key="t.key" :tab="store.permName(t.perm, t.label)" />
+            </template>
           </a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="catalogKeyword" placeholder="搜索服务事项，如 Wi-Fi、蓝屏、门禁" style="width:280px" allow-clear />
-            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><span class="sd-desc">共 <b>{{ filteredServices.length }}</b> 项服务</span><a-button type="primary" @click="submitFromCatalog()">提交工单</a-button>
+            <a-button v-if="canRefreshSection()" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" /><span class="sd-desc">共 <b>{{ filteredServices.length }}</b> 项服务</span><a-button v-if="store.can('service:catalog:list:submit-ticket')" type="primary" @click="submitFromCatalog()">{{ store.permName('service:catalog:list:submit-ticket','提交工单') }}</a-button>
           </div>
           <div class="sd-catalog-grid">
             <div v-for="s in filteredServices" :key="s.id" class="sd-catalog-card" @click="submitFor(s)">
@@ -1451,7 +1480,11 @@ function confirmOrgTree() {
           <div class="sd-stat"><span class="sd-stat-label">已完成</span><strong class="sd-stat-value">{{ myStat.done }}<span>单</span></strong><span class="sd-stat-foot">已完成工单</span></div>
         </div>
         <a-card size="small" class="sd-mt">
-          <a-tabs class="seg-tabs" v-model:activeKey="myTab"><a-tab-pane v-for="t in myTabs" :key="t.key" :tab="t.label" /></a-tabs>
+          <a-tabs class="seg-tabs" v-model:activeKey="myTab">
+            <template v-for="t in myTabs" :key="t.key">
+              <a-tab-pane v-if="store.can(t.perm)" :key="t.key" :tab="store.permName(t.perm, t.label)" />
+            </template>
+          </a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="myTicketList.keyword" placeholder="工单号 / 标题 / 申请人 / 组织" style="width:260px" allow-clear />
             <a-select v-model:value="myCatFilter" placeholder="分类" style="width:130px" :options="catOptions" allow-clear />
@@ -1466,13 +1499,13 @@ function confirmOrgTree() {
               <template v-else-if="column.dataIndex === 'priority'"><a-tag :color="priorityColor[record.priority]">{{ record.priority }}</a-tag></template>
               <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.slaOverdue || record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
-                <a-button type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">详情</a-button>
+                <a-button v-if="store.can('service:detail:list')" type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">{{ store.permName('service:detail:list','详情') }}</a-button>
                 <template v-if="record.status === 'pending'">
-                  <a-button type="link" size="small" @click="confirmTicket(record)">{{ store.permName('service:ticket:list:confirm','确认') }}</a-button>
-                  <a-button type="link" size="small" @click="reopenTicket(record)">{{ store.permName('service:ticket:list:reject','打回') }}</a-button>
+                  <a-button v-if="store.can('service:ticket:list:confirm')" type="link" size="small" @click="confirmTicket(record)">{{ store.permName('service:ticket:list:confirm','确认') }}</a-button>
+                  <a-button v-if="store.can('service:ticket:list:reject')" type="link" size="small" @click="reopenTicket(record)">{{ store.permName('service:ticket:list:reject','打回') }}</a-button>
                 </template>
                 <template v-else-if="canRateRow(record)">
-                  <a-button type="link" size="small" @click="openRating(record.id)">{{ store.permName('service:ticket:list:evaluate','评价') }}</a-button>
+                  <a-button v-if="store.can('service:ticket:list:evaluate')" type="link" size="small" @click="openRating(record.id)">{{ store.permName('service:ticket:list:evaluate','评价') }}</a-button>
                 </template>
                 <a-button v-else-if="canUrge(record.status)" type="link" size="small" @click="urgeTicket(record)">{{ store.permName('service:ticket:urge','催单') }}</a-button>
               </a-space></template>
@@ -1562,7 +1595,11 @@ function confirmOrgTree() {
           <div class="sd-stat"><span class="sd-stat-label">超时预警</span><strong class="sd-stat-value" style="color:var(--st-urgent)">{{ poolStat.urgent }}<span>单</span></strong><span class="sd-stat-foot">需立即处理</span></div>
         </div>
         <a-card size="small" class="sd-mt">
-          <a-tabs class="seg-tabs" v-model:activeKey="poolTab"><a-tab-pane v-for="t in poolTabs" :key="t.key" :tab="t.label" /></a-tabs>
+          <a-tabs class="seg-tabs" v-model:activeKey="poolTab">
+            <template v-for="t in poolTabs" :key="t.key">
+              <a-tab-pane v-if="store.can(t.perm)" :key="t.key" :tab="store.permName(t.perm, t.label)" />
+            </template>
+          </a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="poolList.keyword" placeholder="工单号 / 标题 / 申请人 / 组织" style="width:260px" allow-clear />
             <a-select v-model:value="poolCatFilter" placeholder="服务分类" style="width:130px" :options="catOptions" allow-clear />
@@ -1577,10 +1614,10 @@ function confirmOrgTree() {
               <template v-else-if="column.dataIndex === 'priority'"><a-tag :color="priorityColor[record.priority]">{{ record.priority }}</a-tag></template>
               <template v-else-if="column.dataIndex === 'sla'"><span :style="{ color: record.slaOverdue || record.overdue ? 'var(--st-urgent)' : 'var(--st-done)' }">◷ {{ record.sla }}</span></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
-                <a-button type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">详情</a-button>
-                <a-button v-if="['open','progress','urgent'].includes(record.status) && isCurrentAgent(record)" type="link" size="small" @click="openTicket(ticketIdOf(record),'handle')">处理</a-button>
-                <a-button v-if="record.status === 'open'" type="primary" size="small" @click="claimTicket(record)">{{ store.permName('service:pool:list:claim','认领') }}</a-button>
-                <a-button v-if="record.status === 'open'" size="small" @click="openAssign([ticketIdOf(record)])">{{ store.permName('service:pool:list:dispatch','派单') }}</a-button>
+                <a-button v-if="store.can('service:pool:list:detail')" type="link" size="small" @click="openTicket(ticketIdOf(record),'ticket-detail')">{{ store.permName('service:pool:list:detail','详情') }}</a-button>
+                <a-button v-if="store.can('service:pool:list:process') && ['open','progress','urgent'].includes(record.status) && isCurrentAgent(record)" type="link" size="small" @click="openTicket(ticketIdOf(record),'handle')">{{ store.permName('service:pool:list:process','处理') }}</a-button>
+                <a-button v-if="store.can('service:pool:list:claim') && record.status === 'open'" type="primary" size="small" @click="claimTicket(record)">{{ store.permName('service:pool:list:claim','认领') }}</a-button>
+                <a-button v-if="store.can('service:pool:list:dispatch') && record.status === 'open'" size="small" @click="openAssign([ticketIdOf(record)])">{{ store.permName('service:pool:list:dispatch','派单') }}</a-button>
               </a-space></template>
             </template>
           </a-table></div>
@@ -1659,13 +1696,13 @@ function confirmOrgTree() {
     <template v-else-if="props.section === 'basic-stats'">
       <section class="ft-scroll sd-fill">
         <div class="sd-stats">
-          <div class="sd-stat"><span class="sd-stat-label">近 7 日工单</span><strong class="sd-stat-value">{{ real.weeklyTotal }}<span>单</span></strong><span class="sd-stat-foot">近 7 日工单量</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">平均响应</span><strong class="sd-stat-value">{{ serviceStats.avgResponseMinutes ?? real.none }}<span>分钟</span></strong><span class="sd-stat-foot">{{ serviceStats.responseSample ? `基于 ${serviceStats.responseSample} 单首次受理` : '暂无响应时长统计' }}</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">平均解决</span><strong class="sd-stat-value">{{ serviceStats.avgResolveHours ?? real.none }}<span>小时</span></strong><span class="sd-stat-foot">{{ serviceStats.resolveSample ? `基于 ${serviceStats.resolveSample} 单已解决工单` : '暂无解决时长统计' }}</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">一次解决率</span><strong class="sd-stat-value">{{ serviceStats.firstSolveRate ?? real.none }}<span>%</span></strong><span class="sd-stat-foot">{{ serviceStats.resolveSample ? `${serviceStats.firstSolveSample}/${serviceStats.resolveSample} 单一次解决` : '暂无一次解决率统计' }}</span></div>
+          <div v-if="store.can('service:stats:weekly')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:stats:weekly','近 7 日工单') }}</span><strong class="sd-stat-value">{{ real.weeklyTotal }}<span>单</span></strong><span class="sd-stat-foot">近 7 日工单量</span></div>
+          <div v-if="store.can('service:stats:avg-response')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:stats:avg-response','平均响应') }}</span><strong class="sd-stat-value">{{ serviceStats.avgResponseMinutes ?? real.none }}<span>分钟</span></strong><span class="sd-stat-foot">{{ serviceStats.responseSample ? `基于 ${serviceStats.responseSample} 单首次受理` : '暂无响应时长统计' }}</span></div>
+          <div v-if="store.can('service:stats:avg-resolve')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:stats:avg-resolve','平均解决') }}</span><strong class="sd-stat-value">{{ serviceStats.avgResolveHours ?? real.none }}<span>小时</span></strong><span class="sd-stat-foot">{{ serviceStats.resolveSample ? `基于 ${serviceStats.resolveSample} 单已解决工单` : '暂无解决时长统计' }}</span></div>
+          <div v-if="store.can('service:stats:first-solve')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:stats:first-solve','一次解决率') }}</span><strong class="sd-stat-value">{{ serviceStats.firstSolveRate ?? real.none }}<span>%</span></strong><span class="sd-stat-foot">{{ serviceStats.resolveSample ? `${serviceStats.firstSolveSample}/${serviceStats.resolveSample} 单一次解决` : '暂无一次解决率统计' }}</span></div>
         </div>
         <div class="sd-grid-2 sd-mt">
-          <a-card title="近 7 日工单量" size="small">
+          <a-card v-if="store.can('service:stats:trend')" :title="store.permName('service:stats:trend','近 7 日工单量')" size="small">
             <template #extra><span class="sd-desc">单位：单</span></template>
             <div class="sd-bars"><div v-for="(d, i) in real.weeklyBars" :key="i" class="sd-bar-col">
               <div v-if="d.value" class="sd-bar" :style="{ height: Math.max(8, d.value / real.weeklyMax * 100) + '%' }" /><div class="sd-bar-lbl">{{ d.label }}</div>
@@ -1681,7 +1718,7 @@ function confirmOrgTree() {
           </a-card>
         </div>
         <div class="sd-grid-2 sd-mt">
-          <a-card title="热门服务事项 TOP 5" size="small">
+          <a-card v-if="store.can('service:stats:top-service')" :title="store.permName('service:stats:top-service','热门服务事项 TOP 5')" size="small">
             <template #extra><a-button type="link" size="small" @click="hotAllOpen = true">查看全部</a-button></template>
             <template v-if="hotServices.length">
               <div v-for="s in hotServices" :key="s.id" class="sd-hbar">
@@ -1798,8 +1835,8 @@ function confirmOrgTree() {
               <template v-if="column.key === 'itemText' || column.key === 'deptText'"><a-tooltip :title="text || '—'"><span class="cell-ellipsis">{{ text || '—' }}</span></a-tooltip></template>
               <template v-else-if="column.key === 'st'"><a-tag :color="record.enabled?'success':'default'">{{ record.enabled?'生效中':'停用' }}</a-tag></template>
               <template v-else-if="column.key === 'action'"><a-space :size="4">
-                <a-button type="link" size="small" @click="openRule(record)">{{ store.permName('service:rule:list:edit','编辑') }}</a-button>
-                <a-button type="link" size="small" @click="toggleRule(record)">{{ record.enabled?'停用':'启用' }}</a-button>
+                <a-button v-if="store.can('service:rule:list:edit')" type="link" size="small" @click="openRule(record)">{{ store.permName('service:rule:list:edit','编辑') }}</a-button>
+                <a-button v-if="store.can('service:rule:list:toggle')" type="link" size="small" @click="toggleRule(record)">{{ record.enabled ? store.permName('service:rule:list:toggle','停用') : store.permName('service:rule:list:toggle','启用') }}</a-button>
               </a-space></template>
             </template>
           </a-table>
@@ -1811,13 +1848,13 @@ function confirmOrgTree() {
     <template v-else-if="props.section === 'satisfaction'">
       <section class="ft-scroll sd-fill-list">
         <div class="sd-stats">
-          <div class="sd-stat"><span class="sd-stat-label">综合满意度</span><strong class="sd-stat-value">{{ real.score }}<span>/ 5</span></strong><span class="sd-stat-foot">已收到 {{ real.ratings }} 条评价</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">评价覆盖率</span><strong class="sd-stat-value">{{ real.coverage }}<span>%</span></strong><span class="sd-stat-foot">已评价 {{ real.ratedTickets }} / 工单 {{ real.all }}</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">五星评价</span><strong class="sd-stat-value">{{ real.fiveRate }}<span>%</span></strong><span class="sd-stat-foot">五星 {{ real.fiveCount }} / 评价 {{ real.ratings }}</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">差评工单</span><strong class="sd-stat-value" style="color:var(--st-urgent)">{{ real.badCount }}<span>单</span></strong><span class="sd-stat-foot">评分 1~2 星</span></div>
+          <div v-if="store.can('service:satisfaction:score')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:satisfaction:score','综合满意度') }}</span><strong class="sd-stat-value">{{ real.score }}<span>/ 5</span></strong><span class="sd-stat-foot">已收到 {{ real.ratings }} 条评价</span></div>
+          <div v-if="store.can('service:satisfaction:coverage')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:satisfaction:coverage','评价覆盖率') }}</span><strong class="sd-stat-value">{{ real.coverage }}<span>%</span></strong><span class="sd-stat-foot">已评价 {{ real.ratedTickets }} / 工单 {{ real.all }}</span></div>
+          <div v-if="store.can('service:satisfaction:five-star')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:satisfaction:five-star','五星评价') }}</span><strong class="sd-stat-value">{{ real.fiveRate }}<span>%</span></strong><span class="sd-stat-foot">五星 {{ real.fiveCount }} / 评价 {{ real.ratings }}</span></div>
+          <div v-if="store.can('service:satisfaction:bad')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:satisfaction:bad','差评工单') }}</span><strong class="sd-stat-value" style="color:var(--st-urgent)">{{ real.badCount }}<span>单</span></strong><span class="sd-stat-foot">评分 1~2 星</span></div>
         </div>
         <div class="sd-grid-2 sd-mt">
-          <a-card :title="store.permName('service:satisfaction:rating-dist','评分分布')" size="small">
+          <a-card v-if="store.can('service:satisfaction:rating-dist')" :title="store.permName('service:satisfaction:rating-dist','评分分布')" size="small">
             <template v-if="scoreDist.length">
               <div v-for="l in scoreDist" :key="l[0]" class="sd-hbar">
                 <span class="sd-hbar-lbl">{{ l[0] }} 星</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width:l[1]+'%', background:String(l[2]) }" /></div><span class="sd-hbar-val">{{ l[1] }}%</span>
@@ -1825,7 +1862,7 @@ function confirmOrgTree() {
             </template>
             <div v-else class="sd-cell-sub">暂无评价数据</div>
           </a-card>
-          <a-card :title="store.permName('service:satisfaction:group-dist','各服务组满意度')" size="small">
+          <a-card v-if="store.can('service:satisfaction:group-dist')" :title="store.permName('service:satisfaction:group-dist','各服务组满意度')" size="small">
             <template v-if="groupScore.length">
               <div v-for="g in groupScore" :key="g[0]" class="sd-hbar">
                 <span class="sd-hbar-lbl">{{ g[0] }}</span><div class="sd-hbar-track"><div class="sd-hbar-fill" :style="{ width:(Number(g[1])/5*100)+'%', background:'#2f54eb' }" /></div><span class="sd-hbar-val">{{ g[1] }}</span>
@@ -1835,7 +1872,7 @@ function confirmOrgTree() {
             <div class="sd-callout sd-mt">评价人按真实账号展示，仅数据范围内可见；差评自动推送至组长跟进。</div>
           </a-card>
         </div>
-        <a-card :title="store.permName('service:satisfaction:detail','评价明细')" size="small" class="sd-mt">
+        <a-card v-if="store.can('service:satisfaction:detail')" :title="store.permName('service:satisfaction:detail','评价明细')" size="small" class="sd-mt">
           <template #extra><span class="sd-desc">全部评价</span></template>
           <div class="sd-toolbar">
             <a-input v-model:value="ratingList.keyword" placeholder="工单号 / 标题 / 评价人 / 评语 / 标签 / 坐席" style="width:340px" allow-clear />
@@ -2042,13 +2079,17 @@ function confirmOrgTree() {
     <template v-else-if="props.section === 'unified-todo'">
       <section class="ft-scroll sd-fill-list">
         <div class="sd-stats sd-mt">
-          <div class="sd-stat"><span class="sd-stat-label">待办总数</span><strong class="sd-stat-value">{{ todoStat.all }}<span>项</span></strong><span class="sd-stat-foot">当前待办</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">今日新增</span><strong class="sd-stat-value" style="color:#e8a33d">{{ todoStat.dueToday }}<span>项</span></strong><span class="sd-stat-foot">提醒生成日期为今天</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">待处理</span><strong class="sd-stat-value">{{ todoStat.waiting }}<span>项</span></strong><span class="sd-stat-foot">未读的工单待办</span></div>
-          <div class="sd-stat"><span class="sd-stat-label">已完成</span><strong class="sd-stat-value">{{ todoStat.done }}<span>项</span></strong><span class="sd-stat-foot">已读的工单待办</span></div>
+          <div v-if="store.can('service:todo:all')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:todo:all','待办总数') }}</span><strong class="sd-stat-value">{{ todoStat.all }}<span>项</span></strong><span class="sd-stat-foot">当前待办</span></div>
+          <div v-if="store.can('service:todo:today')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:todo:today','今日新增') }}</span><strong class="sd-stat-value" style="color:#e8a33d">{{ todoStat.dueToday }}<span>项</span></strong><span class="sd-stat-foot">提醒生成日期为今天</span></div>
+          <div v-if="store.can('service:todo:waiting')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:todo:waiting','待处理') }}</span><strong class="sd-stat-value">{{ todoStat.waiting }}<span>项</span></strong><span class="sd-stat-foot">未读的工单待办</span></div>
+          <div v-if="store.can('service:todo:done')" class="sd-stat"><span class="sd-stat-label">{{ store.permName('service:todo:done','已完成') }}</span><strong class="sd-stat-value">{{ todoStat.done }}<span>项</span></strong><span class="sd-stat-foot">已读的工单待办</span></div>
         </div>
         <a-card size="small" class="sd-mt">
-          <a-tabs class="seg-tabs" v-model:activeKey="todoTab"><a-tab-pane v-for="t in todoTabs" :key="t.key" :tab="t.label" /></a-tabs>
+          <a-tabs class="seg-tabs" v-model:activeKey="todoTab">
+            <template v-for="t in todoTabs" :key="t.key">
+              <a-tab-pane v-if="store.can(t.perm)" :key="t.key" :tab="store.permName(t.perm, t.label)" />
+            </template>
+          </a-tabs>
           <div class="sd-toolbar">
             <a-input v-model:value="todoList.keyword" placeholder="编号 / 待办事项 / 类型 / 来源系统" style="width:300px" allow-clear />
             <a-button v-if="canRefreshSection()" title="重新读取待办数据" @click="refreshAll">{{ sectionRefreshLabel() }}</a-button><span class="grow" />
@@ -2067,7 +2108,7 @@ function confirmOrgTree() {
               <template v-else-if="column.dataIndex === 'status'"><a-tag :color="record.color=== '#e05252'?'error':record.color==='#e8a33d'?'orange':record.color==='#7c5cff'?'purple':'blue'">{{ record.status }}</a-tag></template>
               <!-- 待办「已完成」只代表提醒已读，不代表工单已完结或当前账号是发起人；评价入口只在「我的工单」按 canRateRow 展示。 -->
               <template v-else-if="column.key === 'action'"><a-space :size="4">
-                <a-button type="link" size="small" @click="openTodo(record)">{{ record.status === '待处理' ? '处理' : '查看' }}</a-button>
+                <a-button v-if="store.can('service:todo:list:process')" type="link" size="small" @click="openTodo(record)">{{ store.permName('service:todo:list:process', record.status === '待处理' ? '处理' : '查看') }}</a-button>
               </a-space></template>
             </template>
           </a-table>

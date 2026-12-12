@@ -20,7 +20,12 @@ const route = useRoute()
 
 /** 从概览页跳转过来时：tab/文章名由 URL 参数带出，openId 用于默认打开查看抽屉。 */
 const incomingOpenId = String(route.query.openId || '')
-const tab = ref<'public' | 'scoped'>(route.query.tab === 'scoped' ? 'scoped' : 'public')
+const canPublic = () => store.can('wiki:browse:list:public')
+const canScoped = () => store.can('wiki:browse:list:authorized')
+const initialTab: 'public' | 'scoped' = route.query.tab === 'scoped'
+  ? (canScoped() ? 'scoped' : 'public')
+  : (canPublic() ? 'public' : 'scoped')
+const tab = ref<'public' | 'scoped'>(initialTab)
 const loading = ref(false)
 const rows = ref<ArticleVO[]>([])
 const total = ref(0)
@@ -168,8 +173,8 @@ watch([rows, loading], async () => {
 <template>
   <section class="ft-page wiki-browse">
     <a-tabs v-model:activeKey="tab" class="wiki-tabs" @change="onTabChange">
-      <a-tab-pane key="public" tab="公开知识" />
-      <a-tab-pane key="scoped" tab="授权知识" />
+      <a-tab-pane v-if="store.can('wiki:browse:list:public')" key="public" :tab="store.permName('wiki:browse:list:public', '公开知识')" />
+      <a-tab-pane v-if="store.can('wiki:browse:list:authorized')" key="scoped" :tab="store.permName('wiki:browse:list:authorized', '授权知识')" />
     </a-tabs>
 
     <section class="ft-head toolbar">
@@ -227,8 +232,8 @@ watch([rows, loading], async () => {
               <template v-else-if="column.key === 'updatedAt'">{{ fmtTime(record.updatedAt) }}</template>
               <template v-else-if="column.key === 'action'">
                 <span class="action-links">
-                  <a @click="openView(record)">查看</a>
-                  <a v-if="store.can('wiki:browse:download')" @click="download(record)">下载</a>
+                  <a v-if="store.can('wiki:browse:list:view')" @click="openView(record)">{{ store.permName('wiki:browse:list:view', '查看') }}</a>
+                  <a v-if="store.can('wiki:browse:download')" @click="download(record)">{{ store.permName('wiki:browse:download', '下载') }}</a>
                 </span>
               </template>
             </template>

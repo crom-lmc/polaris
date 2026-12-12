@@ -2,7 +2,7 @@
   <div class="page-root">
     <div class="att-head">
       <a-tabs v-model:active-key="tab" class="tabs" @change="onTabChange">
-        <a-tab-pane v-for="item in visibleTabs" :key="item.key" :tab="item.label" />
+        <a-tab-pane v-for="item in visibleTabs" :key="item.key" :tab="store.permName(item.permission, item.label)" />
       </a-tabs>
     </div>
     <a-empty v-if="!visibleTabs.length" description="暂无权限访问考勤功能" />
@@ -13,7 +13,7 @@
         <div class="toolbar-left">
           <a-radio-group v-model:value="scope" button-style="solid">
             <a-radio-button v-for="item in visibleOvertimeScopes" :key="item.value" :value="item.value">
-              {{ item.label }}
+              {{ store.permName(item.permission, item.label) }}
             </a-radio-button>
           </a-radio-group>
           <a-date-picker
@@ -25,9 +25,9 @@
             style="width: 140px"
             @change="reload"
           />
-          <a-button @click="reload">
+          <a-button v-if="store.can('attendance:overtime:refresh')" @click="reload">
             <template #icon><reload-outlined /></template>
-            刷新
+            {{ store.permName('attendance:overtime:refresh', '刷新') }}
           </a-button>
         </div>
         <div class="toolbar-right">
@@ -84,8 +84,8 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <div class="row-actions">
-                  <a class="act" @click="openOvertimeDetail(record)">查看</a>
-                  <a v-if="record.approvalInstanceId" class="act" @click="openApprovalDrawer(record.approvalInstanceId!)">审批详情</a>
+                  <a v-if="store.can('attendance:overtime:view')" class="act" @click="openOvertimeDetail(record)">{{ store.permName('attendance:overtime:view', '查看') }}</a>
+                  <a v-if="store.can('attendance:overtime:approval-detail') && record.approvalInstanceId" class="act" @click="openApprovalDrawer(record.approvalInstanceId!)">{{ store.permName('attendance:overtime:approval-detail', '审批详情') }}</a>
                   <a-popconfirm
                     v-if="canOvertimeCancel && record.status === 0 && record.mine"
                     title="撤销后需要重新提交，确定撤销？"
@@ -93,7 +93,7 @@
                     cancel-text="取消"
                     @confirm="doCancel(record)"
                   >
-                    <a class="danger">撤销</a>
+                    <a class="danger">{{ store.permName('attendance:overtime:cancel', '撤销') }}</a>
                   </a-popconfirm>
                 </div>
               </template>
@@ -115,9 +115,9 @@
             :allow-clear="false"
             style="width: 140px"
           />
-          <a-button @click="loadMonthly">
+          <a-button v-if="store.can('attendance:monthly:refresh')" @click="loadMonthly">
             <template #icon><reload-outlined /></template>
-            刷新
+            {{ store.permName('attendance:monthly:refresh', '刷新') }}
           </a-button>
         </div>
         <div class="toolbar-right">
@@ -182,9 +182,9 @@
             style="width: 140px"
             @change="loadMy"
           />
-          <a-button @click="loadMy">
+          <a-button v-if="store.can('attendance:my:refresh')" @click="loadMy">
             <template #icon><reload-outlined /></template>
-            刷新
+            {{ store.permName('attendance:my:refresh', '刷新') }}
           </a-button>
         </div>
         <span class="muted">本人每日考勤结果；缺卡可发起补卡申请</span>
@@ -217,7 +217,7 @@
               <template v-else-if="column.key === 'absentHours'">{{ record.absentHours ?? '—' }}</template>
               <template v-else-if="column.key === 'overtimeMinutes'">{{ record.overtimeMinutes || '—' }}</template>
               <template v-else-if="column.key === 'action'">
-                <a v-if="canMyCorrectionApply && record.status === 'MISSING_PUNCH'" @click="openCorrection(record)">申请补卡</a>
+                <a v-if="canMyCorrectionApply && record.status === 'MISSING_PUNCH'" @click="openCorrection(record)">{{ store.permName('attendance:my:correction:apply', '申请补卡') }}</a>
                 <span v-else class="muted">—</span>
               </template>
             </template>
@@ -259,9 +259,9 @@
             style="width: 130px"
             @change="reloadDaily"
           />
-          <a-button @click="reloadDaily">
+          <a-button v-if="store.can('attendance:daily:query')" @click="reloadDaily">
             <template #icon><reload-outlined /></template>
-            查询
+            {{ store.permName('attendance:daily:query', '查询') }}
           </a-button>
         </div>
         <div v-if="canDailyGenerate || canDailyMock" class="toolbar-right">
@@ -330,9 +330,9 @@
             style="width: 140px"
             @change="reloadPunches"
           />
-          <a-button @click="reloadPunches">
+          <a-button v-if="store.can('attendance:punches:query')" @click="reloadPunches">
             <template #icon><reload-outlined /></template>
-            查询
+            {{ store.permName('attendance:punches:query', '查询') }}
           </a-button>
         </div>
         <div v-if="canPunchCreate" class="toolbar-right">
@@ -387,9 +387,9 @@
             style="width: 130px"
             @change="reloadCorrections"
           />
-          <a-button @click="reloadCorrections">
+          <a-button v-if="store.can('attendance:corrections:query')" @click="reloadCorrections">
             <template #icon><reload-outlined /></template>
-            查询
+            {{ store.permName('attendance:corrections:query', '查询') }}
           </a-button>
         </div>
       </div>
@@ -419,10 +419,10 @@
               <template v-else-if="column.key === 'createdAt'">{{ fmtTime(record.createdAt) }}</template>
               <template v-else-if="column.key === 'action'">
                 <div class="row-actions">
-                  <a class="act" @click="openCorrectionDetail(record)">查看</a>
-                  <a v-if="record.approvalInstanceId" class="act" @click="openApprovalDrawer(record.approvalInstanceId!)">审批详情</a>
-                  <a v-if="record.status === 0 && canCorrectionApprove" class="act" @click="openReview(record, 'approve')">通过</a>
-                  <a v-if="record.status === 0 && canCorrectionReject" class="act danger" @click="openReview(record, 'reject')">驳回</a>
+                  <a v-if="store.can('attendance:corrections:view')" class="act" @click="openCorrectionDetail(record)">{{ store.permName('attendance:corrections:view', '查看') }}</a>
+                  <a v-if="store.can('attendance:corrections:approval-detail') && record.approvalInstanceId" class="act" @click="openApprovalDrawer(record.approvalInstanceId!)">{{ store.permName('attendance:corrections:approval-detail', '审批详情') }}</a>
+                  <a v-if="record.status === 0 && canCorrectionApprove" class="act" @click="openReview(record, 'approve')">{{ store.permName('attendance:corrections:approve', '通过') }}</a>
+                  <a v-if="record.status === 0 && canCorrectionReject" class="act danger" @click="openReview(record, 'reject')">{{ store.permName('attendance:corrections:reject', '驳回') }}</a>
                 </div>
               </template>
             </template>
@@ -442,9 +442,9 @@
             style="width: 220px"
             @search="reloadRules"
           />
-          <a-button @click="reloadRules">
+          <a-button v-if="store.can('attendance:rules:refresh')" @click="reloadRules">
             <template #icon><reload-outlined /></template>
-            刷新
+            {{ store.permName('attendance:rules:refresh', '刷新') }}
           </a-button>
         </div>
         <div v-if="canRuleCreate" class="toolbar-right">
@@ -485,10 +485,10 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <a-space v-if="canRuleUpdate || canRuleToggle || canRuleDelete" size="small">
-                  <a v-if="canRuleUpdate" @click="openRule(record)">编辑</a>
-                  <a v-if="canRuleToggle" @click="doToggleRule(record)">{{ record.status === 1 ? '停用' : '启用' }}</a>
+                  <a v-if="canRuleUpdate" @click="openRule(record)">{{ store.permName('attendance:rules:update', '编辑') }}</a>
+                  <a v-if="canRuleToggle" @click="doToggleRule(record)">{{ store.permName('attendance:rules:toggle', record.status === 1 ? '停用' : '启用') }}</a>
                   <a-popconfirm v-if="canRuleDelete" title="删除后不可恢复，确定删除该规则？" ok-text="删除" cancel-text="取消" @confirm="doDeleteRule(record)">
-                    <a class="danger">删除</a>
+                    <a class="danger">{{ store.permName('attendance:rules:delete', '删除') }}</a>
                   </a-popconfirm>
                 </a-space>
                 <span v-else class="muted">—</span>
@@ -513,9 +513,9 @@
             @change="loadCalendar"
           />
           <a-button @click="shiftCalendar(1)">下月</a-button>
-          <a-button @click="loadCalendar">
+          <a-button v-if="store.can('attendance:calendar:refresh')" @click="loadCalendar">
             <template #icon><reload-outlined /></template>
-            刷新
+            {{ store.permName('attendance:calendar:refresh', '刷新') }}
           </a-button>
         </div>
         <div class="toolbar-right">
@@ -527,7 +527,7 @@
             @confirm="applyNextYear"
           >
             <a-button type="primary" :loading="calApplyLoading">
-              更新 {{ calNextYear.nextYear }} 年工作日历
+              {{ store.permName('attendance:calendar:apply-next-year', `更新 ${calNextYear.nextYear} 年工作日历`) }}
             </a-button>
           </a-popconfirm>
           <a-tooltip
@@ -542,7 +542,7 @@
             :show-upload-list="false"
             :before-upload="onCalendarCsv"
           >
-            <a-button :loading="calImporting" style="margin-right: 8px">导入 CSV</a-button>
+            <a-button :loading="calImporting" style="margin-right: 8px">{{ store.permName('attendance:calendar:import', '导入 CSV') }}</a-button>
           </a-upload>
           <a-button v-if="canCalendarSave" type="primary" :loading="calSaving" @click="saveCalendar">{{ store.permName('attendance:calendar:save', '保存本月') }}</a-button>
         </div>
@@ -597,9 +597,9 @@
     <template v-else-if="tab === 'annual' && canAnnual">
       <div class="toolbar">
         <div class="toolbar-left">
-          <a-button @click="loadPolicies">
+          <a-button v-if="store.can('attendance:annual:refresh')" @click="loadPolicies">
             <template #icon><reload-outlined /></template>
-            刷新
+            {{ store.permName('attendance:annual:refresh', '刷新') }}
           </a-button>
           <span class="muted">同时只有一条策略启用，启用后作为全员年假档位依据</span>
         </div>
@@ -634,8 +634,8 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <a-space v-if="canAnnualUpdate || (canAnnualEnable && record.enabled !== 1)" size="small">
-                  <a v-if="canAnnualUpdate" @click="openPolicy(record)">编辑</a>
-                  <a v-if="canAnnualEnable && record.enabled !== 1" @click="doEnablePolicy(record)">启用</a>
+                  <a v-if="canAnnualUpdate" @click="openPolicy(record)">{{ store.permName('attendance:annual:update', '编辑') }}</a>
+                  <a v-if="canAnnualEnable && record.enabled !== 1" @click="doEnablePolicy(record)">{{ store.permName('attendance:annual:enable', '启用') }}</a>
                 </a-space>
                 <span v-else class="muted">—</span>
               </template>

@@ -12,6 +12,8 @@ const dicts = useWikiDicts()
 const loading = ref(false)
 const loadError = ref('')
 const stats = ref<StatCardVO[]>([])
+/** 后端 StatCardVO 只有 label，无权限码字段；按 buildStats 固定顺序映射卡片权限码 */
+const statPerms = ['wiki:stats:total', 'wiki:stats:views', 'wiki:stats:month-new', 'wiki:stats:contributors']
 const trend = ref<TrendRowVO[]>([])
 const categories = ref<CategoryStatRowVO[]>([])
 const spaces = ref<SpaceStatRowVO[]>([])
@@ -82,11 +84,13 @@ onMounted(() => { void dicts.load(); void load() })
         <template #action><a-button size="small" danger @click="load">重试</a-button></template>
       </a-alert>
       <div class="stat-grid four">
-        <a-card v-for="card in stats" :key="card.label" class="stat-card" size="small">
-          <div class="st-label">{{ card.label }}</div>
-          <div class="st-value">{{ card.value }}</div>
-          <div class="st-foot"><span>{{ card.foot }}</span></div>
-        </a-card>
+        <template v-for="(card, i) in stats" :key="statPerms[i] || card.label">
+          <a-card v-if="statPerms[i] && store.can(statPerms[i])" class="stat-card" size="small">
+            <div class="st-label">{{ store.permName(statPerms[i], card.label) }}</div>
+            <div class="st-value">{{ card.value }}</div>
+            <div class="st-foot"><span>{{ card.foot }}</span></div>
+          </a-card>
+        </template>
       </div>
 
       <div class="stats-grid">

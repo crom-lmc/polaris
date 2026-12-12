@@ -70,7 +70,7 @@ const columns = [
   { title: '附件', key: 'attachments', width: 90 },
   { title: '制单人', dataIndex: 'creator', key: 'creator', width: 90 },
   { title: '日期', dataIndex: 'date', key: 'date', width: 110 },
-  { title: '操作', key: 'action', width: 220 }
+  { title: '操作', key: 'action', width: 300 }
 ]
 const pagination = () => ({
   current: page.value, pageSize: size.value, total: total.value,
@@ -211,10 +211,10 @@ async function submit() {
       <a-button v-if="canEdit()" type="primary" @click="openCreate">{{ store.permName('finance:voucher:create', '＋ 新增凭证') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
-      <a-table class="ft-table" style="--ft-min-width: 1780px" row-key="id" :columns="columns" :data-source="rows"
+      <a-table class="ft-table" style="--ft-min-width: 1860px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="pagination()" @change="onTableChange"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1780 } : undefined">
+               :scroll="rows.length ? { x: 1860 } : undefined">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'voucherType'">
             {{ voucherTypeLabel(record.voucherType) }}
@@ -249,11 +249,11 @@ async function submit() {
           <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a @click="openTrace(record.id)">追溯</a>
-              <a v-if="canEdit() && record.status === 'DRAFT'" @click="onSubmitReview(record)">提交审核</a>
-              <a v-if="canEdit() && record.status === 'REVIEW'" @click="onReview(record)">审核</a>
-              <a v-if="canEdit() && (record.status === 'DRAFT' || record.status === 'REVIEW')" @click="onPost(record)">过账</a>
-              <a v-if="canEdit() && record.status === 'DRAFT'" @click="onDelete(record)">删除</a>
+              <a v-if="store.can('finance:voucher:trace')" @click="openTrace(record.id)">{{ store.permName('finance:voucher:trace', '追溯') }}</a>
+              <a v-if="canEdit() && store.can('finance:voucher:submit') && record.status === 'DRAFT'" @click="onSubmitReview(record)">{{ store.permName('finance:voucher:submit', '提交审核') }}</a>
+              <a v-if="canEdit() && store.can('finance:voucher:review') && record.status === 'REVIEW'" @click="onReview(record)">{{ store.permName('finance:voucher:review', '审核') }}</a>
+              <a v-if="canEdit() && store.can('finance:voucher:post') && (record.status === 'DRAFT' || record.status === 'REVIEW')" @click="onPost(record)">{{ store.permName('finance:voucher:post', '过账') }}</a>
+              <a v-if="canEdit() && store.can('finance:voucher:delete') && record.status === 'DRAFT'" @click="onDelete(record)">{{ store.permName('finance:voucher:delete', '删除') }}</a>
             </a-space>
           </template>
         </template>

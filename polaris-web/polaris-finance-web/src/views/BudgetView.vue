@@ -175,8 +175,8 @@ function onDelete(row: BudgetVO) {
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="canEditRow(record)" @click="openEdit(record)">编辑</a>
-              <a v-if="canEditRow(record)" @click="onDelete(record)">删除</a>
+              <a v-if="canEditRow(record) && store.can('finance:budget:edit')" @click="openEdit(record)">{{ store.permName('finance:budget:edit', '编辑') }}</a>
+              <a v-if="canEditRow(record) && store.can('finance:budget:delete')" @click="onDelete(record)">{{ store.permName('finance:budget:delete', '删除') }}</a>
               <a-tooltip v-else-if="canEdit()" title="本年以前的预算数据仅支持查看">
                 <span class="muted">只读</span>
               </a-tooltip>

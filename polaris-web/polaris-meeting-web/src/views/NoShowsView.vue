@@ -2,11 +2,11 @@
   <section class="ft-page">
     <section class="ft-head tabs-head">
       <div class="tabs">
-        <button :class="{ active: tab === 'mine' }" @click="switchTab('mine')">
-          我的爽约记录 <em>{{ state.mine.total }}</em>
+        <button v-if="store.can('meeting:noshow:tab:mine')" :class="{ active: tab === 'mine' }" @click="switchTab('mine')">
+          {{ store.permName('meeting:noshow:tab:mine', '我的爽约记录') }} <em>{{ state.mine.total }}</em>
         </button>
-        <button v-if="canAll" :class="{ active: tab === 'all' }" @click="switchTab('all')">
-          全部爽约记录 <em>{{ state.all.total }}</em>
+        <button v-if="canAll && store.can('meeting:noshow:tab:all')" :class="{ active: tab === 'all' }" @click="switchTab('all')">
+          {{ store.permName('meeting:noshow:tab:all', '全部爽约记录') }} <em>{{ state.all.total }}</em>
         </button>
       </div>
     </section>
@@ -70,7 +70,8 @@ import { useUserStore } from '@/stores/user'
 type Scope = 'mine' | 'all'
 const store = useUserStore()
 const canAll = computed(() => store.can('meeting:noshow:all'))
-const tab = ref<Scope>('mine')
+/** 默认落在有权限的 Tab：无「我的」权限但有「全部」权限时落到全部 */
+const tab = ref<Scope>(store.can('meeting:noshow:tab:mine') ? 'mine' : (store.can('meeting:noshow:tab:all') ? 'all' : 'mine'))
 const city = ref<string | undefined>(store.city || undefined)
 const cityOptions = ref<Array<{ label: string; value: string }>>([])
 /** 默认最近一周；清空后为 null，表示不限日期 */

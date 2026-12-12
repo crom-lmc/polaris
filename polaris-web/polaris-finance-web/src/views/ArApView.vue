@@ -559,18 +559,18 @@ async function saveAndSubmit() {
             <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
             <template v-else-if="column.key === 'action'">
               <a-space :size="4">
-                <a @click="openDetail(record)">查看</a>
-                <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-                <a v-if="canWrite() && ['DRAFT', 'REJECTED'].includes(record.status)" @click="openEdit(record)">编辑</a>
-                <a v-if="canWrite() && ['DRAFT', 'REJECTED'].includes(record.status)"
+                <a v-if="store.can('finance:ar-ap:view')" @click="openDetail(record)">{{ store.permName('finance:ar-ap:view', '查看') }}</a>
+                <a v-if="store.can('finance:ar-ap:approval') && record.status !== 'DRAFT'" @click="openApproval(record)">{{ store.permName('finance:ar-ap:approval', '审批信息') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:edit') && ['DRAFT', 'REJECTED'].includes(record.status)" @click="openEdit(record)">{{ store.permName('finance:ar-ap:edit', '编辑') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:submit') && ['DRAFT', 'REJECTED'].includes(record.status)"
                    :class="{ 'link-disabled': withdrawing === record.id }"
-                   @click="act(record, submitArAp, `单据 ${record.no} 已提交审批`)">提交审批</a>
-                <a v-if="canWrite() && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }"
-                   @click="withdraw(record)">撤回</a>
-                <a v-if="canWrite() && record.status === 'PENDING'" @click="act(record, approveArAp, `单据 ${record.no} 已审批通过`)">确认</a>
-                <a v-if="canWrite() && record.status === 'APPROVED'" @click="act(record, postArAp, `单据 ${record.no} 已过账并生成凭证`)">过账</a>
-                <a v-if="canWrite() && (record.status === 'APPROVED' || record.status === 'POSTED')" @click="openWriteOff(record)">核销</a>
-                <a v-if="canWrite() && ['DRAFT', 'REJECTED'].includes(record.status)" @click="onDelete(record)">删除</a>
+                   @click="act(record, submitArAp, `单据 ${record.no} 已提交审批`)">{{ store.permName('finance:ar-ap:submit', '提交审批') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:withdraw') && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }"
+                   @click="withdraw(record)">{{ store.permName('finance:ar-ap:withdraw', '撤回') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:confirm') && record.status === 'PENDING'" @click="act(record, approveArAp, `单据 ${record.no} 已审批通过`)">{{ store.permName('finance:ar-ap:confirm', '确认') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:post') && record.status === 'APPROVED'" @click="act(record, postArAp, `单据 ${record.no} 已过账并生成凭证`)">{{ store.permName('finance:ar-ap:post', '过账') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:write-off') && (record.status === 'APPROVED' || record.status === 'POSTED')" @click="openWriteOff(record)">{{ store.permName('finance:ar-ap:write-off', '核销') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:delete') && ['DRAFT', 'REJECTED'].includes(record.status)" @click="onDelete(record)">{{ store.permName('finance:ar-ap:delete', '删除') }}</a>
                 <span v-if="!canWrite()" class="muted">-</span>
               </a-space>
             </template>

@@ -55,13 +55,13 @@ async function load() {
 onMounted(load)
 
 const cards = computed(() => [
-  { label: '本期合同数', value: String(stats.value.total), hint: '创建时间范围内', trend: '采购 + 销售', to: '/contract/purchase', perm: '' },
-  { label: '合同总额', value: yuan(stats.value.amount), hint: '由清单合计派生', trend: '本期创建', to: '/contract/purchase', perm: '' },
-  { label: '已付金额', value: yuan(stats.value.paidAmount), hint: '财务回写结算额', trend: '本期合同', to: '/contract/payment', perm: '' },
-  { label: '待付金额', value: yuan(stats.value.pendingAmount), hint: '扣已在途与已付', trend: '本期合同', to: '/contract/payment', perm: '' },
-  { label: '采购计划', value: String(planCount.value), hint: '本期创建', trend: '计划转合同入口', to: '/purchase-plan', perm: '' },
-  { label: '付款计划', value: String(payCount.value), hint: '本期创建', trend: 'FK 付款申请', to: '/contract/payment', perm: '' },
-  { label: '收款计划', value: String(receiptCount.value), hint: '本期创建', trend: 'SK 收款计划', to: '/contract/receipt', perm: '' },
+  { label: '本期合同数', value: String(stats.value.total), hint: '创建时间范围内', trend: '采购 + 销售', to: '/contract/purchase', perm: 'contract:overview:view:contract-count' },
+  { label: '合同总额', value: yuan(stats.value.amount), hint: '由清单合计派生', trend: '本期创建', to: '/contract/purchase', perm: 'contract:overview:view:contract-amount' },
+  { label: '已付金额', value: yuan(stats.value.paidAmount), hint: '财务回写结算额', trend: '本期合同', to: '/contract/payment', perm: 'contract:overview:view:paid-amount' },
+  { label: '待付金额', value: yuan(stats.value.pendingAmount), hint: '扣已在途与已付', trend: '本期合同', to: '/contract/payment', perm: 'contract:overview:view:unpaid-amount' },
+  { label: '采购计划', value: String(planCount.value), hint: '本期创建', trend: '计划转合同入口', to: '/purchase-plan', perm: 'contract:overview:view:purchase-plan' },
+  { label: '付款计划', value: String(payCount.value), hint: '本期创建', trend: 'FK 付款申请', to: '/contract/payment', perm: 'contract:overview:view:payment-plan' },
+  { label: '收款计划', value: String(receiptCount.value), hint: '本期创建', trend: 'SK 收款计划', to: '/contract/receipt', perm: 'contract:overview:view:receipt-plan' },
   { label: '生效黑名单', value: String(activeBlacklistCount.value), hint: '永久 + 日期区间', trend: '不阻断存量合同', to: '/blacklist', perm: 'contract:blacklist:list' }
 ].filter((c) => !c.perm || store.can(c.perm)))
 
@@ -117,12 +117,12 @@ function openDetail(id: string) { detailId.value = id; detailOpen.value = true }
       <a-spin :spinning="loading">
         <div class="stat-grid four">
           <div v-for="s in cards" :key="s.label" class="stat-card clickable" @click="router.push(s.to)">
-            <span class="st-label">{{ s.label }}</span>
+            <span class="st-label">{{ store.permName(s.perm, s.label) }}</span>
             <strong class="st-value">{{ s.value }}</strong>
             <span class="st-foot"><b class="trend-up">{{ s.trend }}</b><span class="muted">{{ s.hint }}</span></span>
           </div>
         </div>
-        <a-card class="panel-card" title="近 6 个月合同额趋势（按生效日期归集）" size="small">
+        <a-card v-if="store.can('contract:overview:view:contract-trend-6m')" class="panel-card" :title="store.permName('contract:overview:view:contract-trend-6m', '近 6 个月合同额趋势（按生效日期归集）')" size="small">
           <div class="chart-legend">
             <span><i class="dot income" />采购合同</span>
             <span><i class="dot expense" />销售合同</span>
@@ -160,7 +160,9 @@ function openDetail(id: string) { detailId.value = id; detailOpen.value = true }
                 <a-tag :color="statusColor[record.status]">{{ statusLabel[record.status] || record.status }}</a-tag>
               </template>
               <template v-else-if="column.key === 'effectiveDate'">{{ record.effectiveDate || '-' }}</template>
-              <template v-else-if="column.key === 'action'"><a @click="openDetail(record.id)">查看</a></template>
+              <template v-else-if="column.key === 'action'">
+                <a v-if="store.can('contract:overview:view:recent-contract')" @click="openDetail(record.id)">{{ store.permName('contract:ledger:purchase:list:view', '查看') }}</a>
+              </template>
             </template>
             <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="所选范围内暂无合同" /></div></template>
           </a-table>

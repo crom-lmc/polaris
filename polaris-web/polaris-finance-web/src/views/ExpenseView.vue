@@ -331,14 +331,14 @@ async function saveAndSubmit() {
           <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING' && isMine(record)" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
-              <a v-if="canCreate() && record.status === 'DRAFT'" @click="act(record, submitExpense, `报销单 ${record.no} 已提交`)">提交</a>
+              <a v-if="store.can('finance:expense:approval') && record.status !== 'DRAFT'" @click="openApproval(record)">{{ store.permName('finance:expense:approval', '审批信息') }}</a>
+              <a v-if="store.can('finance:expense:withdraw') && record.status === 'PENDING' && isMine(record)" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName('finance:expense:withdraw', '撤回') }}</a>
+              <a v-if="canCreate() && store.can('finance:expense:submit') && record.status === 'DRAFT'" @click="act(record, submitExpense, `报销单 ${record.no} 已提交`)">{{ store.permName('finance:expense:submit', '提交') }}</a>
               <template v-if="canAudit()">
-                <a v-if="record.status === 'APPROVED'" @click="act(record, postExpense, `已为 ${record.no} 生成凭证并过账`)">生成凭证并过账</a>
-                <a v-if="record.status === 'POSTED'" @click="act(record, payExpense, `报销单 ${record.no} 已付款`)">付款</a>
+                <a v-if="store.can('finance:expense:post') && record.status === 'APPROVED'" @click="act(record, postExpense, `已为 ${record.no} 生成凭证并过账`)">{{ store.permName('finance:expense:post', '生成凭证并过账') }}</a>
+                <a v-if="store.can('finance:expense:pay') && record.status === 'POSTED'" @click="act(record, payExpense, `报销单 ${record.no} 已付款`)">{{ store.permName('finance:expense:pay', '付款') }}</a>
               </template>
-              <a v-if="canCreate() && record.status === 'DRAFT'" @click="onDelete(record)">删除</a>
+              <a v-if="canCreate() && store.can('finance:expense:delete') && record.status === 'DRAFT'" @click="onDelete(record)">{{ store.permName('finance:expense:delete', '删除') }}</a>
             </a-space>
           </template>
         </template>

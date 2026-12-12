@@ -8,7 +8,6 @@ import {
   EyeOutlined,
   HeartOutlined,
   MessageOutlined,
-  ReloadOutlined,
   SafetyCertificateOutlined,
   TrophyOutlined,
   UserOutlined
@@ -27,23 +26,27 @@ const data = ref<ForumOverview>({
 
 /** 6 张主规模卡：色块图标 + 数字 + 说明，与统一账号中心概览同一视觉语言 */
 const statCards = computed(() => [
-  { label: '内容总数', value: data.value.threadCount, note: '帖子', icon: BookOutlined, color: '#2f54eb', bg: '#eef2ff' },
-  { label: '评论互动', value: data.value.commentCount, note: '含回复', icon: MessageOutlined, color: '#13a8a8', bg: '#e6fffb' },
-  { label: '社区成员', value: data.value.memberCount, note: '已注册', icon: UserOutlined, color: '#722ed1', bg: '#f9f0ff' },
-  { label: '累计获赞', value: data.value.likeCount, note: '点赞', icon: HeartOutlined, color: '#eb2f96', bg: '#fff0f6' },
-  { label: '内容浏览', value: data.value.viewCount, note: '累计', icon: EyeOutlined, color: '#fa8c16', bg: '#fff7e6' },
-  { label: '待处理举报', value: data.value.pendingReportCount, note: '需关注', icon: AuditOutlined, color: '#f5222d', bg: '#fff1f0' }
+  { label: '内容总数', perm: 'forum:content:view:threads', value: data.value.threadCount, note: '帖子', icon: BookOutlined, color: '#2f54eb', bg: '#eef2ff' },
+  { label: '评论互动', perm: 'forum:comment:view:comments', value: data.value.commentCount, note: '含回复', icon: MessageOutlined, color: '#13a8a8', bg: '#e6fffb' },
+  { label: '社区成员', perm: 'forum:overview:view', value: data.value.memberCount, note: '已注册', icon: UserOutlined, color: '#722ed1', bg: '#f9f0ff' },
+  { label: '累计获赞', perm: 'forum:content:view:likes', value: data.value.likeCount, note: '点赞', icon: HeartOutlined, color: '#eb2f96', bg: '#fff0f6' },
+  { label: '内容浏览', perm: 'forum:content:view:views', value: data.value.viewCount, note: '累计', icon: EyeOutlined, color: '#fa8c16', bg: '#fff7e6' },
+  { label: '待处理举报', perm: 'forum:report:view:reports', value: data.value.pendingReportCount, note: '需关注', icon: AuditOutlined, color: '#f5222d', bg: '#fff1f0' }
 ])
+
+const visibleStatCards = computed(() => statCards.value.filter((c) => store.can(c.perm)))
 
 /** 6 张次级卡：板块/标签/今日/本月/敏感词/勋章 */
 const miniCards = computed(() => [
-  { label: '一级板块', value: data.value.boardCount, icon: AppstoreOutlined, color: '#2f54eb', bg: '#eef2ff' },
-  { label: '内容标签', value: data.value.tagCount, icon: BellOutlined, color: '#13a8a8', bg: '#e6fffb' },
-  { label: '今日新增', value: data.value.todayThreadCount, icon: BookOutlined, color: '#52c41a', bg: '#f6ffed' },
-  { label: '本月新增', value: data.value.monthThreadCount, icon: MessageOutlined, color: '#fa8c16', bg: '#fff7e6' },
-  { label: '敏感词库', value: data.value.sensitiveWordCount, icon: SafetyCertificateOutlined, color: '#722ed1', bg: '#f9f0ff' },
-  { label: '已发勋章', value: data.value.badgeAwardCount, icon: TrophyOutlined, color: '#d4a017', bg: '#fffbe6' }
+  { label: '一级板块', perm: 'forum:taxonomy:view:boards', value: data.value.boardCount, icon: AppstoreOutlined, color: '#2f54eb', bg: '#eef2ff' },
+  { label: '内容标签', perm: 'forum:taxonomy:view:tags', value: data.value.tagCount, icon: BellOutlined, color: '#13a8a8', bg: '#e6fffb' },
+  { label: '今日新增', perm: 'forum:content:view:today-new', value: data.value.todayThreadCount, icon: BookOutlined, color: '#52c41a', bg: '#f6ffed' },
+  { label: '本月新增', perm: 'forum:content:view:month-new', value: data.value.monthThreadCount, icon: MessageOutlined, color: '#fa8c16', bg: '#fff7e6' },
+  { label: '敏感词库', perm: 'forum:sensitive:view:sensitive', value: data.value.sensitiveWordCount, icon: SafetyCertificateOutlined, color: '#722ed1', bg: '#f9f0ff' },
+  { label: '已发勋章', perm: 'forum:badge:view:badges', value: data.value.badgeAwardCount, icon: TrophyOutlined, color: '#d4a017', bg: '#fffbe6' }
 ])
+
+const visibleMiniCards = computed(() => miniCards.value.filter((c) => store.can(c.perm)))
 
 function fmt(value: number) {
   return value >= 10000 ? `${(value / 10000).toFixed(1)}万` : value.toLocaleString()
@@ -126,18 +129,10 @@ onMounted(load)
 
 <template>
   <div class="overview-page">
-    <div class="page-heading">
-      <div>
-        <h1>概览</h1>
-        <p>北极星核·社区管理 · 论坛社区运营全貌</p>
-      </div>
-      <a-button v-if="store.can('forum:overview:view')" size="small" :loading="loading" @click="load"><reload-outlined />{{ store.permName('forum:overview:view', '刷新') }}</a-button>
-    </div>
-
     <a-spin :spinning="loading">
       <!-- 6 张主规模卡 -->
       <a-row :gutter="16" class="stat-row main-stat-row">
-        <a-col v-for="item in statCards" :key="item.label" :span="8">
+        <a-col v-for="item in visibleStatCards" :key="item.perm" :span="8">
           <a-card size="small" class="stat-card">
             <div class="stat-main">
               <div class="stat-icon" :style="{ color: item.color, background: item.bg }">
@@ -146,7 +141,7 @@ onMounted(load)
               <div class="stat-text">
                 <div class="stat-value">{{ fmt(item.value) }}</div>
                 <div class="stat-sub">
-                  <span class="stat-label">{{ item.label }}</span>
+                  <span class="stat-label">{{ store.permName(item.perm, item.label) }}</span>
                   <span class="stat-note">{{ item.note }}</span>
                 </div>
               </div>
@@ -157,7 +152,7 @@ onMounted(load)
 
       <!-- 6 张次级卡 -->
       <a-row :gutter="16" class="stat-row">
-        <a-col v-for="item in miniCards" :key="item.label" :span="4">
+        <a-col v-for="item in visibleMiniCards" :key="item.perm" :span="4">
           <a-card size="small" class="stat-card mini-card">
             <div class="stat-main">
               <div class="stat-icon" :style="{ color: item.color, background: item.bg }">
@@ -165,7 +160,7 @@ onMounted(load)
               </div>
               <div class="stat-text">
                 <div class="stat-value small">{{ fmt(item.value) }}</div>
-                <div class="stat-sub"><span class="stat-label">{{ item.label }}</span></div>
+                <div class="stat-sub"><span class="stat-label">{{ store.permName(item.perm, item.label) }}</span></div>
               </div>
             </div>
           </a-card>
@@ -175,7 +170,7 @@ onMounted(load)
       <!-- 图表区：趋势折线 + 板块分布 + 等级分布 -->
       <a-row :gutter="16" class="stat-row chart-row">
         <a-col :span="12">
-          <a-card title="近 14 天内容趋势" size="small" class="chart-card">
+          <a-card :title="store.permName('forum:content:view:trend-14d', '近 14 天内容趋势')" size="small" class="chart-card">
             <template #extra>
               <span class="chart-legend"><i class="dot thread" />帖子 <i class="dot comment" />评论</span>
             </template>

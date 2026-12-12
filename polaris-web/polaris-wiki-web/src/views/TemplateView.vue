@@ -155,9 +155,9 @@ onMounted(async () => { await dicts.load(); await load() })
             <template v-else-if="column.key === 'updatedAt'">{{ fmtTime(record.updatedAt) }}</template>
             <template v-else-if="column.key === 'action'">
               <span class="action-links">
-                <a v-if="store.can('wiki:template:edit') && !record.enabled" @click="openEdit(record)">编辑</a>
-                <a v-if="store.can('wiki:template:edit')" @click="toggle(record)">{{ record.enabled ? '停用' : '启用' }}</a>
-                <a v-if="store.can('wiki:template:edit') && !record.enabled" @click="remove(record)">删除</a>
+                <a v-if="store.can('wiki:template:edit') && store.can('wiki:template:edit:edit') && !record.enabled" @click="openEdit(record)">{{ store.permName('wiki:template:edit:edit', '编辑') }}</a>
+                <a v-if="store.can('wiki:template:edit') && store.can('wiki:template:edit:toggle')" @click="toggle(record)">{{ record.enabled ? store.permName('wiki:template:edit:toggle', '停用') : store.permName('wiki:template:edit:toggle', '启用') }}</a>
+                <a v-if="store.can('wiki:template:edit') && store.can('wiki:template:edit:delete') && !record.enabled" @click="remove(record)">{{ store.permName('wiki:template:edit:delete', '删除') }}</a>
                 <span v-if="!store.can('wiki:template:edit')" class="link-disabled">只读</span>
               </span>
             </template>
@@ -166,8 +166,8 @@ onMounted(async () => { await dicts.load(); await load() })
       </div>
     </section>
 
-    <a-modal v-model:open="formOpen" :title="editingId ? '编辑模板' : '新建模板'" :width="760"
-             :confirm-loading="saving" centered @ok="save">
+    <a-drawer v-model:open="formOpen" :title="editingId ? '编辑模板' : '新建模板'" :width="820"
+              placement="right" :footer="null">
       <a-form layout="vertical">
         <a-form-item label="模板名称" required>
           <a-input v-model:value="form.name" maxlength="60" placeholder="请输入模板名称" />
@@ -205,7 +205,11 @@ onMounted(async () => { await dicts.load(); await load() })
           <a-switch v-model:checked="form.enabled" />
         </a-form-item>
       </a-form>
-    </a-modal>
+      <div class="drawer-footer">
+        <a-button @click="formOpen = false">取消</a-button>
+        <a-button type="primary" :loading="saving" @click="save">保存</a-button>
+      </div>
+    </a-drawer>
   </section>
 </template>
 
@@ -217,4 +221,5 @@ onMounted(async () => { await dicts.load(); await load() })
 .body-tpl-format-label { font-size: 12px; color: var(--muted, #999); flex: 0 0 auto; }
 .body-tpl-editor { border: 1px solid var(--border-subtle, #e5e6eb); border-radius: 6px; overflow: hidden; }
 .body-tpl-editor :deep(.wiki-rich-editor), .body-tpl-editor :deep(.wiki-md-editor) { border: 0; border-radius: 0; }
+.drawer-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; }
 </style>

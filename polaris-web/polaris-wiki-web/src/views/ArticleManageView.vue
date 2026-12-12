@@ -21,7 +21,9 @@ const store = useUserStore()
 const dicts = useWikiDicts()
 const approvalSwitch = useApprovalSwitch()
 
-const tab = ref<'public' | 'scoped'>('public')
+const canPublic = () => store.can('wiki:article:list:public')
+const canScoped = () => store.can('wiki:article:list:authorized')
+const tab = ref<'public' | 'scoped'>(canPublic() ? 'public' : 'scoped')
 const loading = ref(false)
 const rows = ref<ArticleVO[]>([])
 const total = ref(0)
@@ -64,7 +66,7 @@ const columns: any[] = [
   { title: '状态', dataIndex: 'status', key: 'status', width: 100, align: 'center' },
   { title: '版本', dataIndex: 'version', key: 'version', width: 80, align: 'center' },
   { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 150 },
-  { title: '操作', key: 'action', width: 300, align: 'left', fixed: 'right' }
+  { title: '操作', key: 'action', width: 360, align: 'left', fixed: 'right' }
 ]
 
 /** 附件走签名直链，富文本/Markdown 走后端生成的 PDF 字节。 */
@@ -307,8 +309,8 @@ watch([rows, loading, tab], async () => {
 <template>
   <section class="ft-page wiki-manage">
     <a-tabs v-model:activeKey="tab" class="wiki-tabs" @change="onTabChange">
-      <a-tab-pane key="public" tab="公开知识" />
-      <a-tab-pane key="scoped" tab="授权知识" />
+      <a-tab-pane v-if="canPublic()" key="public" :tab="store.permName('wiki:article:list:public', '公开知识')" />
+      <a-tab-pane v-if="canScoped()" key="scoped" :tab="store.permName('wiki:article:list:authorized', '授权知识')" />
     </a-tabs>
 
     <section class="ft-head toolbar">
@@ -338,7 +340,7 @@ watch([rows, loading, tab], async () => {
       </aside>
 
       <section ref="tableHostRef" class="panel-tree-main ft-scroll ft-bottom">
-        <div class="ft-table tree-table-card" :style="{ '--ft-min-width': '1560px' }">
+        <div class="ft-table tree-table-card" :style="{ '--ft-min-width': '1620px' }">
           <a-table
             :columns="columns"
             :data-source="rows"
@@ -348,7 +350,7 @@ watch([rows, loading, tab], async () => {
               showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`,
               pageSizeOptions: ['10', '20', '50', '100']
             }"
-            :scroll="rows.length ? { x: 1560, y: tableScrollY > 0 ? tableScrollY : 320 } : undefined"
+            :scroll="rows.length ? { x: 1620, y: tableScrollY > 0 ? tableScrollY : 320 } : undefined"
             :class="{ 'tbl-empty-mode': !loading && !rows.length }"
             row-key="id" size="middle"
             @change="onPageChange"
@@ -373,28 +375,28 @@ watch([rows, loading, tab], async () => {
               <template v-else-if="column.key === 'updatedAt'">{{ fmtTime(record.updatedAt) }}</template>
               <template v-else-if="column.key === 'action'">
                 <span class="action-links">
-                  <a @click="openView(record)">查看</a>
-                  <a @click="downloadRow(record)">下载</a>
-                  <a v-if="isOwner(record)" @click="openVersions(record)">历史版本</a>
+                  <a v-if="store.can('wiki:article:list:view')" @click="openView(record)">{{ store.permName('wiki:article:list:view', '查看') }}</a>
+                  <a v-if="store.can('wiki:article:list:download')" @click="downloadRow(record)">{{ store.permName('wiki:article:list:download', '下载') }}</a>
+                  <a v-if="store.can('wiki:article:list:history-version') && isOwner(record)" @click="openVersions(record)">{{ store.permName('wiki:article:list:history-version', '历史版本') }}</a>
                   <a v-if="store.can('wiki:article:edit') && (record.status === 'DRAFT' || record.status === 'ARCHIVED')"
-                     @click="openEdit(record)">编辑</a>
+                     @click="openEdit(record)">{{ store.permName('wiki:article:edit', '编辑') }}</a>
                   <template v-if="record.visibility === 'PUBLIC' || !approvalSwitch.enabled.value">
-                    <a v-if="record.status === 'ARCHIVED' && store.can('wiki:article:submit')"
-                       @click="changeStatus(record, 'PUBLISHED')">发布</a>
-                    <a v-if="record.status === 'DRAFT' && store.can('wiki:article:submit')"
-                       @click="changeStatus(record, 'PUBLISHED')">发布</a>
-                    <a v-if="record.status === 'PUBLISHED' && store.can('wiki:article:submit')"
-                       @click="changeStatus(record, 'ARCHIVED')">下线</a>
+                    <a v-if="store.can('wiki:article:submit') && record.status === 'ARCHIVED'"
+                       @click="changeStatus(record, 'PUBLISHED')">{{ store.permName('wiki:article:submit', '发布') }}</a>
+                    <a v-if="store.can('wiki:article:submit') && record.status === 'DRAFT'"
+                       @click="changeStatus(record, 'PUBLISHED')">{{ store.permName('wiki:article:submit', '发布') }}</a>
+                    <a v-if="store.can('wiki:article:submit') && store.can('wiki:article:submit:offline') && record.status === 'PUBLISHED'"
+                       @click="changeStatus(record, 'ARCHIVED')">{{ store.permName('wiki:article:submit:offline', '下线') }}</a>
                   </template>
                   <template v-else>
-                    <a v-if="record.status === 'DRAFT' && store.can('wiki:article:submit')"
-                       @click="submit(record, 'wiki.article.publish')">提交审批</a>
-                    <a v-if="record.status === 'PUBLISHED' && store.can('wiki:article:submit')"
-                       @click="submit(record, 'wiki.article.offline')">下线</a>
-                    <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
+                    <a v-if="store.can('wiki:article:submit') && store.can('wiki:article:submit:submit') && record.status === 'DRAFT'"
+                       @click="submit(record, 'wiki.article.publish')">{{ store.permName('wiki:article:submit:submit', '提交审批') }}</a>
+                    <a v-if="store.can('wiki:article:submit') && store.can('wiki:article:submit:offline') && record.status === 'PUBLISHED'"
+                       @click="submit(record, 'wiki.article.offline')">{{ store.permName('wiki:article:submit:offline', '下线') }}</a>
+                    <a v-if="store.can('wiki:article:submit') && store.can('wiki:article:list:approval') && record.status !== 'DRAFT'" @click="openApproval(record)">{{ store.permName('wiki:article:list:approval', '审批信息') }}</a>
                   </template>
                   <a v-if="store.can('wiki:article:delete') && (record.status === 'DRAFT' || record.status === 'ARCHIVED')"
-                     @click="remove(record)">删除</a>
+                     @click="remove(record)">{{ store.permName('wiki:article:delete', '删除') }}</a>
                 </span>
               </template>
             </template>

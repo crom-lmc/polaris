@@ -222,7 +222,7 @@ onMounted(() => {
       <a-select v-model:value="query.type" :options="enterpriseTypeOptions" placeholder="企业类型" style="width: 130px" allow-clear @change="resetAndLoad" />
       <a-select v-model:value="query.status" :options="statusOptions" placeholder="合作状态" style="width: 120px" allow-clear @change="resetAndLoad" />
       <span class="grow" />
-      <a-button v-if="store.can('contract:partner:edit')" type="primary" @click="openEdit()">＋ 新增客户/供应商</a-button>
+      <a-button v-if="store.can('contract:partner:edit')" type="primary" @click="openEdit()">{{ store.permName('contract:partner:edit', '＋ 新增客户/供应商') }}</a-button>
     </section>
     <section class="ft-scroll ft-bottom">
       <div class="stat-grid">
@@ -259,11 +259,11 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'action'">
             <span class="action-links">
-              <a @click="openDetail(record.id)">详情</a>
+              <a v-if="store.can('contract:partner:list:detail')" @click="openDetail(record.id)">{{ store.permName('contract:partner:list:detail', '详情') }}</a>
               <template v-if="store.can('contract:partner:edit')">
-                <a @click="openEdit(record)">编辑</a>
-                <a @click="switchStatus(record)">{{ record.status === 'COOPERATING' ? '停用' : '启用合作' }}</a>
-                <a v-if="record.status !== 'COOPERATING'" @click="remove(record)">删除</a>
+                <a v-if="store.can('contract:partner:list:edit')" @click="openEdit(record)">{{ store.permName('contract:partner:list:edit', '编辑') }}</a>
+                <a v-if="store.can('contract:partner:list:toggle-cooperate')" @click="switchStatus(record)">{{ record.status === 'COOPERATING' ? store.permName('contract:partner:list:toggle-cooperate', '停用') : store.permName('contract:partner:list:toggle-cooperate', '启用合作') }}</a>
+                <a v-if="store.can('contract:partner:list:delete') && record.status !== 'COOPERATING'" @click="remove(record)">{{ store.permName('contract:partner:list:delete', '删除') }}</a>
               </template>
             </span>
           </template>
@@ -319,7 +319,7 @@ onMounted(() => {
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="detailOpen = false">关闭</a-button>
-          <a-button v-if="store.can('contract:partner:edit') && detail" type="primary" @click="openEdit(detail)">编辑档案</a-button>
+          <a-button v-if="store.can('contract:partner:list:edit') && detail" type="primary" @click="openEdit(detail)">{{ store.permName('contract:partner:list:edit', '编辑档案') }}</a-button>
         </div>
       </template>
     </a-drawer>

@@ -2,9 +2,11 @@
   <div class="ft-page">
     <section class="ft-head tabs-head">
       <div class="tabs" :class="{ 'mobile-tabs': mobile }">
-        <button v-for="t in tabs" :key="t.key" :class="{ active: tab === t.key }" @click="switchTab(t.key)">
-          {{ t.label }} <em>{{ counts[t.key] || 0 }}</em>
-        </button>
+        <template v-for="t in tabs" :key="t.key">
+          <button v-if="store.can(t.perm)" :class="{ active: tab === t.key }" @click="switchTab(t.key)">
+            {{ store.permName(t.perm, t.label) }} <em>{{ counts[t.key] || 0 }}</em>
+          </button>
+        </template>
       </div>
     </section>
     <section v-if="mobile" class="ft-head mobile-toolbar">
@@ -36,13 +38,13 @@
         <div class="bc-title">{{ record.title }}</div>
         <div class="bc-loc" v-if="record.location">{{ record.location }}</div>
         <div class="bc-actions">
-          <a @click="openDetail(record.id)">详情</a>
-          <a v-if="record.status === 'PENDING' && store.can('meeting:booking:create')" @click="openEdit(record)">修改</a>
-          <a v-if="record.status === 'PENDING' && store.can('meeting:booking:checkin')" @click="act('checkin', record)">签到</a>
-          <a v-if="record.status === 'CHECKED_IN' && store.can('meeting:booking:extend')" @click="openExtend(record)">延时</a>
-          <a v-if="record.status === 'PENDING' && store.can('meeting:booking:cancel')" @click="act('cancel', record)">取消</a>
+          <a v-if="store.can('meeting:booking:my-detail')" @click="openDetail(record.id)">{{ store.permName('meeting:booking:my-detail', '详情') }}</a>
+          <a v-if="record.status === 'PENDING' && store.can('meeting:booking:edit')" @click="openEdit(record)">{{ store.permName('meeting:booking:edit', '修改') }}</a>
+          <a v-if="record.status === 'PENDING' && store.can('meeting:booking:checkin')" @click="act('checkin', record)">{{ store.permName('meeting:booking:checkin', '签到') }}</a>
+          <a v-if="record.status === 'CHECKED_IN' && store.can('meeting:booking:extend')" @click="openExtend(record)">{{ store.permName('meeting:booking:extend', '延时') }}</a>
+          <a v-if="record.status === 'PENDING' && store.can('meeting:booking:cancel')" @click="act('cancel', record)">{{ store.permName('meeting:booking:cancel', '取消') }}</a>
           <a v-if="['PENDING','CHECKED_IN'].includes(record.status) && store.can('meeting:booking:release')"
-             @click="act('release', record)">释放</a>
+             @click="act('release', record)">{{ store.permName('meeting:booking:release', '释放') }}</a>
         </div>
       </div>
       <div v-if="visibleRows.length && rows.length < total" class="load-more">
@@ -77,13 +79,13 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a @click="openDetail(record.id)">详情</a>
-              <a v-if="record.status === 'PENDING' && store.can('meeting:booking:create')" @click="openEdit(record)">修改</a>
-              <a v-if="record.status === 'PENDING' && store.can('meeting:booking:checkin')" @click="act('checkin', record)">签到</a>
-              <a v-if="record.status === 'CHECKED_IN' && store.can('meeting:booking:extend')" @click="openExtend(record)">延时</a>
-              <a v-if="record.status === 'PENDING' && store.can('meeting:booking:cancel')" @click="act('cancel', record)">取消</a>
+              <a v-if="store.can('meeting:booking:my-detail')" @click="openDetail(record.id)">{{ store.permName('meeting:booking:my-detail', '详情') }}</a>
+              <a v-if="record.status === 'PENDING' && store.can('meeting:booking:edit')" @click="openEdit(record)">{{ store.permName('meeting:booking:edit', '修改') }}</a>
+              <a v-if="record.status === 'PENDING' && store.can('meeting:booking:checkin')" @click="act('checkin', record)">{{ store.permName('meeting:booking:checkin', '签到') }}</a>
+              <a v-if="record.status === 'CHECKED_IN' && store.can('meeting:booking:extend')" @click="openExtend(record)">{{ store.permName('meeting:booking:extend', '延时') }}</a>
+              <a v-if="record.status === 'PENDING' && store.can('meeting:booking:cancel')" @click="act('cancel', record)">{{ store.permName('meeting:booking:cancel', '取消') }}</a>
               <a v-if="['PENDING','CHECKED_IN'].includes(record.status) && store.can('meeting:booking:release')"
-                 @click="act('release', record)">释放</a>
+                 @click="act('release', record)">{{ store.permName('meeting:booking:release', '释放') }}</a>
             </a-space>
           </template>
         </template>
@@ -220,10 +222,12 @@ onBeforeUnmount(() => mq.removeEventListener('change', syncMobile))
 const roomFilter = ref((route.query.room as string) || '')
 const filterOpen = ref(false)
 const tabs = [
-  { key: 'booked', label: '已预约' }, { key: 'started', label: '已开始' },
-  { key: 'ended', label: '已结束' }, { key: 'cancelled', label: '已取消' }
+  { key: 'booked', label: '已预约', perm: 'meeting:booking:my-tab:booked' },
+  { key: 'started', label: '已开始', perm: 'meeting:booking:my-tab:started' },
+  { key: 'ended', label: '已结束', perm: 'meeting:booking:my-tab:ended' },
+  { key: 'cancelled', label: '已取消', perm: 'meeting:booking:my-tab:cancelled' }
 ]
-const tab = ref('booked')
+const tab = ref(tabs.find(t => store.can(t.perm))?.key || 'booked')
 const counts = reactive<Record<string, number>>({ booked: 0, started: 0, ended: 0, cancelled: 0 })
 const dicts = reactive<Record<string, DictItem[]>>({})
 const city = ref<string>()

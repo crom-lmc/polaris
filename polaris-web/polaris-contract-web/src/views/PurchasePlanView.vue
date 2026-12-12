@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import { useOrgDirectory } from '@/composables/useOrgDirectory'
 import {
-  listPurchasePlans, summaryPurchasePlans, getPurchasePlan, savePurchasePlan, updatePurchasePlan, submitPurchasePlan,
+  listPurchasePlans, summaryPurchasePlans, getPurchasePlan, savePurchasePlan, updatePurchasePlan, submitPurchasePlan, deletePurchasePlan,
   uploadContractAttachment, fetchPurchasePlanProfile, fetchPlanApprovalInfo,
   type PurchasePlanVO, type PurchasePlanSummary, type ContractVO
 } from '@/api/contract'
@@ -277,6 +277,20 @@ async function submitPlan(row: PurchasePlanVO) {
   } catch (e: any) { message.error(e?.message || '提交审批失败') }
 }
 
+/* 删除草稿计划：服务端再次校验仅 DRAFT 可删 */
+function remove(row: PurchasePlanVO) {
+  Modal.confirm({
+    centered: true,
+    title: '删除采购计划',
+    content: `确定删除「${row.title}」吗？仅草稿状态可删除。`,
+    okButtonProps: { danger: true },
+    onOk: async () => {
+      try { await deletePurchasePlan(row.id); message.success('已删除'); resetAndLoad() }
+      catch (e: any) { message.error(e?.message || '删除失败') }
+    }
+  })
+}
+
 /* 转合同：复用合同表单抽屉，计划数据由组件预填；保存后切换为编辑态继续维护清单/付款计划 */
 const contractFormOpen = ref(false)
 const convertPlan = ref<PurchasePlanVO | null>(null)
@@ -332,7 +346,7 @@ onMounted(() => { load(); loadOrgDirectory() })
             <a-tag :color="statusColor[record.status] || 'default'">{{ statusLabel[record.status] || record.status }}</a-tag>
           </template>
           <template v-else-if="column.key === 'attachments'">
-            <a v-if="record.fileIds?.length && record.attachmentUrls?.[0]" :href="record.attachmentUrls[0]" target="_blank">附件（{{ record.fileIds.length }}）</a>
+            <a v-if="record.fileIds?.length && record.attachmentUrls?.[0]" :href="record.attachmentUrls[0]" target="_blank">{{ store.permName('contract:plan:attachment:upload', '附件') }}（{{ record.fileIds.length }}）</a>
             <span v-else-if="record.fileIds?.length" class="muted">{{ record.fileIds.length }} 个</span>
             <span v-else class="muted">-</span>
           </template>
@@ -347,15 +361,16 @@ onMounted(() => { load(); loadOrgDirectory() })
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4" class="action-links">
-              <a @click="openDetail(record.id)">详情</a>
-              <a v-if="record.status !== 'DRAFT'" @click="openApproval(record)">审批信息</a>
-              <a v-if="record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
+              <a v-if="store.can('contract:plan:list:detail')" @click="openDetail(record.id)">{{ store.permName('contract:plan:list:detail', '详情') }}</a>
+              <a v-if="store.can('contract:plan:list:approval') && record.status !== 'DRAFT'" @click="openApproval(record)">{{ store.permName('contract:plan:list:approval', '审批信息') }}</a>
+              <a v-if="store.can('contract:plan:list:withdraw') && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName('contract:plan:list:withdraw', '撤回') }}</a>
               <template v-if="store.can('contract:plan:edit')">
-                <a v-if="record.status === 'DRAFT'" @click="openEdit(record)">编辑</a>
-                <a v-if="record.status === 'DRAFT'" @click="submitPlan(record)">提交审批</a>
+                <a v-if="store.can('contract:plan:list:edit') && record.status === 'DRAFT'" @click="openEdit(record)">{{ store.permName('contract:plan:list:edit', '编辑') }}</a>
+                <a v-if="store.can('contract:plan:list:submit') && record.status === 'DRAFT'" @click="submitPlan(record)">{{ store.permName('contract:plan:list:submit', '提交审批') }}</a>
                 <!-- 提交审批后由审批中心审批/驳回并回调推进，不再提供手工审批入口 -->
-                <a v-if="record.status === 'APPROVED'" @click="openConvert(record)">转合同</a>
+                <a v-if="store.can('contract:plan:list:to-contract') && record.status === 'APPROVED'" @click="openConvert(record)">{{ store.permName('contract:plan:list:to-contract', '转合同') }}</a>
               </template>
+              <a v-if="store.can('contract:plan:list:delete') && record.status === 'DRAFT'" @click="remove(record)">{{ store.permName('contract:plan:list:delete', '删除') }}</a>
             </a-space>
           </template>
         </template>
@@ -407,7 +422,7 @@ onMounted(() => { load(); loadOrgDirectory() })
           <template v-if="store.can('contract:plan:edit') && detail">
             <a-button v-if="detail.status === 'DRAFT'" @click="openEdit(detail)">{{ store.permName('contract:plan:list:edit', '编辑') }}</a-button>
             <a-button v-if="detail.status === 'DRAFT'" type="primary" @click="submitPlan(detail)">{{ store.permName('contract:plan:list:submit', '提交审批') }}</a-button>
-            <a-button v-if="detail.status === 'APPROVED'" type="primary" @click="openConvert(detail)">转采购合同</a-button>
+            <a-button v-if="store.can('contract:plan:list:to-contract') && detail.status === 'APPROVED'" type="primary" @click="openConvert(detail)">{{ store.permName('contract:plan:list:to-contract', '转采购合同') }}</a-button>
           </template>
         </div>
       </template>

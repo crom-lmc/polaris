@@ -276,14 +276,14 @@ onMounted(load)
           <template v-else-if="column.key === 'createdAt'">{{ fmtTime(record.createdAt) }}</template>
           <template v-else-if="column.key === 'action'">
             <span class="action-links">
-              <a @click="openApproval(record)">审批信息</a>
+              <a v-if="store.can('contract:blacklist:list:approval')" @click="openApproval(record)">{{ store.permName('contract:blacklist:list:approval', '审批信息') }}</a>
               <a v-if="store.can('contract:blacklist:edit') && (record.status === 'DRAFT' || record.status === 'REJECTED')"
-                 @click="openEdit(record)">编辑</a>
+                 @click="openEdit(record)">{{ store.permName('contract:blacklist:edit:edit', '编辑') }}</a>
               <a v-if="store.can('contract:blacklist:submit') && (record.status === 'DRAFT' || record.status === 'REJECTED')"
-                 @click="submit(record)">提交审批</a>
-              <a v-if="record.status === 'PENDING' || record.status === 'RELEASING'"
-                 :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">撤回</a>
-              <a v-if="store.can('contract:blacklist:release') && record.status === 'ACTIVE'" @click="release(record)">申请移出</a>
+                 @click="submit(record)">{{ store.permName('contract:blacklist:submit', '提交审批') }}</a>
+              <a v-if="store.can('contract:blacklist:list:withdraw') && (record.status === 'PENDING' || record.status === 'RELEASING')"
+                 :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName('contract:blacklist:list:withdraw', '撤回') }}</a>
+              <a v-if="store.can('contract:blacklist:release') && record.status === 'ACTIVE'" @click="release(record)">{{ store.permName('contract:blacklist:release', '申请移出') }}</a>
             </span>
           </template>
         </template>

@@ -138,47 +138,47 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <a-space size="small" wrap>
-                  <a @click="openProfile(record)">查看</a>
+                  <a v-if="store.can('employee:view:view')" @click="openProfile(record)">{{ store.permName('employee:view:view', '查看') }}</a>
                   <!-- 只有「待入职」是编辑档案；试用期/在职走「变更」，只能改个人信息 -->
                   <a v-if="canEdit && canEditRecord(record)" @click="openEdit(record)">
                     {{ record.status === 10 ? '编辑' : '变更' }}
                   </a>
                   <a-popconfirm
-                    v-if="canEdit && record.status === 10"
+                    v-if="canEdit && record.status === 10 && store.can('employee:edit:submit-onboard')"
                     title="提交后交由审批中心按「入职审批流程」审批，终审通过时自动开通统一账号。确定提交？"
                     ok-text="提交"
                     cancel-text="取消"
                     @confirm="doSubmitDraft(record)"
                   >
-                    <a>提交入职</a>
+                    <a>{{ store.permName('employee:edit:submit-onboard', '提交入职') }}</a>
                   </a-popconfirm>
                   <a-popconfirm
-                    v-if="canEdit && record.status === 25"
+                    v-if="canEdit && record.status === 25 && store.can('employee:edit:onboard')"
                     :title="record.exemptProbation ? '该员工免试用期，办理入职后直接成为正式员工，确定办理入职？' : '办理入职后该员工进入试用期，确定办理入职？'"
                     ok-text="办理入职"
                     cancel-text="取消"
                     @confirm="doOnboard(record)"
                   >
-                    <a>入职</a>
+                    <a>{{ store.permName('employee:edit:onboard', '入职') }}</a>
                   </a-popconfirm>
-                  <a v-if="canApplyRegularize(record)" @click="openRegularizeForm(record)">
-                    申请转正
+                  <a v-if="canApplyRegularize(record) && store.can('employee:view:apply-regular')" @click="openRegularizeForm(record)">
+                    {{ store.permName('employee:view:apply-regular', '申请转正') }}
                   </a>
                   <!-- 通过/驳回/转办/加签统一在审批中心；审批完成后不再展示详情入口 -->
                   <a
-                    v-if="runningBriefForRow(record)"
+                    v-if="store.can('employee:view:approval-detail') && runningBriefForRow(record)"
                     @click="openApprovalDetail(runningBriefForRow(record)!.id)"
                   >
-                    审批详情
+                    {{ store.permName('employee:view:approval-detail', '审批详情') }}
                   </a>
                   <a
-                    v-else-if="rejectedBriefForRow(record)"
+                    v-else-if="store.can('employee:view:approval-detail') && rejectedBriefForRow(record)"
                     @click="openApprovalDetail(rejectedBriefForRow(record)!.id)"
                   >
-                    审批信息
+                    {{ store.permName('employee:view:approval-detail', '审批信息') }}
                   </a>
-                  <a v-if="canResign && isWorking(record.status)" @click="openResign(record)">减员</a>
-                  <a v-if="canResign && record.status === 60" @click="openReinstate(record)">复职</a>
+                  <a v-if="canResign && isWorking(record.status)" @click="openResign(record)">{{ store.permName('employee:resign', '减员') }}</a>
+                  <a v-if="canResign && record.status === 60 && store.can('employee:resign:reinstate')" @click="openReinstate(record)">{{ store.permName('employee:resign:reinstate', '复职') }}</a>
                   <a-popconfirm
                     v-if="canDelete && record.status === 10"
                     title="仅「待入职」草稿可删除；提交入职后请走减员流程。删除后档案不可恢复，确定删除？"
@@ -186,7 +186,7 @@
                     cancel-text="取消"
                     @confirm="doDelete(record)"
                   >
-                    <a class="danger">删除</a>
+                    <a class="danger">{{ store.permName('employee:delete', '删除') }}</a>
                   </a-popconfirm>
                 </a-space>
               </template>
@@ -968,7 +968,7 @@
           <template v-if="column.key === 'confirmedAt'">{{ record.confirmedAt || '未核定' }}</template>
           <template v-else-if="column.key === 'source'">{{ senioritySourceText(record.source) }}</template>
           <template v-else-if="column.key === 'action'">
-            <a @click="openSenioritySegments(record)">查看</a>
+            <a v-if="store.can('employee:view:view')" @click="openSenioritySegments(record)">{{ store.permName('employee:view:view', '查看') }}</a>
           </template>
         </template>
       </a-table>

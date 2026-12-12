@@ -552,6 +552,10 @@ export function updateAdminFriendLink(id: string, data: Partial<FriendLinkInput>
   return request.patch<never, FriendLink>(`/api/forum/admin/friend-links/${id}`, data)
 }
 
+export function deleteAdminFriendLink(id: string) {
+  return request.delete<never, void>(`/api/forum/admin/friend-links/${id}`)
+}
+
 export function fetchAdminBanners() {
   return request.get<never, Banner[]>('/api/forum/admin/banners')
 }
@@ -562,6 +566,10 @@ export function createAdminBanner(data: BannerInput) {
 
 export function updateAdminBanner(id: string, data: BannerInput) {
   return request.patch<never, Banner>(`/api/forum/admin/banners/${id}`, data)
+}
+
+export function deleteAdminBanner(id: string) {
+  return request.delete<never, void>(`/api/forum/admin/banners/${id}`)
 }
 
 /** 上传轮播图片（走论坛附件，COVER 用途仅允许图片、上限 10MB） */

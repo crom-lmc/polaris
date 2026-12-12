@@ -5,9 +5,9 @@
       <div class="panel-head">
         <span>员工自助 · 离职申请</span>
         <a-space size="small">
-          <a-button size="small" :loading="profileLoading" @click="reload">
+          <a-button v-if="store.can('resign:refresh')" size="small" :loading="profileLoading" @click="reload">
             <template #icon><reload-outlined /></template>
-            刷新
+            {{ store.permName('resign:refresh', '刷新') }}
           </a-button>
           <a-tooltip :title="disabledReason || ''">
             <a-button v-if="store.can('resign:apply')" type="primary" danger :disabled="!!disabledReason" @click="openApply">
@@ -75,7 +75,7 @@
     <section class="panel ft-grow">
       <div class="panel-head">
         <a-tabs v-model:activeKey="recordScope" class="record-tabs" size="small" @change="onScopeChange">
-          <a-tab-pane key="mine" tab="我的" />
+          <a-tab-pane v-if="canViewMine" key="mine" :tab="store.permName('resign:mine', '我的')" />
           <a-tab-pane v-if="canViewAll" key="all" :tab="store.permName('resign:view-all', '全部')" />
         </a-tabs>
         <span class="muted">共 {{ total }} 条</span>
@@ -119,12 +119,12 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <div class="row-actions">
-                <a class="act" @click="openDetail(record)">详情</a>
+                <a v-if="store.can('resign:detail')" class="act" @click="openDetail(record)">{{ store.permName('resign:detail', '详情') }}</a>
                 <a
-                  v-if="latestBriefForRow(record)"
+                  v-if="store.can('resign:approval-detail') && latestBriefForRow(record)"
                   class="act"
                   @click="openApprovalDetail(latestBriefForRow(record)!.id)"
-                >审批详情</a>
+                >{{ store.permName('resign:approval-detail', '审批详情') }}</a>
                 <a-popconfirm
                   v-if="canCancel && record.status === 0 && record.mine"
                   title="撤销后需要重新提交，确定撤销？"
@@ -132,7 +132,7 @@
                   cancel-text="取消"
                   @confirm="doCancel(record)"
                 >
-                  <a class="act danger">撤销</a>
+                  <a class="act danger">{{ store.permName('resign:apply:withdraw', '撤销') }}</a>
                 </a-popconfirm>
               </div>
             </template>
@@ -240,7 +240,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { ExportOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
@@ -276,6 +276,7 @@ const canApply = computed(() => store.can('resign:apply'))
 const canCancel = computed(() => store.canAny('resign:apply', 'resign:apply:withdraw'))
 // 「全部」页签独立授权：HR 与部门负责人只拿查看码也能进入，不需要有发起权限
 const canViewAll = computed(() => store.can('resign:view-all'))
+const canViewMine = computed(() => store.can('resign:mine'))
 
 /* ---------- 在途审批详情：审批动作统一在审批中心完成 ---------- */
 const approvalDrawerOpen = ref(false)
@@ -355,6 +356,9 @@ const page = ref(1)
 const size = ref(10)
 /** 记录页签：mine=与我有关（本人提交 + HR 代我提交），all=全部（需查看权限，仍受组织数据范围限制） */
 const recordScope = ref<'mine' | 'all'>('mine')
+watch([canViewMine, canViewAll], ([mine, all]) => {
+  if (!mine && all) recordScope.value = 'all'
+}, { immediate: true })
 const pendingApply = ref<ResignApplyItem | null>(null)
 
 const pagination = computed(() => ({

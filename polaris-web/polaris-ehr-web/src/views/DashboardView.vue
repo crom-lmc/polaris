@@ -14,21 +14,23 @@
 
     <a-spin :spinning="dashLoading">
       <div class="stat-grid">
-        <div v-for="c in cards" :key="c.key" class="stat-card clickable" @click="openCard(c)">
-          <div class="stat-icon" :class="`stat-icon--${c.tone}`">
-            <component :is="c.icon" />
+        <template v-for="c in cards" :key="c.key">
+          <div v-if="store.can(c.permission)" class="stat-card clickable" @click="openCard(c)">
+            <div class="stat-icon" :class="`stat-icon--${c.tone}`">
+              <component :is="c.icon" />
+            </div>
+            <div class="stat-label">{{ store.permName(c.permission, c.label) }}</div>
+            <div class="stat-value">{{ c.value }}</div>
+            <div class="muted">{{ c.hint }}</div>
           </div>
-          <div class="stat-label">{{ c.label }}</div>
-          <div class="stat-value">{{ c.value }}</div>
-          <div class="muted">{{ c.hint }}</div>
-        </div>
+        </template>
       </div>
 
     </a-spin>
 
-    <section class="panel">
+    <section v-if="store.can('leave:recent-leave')" class="panel">
       <div class="panel-head">
-        <span>最近请假</span>
+        <span>{{ store.permName('leave:recent-leave', '最近请假') }}</span>
         <a v-if="canViewLeave" @click="$router.push('/leaves')">查看全部</a>
       </div>
       <div class="panel-body">
@@ -50,10 +52,10 @@
         </a-list>
       </div>
     </section>
-    <section class="panel">
+    <section v-if="store.can('employee:view:probation-remind')" class="panel">
       <div class="panel-head">
         <span>
-          试用期提醒
+          {{ store.permName('employee:view:probation-remind', '试用期提醒') }}
           <span v-if="unread" class="badge">{{ unread }}</span>
         </span>
         <a v-if="unread" @click="markAll">全部标记已读</a>
@@ -128,6 +130,7 @@ const dashLoading = ref(false)
 
 interface DashCard {
   key: string
+  permission: string
   label: string
   value: number | string
   hint: string
@@ -142,14 +145,15 @@ interface DashCard {
 const cards = computed<DashCard[]>(() => {
   const o = dash.value?.overview
   const list: DashCard[] = [
-    { key: 'active', label: '在职', value: o?.active ?? 0, hint: '正式员工', status: 40, icon: TeamOutlined, tone: 'blue' },
-    { key: 'probation', label: '试用期', value: o?.probation ?? 0, hint: '待转正', status: 30, icon: ClockCircleOutlined, tone: 'gold' },
-    { key: 'onboarding', label: '待入职', value: o?.onboarding ?? 0, hint: '含入职审批中', status: 10, icon: UserAddOutlined, tone: 'green' },
-    { key: 'terminating', label: '离职中', value: o?.terminating ?? 0, hint: '交接处理中', status: 50, icon: UserDeleteOutlined, tone: 'red' }
+    { key: 'active', permission: 'employee:view:active', label: '在职', value: o?.active ?? 0, hint: '正式员工', status: 40, icon: TeamOutlined, tone: 'blue' },
+    { key: 'probation', permission: 'employee:view:probation', label: '试用期', value: o?.probation ?? 0, hint: '待转正', status: 30, icon: ClockCircleOutlined, tone: 'gold' },
+    { key: 'onboarding', permission: 'employee:view:onboarding', label: '待入职', value: o?.onboarding ?? 0, hint: '含入职审批中', status: 10, icon: UserAddOutlined, tone: 'green' },
+    { key: 'terminating', permission: 'employee:view:offboarding', label: '离职中', value: o?.terminating ?? 0, hint: '交接处理中', status: 50, icon: UserDeleteOutlined, tone: 'red' }
   ]
   if (store.can('contract:view')) {
     list.push({
       key: 'contractExpiring',
+      permission: 'contract:view',
       label: '合同到期',
       value: o?.contractExpiring30Days ?? 0,
       hint: '未来 30 天内到期',
@@ -159,12 +163,13 @@ const cards = computed<DashCard[]>(() => {
     })
   }
   list.push(
-    { key: 'onboardMonth', label: '本月入职', value: o?.onboardThisMonth ?? 0, hint: '按入职日期统计', status: 30, icon: LoginOutlined, tone: 'cyan' },
-    { key: 'resignMonth', label: '本月离职', value: o?.resignThisMonth ?? 0, hint: '按离职日期统计', status: 60, icon: LogoutOutlined, tone: 'orange' },
-    { key: 'regularMonth', label: '本月转正', value: o?.regularizedThisMonth ?? 0, hint: '按转正日期统计', status: 40, icon: CheckCircleOutlined, tone: 'green' },
-    { key: 'orgNodes', label: '组织节点', value: stats.orgNodes, hint: '集团/子公司/部门/项目', path: '/orgs', icon: ApartmentOutlined, tone: 'purple' },
+    { key: 'onboardMonth', permission: 'employee:view:hired-month', label: '本月入职', value: o?.onboardThisMonth ?? 0, hint: '按入职日期统计', status: 30, icon: LoginOutlined, tone: 'cyan' },
+    { key: 'resignMonth', permission: 'employee:view:left-month', label: '本月离职', value: o?.resignThisMonth ?? 0, hint: '按离职日期统计', status: 60, icon: LogoutOutlined, tone: 'orange' },
+    { key: 'regularMonth', permission: 'employee:view:regular-month', label: '本月转正', value: o?.regularizedThisMonth ?? 0, hint: '按转正日期统计', status: 40, icon: CheckCircleOutlined, tone: 'green' },
+    { key: 'orgNodes', permission: 'org:view:org-node', label: '组织节点', value: stats.orgNodes, hint: '集团/子公司/部门/项目', path: '/orgs', icon: ApartmentOutlined, tone: 'purple' },
     {
       key: 'pending',
+      permission: 'approval:todo',
       label: canApprove.value ? '待我审批' : '我的待审批',
       value: stats.pending,
       hint: canApprove.value ? '其他人提交、等待你处理' : '你提交、等待审批的请假',

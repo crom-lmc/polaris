@@ -110,14 +110,14 @@ const budgetRate = computed(() => budgetAmount.value ? Math.round((budgetUsed.va
 const currentMonthIndex = computed(() =>
   chartYear.value === dayjs().year() ? dayjs().month() : 11)
 const cards = computed(() => [
-  { label: '本期收入', value: yuan(latestMonth.value?.income), hint: `AR 来源凭证 · ${latestMonth.value?.label || '当月'}`, trend: `全年 12 个月趋势`, to: '/ar-ap' },
-  { label: '本期支出', value: yuan(latestMonth.value?.expense), hint: `非 AR 凭证 · ${latestMonth.value?.label || '当月'}`, trend: `${voucherTotal.value} 张凭证`, to: '/voucher' },
-  { label: '待审批单据', value: String(pendingCount.value), hint: '报销 + 应收应付', trend: '需财务处理', to: '/expense' },
-  { label: '逾期应收', value: yuanOrMasked(overdue.value), hint: '账龄 > 30 天', trend: '需催收', to: '/ar-ap' },
-  { label: '应收余额', value: yuanOrMasked(arBalance.value), hint: '未核销 · 全部可见数据', trend: `${arapStats.value.arCount} 笔在途`, to: '/ar-ap' },
-  { label: '应付余额', value: yuanOrMasked(apBalance.value), hint: '未付款 · 全部可见数据', trend: `${arapStats.value.apCount} 笔在途`, to: '/ar-ap' },
-  { label: '预算执行率', value: `${budgetRate.value}%`, hint: '已用 / 年度额度', trend: `${budgets.value.length} 个部门`, to: '/budget' },
-  { label: '预算已用', value: yuan(budgetUsed.value), hint: `年度额度 ${yuan(budgetAmount.value)}`, trend: '含历史归档', to: '/budget' }
+  { perm: 'finance:overview:income', label: '本期收入', value: yuan(latestMonth.value?.income), hint: `AR 来源凭证 · ${latestMonth.value?.label || '当月'}`, trend: `全年 12 个月趋势`, to: '/ar-ap' },
+  { perm: 'finance:overview:expense', label: '本期支出', value: yuan(latestMonth.value?.expense), hint: `非 AR 凭证 · ${latestMonth.value?.label || '当月'}`, trend: `${voucherTotal.value} 张凭证`, to: '/voucher' },
+  { perm: 'finance:overview:pending', label: '待审批单据', value: String(pendingCount.value), hint: '报销 + 应收应付', trend: '需财务处理', to: '/expense' },
+  { perm: 'finance:overview:overdue-ar', label: '逾期应收', value: yuanOrMasked(overdue.value), hint: '账龄 > 30 天', trend: '需催收', to: '/ar-ap' },
+  { perm: 'finance:overview:ar-balance', label: '应收余额', value: yuanOrMasked(arBalance.value), hint: '未核销 · 全部可见数据', trend: `${arapStats.value.arCount} 笔在途`, to: '/ar-ap' },
+  { perm: 'finance:overview:ap-balance', label: '应付余额', value: yuanOrMasked(apBalance.value), hint: '未付款 · 全部可见数据', trend: `${arapStats.value.apCount} 笔在途`, to: '/ar-ap' },
+  { perm: 'finance:overview:budget-rate', label: '预算执行率', value: `${budgetRate.value}%`, hint: '已用 / 年度额度', trend: `${budgets.value.length} 个部门`, to: '/budget' },
+  { perm: 'finance:overview:budget-used', label: '预算已用', value: yuan(budgetUsed.value), hint: `年度额度 ${yuan(budgetAmount.value)}`, trend: '含历史归档', to: '/budget' }
 ])
 
 const columns = [
@@ -166,13 +166,16 @@ function goTraceSource() {
     <section class="ft-scroll">
       <a-spin :spinning="loading">
         <div class="stat-grid four">
-          <div v-for="s in cards" :key="s.label" class="stat-card clickable" @click="router.push(s.to)">
-            <span class="st-label">{{ s.label }}</span>
-            <strong class="st-value">{{ s.value }}</strong>
-            <span class="st-foot"><b class="trend-up">{{ s.trend }}</b><span class="muted">{{ s.hint }}</span></span>
-          </div>
+          <template v-for="s in cards" :key="s.perm">
+            <div v-if="store.can(s.perm)" class="stat-card clickable" @click="router.push(s.to)">
+              <span class="st-label">{{ store.permName(s.perm, s.label) }}</span>
+              <strong class="st-value">{{ s.value }}</strong>
+              <span class="st-foot"><b class="trend-up">{{ s.trend }}</b><span class="muted">{{ s.hint }}</span></span>
+            </div>
+          </template>
         </div>
-        <a-card class="panel-card" title="月度收支趋势（全年，由已过账凭证按来源汇总）" size="small">
+        <a-card v-if="store.can('finance:overview:monthly-trend')" class="panel-card"
+                :title="store.permName('finance:overview:monthly-trend', '月度收支趋势（全年，由已过账凭证按来源汇总）')" size="small">
           <template #extra>
             <a-select v-model:value="chartYear" size="small" style="width: 92px" @change="loadYearOnly">
               <a-select-option v-for="y in yearOptions" :key="y" :value="y">{{ y }} 年</a-select-option>
@@ -192,7 +195,8 @@ function goTraceSource() {
             </div>
           </div>
         </a-card>
-        <a-card class="panel-card" title="最近凭证（点击来源可追溯到源单据 / 合同）" size="small">
+        <a-card v-if="store.can('finance:overview:recent-voucher')" class="panel-card"
+                :title="store.permName('finance:overview:recent-voucher', '最近凭证（点击来源可追溯到源单据 / 合同）')" size="small">
           <a-table class="ft-table" style="--ft-min-width: 1290px" row-key="id" :columns="columns"
                    :data-source="recentVouchers" :pagination="false" :loading="loading"
                    :class="{ 'tbl-empty-mode': !loading && !recentVouchers.length }"
@@ -210,7 +214,8 @@ function goTraceSource() {
               </template>
               <template v-else-if="column.key === 'source'">
                 <a-tooltip v-if="record.sourceNo" :title="`${sourceLabel(record.sourceType)} · ${record.sourceNo}`">
-                  <a class="cell-ellipsis" @click="openTrace(record.id)">{{ sourceLabel(record.sourceType) }} · {{ record.sourceNo }}</a>
+                  <a v-if="store.can('finance:voucher:trace')" class="cell-ellipsis" @click="openTrace(record.id)">{{ sourceLabel(record.sourceType) }} · {{ record.sourceNo }}</a>
+                  <span v-else class="cell-ellipsis">{{ sourceLabel(record.sourceType) }} · {{ record.sourceNo }}</span>
                 </a-tooltip>
                 <span v-else class="muted">{{ sourceLabel(record.sourceType) }}</span>
               </template>
@@ -218,7 +223,7 @@ function goTraceSource() {
                 <a-tooltip :title="subjectTip(record.subject)"><span class="cell-ellipsis">{{ subjectLabel(record.subject) }}</span></a-tooltip>
               </template>
               <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
-              <template v-else-if="column.key === 'action'"><a @click="openTrace(record.id)">查看</a></template>
+              <template v-else-if="column.key === 'action'"><a v-if="store.can('finance:voucher:trace')" @click="openTrace(record.id)">{{ store.permName('finance:voucher:trace', '查看') }}</a></template>
             </template>
             <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="所选范围内暂无凭证" /></div></template>
           </a-table>

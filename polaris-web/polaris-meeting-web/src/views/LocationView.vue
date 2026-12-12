@@ -6,9 +6,9 @@
       <span class="stat-text" v-if="stats">共 {{ stats.buildings }} 栋大楼 · {{ stats.floors }} 个楼层 · {{ stats.rooms }} 间会议室</span>
       <span class="grow" />
       <a-tooltip v-if="!store.can('meeting:room:edit')" title="需要会议室维护权限">
-        <a-button disabled>＋ 新增大楼</a-button>
+        <a-button disabled>{{ store.permName('meeting:room:edit', '新增大楼') }}</a-button>
       </a-tooltip>
-      <a-button v-else type="primary" :disabled="!city" @click="openBuilding()">＋ 新增大楼</a-button>
+      <a-button v-else type="primary" :disabled="!city" @click="openBuilding()">{{ store.permName('meeting:room:edit', '新增大楼') }}</a-button>
       <a-button v-if="store.can('meeting:room:location-refresh')" @click="load">{{ store.permName('meeting:room:location-refresh', '刷新') }}</a-button>
     </section>
 
@@ -16,7 +16,7 @@
       <a-table class="ft-table location-table" row-key="id" children-column-name="children"
                :columns="columns" :data-source="buildings" :loading="loading"
                :class="{ 'tbl-empty-mode': !loading && !buildings.length }"
-               :pagination="false" :scroll="buildings.length ? { x: 860 } : undefined" :expand-icon-column-index="0">
+               :pagination="false" :scroll="buildings.length ? { x: 930 } : undefined" :expand-icon-column-index="0">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'name'">
             <span class="cell-ellipsis">{{ record.floorNo ? '└ ' + record.name : record.name }}</span>
@@ -26,17 +26,19 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
-              <a v-if="!record.floorNo && store.can('meeting:room:edit')" @click="openFloor(record)">＋楼层</a>
-              <a v-if="store.can('meeting:room:edit')" @click="editRecord(record)">编辑</a>
-              <template v-if="store.can('meeting:room:edit')">
+              <a v-if="!record.floorNo && store.can('meeting:room:location-floor-create')" @click="openFloor(record)">{{ store.permName('meeting:room:location-floor-create', '＋楼层') }}</a>
+              <a v-if="store.can('meeting:room:location-edit')" @click="editRecord(record)">{{ store.permName('meeting:room:location-edit', '编辑') }}</a>
+              <template v-if="store.can('meeting:room:location-toggle')">
                 <a-tooltip v-if="record.roomCount > 0" title="已维护会议室，停用/删除已锁定">
-                  <a class="disabled-link">状态</a>
+                  <a class="disabled-link">{{ store.permName('meeting:room:location-toggle', '状态') }}</a>
                 </a-tooltip>
-                <a v-else @click="toggleStatus(record)">{{ record.status === enabledValue ? '停用' : '恢复' }}</a>
+                <a v-else @click="toggleStatus(record)">{{ store.permName('meeting:room:location-toggle', record.status === enabledValue ? '停用' : '恢复') }}</a>
+              </template>
+              <template v-if="store.can('meeting:room:location-delete')">
                 <a-tooltip v-if="record.roomCount > 0 || (!record.floorNo && hasChildren(record))" title="已维护会议室或楼层，禁止删除">
-                  <a class="disabled-link">删除</a>
+                  <a class="disabled-link">{{ store.permName('meeting:room:location-delete', '删除') }}</a>
                 </a-tooltip>
-                <a v-else class="danger" @click="remove(record)">删除</a>
+                <a v-else class="danger" @click="remove(record)">{{ store.permName('meeting:room:location-delete', '删除') }}</a>
               </template>
             </a-space>
           </template>
@@ -106,7 +108,7 @@ const columns = [
   { title: '城市/地址', key: 'address', dataIndex: 'address', ellipsis: true },
   { title: '状态', key: 'status', dataIndex: 'status', align: 'center', width: 90 },
   { title: '会议室数', key: 'roomCount', dataIndex: 'roomCount', align: 'right', width: 100 },
-  { title: '操作', key: 'action', align: 'left', width: 260 }
+  { title: '操作', key: 'action', align: 'left', width: 330 }
 ]
 
 const form = reactive({

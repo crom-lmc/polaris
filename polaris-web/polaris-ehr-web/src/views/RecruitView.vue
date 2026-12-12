@@ -30,7 +30,7 @@
         />
       </div>
       <div class="toolbar-right">
-        <a-button @click="loadActiveMode()"><ReloadOutlined /> 刷新</a-button>
+        <a-button v-if="store.can('recruit:refresh')" @click="loadActiveMode()"><ReloadOutlined /> {{ store.permName('recruit:refresh', '刷新') }}</a-button>
         <template v-if="mode === 'offers'">
           <a-select
             v-model:value="offerStatus"
@@ -118,36 +118,36 @@
                       @click="openCandidateApproval(c)"
                     >{{ offerStatusText(c.offerStatus) }}</a-tag>
                   </div>
-                  <div v-if="hasRejectReason(c)" class="kb-offer">
+                  <div v-if="hasRejectReason(c) && store.can('recruit:board:approval-detail')" class="kb-offer">
                     <a-tag color="red">Offer 已驳回</a-tag>
                     <a-button
                       type="link"
                       size="small"
                       style="padding: 0 0 0 4px"
                       @click="openCandidateApproval(c)"
-                    >查看驳回原因</a-button>
+                    >{{ store.permName('recruit:board:approval-detail', '查看驳回原因') }}</a-button>
                   </div>
                   <div v-if="c.employeeId" class="kb-offer">
                     <a-tag color="green">{{ c.employeeStatusLabel || '已建档' }}</a-tag>
                     <span v-if="!c.accountOpened" class="muted">未开户</span>
                   </div>
                   <div class="kb-actions">
-                    <a v-if="c.hasActiveOffer" class="act" @click="openCandidateModal(c, true)">查看</a>
-                    <a v-else-if="store.can('recruit:board:candidate:edit')" class="act" @click="openCandidateModal(c)">编辑</a>
+                    <a v-if="c.hasActiveOffer && store.can('recruit:board:candidate:view')" class="act" @click="openCandidateModal(c, true)">{{ store.permName('recruit:board:candidate:view', '查看') }}</a>
+                    <a v-else-if="!c.hasActiveOffer && store.can('recruit:board:candidate:edit')" class="act" @click="openCandidateModal(c)">{{ store.permName('recruit:board:candidate:edit', '编辑') }}</a>
                     <span v-else></span>
                     <div class="kb-actions-main">
-                      <a class="act" @click="openDetail(c)">详情</a>
+                      <a v-if="store.can('recruit:board:candidate:detail')" class="act" @click="openDetail(c)">{{ store.permName('recruit:board:candidate:detail', '详情') }}</a>
                       <a
                         v-if="store.can('recruit:board:interview:schedule') && c.stage !== 'REJECTED' && !c.hasActiveOffer && !c.interviewPendingCount"
                         class="act primary"
                         @click="openInterviewModal(c)"
-                      >{{ c.interviewRoundNo ? '约下一轮' : '约面试' }}</a>
-                      <a v-if="c.interviewPendingCount" class="act primary" @click="openDetail(c)">查看面试</a>
+                      >{{ store.permName('recruit:board:interview:schedule', c.interviewRoundNo ? '约下一轮' : '约面试') }}</a>
+                      <a v-if="c.interviewPendingCount && store.can('recruit:board:interview:schedule')" class="act primary" @click="openDetail(c)">{{ store.permName('recruit:board:interview:schedule', '查看面试') }}</a>
                       <a
                         v-if="store.can('recruit:board:offer:create') && c.stage !== 'REJECTED' && !c.hasActiveOffer && c.interviewRoundNo && !c.interviewPendingCount"
                         class="act primary"
                         @click="openOfferModal(c)"
-                      >发起 Offer</a>
+                      >{{ store.permName('recruit:board:offer:create', '发起 Offer') }}</a>
                       <a-popconfirm
                         v-if="c.stage === 'REJECTED' && store.can('recruit:board:candidate:restore')"
                         title="恢复该候选人到面试中？"
@@ -155,13 +155,13 @@
                         cancel-text="取消"
                         @confirm="restoreCandidate(c)"
                       >
-                        <a class="act">恢复</a>
+                        <a class="act">{{ store.permName('recruit:board:candidate:restore', '恢复') }}</a>
                       </a-popconfirm>
                       <span
                         v-else-if="isOfferApproving(c) && store.can('recruit:board:candidate:eliminate')"
                         class="act act-disabled"
                         title="Offer 审批中，暂不可淘汰"
-                      >淘汰</span>
+                      >{{ store.permName('recruit:board:candidate:eliminate', '淘汰') }}</span>
                       <a-popconfirm
                         v-else-if="c.stage !== 'REJECTED' && !c.hasActiveOffer && store.can('recruit:board:candidate:eliminate')"
                         title="淘汰后不可再发起 Offer，确定淘汰？"
@@ -169,7 +169,7 @@
                         cancel-text="取消"
                         @confirm="eliminateCandidate(c)"
                       >
-                        <a class="act danger">淘汰</a>
+                        <a class="act danger">{{ store.permName('recruit:board:candidate:eliminate', '淘汰') }}</a>
                       </a-popconfirm>
                     </div>
                   </div>
@@ -220,8 +220,8 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <div class="row-actions">
-                <a v-if="briefIdForOffer(record)" class="act" @click="openApprovalDetail(briefIdForOffer(record)!)">
-                  审批详情
+                <a v-if="store.can('recruit:offers:approval-detail') && briefIdForOffer(record)" class="act" @click="openApprovalDetail(briefIdForOffer(record)!)">
+                  {{ store.permName('recruit:offers:approval-detail', '审批详情') }}
                 </a>
                 <a-popconfirm
                   v-if="record.status === 'APPROVING' && store.can('recruit:offers:cancel')"
@@ -230,13 +230,13 @@
                   cancel-text="取消"
                   @confirm="doCancelOffer(record)"
                 >
-                  <a class="act danger">撤销</a>
+                  <a class="act danger">{{ store.permName('recruit:offers:cancel', '撤销') }}</a>
                 </a-popconfirm>
                 <a
                   v-if="record.status === 'APPROVED' && store.can('recruit:offers:confirm')"
                   class="act"
                   @click="doConfirmOffer(record)"
-                >确认 Offer</a>
+                >{{ store.permName('recruit:offers:confirm', '确认 Offer') }}</a>
                 <a-popconfirm
                   v-if="(record.status === 'APPROVED' || record.status === 'CONFIRMED') && !record.employeeId && store.can('recruit:offers:decline')"
                   title="确认候选人已放弃该 Offer？"
@@ -244,13 +244,13 @@
                   cancel-text="取消"
                   @confirm="doDeclineOffer(record)"
                 >
-                  <a class="act danger">候选人放弃</a>
+                  <a class="act danger">{{ store.permName('recruit:offers:decline', '候选人放弃') }}</a>
                 </a-popconfirm>
                 <a
                   v-if="record.status === 'CONFIRMED' && !record.employeeId && store.can('recruit:offers:onboard')"
                   class="act"
                   @click="doOnboard(record)"
-                >办理入职</a>
+                >{{ store.permName('recruit:offers:onboard', '办理入职') }}</a>
                 <span v-if="record.status === 'REJECTED'" class="muted" style="padding: 0 8px">已结束</span>
               </div>
             </template>
@@ -297,7 +297,7 @@
               <a-tag v-else color="orange">待反馈</a-tag>
             </template>
             <template v-else-if="column.key === 'action'">
-              <a v-if="record.status !== 'DONE' && store.can('recruit:interviews:feedback')" class="act" @click="openFeedback(record)">填写反馈</a>
+              <a v-if="record.status !== 'DONE' && store.can('recruit:interviews:feedback')" class="act" @click="openFeedback(record)">{{ store.permName('recruit:interviews:feedback', '填写反馈') }}</a>
             </template>
           </template>
         </a-table>
@@ -338,8 +338,8 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <div class="row-actions">
-                <a v-if="store.can('recruit:jobs:update')" class="act" @click="openJobModal(record)">编辑</a>
-                <a v-if="store.can('recruit:jobs:publish') && record.status !== 'PUBLISHED'" class="act" @click="doPublishJob(record)">发布</a>
+                <a v-if="store.can('recruit:jobs:update')" class="act" @click="openJobModal(record)">{{ store.permName('recruit:jobs:update', '编辑') }}</a>
+                <a v-if="store.can('recruit:jobs:publish') && record.status !== 'PUBLISHED'" class="act" @click="doPublishJob(record)">{{ store.permName('recruit:jobs:publish', '发布') }}</a>
                 <a-popconfirm
                   v-if="store.can('recruit:jobs:close') && record.status === 'PUBLISHED'"
                   title="关闭后门户不再展示该职位，确定关闭？"
@@ -347,7 +347,7 @@
                   cancel-text="取消"
                   @confirm="doCloseJob(record)"
                 >
-                  <a class="act">关闭</a>
+                  <a class="act">{{ store.permName('recruit:jobs:close', '关闭') }}</a>
                 </a-popconfirm>
                 <a-popconfirm
                   v-if="store.can('recruit:jobs:delete') && !record.applyCount"
@@ -356,7 +356,7 @@
                   cancel-text="取消"
                   @confirm="doDeleteJob(record)"
                 >
-                  <a class="act danger">删除</a>
+                  <a class="act danger">{{ store.permName('recruit:jobs:delete', '删除') }}</a>
                 </a-popconfirm>
               </div>
             </template>

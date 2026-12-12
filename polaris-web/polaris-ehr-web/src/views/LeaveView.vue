@@ -4,7 +4,7 @@
       <div class="toolbar-left">
         <a-radio-group v-model:value="scope" button-style="solid">
           <a-radio-button v-for="item in visibleLeaveTabs" :key="item.key" :value="item.key">
-            {{ item.label }}
+            {{ store.permName(item.permission, item.label) }}
           </a-radio-button>
         </a-radio-group>
         <a-select
@@ -15,9 +15,9 @@
           style="width: 130px"
           @change="reload"
         />
-        <a-button @click="reload">
+        <a-button v-if="store.can('leave:refresh')" @click="reload">
           <template #icon><reload-outlined /></template>
-          刷新
+          {{ store.permName('leave:refresh', '刷新') }}
         </a-button>
       </div>
       <div class="toolbar-right">
@@ -87,12 +87,12 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <div class="row-actions">
-                <a class="act" @click="openDetail(record)">详情</a>
+                <a v-if="store.can('leave:detail')" class="act" @click="openDetail(record)">{{ store.permName('leave:detail', '详情') }}</a>
                 <a
-                  v-if="latestBriefForRow(record)"
+                  v-if="store.can('leave:approval-detail') && latestBriefForRow(record)"
                   class="act"
                   @click="openApprovalDetail(latestBriefForRow(record)!.id)"
-                >审批详情</a>
+                >{{ store.permName('leave:approval-detail', '审批详情') }}</a>
                 <a-popconfirm
                   v-if="record.status === 0 && record.mine && canCancel"
                   title="撤销后需要重新提交，确定撤销？"
@@ -100,13 +100,13 @@
                   cancel-text="取消"
                   @confirm="doCancel(record)"
                 >
-                  <a class="act danger">撤销</a>
+                  <a class="act danger">{{ store.permName('leave:mine:cancel', '撤销') }}</a>
                 </a-popconfirm>
                 <a
                   v-if="record.status === 1 && record.mine && canEarlyReturn"
                   class="act"
                   @click="openEarlyReturn(record)"
-                >销假</a>
+                >{{ store.permName('leave:mine:early-return', '销假') }}</a>
               </div>
             </template>
           </template>
