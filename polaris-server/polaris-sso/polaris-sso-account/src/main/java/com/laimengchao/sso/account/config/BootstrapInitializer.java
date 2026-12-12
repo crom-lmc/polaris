@@ -72,9 +72,12 @@ public class BootstrapInitializer implements ApplicationRunner {
         // initPermissions();
         initNoticeRoleBindings();
         initMeetingRoleBindings();
-        initForumAdmin();
-        initForumOperationRoles();
-        initForumMemberRole();
+        // 论坛角色已按「线上只保留 SUPER_ADMIN / EMPLOYEE_SELF」清理完毕，
+        // 禁止启动播种再建回来（2026-12-12 重启复活 5 个 FORUM_* 角色）。
+        // 角色/授权一律由 deploy SQL 显式管理，这里不再代劳。
+        // initForumAdmin();
+        // initForumOperationRoles();
+        // initForumMemberRole();
         initForumAdminApplication();
         initSuperAdmin();
         initBuiltinApplication();

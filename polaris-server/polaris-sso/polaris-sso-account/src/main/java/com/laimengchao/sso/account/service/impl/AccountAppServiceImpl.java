@@ -63,6 +63,18 @@ public class AccountAppServiceImpl implements AccountAppService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public int rebuildByPermissions(Long accountId) {
+        if (accountId == null) {
+            return 0;
+        }
+        // 先清非 file 授权（file 只走显式授权，保留），再按当前角色权限重新反推。
+        // 同一事务内完成，避免中间态导致「我的应用」短暂全空。
+        accountAppMapper.deleteNonFileByAccount(accountId);
+        return accountAppMapper.grantAppsByPermissions(accountId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public int grantByRolePermissions(Long roleId) {
         if (roleId == null) {
             return 0;

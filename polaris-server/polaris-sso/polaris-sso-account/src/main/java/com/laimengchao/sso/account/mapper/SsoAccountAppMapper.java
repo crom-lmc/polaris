@@ -2,6 +2,7 @@ package com.laimengchao.sso.account.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.laimengchao.sso.account.domain.entity.SsoAccountApp;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -45,6 +46,17 @@ public interface SsoAccountAppMapper extends BaseMapper<SsoAccountApp> {
             WHERE ar.account_id = #{accountId} AND pm.app_code <> 'file'
             """)
     int grantAppsByPermissions(@Param("accountId") Long accountId);
+
+    /**
+     * 覆盖式重建时先清掉该账号「非 file」的应用授权：file 只走显式授权、不参与反推，
+     * 必须保留；其余应用全部按当前角色权限重新反推，避免取消角色后旧授权残留。
+     */
+    @Delete("""
+            DELETE FROM sso_account_app
+            WHERE account_id = #{accountId}
+              AND app_id <> (SELECT id FROM sso_application WHERE code = 'file' AND deleted = 0)
+            """)
+    int deleteNonFileByAccount(@Param("accountId") Long accountId);
 
     /**
      * 角色权限变更后，按该角色下所有账号的权限码反推补应用授权（只增不减）。

@@ -808,7 +808,7 @@ const currentCode = computed(() => current.value?.code || '')
 const isReadonly = computed(() => drawerMode.value !== 'edit')
 /** SLA 阈值表需要同时展示总阈值与大类/子类覆盖，抽屉加宽 */
 const drawerWidth = computed(() => (currentCode.value === SLA_HOURS_KEY ? 900 : 640))
-const slaCanManage = computed(() => store.can('sla:manage'))
+const slaCanManage = computed(() => store.can('embed:manage'))
 const slaEditable = computed(() => !isReadonly.value && slaCanManage.value)
 
 /**
@@ -1421,7 +1421,7 @@ async function submit() {
         // 先落 SLA 阈值表（service 真正读取的配置），再回填埋点值作为总阈值镜像
         await persistSlaConfig()
       } else {
-        // 无 sla:manage 时只允许改描述，埋点值保持原样，避免前端镜像与真实阈值不一致
+        // 无 embed:manage 时只允许改描述，埋点值保持原样，避免前端镜像与真实阈值不一致
         form.value = current.value.value || JSON.stringify(slaGlobalHours.value)
       }
     }

@@ -1139,7 +1139,6 @@ INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, 
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (375182598000000011,'employee:data:org_tree','人员数据范围-本组织及下级',2,375175900481851392,10,'','2026-11-09 10:00:00','2026-11-09 10:00:00',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (375182598000000012,'employee:data:org','人员数据范围-仅本组织',2,375175900481851392,11,'','2026-11-09 10:00:00','2026-11-09 10:00:00',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (375182598000000013,'contract:view','查看员工合同与档案附件',2,375175900481851392,12,'','2026-11-09 10:00:00','2026-11-09 10:00:00',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (375182598000000014,'contract:manage','新增/编辑/续签/终止合同与附件',2,375175900481851392,13,'','2026-11-09 10:00:00','2026-11-09 10:00:00',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (375182598000000017,'attendance','考勤管理',1,0,4,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (375182598000000020,'recruit','招聘管理',1,0,7,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (375182598000000023,'employee:import','批量导入员工（上传预览→确认入库）',2,375175900481851392,16,'','2026-11-09 10:00:00','2026-11-09 10:00:00',0,'ehr');
@@ -1246,19 +1245,10 @@ INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, 
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111700000001406,'ledger:recruitment','招聘转化台账',1,2026111700000001400,6,'仍受组织数据范围限制','2026-11-17 00:00:00','2026-11-17 00:00:00',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111700000001409,'ledger:leaves','请假统计台账',1,2026111700000001400,7,'仍受组织数据范围限制','2026-11-17 00:00:00','2026-11-17 00:00:00',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111700000001410,'ledger:overtimes','加班调休台账',1,2026111700000001400,8,'仍受组织数据范围限制','2026-11-17 00:00:00','2026-11-17 00:00:00',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001301,'approval:todo','待我审批',1,375194196740542464,1,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001302,'approval:approved','已审批',1,375194196740542464,2,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001303,'approval:started','我发起的',1,375194196740542464,3,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001304,'approval:cc','抄送我',1,375194196740542464,4,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001305,'approval:delegated','我委托的',1,375194196740542464,5,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001306,'approval:handover','待我交接',1,375194196740542464,6,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001307,'approval:resign','离职/减员申请',1,375194196740542464,7,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001311,'approval:todo:approve','审批通过',2,2026111500000001301,1,'仍需本人待办任务','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001312,'approval:todo:reject','审批驳回',2,2026111500000001301,2,'仍需本人待办任务','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001313,'approval:todo:transfer','审批转办',2,2026111500000001301,3,'仍需本人待办任务','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001314,'approval:todo:add-sign','审批加签',2,2026111500000001301,4,'仍需本人待办任务','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001321,'approval:started:withdraw','撤回申请',2,2026111500000001303,1,'仍需本人发起','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
-INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001331,'approval:handover:confirm','确认交接',2,2026111500000001306,1,'仍需指定交接人','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001341,'approval:resign:apply','提交离职申请',2,2026111500000001307,1,'','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001342,'approval:resign:cancel','撤销离职申请',2,2026111500000001307,2,'仍需本人申请','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
 INSERT IGNORE INTO `sso_permission` (`id`, `code`, `name`, `type`, `parent_id`, `sort`, `remark`, `created_at`, `updated_at`, `deleted`, `app_code`) VALUES (2026111500000001343,'approval:resign:view-all','查看全部离职申请',2,2026111500000001307,3,'仍受组织数据范围限制','2026-11-15 22:19:15','2026-11-15 22:19:15',0,'ehr');
@@ -2633,75 +2623,75 @@ FROM (
 ) d
 LEFT JOIN `sso_permission` parent ON parent.`app_code`='forum-admin' AND parent.`code`=d.`parent_code` AND parent.`deleted`=0;
 -- FORUM_ADMIN 角色授权全部管理端权限码（只在 forum-admin 应用域内）
-INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
-SELECT r.`id`,p.`id`
-FROM `sso_role` r
-JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
-WHERE r.`code`='FORUM_ADMIN' AND r.`deleted`=0;
+-- INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
+-- SELECT r.`id`,p.`id`
+-- FROM `sso_role` r
+-- JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
+-- WHERE r.`code`='FORUM_ADMIN' AND r.`deleted`=0;
 
 -- FORUM_MEMBER（论坛用户）：北极星空前台的写操作权限，拥有论坛访问权的账号默认绑定。
-INSERT IGNORE INTO `sso_role` (`id`,`code`,`app_code`,`name`,`remark`,`created_at`,`updated_at`,`deleted`) VALUES
-(2122943700579328006,'FORUM_MEMBER','forum','论坛用户','内置：北极星空前台写操作权限，查看类不设权限',NOW(),NOW(),0);
-INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
-SELECT r.`id`,p.`id` FROM `sso_role` r
-JOIN `sso_permission` p ON p.`app_code`='forum' AND p.`deleted`=0
-WHERE r.`code`='FORUM_MEMBER' AND r.`deleted`=0;
-INSERT IGNORE INTO `sso_account_role` (`account_id`,`role_id`)
-SELECT aa.`account_id`,r.`id`
-FROM `sso_account_app` aa
-JOIN `sso_application` ap ON ap.`id`=aa.`app_id` AND ap.`code`='forum' AND ap.`deleted`=0
-JOIN `sso_role` r ON r.`code`='FORUM_MEMBER' AND r.`deleted`=0
-JOIN `sso_account` a ON a.`id`=aa.`account_id` AND a.`deleted`=0;
+-- INSERT IGNORE INTO `sso_role` (`id`,`code`,`app_code`,`name`,`remark`,`created_at`,`updated_at`,`deleted`) VALUES
+-- (2122943700579328006,'FORUM_MEMBER','forum','论坛用户','内置：北极星空前台写操作权限，查看类不设权限',NOW(),NOW(),0);
+-- INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
+-- SELECT r.`id`,p.`id` FROM `sso_role` r
+-- JOIN `sso_permission` p ON p.`app_code`='forum' AND p.`deleted`=0
+-- WHERE r.`code`='FORUM_MEMBER' AND r.`deleted`=0;
+-- INSERT IGNORE INTO `sso_account_role` (`account_id`,`role_id`)
+-- SELECT aa.`account_id`,r.`id`
+-- FROM `sso_account_app` aa
+-- JOIN `sso_application` ap ON ap.`id`=aa.`app_id` AND ap.`code`='forum' AND ap.`deleted`=0
+-- JOIN `sso_role` r ON r.`code`='FORUM_MEMBER' AND r.`deleted`=0
+-- JOIN `sso_account` a ON a.`id`=aa.`account_id` AND a.`deleted`=0;
 
 -- 论坛职能角色（运营中心按职能分工）：内容运营 / 社区管理 / 活动运营。
 -- 运营中心通过账号 data_scope_org_code 前缀 XC00010008 识别；3 名新入职员工组织码为空，按账号 ID 兜底。
-INSERT IGNORE INTO `sso_role` (`id`,`code`,`app_code`,`name`,`remark`,`created_at`,`updated_at`,`deleted`) VALUES
-(2122943700579328003,'FORUM_CONTENT_OPS','forum','论坛内容运营','运营中心-内容运营：内容、评论与敏感词管理',NOW(),NOW(),0),
-(2122943700579328004,'FORUM_COMMUNITY_OPS','forum','论坛社区管理','运营中心-社区管理：举报、板块标签与站点管理',NOW(),NOW(),0),
-(2122943700579328005,'FORUM_ACTIVITY_OPS','forum','论坛活动运营','运营中心-活动运营：礼品发放与勋章管理',NOW(),NOW(),0);
+-- INSERT IGNORE INTO `sso_role` (`id`,`code`,`app_code`,`name`,`remark`,`created_at`,`updated_at`,`deleted`) VALUES
+-- (2122943700579328003,'FORUM_CONTENT_OPS','forum','论坛内容运营','运营中心-内容运营：内容、评论与敏感词管理',NOW(),NOW(),0),
+-- (2122943700579328004,'FORUM_COMMUNITY_OPS','forum','论坛社区管理','运营中心-社区管理：举报、板块标签与站点管理',NOW(),NOW(),0),
+-- (2122943700579328005,'FORUM_ACTIVITY_OPS','forum','论坛活动运营','运营中心-活动运营：礼品发放与勋章管理',NOW(),NOW(),0);
 -- 角色 -> 权限（双应用域）：内容运营 = 内容/评论/敏感词
-INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
-SELECT r.`id`,p.`id` FROM `sso_role` r
-JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
-  AND (p.`code` IN ('forum:content','forum:comment','forum:sensitive','forum:overview') OR p.`code` LIKE 'forum:content:%' OR p.`code` LIKE 'forum:comment:%' OR p.`code` LIKE 'forum:sensitive:%' OR p.`code` LIKE 'forum:overview:%')
-WHERE r.`code`='FORUM_CONTENT_OPS' AND r.`deleted`=0;
+-- INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
+-- SELECT r.`id`,p.`id` FROM `sso_role` r
+-- JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
+--   AND (p.`code` IN ('forum:content','forum:comment','forum:sensitive','forum:overview') OR p.`code` LIKE 'forum:content:%' OR p.`code` LIKE 'forum:comment:%' OR p.`code` LIKE 'forum:sensitive:%' OR p.`code` LIKE 'forum:overview:%')
+-- WHERE r.`code`='FORUM_CONTENT_OPS' AND r.`deleted`=0;
 -- 社区管理 = 举报/板块标签/站点
-INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
-SELECT r.`id`,p.`id` FROM `sso_role` r
-JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
-  AND (p.`code` IN ('forum:report','forum:taxonomy','forum:site','forum:overview') OR p.`code` LIKE 'forum:report:%' OR p.`code` LIKE 'forum:taxonomy:%' OR p.`code` LIKE 'forum:site:%' OR p.`code` LIKE 'forum:overview:%')
-WHERE r.`code`='FORUM_COMMUNITY_OPS' AND r.`deleted`=0;
+-- INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
+-- SELECT r.`id`,p.`id` FROM `sso_role` r
+-- JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
+--   AND (p.`code` IN ('forum:report','forum:taxonomy','forum:site','forum:overview') OR p.`code` LIKE 'forum:report:%' OR p.`code` LIKE 'forum:taxonomy:%' OR p.`code` LIKE 'forum:site:%' OR p.`code` LIKE 'forum:overview:%')
+-- WHERE r.`code`='FORUM_COMMUNITY_OPS' AND r.`deleted`=0;
 -- 活动运营 = 礼品发放/勋章/礼品管理/等级晋升/抽奖配置（均含社区概览首页）
-INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
-SELECT r.`id`,p.`id` FROM `sso_role` r
-JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
-  AND (p.`code` IN ('forum:exchange','forum:badge','forum:gift','forum:level','forum:lottery','forum:overview') OR p.`code` LIKE 'forum:exchange:%' OR p.`code` LIKE 'forum:badge:%' OR p.`code` LIKE 'forum:gift:%' OR p.`code` LIKE 'forum:level:%' OR p.`code` LIKE 'forum:lottery:%' OR p.`code` LIKE 'forum:overview:%')
-WHERE r.`code`='FORUM_ACTIVITY_OPS' AND r.`deleted`=0;
+-- INSERT IGNORE INTO `sso_role_permission` (`role_id`,`permission_id`)
+-- SELECT r.`id`,p.`id` FROM `sso_role` r
+-- JOIN `sso_permission` p ON p.`app_code`='forum-admin' AND p.`deleted`=0
+--   AND (p.`code` IN ('forum:exchange','forum:badge','forum:gift','forum:level','forum:lottery','forum:overview') OR p.`code` LIKE 'forum:exchange:%' OR p.`code` LIKE 'forum:badge:%' OR p.`code` LIKE 'forum:gift:%' OR p.`code` LIKE 'forum:level:%' OR p.`code` LIKE 'forum:lottery:%' OR p.`code` LIKE 'forum:overview:%')
+-- WHERE r.`code`='FORUM_ACTIVITY_OPS' AND r.`deleted`=0;
 -- 运营中心按部门组织码精确分配职能角色：
 --   运营中心本级 XC00010008 -> 全部 3 个（负责人统筹）
 --   运营管理部 XC000100080001 -> 社区管理
 --   用户运营部 XC000100080002 -> 社区管理 + 活动运营
 --   内容运营部 XC000100080003 -> 内容运营
 --   数据运营部 XC000100080004 -> 活动运营
-INSERT IGNORE INTO `sso_account_role` (`account_id`,`role_id`)
-SELECT a.`id`,r.`id` FROM `sso_account` a
-JOIN `sso_role` r ON r.`deleted`=0
-WHERE a.`deleted`=0 AND (
-  (a.`data_scope_org_code`='XC00010008' AND r.`code` IN ('FORUM_CONTENT_OPS','FORUM_COMMUNITY_OPS','FORUM_ACTIVITY_OPS')) OR
-  (a.`data_scope_org_code`='XC000100080001' AND r.`code`='FORUM_COMMUNITY_OPS') OR
-  (a.`data_scope_org_code`='XC000100080002' AND r.`code` IN ('FORUM_COMMUNITY_OPS','FORUM_ACTIVITY_OPS')) OR
-  (a.`data_scope_org_code`='XC000100080003' AND r.`code`='FORUM_CONTENT_OPS') OR
-  (a.`data_scope_org_code`='XC000100080004' AND r.`code`='FORUM_ACTIVITY_OPS')
-);
+-- INSERT IGNORE INTO `sso_account_role` (`account_id`,`role_id`)
+-- SELECT a.`id`,r.`id` FROM `sso_account` a
+-- JOIN `sso_role` r ON r.`deleted`=0
+-- WHERE a.`deleted`=0 AND (
+--   (a.`data_scope_org_code`='XC00010008' AND r.`code` IN ('FORUM_CONTENT_OPS','FORUM_COMMUNITY_OPS','FORUM_ACTIVITY_OPS')) OR
+--   (a.`data_scope_org_code`='XC000100080001' AND r.`code`='FORUM_COMMUNITY_OPS') OR
+--   (a.`data_scope_org_code`='XC000100080002' AND r.`code` IN ('FORUM_COMMUNITY_OPS','FORUM_ACTIVITY_OPS')) OR
+--   (a.`data_scope_org_code`='XC000100080003' AND r.`code`='FORUM_CONTENT_OPS') OR
+--   (a.`data_scope_org_code`='XC000100080004' AND r.`code`='FORUM_ACTIVITY_OPS')
+-- );
 -- 组织码为空的新员工按账号 ID 兜底分配（宁文韬-运营管理部、蒲安琪-用户运营部、赖瑞雪-内容运营部）
-INSERT IGNORE INTO `sso_account_role` (`account_id`,`role_id`)
-SELECT a.`id`,r.`id` FROM `sso_account` a
-JOIN `sso_role` r ON r.`deleted`=0
-WHERE a.`deleted`=0 AND (
-  (a.`id`=2700000000000040061 AND r.`code`='FORUM_COMMUNITY_OPS') OR
-  (a.`id`=2700000000000040062 AND r.`code` IN ('FORUM_COMMUNITY_OPS','FORUM_ACTIVITY_OPS')) OR
-  (a.`id`=2700000000000040063 AND r.`code`='FORUM_CONTENT_OPS')
-);
+-- INSERT IGNORE INTO `sso_account_role` (`account_id`,`role_id`)
+-- SELECT a.`id`,r.`id` FROM `sso_account` a
+-- JOIN `sso_role` r ON r.`deleted`=0
+-- WHERE a.`deleted`=0 AND (
+--   (a.`id`=2700000000000040061 AND r.`code`='FORUM_COMMUNITY_OPS') OR
+--   (a.`id`=2700000000000040062 AND r.`code` IN ('FORUM_COMMUNITY_OPS','FORUM_ACTIVITY_OPS')) OR
+--   (a.`id`=2700000000000040063 AND r.`code`='FORUM_CONTENT_OPS')
+-- );
 -- 运营中心全员（含组织码为空的新员工）补论坛双应用访问权
 INSERT IGNORE INTO `sso_account_app` (`account_id`,`app_id`)
 SELECT a.`id`,ap.`id` FROM `sso_account` a

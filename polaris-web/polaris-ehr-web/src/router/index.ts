@@ -39,22 +39,6 @@ const router = createRouter({
           meta: { title: '转正申请', perms: ['regularize:apply', 'regularize:view-all'] }
         },
         {
-          path: 'approvals',
-          component: () => import('@/views/ApprovalView.vue'),
-          meta: {
-            title: '审批中心',
-            perms: [
-              'approval:todo',
-              'approval:approved',
-              'approval:started',
-              'approval:cc',
-              'approval:delegated',
-              'approval:handover',
-              'resign'
-            ]
-          }
-        },
-        {
           path: 'recruit',
           component: () => import('@/views/RecruitView.vue'),
           meta: { title: '招聘管理', perms: ['recruit:board', 'recruit:offers', 'recruit:jobs', 'recruit:interviews'] }

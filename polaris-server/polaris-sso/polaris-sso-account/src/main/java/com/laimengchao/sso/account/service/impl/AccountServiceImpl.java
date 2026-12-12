@@ -670,9 +670,10 @@ public class AccountServiceImpl implements AccountService {
             ar.setRoleId(roleId);
             accountRoleMapper.insert(ar);
         }
-        // 授角色后按权限码反推补应用授权：角色里的 service/wiki 等权限码才真正转化为应用入口。
-        // 旧实现按 role.app_code 授权，而角色 app_code 恒为 sso，等于空转；口径与 SQL24/172 统一。
-        accountAppService.grantByPermissions(accountId);
+        // 变更角色后覆盖式重建应用授权：先清非 file 旧授权，再按当前角色权限重新反推。
+        // 这样取消管理员等角色后，旧角色时期的应用入口不会残留（只增不减的 grantByPermissions 做不到）。
+        // file 只走显式授权、保留；sso-center 常驻由反推补回。口径与 SQL24/172 统一。
+        accountAppService.rebuildByPermissions(accountId);
     }
 
     private List<String> getRoleCodes(Long accountId) {

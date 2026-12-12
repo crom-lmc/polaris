@@ -25,6 +25,15 @@ public interface AccountAppService {
     int grantByPermissions(Long accountId);
 
     /**
+     * 覆盖式重建账号的应用授权：清掉所有非 file 授权后按当前角色权限重新反推。
+     * <p>变更用户角色（取消角色/换角色）时调用，确保「我的应用」与当前权限一致，
+     * 不会残留旧角色时期的应用入口。file 只走显式授权、保留不动；sso-center 常驻由反推补回。
+     *
+     * @return 本次重新补回的授权条数
+     */
+    int rebuildByPermissions(Long accountId);
+
+    /**
      * 给角色下所有账号按权限码反推补应用授权（只增不减）。
      * <p>角色新勾了某应用的权限码后调用，让存量账号实时获得应用授权，无需再跑反推 SQL。
      *

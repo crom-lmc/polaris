@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** 管理端 SLA 阈值配置（settings-web 使用）：查看 sla:view，增删改 sla:manage。 */
+/** 埋点配置内 SLA 阈值配置：查看 embed:view，增删改 embed:manage（原 sla:view / sla:manage 已并入埋点配置）。 */
 @RestController
 @RequestMapping("/api/settings/sla/thresholds")
 public class AdminSlaThresholdController {
@@ -31,31 +31,31 @@ public class AdminSlaThresholdController {
     }
 
     @GetMapping
-    @Permit(PermissionCodes.SLA_VIEW)
+    @Permit(PermissionCodes.EMBED_VIEW)
     public R<List<SlaThresholdVO>> list(@RequestParam(required = false) String keyword) {
         return R.ok(service.list(keyword));
     }
 
     @PostMapping
-    @Permit(PermissionCodes.SLA_MANAGE)
+    @Permit(PermissionCodes.EMBED_MANAGE)
     public R<SlaThresholdVO> create(@RequestBody SlaThresholdRequest body) {
         return R.ok(service.create(body));
     }
 
     @PatchMapping("/{id}")
-    @Permit(PermissionCodes.SLA_MANAGE)
+    @Permit(PermissionCodes.EMBED_MANAGE)
     public R<SlaThresholdVO> update(@PathVariable Long id, @RequestBody SlaThresholdRequest body) {
         return R.ok(service.update(id, body));
     }
 
     @PatchMapping("/{id}/enabled")
-    @Permit(PermissionCodes.SLA_MANAGE)
+    @Permit(PermissionCodes.EMBED_MANAGE)
     public R<SlaThresholdVO> updateEnabled(@PathVariable Long id, @RequestBody EnabledBody body) {
         return R.ok(service.updateEnabled(id, body.getEnabled()));
     }
 
     @DeleteMapping("/{id}")
-    @Permit(PermissionCodes.SLA_MANAGE)
+    @Permit(PermissionCodes.EMBED_MANAGE)
     public R<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return R.ok();

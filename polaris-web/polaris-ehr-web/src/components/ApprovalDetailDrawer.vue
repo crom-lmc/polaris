@@ -9,7 +9,6 @@
     <template #title>
       <div class="dt-title">
         <span class="tt">{{ title }}</span>
-        <a-tag v-if="props.mode === 'view'" color="default">只读查看</a-tag>
         <a-tag v-if="detail" :color="statusColor(detail.status)">{{ detail.statusName || statusText(detail.status) }}</a-tag>
       </div>
     </template>
@@ -118,105 +117,16 @@
           </div>
         </section>
 
-        <!-- 操作区：审批模式 + 本人待办 + 对应按钮权限；点「查看」时整块隐藏 -->
-        <section v-if="props.mode === 'approve' && myTaskId && canProcessTodo" class="card action-card">
-          <div class="card-title">我的处理</div>
-          <a-textarea
-            v-model:value="note"
-            :rows="3"
-            placeholder="填写审批意见（驳回时建议说明原因）"
-            :maxlength="500"
-            show-count
-          />
-          <div class="actions">
-            <a-button
-              v-if="store.can('approval:todo:approve')"
-              type="primary"
-              :loading="submitting"
-              @click="submit(true)"
-            >{{ store.permName('approval:todo:approve', '通过') }}</a-button>
-            <a-button
-              v-if="store.can('approval:todo:reject')"
-              danger
-              :loading="submitting"
-              @click="submit(false)"
-            >{{ store.permName('approval:todo:reject', '驳回') }}</a-button>
-            <a-dropdown v-if="canMoveTask">
-              <a-button>更多 <down-outlined /></a-button>
-              <template #overlay>
-                <a-menu @click="onMore">
-                  <a-menu-item v-if="store.can('approval:todo:transfer')" key="transfer">{{ store.permName('approval:todo:transfer', '转办给他人') }}</a-menu-item>
-                  <a-menu-item v-if="store.can('approval:todo:add-sign')" key="addSign">{{ store.permName('approval:todo:add-sign', '加签（临时插人）') }}</a-menu-item>
-                </a-menu>
-              </template>
-            </a-dropdown>
-          </div>
-        </section>
-
-        <!-- 发起人可撤回：单子还没结束时才有意义 -->
-        <section v-else-if="canWithdraw" class="card action-card">
-          <div class="card-title">发起人操作</div>
-          <a-button danger :loading="submitting" @click="withdraw">撤回申请</a-button>
-        </section>
       </div>
       <a-empty v-else-if="!loading" description="审批单不存在或无权查看" />
     </a-spin>
-
-    <!-- 转办 / 加签：按组织树选人 -->
-    <a-modal
-      v-model:open="moveOpen"
-      :title="moveType === 'transfer' ? '转办给他人' : '加签'"
-      :confirm-loading="submitting"
-      centered
-      @ok="doMove"
-    >
-      <a-form layout="vertical">
-        <a-form-item :label="moveType === 'transfer' ? '接手人' : '被加签人'" required>
-          <div class="picked-row" :class="{ placeholder: !pickedUser }" @click="pickerOpen = true">
-            <template v-if="pickedUser">
-              <a-avatar :size="24" class="av">{{ pickedUser.name.slice(0, 1) }}</a-avatar>
-              <span class="picked-name">{{ pickedUser.name }}</span>
-              <a-button type="link" size="small" @click.stop="pickerOpen = true">更换</a-button>
-            </template>
-            <template v-else><span>按组织选择人员</span></template>
-          </div>
-          <div class="field-tip">
-            {{ moveType === 'transfer'
-              ? '转办后这条待办永久归属对方，原任务终结（同一单最多转 5 次）'
-              : '加签会把当前节点切成会签，被加签人与原审批人都要通过' }}
-          </div>
-        </a-form-item>
-        <a-form-item v-if="moveType === 'addSign'" label="加签位置">
-          <a-radio-group v-model:value="movePosition">
-            <a-radio value="AFTER">后加签（我之后审）</a-radio>
-            <a-radio value="BEFORE">前加签（我之前审）</a-radio>
-          </a-radio-group>
-        </a-form-item>
-      </a-form>
-    </a-modal>
-
-    <ApprovalUserPicker
-      v-model:open="pickerOpen"
-      :title="moveType === 'transfer' ? '选择接手人' : '选择被加签人'"
-      @confirm="onPickUser"
-    />
   </a-drawer>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { message, Modal } from 'ant-design-vue'
-import { DownOutlined } from '@ant-design/icons-vue'
-import {
-  addSignTask,
-  approveTask,
-  fetchApprovalContext,
-  fetchApprovalDetail,
-  transferTask,
-  withdrawApproval
-} from '@/api/approvals'
-import { useUserStore } from '@/stores/user'
-import ApprovalUserPicker from './ApprovalUserPicker.vue'
+import { message } from 'ant-design-vue'
+import { fetchApprovalContext, fetchApprovalDetail } from '@/api/approvals'
 import AttachmentLinks from '@shared/components/AttachmentLinks.vue'
 import type {
   ApprovalContext,
@@ -229,34 +139,16 @@ import type {
 
 /**
  * 审批详情抽屉（人员 / 部门 / 请假 / 离职列表点「审批中」时打开）。
- * 信息区、流程进度、审批人、意见、我的处理、转办/加签/撤回全部来自审批中心实例，
- * 前端只画，不参与取值与权限判断。
+ * 只读展示审批中心实例：信息区、流程进度、审批人、意见。审批操作已统一到认证中心审批中心，
+ * 本组件不再提供通过/驳回/转办/加签/撤回，前端只画，不参与取值与权限判断。
  */
-/**
- * mode：view=只读查看（列表点「查看」），不渲染通过/驳回/转办/加签；
- * approve=可处理（列表点「审批」）。默认 approve，兼容业务列表直接打开的旧调用。
- */
-const props = withDefaults(
-  defineProps<{ open: boolean; instanceId: string | null; mode?: 'view' | 'approve' }>(),
-  { mode: 'approve' }
-)
-const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'done'): void }>()
+const props = defineProps<{ open: boolean; instanceId: string | null }>()
+const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
 
-const store = useUserStore()
 const loading = ref(false)
-const submitting = ref(false)
-const note = ref('')
 const detail = ref<ApprovalInstance | null>(null)
 const ctx = ref<ApprovalContext | null>(null)
 
-const moveOpen = ref(false)
-const moveType = ref<'transfer' | 'addSign'>('transfer')
-const pickedUser = ref<{ id: string; name: string } | null>(null)
-const pickerOpen = ref(false)
-const movePosition = ref<'BEFORE' | 'AFTER'>('AFTER')
-
-/** 上下文里的「我的待办」决定任务归属，具体动作再由新按钮权限码控制 */
-const myTaskId = computed(() => ctx.value?.myTaskId || detail.value?.myTaskId || null)
 const values = computed<Record<string, unknown>>(() => ctx.value?.values || detail.value?.formData || {})
 /** 表名 → 定位模式；服务端按实例冻结的绑定算出，老单没有该字段 */
 const tableModes = computed<Record<string, string>>(() => ctx.value?.tableModes || {})
@@ -411,21 +303,6 @@ const taskGroups = computed<TaskGroup[]>(() => {
   return [applicantGroup, ...groups]
 })
 
-const canProcessTodo = computed(() =>
-  store.can('approval:todo:approve') ||
-  store.can('approval:todo:reject') ||
-  store.can('approval:todo:transfer') ||
-  store.can('approval:todo:add-sign')
-)
-const canMoveTask = computed(() =>
-  store.can('approval:todo:transfer') || store.can('approval:todo:add-sign')
-)
-const canWithdraw = computed(() => {
-  const inst = detail.value
-  if (!inst || inst.status !== 0 || !store.can('approval:started:withdraw')) return false
-  return String(inst.applicantId || '') === String(store.me?.accountId || '')
-})
-
 function isEmpty(v: unknown) {
   return v === null || v === undefined || v === ''
 }
@@ -567,7 +444,6 @@ function isForbidden(e: unknown): boolean {
 async function load() {
   if (!props.instanceId) return
   loading.value = true
-  note.value = ''
   try {
     // ehr-web 的 request 已解包 Result 壳，拿到的就是实例本体
     const [d, c] = await Promise.all([
@@ -583,85 +459,6 @@ async function load() {
   } finally {
     loading.value = false
   }
-}
-
-async function submit(pass: boolean) {
-  if (!myTaskId.value) return
-  if (!pass && !note.value.trim()) {
-    message.warning('驳回请填写原因，方便发起人修改')
-    return
-  }
-  submitting.value = true
-  try {
-    await approveTask(myTaskId.value, pass, note.value.trim())
-    message.success(pass ? '已通过' : '已驳回')
-    emit('done')
-    close()
-  } catch (e) {
-    message.error((e as Error).message)
-  } finally {
-    submitting.value = false
-  }
-}
-
-function onMore({ key }: { key: string }) {
-  if (!myTaskId.value) return
-  moveType.value = key === 'transfer' ? 'transfer' : 'addSign'
-  pickedUser.value = null
-  movePosition.value = 'AFTER'
-  moveOpen.value = true
-}
-
-function onPickUser(u: { id: string; name: string }) {
-  pickedUser.value = u
-  pickerOpen.value = false
-}
-
-async function doMove() {
-  if (!myTaskId.value || !pickedUser.value) {
-    message.warning('请先按组织选择人员')
-    return
-  }
-  submitting.value = true
-  try {
-    if (moveType.value === 'transfer') {
-      await transferTask(myTaskId.value, pickedUser.value.id, note.value.trim())
-      message.success(`已转办给 ${pickedUser.value.name}`)
-    } else {
-      await addSignTask(myTaskId.value, pickedUser.value.id, movePosition.value, note.value.trim())
-      message.success(`已加签 ${pickedUser.value.name}`)
-    }
-    moveOpen.value = false
-    emit('done')
-    close()
-  } catch (e) {
-    message.error((e as Error).message)
-  } finally {
-    submitting.value = false
-  }
-}
-
-async function withdraw() {
-  if (!detail.value) return
-  Modal.confirm({
-    title: '撤回这张审批单？',
-    content: '撤回后流程立即结束，可以重新发起。',
-    okText: '撤回',
-    okType: 'danger',
-    onOk: async () => {
-      submitting.value = true
-      try {
-        await withdrawApproval(detail.value!.id, note.value.trim())
-        message.success('已撤回')
-        emit('done')
-        close()
-      } catch (e) {
-        message.error((e as Error).message)
-      } finally {
-        submitting.value = false
-      }
-    }
-  })
 }
 
 function close() {

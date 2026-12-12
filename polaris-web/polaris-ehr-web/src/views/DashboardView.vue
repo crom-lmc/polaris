@@ -89,7 +89,6 @@ import { computed, onMounted, reactive, ref, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ApartmentOutlined,
-  AuditOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   FileTextOutlined,
@@ -116,9 +115,7 @@ import { useUserStore } from '@/stores/user'
 const store = useUserStore()
 const router = useRouter()
 const canViewLeave = computed(() => store.canAny('leave:mine', 'leave:all', 'leave:team'))
-const canApprove = computed(() => store.can('leave:all'))
-
-const stats = reactive({ orgNodes: 0, pending: 0 })
+const stats = reactive({ orgNodes: 0 })
 const recent = ref<LeaveItem[]>([])
 const reminders = ref<ReminderItem[]>([])
 const unread = ref(0)
@@ -166,17 +163,7 @@ const cards = computed<DashCard[]>(() => {
     { key: 'onboardMonth', permission: 'employee:view:hired-month', label: '本月入职', value: o?.onboardThisMonth ?? 0, hint: '按入职日期统计', status: 30, icon: LoginOutlined, tone: 'cyan' },
     { key: 'resignMonth', permission: 'employee:view:left-month', label: '本月离职', value: o?.resignThisMonth ?? 0, hint: '按离职日期统计', status: 60, icon: LogoutOutlined, tone: 'orange' },
     { key: 'regularMonth', permission: 'employee:view:regular-month', label: '本月转正', value: o?.regularizedThisMonth ?? 0, hint: '按转正日期统计', status: 40, icon: CheckCircleOutlined, tone: 'green' },
-    { key: 'orgNodes', permission: 'org:view:org-node', label: '组织节点', value: stats.orgNodes, hint: '集团/子公司/部门/项目', path: '/orgs', icon: ApartmentOutlined, tone: 'purple' },
-    {
-      key: 'pending',
-      permission: 'approval:todo',
-      label: canApprove.value ? '待我审批' : '我的待审批',
-      value: stats.pending,
-      hint: canApprove.value ? '其他人提交、等待你处理' : '你提交、等待审批的请假',
-      path: store.can('approval:todo') ? '/approvals' : '/leaves',
-      icon: AuditOutlined,
-      tone: 'blue'
-    }
+    { key: 'orgNodes', permission: 'org:view:org-node', label: '组织节点', value: stats.orgNodes, hint: '集团/子公司/部门/项目', path: '/orgs', icon: ApartmentOutlined, tone: 'purple' }
   )
   return list
 })
@@ -255,11 +242,6 @@ onMounted(async () => {
     if (store.can('leave:mine')) {
       const mine = await pageLeaves({ scope: 'mine', page: 1, size: 5 })
       recent.value = mine.list || []
-      stats.pending = (mine.list || []).filter((x) => x.status === 0).length
-    }
-    if (canApprove.value) {
-      const todo = await pageLeaves({ scope: 'all', status: 0, page: 1, size: 1 })
-      stats.pending = todo.total || 0
     }
   } catch {
     /* ignore */

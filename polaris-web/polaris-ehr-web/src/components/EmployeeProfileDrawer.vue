@@ -178,7 +178,6 @@
         <a-tab-pane v-if="canContractView" key="contracts" :tab="`合同（${contractTabCount}）`" force-render>
           <EmployeeContractPanel
             :employee-id="employeeId"
-            :can-manage="canContractManage && !!canEdit"
             @count="contractTabCount = $event"
           />
         </a-tab-pane>
@@ -187,7 +186,6 @@
         <a-tab-pane v-if="canAttachmentView" key="attachments" :tab="`档案附件（${attachmentTabCount}）`" force-render>
           <EmployeeAttachmentPanel
             :employee-id="employeeId"
-            :can-manage="canContractManage && !!canEdit"
             @count="attachmentTabCount = $event"
           />
         </a-tab-pane>
@@ -431,7 +429,6 @@ const props = defineProps<{
 
 const store = useUserStore()
 const canContractView = computed(() => store.can('contract:view'))
-const canContractManage = computed(() => store.can('contract:manage'))
 const canAttachmentView = computed(() => store.can('contract:view') || store.can('employee:view'))
 
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
