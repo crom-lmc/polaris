@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星桥·接口中心">
+                        <defs><linearGradient id="g-blue2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#2563EB"/></linearGradient></defs>
+  <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-blue2)" stroke-width="2" opacity="0.25"/>
+                        <circle cx="25" cy="50" r="10" fill="url(#g-blue2)"/>
+                        <circle cx="75" cy="50" r="10" fill="url(#g-blue2)"/>
+                        <path d="M 25 50 Q 50 20 75 50" fill="none" stroke="url(#g-blue2)" stroke-width="4" opacity="0.6"/>
+                        <path d="M 25 50 Q 50 80 75 50" fill="none" stroke="url(#g-blue2)" stroke-width="4" opacity="0.6"/>
+                    </svg>

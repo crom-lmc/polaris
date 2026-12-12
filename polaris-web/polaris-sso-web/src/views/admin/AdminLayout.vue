@@ -190,8 +190,18 @@ async function loadNotices() {
   }
 }
 
-/** 点开即已读；有路由则跳过去（如审批中心） */
+/** 消息点开即已读；待办点击只跳转、不置读——待办只能由业务办结（审批通过）置读 */
 async function openNotice(m: NoticeMessage) {
+  noticeOpen.value = false
+  if (m.kind === 1) {
+    // 待办：保持未读，跳转到对应应用列表（外部链接新开页），由审批结果驱动置读
+    if (m.link && /^https?:\/\//i.test(m.link)) {
+      window.open(m.link, '_blank', 'noopener')
+    } else if (m.link && m.link !== route.path) {
+      router.push(m.link)
+    }
+    return
+  }
   try {
     await markNoticesRead([m.id])
   } catch {
@@ -199,7 +209,6 @@ async function openNotice(m: NoticeMessage) {
   }
   notices.value = notices.value.filter((x) => x.id !== m.id)
   unreadCount.value = Math.max(0, unreadCount.value - 1)
-  noticeOpen.value = false
   if (m.link && m.link !== route.path) {
     router.push(m.link)
   }

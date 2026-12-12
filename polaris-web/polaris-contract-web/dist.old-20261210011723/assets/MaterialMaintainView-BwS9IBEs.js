@@ -1,0 +1,1 @@
+import{_ as a}from"./MaterialTreeBoard.vue_vue_type_script_setup_true_lang-Mhp4-JYq.js";import{d as e,a as t,f as r}from"./index-D7ghIqg0.js";import"./useIsMobile-B55xodvP.js";import"./format-U70AYFnc.js";const c=e({__name:"MaterialMaintainView",setup(o){return(n,i)=>(r(),t(a,{manage:!0}))}});export{c as default};

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
-  listExpenses, createExpense, submitExpense,
+  listExpenses, getExpense, createExpense, submitExpense,
   postExpense, payExpense, deleteExpense,
   fetchExpenseProfile, fetchExpenseTypeOptions, fetchPublicDict, fetchExpenseApprovalInfo, uploadExpenseAttachment,
   type ExpenseVO, type ExpenseSave, type ExpenseTypeOption, type DictOption
@@ -17,6 +18,7 @@ import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
 import { useDebouncedWatch } from '@/composables/useDebouncedWatch'
 
 const store = useUserStore()
+const route = useRoute()
 const { orgNodes, employees, deptOptions, load: loadOrgDirectory } = useOrgDirectory()
 const filterOption = orgFilterOption
 const canCreate = () => store.can('finance:expense:create')
@@ -98,7 +100,20 @@ onMounted(async () => {
   } catch { /* 字典可空，不阻断列表 */ }
   await loadOrgDirectory()
   load()
+  // 待办深链：?no=单据号 → 按单号定位并弹出详情抽屉
+  void openFromTodoLink()
 })
+
+/** 待办跳转：读取 ?no= 单号，清掉默认近一月范围避免漏单，定位后弹出查看抽屉 */
+async function openFromTodoLink() {
+  const no = typeof route.query.no === 'string' ? route.query.no.trim() : ''
+  if (!no) return
+  keyword.value = no
+  range.value = null
+  await load()
+  const hit = rows.value.find((r) => r.no === no)
+  if (hit) openDetail(hit)
+}
 
 async function act(row: ExpenseVO, fn: (id: string) => Promise<unknown>, ok: string) {
   try { await fn(row.id); message.success(ok); load() }
@@ -112,6 +127,19 @@ function onDelete(row: ExpenseVO) {
       catch (e: any) { message.error(e?.message || '删除失败') }
     }
   })
+}
+
+/* 单据详情：只读抽屉，待办深链 / 列表「详情」共用；getExpense 由后端做数据范围校验 */
+const detailOpen = ref(false)
+const detailLoading = ref(false)
+const detail = ref<ExpenseVO | null>(null)
+async function openDetail(row: ExpenseVO) {
+  detailOpen.value = true
+  detailLoading.value = true
+  detail.value = null
+  try { detail.value = await getExpense(row.id) }
+  catch (e: any) { message.error(e?.message || '加载报销单详情失败') }
+  finally { detailLoading.value = false }
 }
 
 /* 查看审批：打开与审批中心同款详情；业务域薄接口反查 instanceId，撤回成功后刷新列表 */
@@ -325,6 +353,7 @@ async function saveAndSubmit() {
           <template v-else-if="column.key === 'date'">{{ fmtDate(record.date) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
+              <a v-if="store.can('finance:expense:list')" @click="openDetail(record)">详情</a>
               <a v-if="store.can('finance:expense:approval') && record.status !== 'DRAFT'" @click="openApproval(record)">{{ store.permName('finance:expense:approval', '审批信息') }}</a>
               <a v-if="store.can('finance:expense:withdraw') && record.status === 'PENDING' && isMine(record)" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName('finance:expense:withdraw', '撤回') }}</a>
               <a v-if="canCreate() && store.can('finance:expense:submit') && record.status === 'DRAFT'" @click="act(record, submitExpense, `报销单 ${record.no} 已提交`)">{{ store.permName('finance:expense:submit', '提交') }}</a>
@@ -415,6 +444,40 @@ async function saveAndSubmit() {
           <a-button @click="drawerOpen = false">取消</a-button>
           <a-button :loading="saving" @click="submit">保存草稿</a-button>
           <a-button v-if="store.can('finance:expense:create')" type="primary" :loading="saving" @click="saveAndSubmit">{{ store.permName('finance:expense:create', '保存并提交审批') }}</a-button>
+        </div>
+      </template>
+    </a-drawer>
+
+    <a-drawer v-model:open="detailOpen" :title="detail ? `单据详情 · ${detail.no}` : '单据详情'" :width="640" placement="right">
+      <a-spin :spinning="detailLoading">
+        <a-descriptions :column="2" bordered size="small" v-if="detail">
+          <a-descriptions-item label="单号" :span="2">{{ detail.no }}</a-descriptions-item>
+          <a-descriptions-item label="申请人">{{ detail.applicant }}</a-descriptions-item>
+          <a-descriptions-item label="归属部门">{{ detail.dept || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="报销类型">{{ detail.expenseTypeName || detail.expenseType }}</a-descriptions-item>
+          <a-descriptions-item label="状态">
+            <a-tag :color="statusColor(detail.status)">{{ statusLabel(detail.status) }}</a-tag>
+          </a-descriptions-item>
+          <a-descriptions-item label="金额" :span="2">{{ yuan(detail.amount) }}</a-descriptions-item>
+          <a-descriptions-item label="会计科目" :span="2">{{ detail.subject || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="发票类型">{{ detail.invoiceType || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="税率">{{ detail.taxRate == null ? '-' : `${detail.taxRate}%` }}</a-descriptions-item>
+          <a-descriptions-item label="税额">{{ detail.taxAmount == null ? '-' : yuan(detail.taxAmount) }}</a-descriptions-item>
+          <a-descriptions-item label="报销日期">{{ fmtDate(detail.date) }}</a-descriptions-item>
+          <a-descriptions-item label="关联凭证">
+            <a v-if="detail.voucherNo" @click="openVoucher(detail.voucherNo)">{{ detail.voucherNo }}</a>
+            <span v-else>-</span>
+          </a-descriptions-item>
+          <a-descriptions-item label="事由" :span="2">{{ detail.reason || '-' }}</a-descriptions-item>
+          <a-descriptions-item label="报销凭证" :span="2">
+            <a v-for="(u, i) in detail.attachmentUrls || []" :key="i" :href="u" target="_blank" rel="noopener" style="margin-right: 12px">凭证 {{ i + 1 }}</a>
+            <span v-if="!detail.attachmentUrls?.length">无附件</span>
+          </a-descriptions-item>
+        </a-descriptions>
+      </a-spin>
+      <template #footer>
+        <div class="drawer-footer">
+          <a-button @click="detailOpen = false">关闭</a-button>
         </div>
       </template>
     </a-drawer>

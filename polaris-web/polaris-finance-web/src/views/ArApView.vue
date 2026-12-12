@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
@@ -23,6 +24,7 @@ import EntityPickerModal, { type PickerLoadParams, type PickerResult, type Picke
 import { arApTypeColor, arApTypeLabel, fmtDate, fmtDateTime, statusColor, statusLabel, subjectName, yuan, yuanOrMasked } from '@/utils/format'
 
 const store = useUserStore()
+const route = useRoute()
 const canWrite = () => store.can('finance:ar-ap:write')
 const { orgNodes, pathOf, load: loadOrgDirectory } = useOrgDirectory()
 
@@ -215,7 +217,22 @@ onMounted(async () => {
   } catch { /* 字典可空，不阻断列表 */ }
   await loadFormOptions()
   load(); loadStats(); loadOrgDirectory()
+  // 待办深链：?no=单据号 → 按单号定位并弹出详情抽屉（清单本身已按单号可检索）
+  void openFromTodoLink()
 })
+
+/** 待办跳转：读取 ?no= 单号，清掉默认近一月范围避免漏单，定位后弹出查看抽屉 */
+async function openFromTodoLink() {
+  const no = typeof route.query.no === 'string' ? route.query.no.trim() : ''
+  if (!no) return
+  type.value = undefined; status.value = undefined; keyword.value = no
+  contractNo.value = undefined; ageFilter.value = null
+  ageMin.value = undefined; ageMax.value = undefined
+  createdRange.value = null
+  await load()
+  const hit = rows.value.find((r) => r.no === no)
+  if (hit) openDetail(hit)
+}
 
 // 余额、逾期与笔数均由后端 SQL 聚合，避免拉全量 VO 到前端统计
 const arBalance = computed(() => stats.value.arBalance || 0)

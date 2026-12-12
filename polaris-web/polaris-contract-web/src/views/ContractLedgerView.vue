@@ -233,7 +233,25 @@ watch(() => route.path, () => {
   loadOptions()
 })
 
-onMounted(() => { load(); loadOptions() })
+onMounted(() => {
+  load(); loadOptions()
+  // 待办深链：?no=合同编号 → 按编号定位并弹出详情抽屉
+  void openFromTodoLink()
+})
+
+/** 待办跳转：读取 ?no= 单号，清掉筛选与默认近一月范围避免漏单，定位后弹出查看抽屉 */
+async function openFromTodoLink() {
+  const no = typeof route.query.no === 'string' ? route.query.no.trim() : ''
+  if (!no) return
+  query.status = undefined
+  query.keyword = no
+  query.projectNo = undefined
+  query.partnerCode = undefined
+  createdRange.value = null
+  await load()
+  const hit = rows.value.find((r) => r.no === no)
+  if (hit) openDetail(hit.id)
+}
 </script>
 
 <template>

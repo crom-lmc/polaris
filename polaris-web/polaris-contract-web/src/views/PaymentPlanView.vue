@@ -347,7 +347,22 @@ watch(() => route.path, () => {
 
 onMounted(() => {
   load()
+  // 待办深链：?no=收付款计划编号 → 按编号定位并弹出详情抽屉
+  void openFromTodoLink()
 })
+
+/** 待办跳转：读取 ?no= 单号，清掉筛选与默认近一月范围避免漏单，定位后弹出查看抽屉 */
+async function openFromTodoLink() {
+  const no = typeof route.query.no === 'string' ? route.query.no.trim() : ''
+  if (!no) return
+  query.contractNo = undefined
+  query.status = undefined
+  query.keyword = no
+  createdRange.value = null
+  await load()
+  const hit = rows.value.find((r) => r.no === no)
+  if (hit) openView(hit)
+}
 </script>
 
 <template>

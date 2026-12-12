@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
@@ -21,6 +22,7 @@ import { useCreatedRange } from '@/composables/useCreatedRange'
 import { yuan } from '@/utils/format'
 
 const store = useUserStore()
+const route = useRoute()
 const isMobile = useIsMobile()
 const { orgNodes, employees, load: loadOrgDirectory } = useOrgDirectory()
 const drawerWidth = computed(() => (isMobile.value ? '100%' : 760))
@@ -309,7 +311,24 @@ function onFormSaved(saved: ContractVO) {
   }
 }
 
-onMounted(() => { load(); loadOrgDirectory() })
+onMounted(() => {
+  load(); loadOrgDirectory()
+  // 待办深链：?no=计划编号 → 按编号定位并弹出详情抽屉
+  void openFromTodoLink()
+})
+
+/** 待办跳转：读取 ?no= 单号，清掉默认近一月范围避免漏单，定位后弹出查看抽屉 */
+async function openFromTodoLink() {
+  const no = typeof route.query.no === 'string' ? route.query.no.trim() : ''
+  if (!no) return
+  query.no = no
+  query.status = undefined
+  query.keyword = ''
+  createdRange.value = null
+  await load()
+  const hit = rows.value.find((r) => r.no === no)
+  if (hit) openDetail(hit.id)
+}
 </script>
 
 <template>
