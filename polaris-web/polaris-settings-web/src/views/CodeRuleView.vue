@@ -21,20 +21,19 @@
           </a-space>
         </div>
 
-        <div class="panel-body table-body ft-scroll ft-bottom">
+        <div class="panel-body table-body code-scroll ft-table" style="--ft-min-width: 1260px">
           <a-table
             :columns="columns"
-            :data-source="rows"
+            :data-source="pagedRows"
             :loading="loading"
             row-key="id"
             :row-selection="rowSelection"
             :custom-row="onRowClick"
             size="small"
             :pagination="false"
-            :scroll="{ x: 1260 }"
           >
-            <template #bodyCell="{ column, record, index }">
-              <template v-if="column.key === 'index'">{{ index + 1 }}</template>
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'index'">{{ record.__i }}</template>
               <template v-else-if="column.key === 'appCode'">
                 <span class="app-name-cell">{{ appNameOf(record.appCode) }}</span>
               </template>
@@ -63,6 +62,18 @@
               </template>
             </template>
           </a-table>
+        </div>
+        <div class="code-pager">
+          <a-pagination
+            v-model:current="pageNum"
+            v-model:page-size="pageSize"
+            :total="rows.length"
+            :page-size-options="['10', '20', '50', '100']"
+            :show-total="(total: number) => `共 ${total} 条`"
+            show-size-changer
+            size="small"
+            @show-size-change="onPageSizeChange"
+          />
         </div>
       </section>
     </div>
@@ -199,7 +210,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import {
@@ -240,6 +251,23 @@ const columns = [
 const rows = ref<CodeRule[]>([])
 const loading = ref(false)
 const keyword = ref('')
+
+/** 列表分页：表格区只管纵横滚动，分页条独立贴面板右下，横向滚动条落在分页上方 */
+const pageNum = ref(1)
+const pageSize = ref(20)
+const numberedRows = computed(() => rows.value.map((r, i) => ({ ...r, __i: i + 1 })))
+const pagedRows = computed(() => {
+  const start = (pageNum.value - 1) * pageSize.value
+  return numberedRows.value.slice(start, start + pageSize.value)
+})
+function onPageSizeChange() {
+  pageNum.value = 1
+}
+watch(keyword, () => { pageNum.value = 1 })
+watch(rows, (list) => {
+  const maxPage = Math.max(1, Math.ceil(list.length / pageSize.value))
+  if (pageNum.value > maxPage) pageNum.value = maxPage
+})
 
 /* ---------------- 应用 / 表下拉 ---------------- */
 
@@ -427,6 +455,7 @@ async function loadApps() {
 }
 
 async function load() {
+  pageNum.value = 1
   loading.value = true
   try {
     rows.value = await listCodeRules(keyword.value || undefined)
@@ -613,9 +642,35 @@ async function submitAdjust() {
   min-height: 0;
 }
 
-/* 滚动条固定：沿用 ft-scroll ft-bottom 的 flex 链（global.css / responsive.css），
-   表格内容区撑满剩余高度，横向滚动条落在可视区底部而非数据行下方。
-   此处不再写 overflow:auto，避免覆盖 global 的 overflow-x:hidden 产生双层滚动条。 */
+/* 滚动条固定：表格区独立纵横滚动，横向滚动条落在分页条上方；操作列走 ft-table 的 sticky right。
+   覆盖全局 .panel-body.table-body 的 overflow-x:hidden —— 固定列方案需要外层容器承担横向滚动。 */
+.panel-body.table-body.code-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+}
+.code-scroll > .ant-table-wrapper {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.code-scroll :deep(.ant-spin-nested-loading),
+.code-scroll :deep(.ant-spin-container),
+.code-scroll :deep(.ant-table) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.code-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border, #eef0f4);
+  background: var(--panel-bg, #fff);
+}
 
 .adjust-tip {
   margin-top: 4px;

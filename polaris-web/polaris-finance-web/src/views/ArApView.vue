@@ -504,8 +504,7 @@ async function saveAndSubmit() {
       <a-card class="panel-card" title="往来明细（合同 → 应收应付单 → 会计凭证）" size="small">
         <a-table class="ft-table" style="--ft-min-width: 2130px" row-key="id" :columns="columns" :data-source="rows"
                  :loading="loading" :pagination="false"
-                 :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-                 :scroll="rows.length ? { x: 2130 } : undefined">
+                 :class="{ 'tbl-empty-mode': !loading && !rows.length }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'no'">
               <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
@@ -579,10 +578,12 @@ async function saveAndSubmit() {
         </a-table>
       </a-card>
     </section>
-    <footer class="ft-pager-bar">
+    <div class="list-pager">
       <a-pagination :current="page" :page-size="size" :total="total"
-                    show-size-changer :show-total="(t: number) => `共 ${t} 条`" @change="onPagerChange" />
-    </footer>
+                    :page-size-options="['10', '20', '50', '100']"
+                    show-size-changer size="small"
+                    :show-total="(t: number) => `共 ${t} 条`" @change="onPagerChange" />
+    </div>
 
     <a-modal v-model:open="writeOffOpen" title="核销应收应付单" :centered="true" @ok="submitWriteOff" ok-text="确定核销">
       <a-alert v-if="writeOffTarget" type="info" show-icon class="drawer-alert"

@@ -26,8 +26,8 @@
         </div>
       </aside>
 
-      <section class="panel notice-main">
-        <div class="panel-head">
+      <section class="panel notice-main ft-grow">
+        <div class="panel-head ft-head">
           <span>
             待办 / 消息配置
             <span class="muted head-sub">
@@ -47,20 +47,21 @@
           </a-space>
         </div>
 
-        <div class="panel-body table-body" :class="{ 'empty-fill': !loading && !filteredRows.length }">
+        <div class="panel-body table-body notice-scroll ft-table"
+             :class="{ 'empty-fill': !loading && !pagedRows.length }" style="--ft-min-width: 1120px">
           <a-table
             :columns="columns"
-            :data-source="filteredRows"
+            :data-source="pagedRows"
             :loading="loading"
             row-key="id"
             size="small"
             :pagination="false"
-            :class="{ 'tbl-empty-mode': !loading && !filteredRows.length }"
+            :class="{ 'tbl-empty-mode': !loading && !pagedRows.length }"
           >
             <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无数据" /></div></template>
-            <template #bodyCell="{ column, record, index }">
+            <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'index'">
-                {{ index + 1 }}
+                {{ record.__i }}
               </template>
               <template v-else-if="column.key === 'module'">
                 {{ record.module || '-' }}
@@ -115,6 +116,18 @@
               </template>
             </template>
           </a-table>
+        </div>
+        <div class="notice-pager">
+          <a-pagination
+            v-model:current="pageNum"
+            v-model:page-size="pageSize"
+            :total="filteredRows.length"
+            :page-size-options="['10', '20', '50', '100']"
+            :show-total="(total: number) => `共 ${total} 条`"
+            show-size-changer
+            size="small"
+            @show-size-change="onPageSizeChange"
+          />
         </div>
       </section>
     </div>
@@ -348,6 +361,7 @@ const selectedKey = computed(() => {
 })
 
 function onSelect(keys: (string | number)[]) {
+  pageNum.value = 1
   const key = String(keys[0] || 'root')
   if (key === 'root' || !key) {
     selectedApp.value = ''
@@ -375,7 +389,23 @@ const filteredRows = computed(() => {
   let list = rows.value
   if (selectedApp.value) list = list.filter((r) => appKeyOf(r) === selectedApp.value)
   if (selectedModule.value) list = list.filter((r) => (r.module || '未分类') === selectedModule.value)
-  return list
+  return list.map((r, i) => ({ ...r, __i: i + 1 }))
+})
+
+/** 列表分页：表格区只管纵横滚动，分页条独立贴内容区右下，横向滚动条落在分页上方 */
+const pageNum = ref(1)
+const pageSize = ref(20)
+const pagedRows = computed(() => {
+  const start = (pageNum.value - 1) * pageSize.value
+  return filteredRows.value.slice(start, start + pageSize.value)
+})
+function onPageSizeChange() {
+  pageNum.value = 1
+}
+watch(keyword, () => { pageNum.value = 1 })
+watch(filteredRows, (list) => {
+  const maxPage = Math.max(1, Math.ceil(list.length / pageSize.value))
+  if (pageNum.value > maxPage) pageNum.value = maxPage
 })
 
 const modalOpen = ref(false)
@@ -408,6 +438,7 @@ async function loadApps() {
 }
 
 async function load() {
+  pageNum.value = 1
   loading.value = true
   try {
     rows.value = await listNoticeRules(keyword.value || undefined)
@@ -564,6 +595,36 @@ function remove(record: NoticeRule) {
 .notice-main {
   flex: 1;
   min-width: 0;
+}
+
+/* 列表分页：表格区独立纵横滚动，横向滚动条落在分页条上方；操作列走 ft-table 的 sticky right。
+   覆盖全局 .panel-body.table-body 的 overflow-x:hidden —— 固定列方案需要外层容器承担横向滚动。 */
+.panel-body.table-body.notice-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+}
+.notice-scroll > .ant-table-wrapper {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.notice-scroll :deep(.ant-spin-nested-loading),
+.notice-scroll :deep(.ant-spin-container),
+.notice-scroll :deep(.ant-table) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.notice-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border, #eef0f4);
+  background: var(--panel-bg, #fff);
 }
 
 .head-sub {

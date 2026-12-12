@@ -29,16 +29,16 @@
                 <a-button v-if="store.can('approval:manage')" type="primary" @click="openEditor()">{{ store.permName('approval:manage', '新建模板') }}</a-button>
               </a-space>
             </div>
-            <div class="panel-body table-body ft-scroll ft-bottom" :class="{ 'empty-fill': !loading && !filteredTemplates.length }">
+            <div class="panel-body table-body ft-scroll ft-table approval-table-scroll"
+                 :class="{ 'empty-fill': !loading && !pagedTemplates.length }" style="--ft-min-width: 980px">
               <a-table
                 :columns="tplColumns"
-                :data-source="filteredTemplates"
+                :data-source="pagedTemplates"
                 :loading="loading"
                 row-key="id"
                 size="small"
                 :pagination="false"
-                :scroll="filteredTemplates.length ? { x: 980 } : undefined"
-                :class="{ 'tbl-empty-mode': !loading && !filteredTemplates.length }"
+                :class="{ 'tbl-empty-mode': !loading && !pagedTemplates.length }"
               >
                 <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无数据" /></div></template>
                 <template #bodyCell="{ column, record }">
@@ -84,6 +84,18 @@
                   </template>
                 </template>
               </a-table>
+            </div>
+            <div class="list-pager">
+              <a-pagination
+                v-model:current="pageNum"
+                v-model:page-size="pageSize"
+                :total="filteredTemplates.length"
+                :page-size-options="['10', '20', '50', '100']"
+                :show-total="(total: number) => `共 ${total} 条`"
+                show-size-changer
+                size="small"
+                @show-size-change="onPageSizeChange"
+              />
             </div>
           </section>
         </a-layout-content>
@@ -317,6 +329,7 @@ const tplColumns = [
 ]
 
 async function loadAll() {
+  pageNum.value = 1
   loading.value = true
   try {
     templates.value = (await listTemplates()) || []
@@ -399,7 +412,19 @@ const filteredTemplates = computed(() =>
   selectedApp.value ? templates.value.filter((t) => t.appCode === selectedApp.value) : templates.value
 )
 
+/** 列表分页：表格区只管纵横滚动，分页条独立贴面板右下，横向滚动条自然落在分页上方 */
+const pageNum = ref(1)
+const pageSize = ref(20)
+const pagedTemplates = computed(() => {
+  const start = (pageNum.value - 1) * pageSize.value
+  return filteredTemplates.value.slice(start, start + pageSize.value)
+})
+function onPageSizeChange() {
+  pageNum.value = 1
+}
+
 function onSelectApp(keys: string[]) {
+  pageNum.value = 1
   const key = keys[0]
   if (!key || !key.startsWith('app:')) return
   selectedApp.value = key.slice(4)
@@ -408,6 +433,7 @@ function onSelectApp(keys: string[]) {
 
 /** 取消应用筛选，回到默认的全量视图 */
 function clearSelect() {
+  pageNum.value = 1
   selectedApp.value = ''
   selectedAppName.value = ''
 }
@@ -1057,8 +1083,33 @@ onMounted(async () => {
   flex: 1 1 auto;
   min-height: 0;
 }
-/* 滚动条固定：表格面板走 ft-scroll ft-bottom 的 flex 链（global.css / responsive.css），
-   表格内容区撑满剩余高度，横向滚动条落在可视区底部而非数据行下方。 */
+/* 滚动条固定：表格区独立纵横滚动，横向滚动条落在分页条上方；操作列走 ft-table 的 sticky right */
+.approval-table-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.approval-table-scroll > .ant-table-wrapper {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.approval-table-scroll :deep(.ant-spin-nested-loading),
+.approval-table-scroll :deep(.ant-spin-container),
+.approval-table-scroll :deep(.ant-table) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.list-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border, #eef0f4);
+  background: var(--panel-bg, #fff);
+}
 
 .muted {
   color: var(--muted);

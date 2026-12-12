@@ -88,12 +88,12 @@ function statusActionsOf(row: ContractVO): StatusAction[] {
   return []
 }
 
-const pagination = computed(() => ({
-  current: query.page, pageSize: query.size, total: total.value, showSizeChanger: true,
-  showTotal: (t: number) => `共 ${t} 条`, onChange: (p: number, size: number) => {
-    query.page = p; query.size = size; load()
-  }
-}))
+function onPageChange(page: number, size: number) {
+  // change 同时覆盖翻页与切每页条数；切条数时 antd 会把 page 重置为 1
+  query.page = page
+  query.size = size
+  load()
+}
 
 async function load() {
   loading.value = true
@@ -257,8 +257,8 @@ onMounted(() => { load(); loadOptions() })
         <div class="stat-card"><span class="st-label">待支付</span><strong class="st-value">{{ yuan(stats.pendingAmount) }}</strong><span class="st-foot"><b>合同金额减已付与在途</b></span></div>
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
-               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 2550 } : undefined" style="--ft-min-width: 2550px">
+               :pagination="false" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
+               style="--ft-min-width: 2550px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'no'">
             <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
@@ -322,6 +322,18 @@ onMounted(() => { load(); loadOptions() })
         <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无合同" /></div></template>
       </a-table>
     </section>
+    <div class="list-pager">
+      <a-pagination
+        :current="query.page"
+        :page-size="query.size"
+        :total="total"
+        :page-size-options="['10', '20', '50', '100']"
+        :show-total="(t: number) => `共 ${t} 条`"
+        show-size-changer
+        size="small"
+        @change="onPageChange"
+      />
+    </div>
 
     <ContractDetailDrawer v-model:open="detailOpen" :contract-id="detailId" />
 

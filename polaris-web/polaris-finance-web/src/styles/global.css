@@ -86,6 +86,15 @@ body {
   position: sticky; bottom: 0; z-index: 5; margin: auto 0 0;
   padding: 10px 14px; background: var(--panel-bg); border-top: 1px solid var(--panel-border);
 }
+/* 独立分页条：放在滚动容器外、贴页面右下；横向滚动条由滚动容器承担，固定落在分页条上方 */
+.list-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+}
 
 /* 空态铺满：必须同时绑 :class="tbl-empty-mode" 与定义 .tbl-empty */
 .tbl-empty-mode .ant-table-container,

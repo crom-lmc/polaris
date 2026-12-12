@@ -35,12 +35,12 @@ const statusColor: Record<string, string> = { DRAFT: 'blue', PENDING: 'processin
 const typeOptions = Object.entries(typeLabel).map(([value, label]) => ({ value, label }))
 const statusOptions = Object.entries(statusLabel).map(([value, label]) => ({ value, label }))
 
-const pagination = computed(() => ({
-  current: query.page, pageSize: query.size, total: total.value, showSizeChanger: true,
-  showTotal: (t: number) => `共 ${t} 条`, onChange: (p: number, size: number) => {
-    query.page = p; query.size = size; load()
-  }
-}))
+function onPageChange(page: number, size: number) {
+  // change 同时覆盖翻页与切每页条数；切条数时 antd 会把 page 重置为 1
+  query.page = page
+  query.size = size
+  load()
+}
 const stats = computed(() => ({
   total: total.value,
   active: rows.value.filter((r) => r.status === 'ACTIVE').length,
@@ -342,8 +342,8 @@ onMounted(() => { load(); loadOrg() })
         <div class="stat-card"><span class="st-label">预算执行率</span><strong class="st-value">{{ stats.budget ? (stats.used / stats.budget * 100).toFixed(1) : '0' }}%</strong><span class="st-foot"><b>已入账 {{ yuan(stats.used) }}</b></span></div>
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
-               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1905 } : undefined" style="--ft-min-width: 1905px">
+               :pagination="false" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
+               style="--ft-min-width: 1905px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'code'">
             <a-tooltip :title="record.code"><span class="cell-ellipsis">{{ record.code }}</span></a-tooltip>
@@ -389,6 +389,18 @@ onMounted(() => { load(); loadOrg() })
         <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无项目档案" /></div></template>
       </a-table>
     </section>
+    <div class="list-pager">
+      <a-pagination
+        :current="query.page"
+        :page-size="query.size"
+        :total="total"
+        :page-size-options="['10', '20', '50', '100']"
+        :show-total="(t: number) => `共 ${t} 条`"
+        show-size-changer
+        size="small"
+        @change="onPageChange"
+      />
+    </div>
 
     <a-drawer v-model:open="detailOpen" title="项目档案详情" :width="drawerWidth" placement="right">
       <template v-if="detail">

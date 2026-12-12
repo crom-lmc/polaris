@@ -56,12 +56,12 @@ const stats = computed(() => ({
   customer: rows.value.filter((r) => r.role === 'CUSTOMER' || r.role === 'BOTH').length
 }))
 
-const pagination = computed(() => ({
-  current: query.page, pageSize: query.size, total: total.value, showSizeChanger: true,
-  showTotal: (t: number) => `共 ${t} 条`, onChange: (p: number, size: number) => {
-    query.page = p; query.size = size; load()
-  }
-}))
+function onPageChange(page: number, size: number) {
+  // change 同时覆盖翻页与切每页条数；切条数时 antd 会把 page 重置为 1
+  query.page = page
+  query.size = size
+  load()
+}
 
 async function load() {
   loading.value = true
@@ -231,8 +231,8 @@ onMounted(() => {
         <div class="stat-card"><span class="st-label">客户</span><strong class="st-value">{{ stats.customer }} 家</strong><span class="st-foot"><b>本页 · 可用于销售合同</b></span></div>
       </div>
       <a-table class="ft-table partner-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
-               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1840 } : undefined">
+               :pagination="false" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
+               style="--ft-min-width: 1840px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'code'">
             <a-tooltip :title="record.code"><span class="cell-ellipsis">{{ record.code }}</span></a-tooltip>
@@ -271,6 +271,18 @@ onMounted(() => {
         <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无往来单位" /></div></template>
       </a-table>
     </section>
+    <div class="list-pager">
+      <a-pagination
+        :current="query.page"
+        :page-size="query.size"
+        :total="total"
+        :page-size-options="['10', '20', '50', '100']"
+        :show-total="(t: number) => `共 ${t} 条`"
+        show-size-changer
+        size="small"
+        @change="onPageChange"
+      />
+    </div>
 
     <a-drawer v-model:open="detailOpen" title="往来单位详情" :width="drawerWidth" placement="right">
       <template v-if="detail">

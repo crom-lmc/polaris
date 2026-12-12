@@ -84,7 +84,7 @@
             </a-tooltip>
           </span>
         </div>
-        <div class="panel-body table-body ft-scroll ft-bottom">
+        <div class="panel-body table-body org-scroll ft-table" style="--ft-min-width: 1640px">
           <a-spin :spinning="loading">
             <a-empty v-if="!listRows.length && !loading" description="还没有组织节点">
               <a-button v-if="canManage" type="primary" @click="openCreate(null)">
@@ -96,12 +96,11 @@
               v-else
               class="org-table ft-table"
               :columns="columns"
-              :data-source="listRows"
+              :data-source="pagedRows"
               row-key="id"
               size="middle"
-              :pagination="pagination"
+              :pagination="false"
               :row-class-name="rowClassName"
-              @change="onListTableChange"
             >
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
@@ -206,6 +205,18 @@
               </template>
             </a-table>
           </a-spin>
+        </div>
+        <div class="org-pager">
+          <a-pagination
+            v-model:current="listPage"
+            v-model:page-size="listPageSize"
+            :total="listRows.length"
+            :page-size-options="['10', '20', '50', '100']"
+            :show-total="(t: number) => `共 ${t} 个节点`"
+            show-size-changer
+            size="small"
+            @show-size-change="onListPageSizeChange"
+          />
         </div>
       </section>
     </div>
@@ -638,22 +649,22 @@ const listRows = computed<OrgNode[]>(() => {
   return rows
 })
 
-/* 右侧列表分页：listRows 已平铺，交给 a-table 前端分页；分页条由 ft-bottom 固定到右下角 */
+/* 右侧列表分页：表格区只管纵横滚动，分页条独立贴面板右下，横向滚动条落在分页上方 */
 const listPage = ref(1)
 const listPageSize = ref(20)
-const pagination = computed(() => ({
-  current: listPage.value,
-  pageSize: listPageSize.value,
-  total: listRows.value.length,
-  showSizeChanger: true,
-  showTotal: (t: number) => `共 ${t} 个节点`
-}))
-/** 切换左侧选中节点后，列表内容变了，回到第一页 */
-watch(selectedRoot, () => { listPage.value = 1 })
-function onListTableChange(p: { current?: number; pageSize?: number }) {
-  if (p.current) listPage.value = p.current
-  if (p.pageSize) listPageSize.value = p.pageSize
+const pagedRows = computed(() => {
+  const start = (listPage.value - 1) * listPageSize.value
+  return listRows.value.slice(start, start + listPageSize.value)
+})
+function onListPageSizeChange() {
+  listPage.value = 1
 }
+/** 切换左侧选中节点、搜索或切每页条数后，列表内容变了，回到第一页 */
+watch(selectedRoot, () => { listPage.value = 1 })
+watch(listRows, (list) => {
+  const maxPage = Math.max(1, Math.ceil(list.length / listPageSize.value))
+  if (listPage.value > maxPage) listPage.value = maxPage
+})
 
 function toTree(list: OrgNode[]): TreeItem[] {
   return list.map((n) => ({
@@ -671,6 +682,7 @@ function walk(list: OrgNode[]) {
 }
 
 async function load(keep = true) {
+  listPage.value = 1
   loading.value = true
   try {
     const data = await orgTree(keyword.value || undefined)
@@ -1158,6 +1170,33 @@ onMounted(() => {
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+/* 滚动条固定：表格区独立纵横滚动，分页条独立贴面板右下，横向滚动条落在分页上方。
+   分页条不再放进表格内部 sticky，避免与操作列/最后一行“穿模”叠加。 */
+.panel-body.table-body.org-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+}
+.org-scroll > .ant-spin-nested-loading,
+.org-scroll > .ant-spin-nested-loading > .ant-spin-container,
+.org-scroll .ant-table-wrapper,
+.org-scroll .ant-table-wrapper .ant-spin-container,
+.org-scroll .ant-table-wrapper .ant-table {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.org-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border, #eef0f4);
+  background: var(--panel-bg, #fff);
 }
 
 .head-title {

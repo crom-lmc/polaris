@@ -33,15 +33,14 @@
         <a-button v-if="store.can('approval:manage:register-scene')" type="primary" @click="openScene()">{{ store.permName('approval:manage:register-scene', '注册场景') }}</a-button>
       </div>
 
-      <div class="as-table-wrap ft-scroll ft-bottom">
+      <div class="as-table-wrap ft-scroll as-table-scroll" style="--ft-min-width: 980px">
         <a-table
           :columns="sceneColumns"
-          :data-source="filteredScenes"
+          :data-source="pagedScenes"
           :loading="sceneLoading"
           row-key="bizType"
           size="small"
           :pagination="false"
-          :scroll="{ x: 880 }"
           class="as-table ft-table"
         >
           <template #bodyCell="{ column, record }">
@@ -90,9 +89,21 @@
           </template>
         </a-table>
       </div>
+      <div class="list-pager">
+        <a-pagination
+          v-model:current="pageNum"
+          v-model:page-size="pageSize"
+          :total="filteredScenes.length"
+          :page-size-options="['10', '20', '50', '100']"
+          :show-total="(total: number) => `共 ${total} 条`"
+          show-size-changer
+          size="small"
+          @show-size-change="onPageSizeChange"
+        />
+      </div>
 
       <a-empty
-        v-if="filteredScenes.length === 0 && !sceneLoading"
+        v-if="pagedScenes.length === 0 && !sceneLoading"
         :description="selectedScene ? '该业务场景不存在' : (selectedApp ? '该应用下暂无业务场景' : '暂无业务场景')"
       />
     </a-layout-content>
@@ -266,6 +277,18 @@ const filteredScenes = computed(() => {
   return list.filter((s) => (s.bizType || '').toLowerCase().includes(kw) || (s.bizName || '').toLowerCase().includes(kw))
 })
 
+/** 列表分页：表格区只管纵横滚动，分页条独立贴内容区右下，横向滚动条落在分页上方 */
+const pageNum = ref(1)
+const pageSize = ref(20)
+const pagedScenes = computed(() => {
+  const start = (pageNum.value - 1) * pageSize.value
+  return filteredScenes.value.slice(start, start + pageSize.value)
+})
+function onPageSizeChange() {
+  pageNum.value = 1
+}
+watch(search, () => { pageNum.value = 1 })
+
 const sceneColumns = [
   { title: '业务类型', key: 'bizType', width: 180 },
   { title: '业务名称', dataIndex: 'bizName', width: 150 },
@@ -277,6 +300,7 @@ const sceneColumns = [
 ]
 
 async function loadScenes() {
+  pageNum.value = 1
   sceneLoading.value = true
   try {
     scenes.value = (await listScenes()) || []
@@ -296,6 +320,7 @@ async function loadApps() {
 }
 
 function onSelect(keys: string[]) {
+  pageNum.value = 1
   const key = keys[0]
   if (!key) return
   if (key.startsWith('scene:')) {
@@ -439,6 +464,7 @@ async function saveScene() {
 
 /** 取消筛选，回到默认的全量视图 */
 function clearSelect() {
+  pageNum.value = 1
   selectedApp.value = ''
   selectedAppName.value = ''
   selectedScene.value = ''
@@ -471,12 +497,32 @@ onMounted(async () => {
   margin-bottom: 12px;
   flex: 0 0 auto;
 }
-/* 滚动条固定：表格容器走 ft-scroll ft-bottom 的 flex 链，表格内容区撑满剩余高度，
-   横向滚动条落在可视区底部；ft-table 让操作列 sticky right、按钮不换行。 */
+/* 滚动条固定：表格区独立纵横滚动，横向滚动条落在分页条上方；操作列走 ft-table 的 sticky right */
 .as-table-wrap {
+  flex: 1 1 0%;
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+.as-table-wrap > .ant-table-wrapper {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.as-table-wrap :deep(.ant-spin-nested-loading),
+.as-table-wrap :deep(.ant-spin-container),
+.as-table-wrap :deep(.ant-table) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.list-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border, #eef0f4);
+  background: var(--panel-bg, #fff);
 }
 .as-crumb {
   font-weight: 500;

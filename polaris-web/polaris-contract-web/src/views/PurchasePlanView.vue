@@ -40,14 +40,12 @@ const statusColor: Record<string, string> = {
 const statusOptions = Object.entries(statusLabel).map(([value, label]) => ({ value, label }))
 const queryDeptOptions = computed(() => [...new Set(rows.value.map((r) => r.dept).filter(Boolean))].map((v) => ({ label: v, value: v })))
 
-const pagination = computed(() => ({
-  current: query.page, pageSize: query.size, total: total.value, showSizeChanger: true,
-  showTotal: (t: number) => `共 ${t} 条`, onChange: (p: number, size: number) => {
-    query.page = p
-    query.size = size
-    load()
-  }
-}))
+function onPageChange(page: number, size: number) {
+  // change 同时覆盖翻页与切每页条数；切条数时 antd 会把 page 重置为 1
+  query.page = page
+  query.size = size
+  load()
+}
 
 // 概览统计走后端全量聚合：按当前筛选 + 数据范围统计全部可见单据，不是当前分页
 const stats = ref<PurchasePlanSummary>({ total: 0, amount: 0, pending: 0, converted: 0 })
@@ -335,8 +333,8 @@ onMounted(() => { load(); loadOrgDirectory() })
         <div class="stat-card"><span class="st-label">已转合同</span><strong class="st-value">{{ stats.converted }} 份</strong><span class="st-foot"><b>全部</b></span></div>
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
-               :pagination="pagination" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1800 } : undefined" style="--ft-min-width: 1800px">
+               :pagination="false" :class="{ 'tbl-empty-mode': !loading && !rows.length }"
+               style="--ft-min-width: 1800px">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'title'">
             <a-tooltip :title="record.title"><span class="cell-ellipsis">{{ record.title }}</span></a-tooltip>
@@ -377,6 +375,18 @@ onMounted(() => { load(); loadOrgDirectory() })
         <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无采购计划" /></div></template>
       </a-table>
     </section>
+    <div class="list-pager">
+      <a-pagination
+        :current="query.page"
+        :page-size="query.size"
+        :total="total"
+        :page-size-options="['10', '20', '50', '100']"
+        :show-total="(t: number) => `共 ${t} 条`"
+        show-size-changer
+        size="small"
+        @change="onPageChange"
+      />
+    </div>
 
     <a-drawer v-model:open="detailOpen" title="采购计划详情" :width="drawerWidth" placement="right">
       <a-spin :spinning="detailLoading">

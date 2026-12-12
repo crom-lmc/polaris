@@ -26,8 +26,8 @@
         </div>
       </aside>
 
-      <section class="panel embed-main">
-        <div class="panel-head">
+      <section class="panel embed-main ft-grow">
+        <div class="panel-head ft-head">
           <span>埋点配置</span>
           <a-space :size="8">
             <a-input
@@ -41,15 +41,16 @@
           </a-space>
         </div>
 
-        <div class="panel-body table-body" :class="{ 'empty-fill': !loading && !filteredRows.length }">
+        <div class="panel-body table-body embed-scroll ft-table"
+             :class="{ 'empty-fill': !loading && !pagedRows.length }" style="--ft-min-width: 1000px">
           <a-table
             :columns="columns"
-            :data-source="filteredRows"
+            :data-source="pagedRows"
             :loading="loading"
             row-key="id"
             size="small"
             :pagination="false"
-            :class="{ 'tbl-empty-mode': !loading && !filteredRows.length }"
+            :class="{ 'tbl-empty-mode': !loading && !pagedRows.length }"
           >
             <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无数据" /></div></template>
             <template #bodyCell="{ column, record }">
@@ -68,6 +69,18 @@
               </template>
             </template>
           </a-table>
+        </div>
+        <div class="embed-pager">
+          <a-pagination
+            v-model:current="pageNum"
+            v-model:page-size="pageSize"
+            :total="filteredRows.length"
+            :page-size-options="['10', '20', '50', '100']"
+            :show-total="(total: number) => `共 ${total} 条`"
+            show-size-changer
+            size="small"
+            @show-size-change="onPageSizeChange"
+          />
         </div>
       </section>
     </div>
@@ -381,7 +394,8 @@
             </a-form-item>
             <a-form-item v-else-if="plainKind === 'number'" :label="current?.name || '数值'">
               <a-input-number v-model:value="plainNumber" :min="PLAIN_NUMBER_RANGE[currentCode]?.min ?? 0"
-                              :max="PLAIN_NUMBER_RANGE[currentCode]?.max ?? 1000000" :disabled="isReadonly"
+                              :max="PLAIN_NUMBER_RANGE[currentCode]?.max ?? 1000000"
+                              :step="PLAIN_NUMBER_STEP[currentCode] ?? 1" :disabled="isReadonly"
                               style="width: 220px" @change="syncPlainValue" />
               <span class="muted switch-tip">取值范围由埋点定义，超限自动收敛；业务服务另有内置兜底值</span>
             </a-form-item>
@@ -607,6 +621,19 @@ const CONTRACT_RECEIPT_APPROVAL_KEY = 'contract.receipt.approval-amount'
 const CONTRACT_SALES_CREDIT_KEY = 'contract.sales.credit-check'
 const CONTRACT_CHANGE_MAX_KEY = 'contract.change.max-times'
 const CONTRACT_MATERIAL_PATTERN_KEY = 'contract.material.code-pattern'
+/** 资产域埋点：审批开关、折旧月数、报废审批线与账实核对容差（业务服务直读裸值） */
+const ASSET_APPROVAL_ENABLED_KEY = 'asset.approval.enabled'
+const ASSET_DEPRECIATION_MONTHS_KEY = 'asset.depreciation.months'
+const ASSET_DISPOSAL_APPROVAL_KEY = 'asset.disposal.approval-amount'
+const ASSET_RECONCILE_TOLERANCE_KEY = 'asset.reconcile.tolerance'
+/** 服务台埋点：工单审批开关与采购类工单审批线 */
+const SERVICE_APPROVAL_ENABLED_KEY = 'service.approval.enabled'
+const SERVICE_TICKET_APPROVAL_KEY = 'service.ticket.approval-amount'
+/** 知识库埋点：审批/评论开关、审计日志保留天数与发布审批线 */
+const WIKI_APPROVAL_ENABLED_KEY = 'wiki.approval.enabled'
+const WIKI_COMMENT_ENABLED_KEY = 'wiki.comment.enabled'
+const WIKI_AUDIT_KEEP_KEY = 'wiki.audit.log-keep'
+const WIKI_PUBLISH_APPROVAL_KEY = 'wiki.publish.approval-amount'
 
 /** plain 编辑器：按 key 决定控件类型与取值范围，保存裸 JSON 值（不包一层对象） */
 type PlainKind = 'bool' | 'number' | 'enum' | 'json'
@@ -616,6 +643,9 @@ const PLAIN_KEYS: Record<string, PlainKind> = {
   [CONTRACT_ALLOW_OVER_KEY]: 'bool',
   [CONTRACT_ACCEPT_REQUIRED_KEY]: 'bool',
   [CONTRACT_SALES_CREDIT_KEY]: 'bool',
+  [ASSET_APPROVAL_ENABLED_KEY]: 'bool',
+  [SERVICE_APPROVAL_ENABLED_KEY]: 'bool',
+  [WIKI_COMMENT_ENABLED_KEY]: 'bool',
   [FINANCE_ALERT_RATIO_KEY]: 'number',
   [FINANCE_APPROVAL_AMOUNT_KEY]: 'number',
   [FINANCE_AR_AP_APPROVAL_AMOUNT_KEY]: 'number',
@@ -625,6 +655,12 @@ const PLAIN_KEYS: Record<string, PlainKind> = {
   [CONTRACT_PAYMENT_APPROVAL_KEY]: 'number',
   [CONTRACT_RECEIPT_APPROVAL_KEY]: 'number',
   [CONTRACT_CHANGE_MAX_KEY]: 'number',
+  [ASSET_DEPRECIATION_MONTHS_KEY]: 'number',
+  [ASSET_DISPOSAL_APPROVAL_KEY]: 'number',
+  [ASSET_RECONCILE_TOLERANCE_KEY]: 'number',
+  [SERVICE_TICKET_APPROVAL_KEY]: 'number',
+  [WIKI_AUDIT_KEEP_KEY]: 'number',
+  [WIKI_PUBLISH_APPROVAL_KEY]: 'number',
   [FINANCE_CONTROL_MODE_KEY]: 'enum',
   [FINANCE_WRITEOFF_MODE_KEY]: 'enum',
   [FINANCE_AGING_BUCKETS_KEY]: 'json',
@@ -643,7 +679,35 @@ const PLAIN_NUMBER_RANGE: Record<string, { min: number; max: number }> = {
   [CONTRACT_PURCHASE_APPROVAL_KEY]: { min: 0, max: 100000000 },
   [CONTRACT_PAYMENT_APPROVAL_KEY]: { min: 0, max: 100000000 },
   [CONTRACT_RECEIPT_APPROVAL_KEY]: { min: 0, max: 100000000 },
-  [CONTRACT_CHANGE_MAX_KEY]: { min: 0, max: 100 }
+  [CONTRACT_CHANGE_MAX_KEY]: { min: 0, max: 100 },
+  [ASSET_DEPRECIATION_MONTHS_KEY]: { min: 1, max: 600 },
+  [ASSET_DISPOSAL_APPROVAL_KEY]: { min: 0, max: 100000000 },
+  [ASSET_RECONCILE_TOLERANCE_KEY]: { min: 0, max: 1 },
+  [SERVICE_TICKET_APPROVAL_KEY]: { min: 0, max: 100000000 },
+  [WIKI_AUDIT_KEEP_KEY]: { min: 1, max: 3650 },
+  [WIKI_PUBLISH_APPROVAL_KEY]: { min: 0, max: 100000000 }
+}
+/** 数值埋点步长：容差类需小数步进，其余整数 */
+const PLAIN_NUMBER_STEP: Record<string, number> = {
+  [ASSET_RECONCILE_TOLERANCE_KEY]: 0.01
+}
+/** 数值埋点缺省值：仅当解析到 0/空时使用，按 key 独立配置 */
+const PLAIN_NUMBER_DEFAULT: Record<string, number> = {
+  [FINANCE_ALERT_RATIO_KEY]: 80,
+  [FINANCE_APPROVAL_AMOUNT_KEY]: 5000,
+  [FINANCE_AR_AP_APPROVAL_AMOUNT_KEY]: 50000,
+  [FINANCE_CLOSE_DAY_KEY]: 5,
+  [CONTRACT_PAYMENT_REMIND_KEY]: 7,
+  [CONTRACT_PURCHASE_APPROVAL_KEY]: 100000,
+  [CONTRACT_PAYMENT_APPROVAL_KEY]: 50000,
+  [CONTRACT_RECEIPT_APPROVAL_KEY]: 50000,
+  [CONTRACT_CHANGE_MAX_KEY]: 3,
+  [ASSET_DEPRECIATION_MONTHS_KEY]: 60,
+  [ASSET_DISPOSAL_APPROVAL_KEY]: 50000,
+  [ASSET_RECONCILE_TOLERANCE_KEY]: 0.01,
+  [SERVICE_TICKET_APPROVAL_KEY]: 50000,
+  [WIKI_AUDIT_KEEP_KEY]: 180,
+  [WIKI_PUBLISH_APPROVAL_KEY]: 100000
 }
 const COMMON_APP = '__common__'
 
@@ -772,6 +836,7 @@ const selectedKey = computed(() => {
 })
 
 function onSelect(keys: (string | number)[]) {
+  pageNum.value = 1
   const key = String(keys[0] || 'root')
   if (key === 'root' || !key) {
     selectedApp.value = ''
@@ -793,6 +858,17 @@ const filteredRows = computed(() => {
   if (selectedModule.value) list = list.filter((r) => (r.module || '未分类') === selectedModule.value)
   return list
 })
+
+/** 列表分页：表格容器只负责纵横滚动，分页条独立贴右下，横向滚动条自然留在分页上方 */
+const pageNum = ref(1)
+const pageSize = ref(20)
+const pagedRows = computed(() => {
+  const start = (pageNum.value - 1) * pageSize.value
+  return filteredRows.value.slice(start, start + pageSize.value)
+})
+function onPageSizeChange() {
+  pageNum.value = 1
+}
 
 /* ---------------- 新增 / 查看 / 编辑 ---------------- */
 
@@ -845,6 +921,7 @@ const EDITOR_BY_CODE: Record<string, EmbedEditor> = {
   [MEETING_NO_SHOW_RULE_KEY]: 'noShowRule',
   [FORUM_LOTTERY_KEY]: 'switch',
   [FORUM_EXCHANGE_KEY]: 'switch',
+  [WIKI_APPROVAL_ENABLED_KEY]: 'switch',
   [SLA_HOURS_KEY]: 'slaHours',
   ...Object.fromEntries(Object.keys(PLAIN_KEYS).map(k => [k, 'plain']))
 }
@@ -1200,14 +1277,7 @@ function applyStructured(code: string, raw: string) {
     plainEnum.value = typeof parsed === 'string' ? parsed : (PLAIN_ENUM_OPTIONS[code]?.[0] || '')
     plainJson.value = raw || ''
     if (kind === 'number' && !plainNumber.value) {
-      plainNumber.value = code === FINANCE_ALERT_RATIO_KEY ? 80
-        : code === FINANCE_APPROVAL_AMOUNT_KEY ? 5000
-        : code === FINANCE_AR_AP_APPROVAL_AMOUNT_KEY ? 50000
-        : code === FINANCE_CLOSE_DAY_KEY ? 5
-        : code === CONTRACT_PAYMENT_REMIND_KEY ? 7
-        : code === CONTRACT_PURCHASE_APPROVAL_KEY ? 100000
-        : code === CONTRACT_PAYMENT_APPROVAL_KEY ? 50000
-        : code === CONTRACT_RECEIPT_APPROVAL_KEY ? 50000 : 3
+      plainNumber.value = PLAIN_NUMBER_DEFAULT[code] ?? 0
     }
     if (kind === 'enum' && !plainEnum.value) plainEnum.value = PLAIN_ENUM_OPTIONS[code]?.[0] || ''
   } else if (code === RECEIVER_KEY) {
@@ -1218,7 +1288,8 @@ function applyStructured(code: string, raw: string) {
     roleCodes.value = Array.isArray(obj.roleCodes) ? obj.roleCodes.map(String) : []
   } else if (code === DEFAULT_APPS_KEY) {
     defaultApps.value = Array.isArray(obj.apps) ? obj.apps.map(String) : []
-  } else if (code === MOCK_ENABLED_KEY || code === FORUM_LOTTERY_KEY || code === FORUM_EXCHANGE_KEY) {
+  } else if (code === MOCK_ENABLED_KEY || code === FORUM_LOTTERY_KEY
+    || code === FORUM_EXCHANGE_KEY || code === WIKI_APPROVAL_ENABLED_KEY) {
     mockEnabled.value = obj.enabled === true
   } else if (code === MAX_LEVELS_KEY || code === MEETING_MAX_ADVANCE_KEY
       || code === MEETING_NO_SHOW_GRACE_KEY || code === MEETING_MAX_DURATION_KEY) {
@@ -1504,6 +1575,7 @@ async function loadApps() {
 }
 
 async function load() {
+  pageNum.value = 1
   loading.value = true
   try {
     rows.value = await listEmbedPoints(keyword.value || undefined)
@@ -1518,7 +1590,8 @@ async function load() {
 <style scoped>
 /* 左树 + 右表：与消息配置同一套外壳尺寸，保证两页视觉一致 */
 .embed-page {
-  height: 100%;
+  height: calc(100vh - 96px);
+  max-height: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -1555,6 +1628,36 @@ async function load() {
 .embed-main {
   flex: 1;
   min-width: 0;
+}
+
+/* 埋点列表：表格区独立纵横滚动，横向滚动条落在分页条上方；操作列用 ft-table 的 sticky right 固定 */
+/* 覆盖全局 .panel-body.table-body 的 overflow-x:hidden —— 固定列方案需要外层容器承担横向滚动 */
+.panel-body.table-body.embed-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+}
+.embed-scroll > .ant-table-wrapper {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.embed-scroll :deep(.ant-spin-nested-loading),
+.embed-scroll :deep(.ant-spin-container),
+.embed-scroll :deep(.ant-table) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.embed-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border, #eef0f4);
+  background: var(--panel-bg, #fff);
 }
 
 /* 历史抽屉：表格占满剩余高度，分页固定在最下方 */

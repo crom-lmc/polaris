@@ -60,11 +60,6 @@ const columns = [
   { title: '报销日期', dataIndex: 'date', key: 'date', width: 110 },
   { title: '操作', key: 'action', width: 365 }
 ]
-const pagination = () => ({
-  current: page.value, pageSize: size.value, total: total.value,
-  showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`
-})
-
 async function load() {
   loading.value = true
   try {
@@ -78,10 +73,10 @@ async function load() {
   } catch (e: any) { message.error(e?.message || '加载报销单失败') }
   finally { loading.value = false }
 }
-function onTableChange(p: any) {
-  const changed = p.pageSize !== size.value
-  page.value = changed ? 1 : p.current
-  size.value = p.pageSize
+function onPageChange(current: number, pageSize: number) {
+  // change 同时覆盖翻页与切每页条数；切条数时 antd 会把 current 重置为 1
+  page.value = current
+  size.value = pageSize
   load()
 }
 function reset() {
@@ -295,9 +290,8 @@ async function saveAndSubmit() {
     </section>
     <section class="ft-scroll ft-bottom">
       <a-table class="ft-table" style="--ft-min-width: 1865px" row-key="id" :columns="columns" :data-source="rows"
-               :loading="loading" :pagination="pagination()" @change="onTableChange"
-               :class="{ 'tbl-empty-mode': !loading && !rows.length }"
-               :scroll="rows.length ? { x: 1865 } : undefined">
+               :loading="loading" :pagination="false"
+               :class="{ 'tbl-empty-mode': !loading && !rows.length }">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'no'">
             <a-tooltip :title="record.no"><span class="cell-ellipsis">{{ record.no }}</span></a-tooltip>
@@ -345,6 +339,18 @@ async function saveAndSubmit() {
         <template #emptyText><div class="tbl-empty"><a-empty v-if="!loading" description="暂无报销单" /></div></template>
       </a-table>
     </section>
+    <div class="list-pager">
+      <a-pagination
+        :current="page"
+        :page-size="size"
+        :total="total"
+        :page-size-options="['10', '20', '50', '100']"
+        :show-total="(t: number) => `共 ${t} 条`"
+        show-size-changer
+        size="small"
+        @change="onPageChange"
+      />
+    </div>
 
     <a-drawer v-model:open="drawerOpen" title="发起报销申请" :width="620" placement="right">
       <a-form layout="vertical">

@@ -32,15 +32,16 @@
         <a-button v-if="store.can('approval:manage:create-point')" type="primary" :disabled="!bizTypeOptions.length" @click="openCreate">{{ store.permName('approval:manage:create-point', '新增业务点') }}</a-button>
       </div>
 
-      <a-table
-        v-if="filteredPoints.length"
-        :columns="columns"
-        :data-source="filteredPoints"
-        :row-key="(r: any) => `${r.bizType}::${r.code}`"
-        size="small"
-        :pagination="false"
-        class="bp-table"
-      >
+      <div class="bp-table-wrap ft-scroll bp-table-scroll" style="--ft-min-width: 920px" v-if="filteredPoints.length">
+        <a-table
+          v-if="pagedPoints.length"
+          :columns="columns"
+          :data-source="pagedPoints"
+          :row-key="(r: any) => `${r.bizType}::${r.code}`"
+          size="small"
+          :pagination="false"
+          class="bp-table ft-table"
+        >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'index'">{{ record.__i }}</template>
           <template v-else-if="column.key === 'name'">
@@ -87,10 +88,23 @@
             </a-popconfirm>
           </template>
         </template>
-      </a-table>
+        </a-table>
+      </div>
+      <div class="list-pager" v-if="filteredPoints.length">
+        <a-pagination
+          v-model:current="pageNum"
+          v-model:page-size="pageSize"
+          :total="filteredPoints.length"
+          :page-size-options="['10', '20', '50', '100']"
+          :show-total="(total: number) => `共 ${total} 条`"
+          show-size-changer
+          size="small"
+          @show-size-change="onPageSizeChange"
+        />
+      </div>
 
       <a-empty
-        v-else
+        v-if="!filteredPoints.length"
         class="bp-empty"
         :description="search ? '没有匹配的业务点' : '暂无业务点，点击右上角新增'"
       />
@@ -387,6 +401,7 @@ function parsePoints(scene?: BizScene): BusinessPoint[] {
 
 /** 全量业务点：遍历所有业务场景的 formSchema，打上归属。进来默认不过滤、展示全部。 */
 function rebuildPoints() {
+  pageNum.value = 1
   const rows: PointRow[] = []
   for (const s of scenes.value) {
     const info = bizIndex.value.get(s.bizType)
@@ -430,6 +445,22 @@ const filteredPoints = computed(() => {
   return list.map((p, i) => ({ ...p, __i: i + 1 }))
 })
 
+/** 列表分页：表格区只管纵横滚动，分页条独立贴内容区右下，横向滚动条落在分页上方 */
+const pageNum = ref(1)
+const pageSize = ref(20)
+const pagedPoints = computed(() => {
+  const start = (pageNum.value - 1) * pageSize.value
+  return filteredPoints.value.slice(start, start + pageSize.value)
+})
+function onPageSizeChange() {
+  pageNum.value = 1
+}
+watch(search, () => { pageNum.value = 1 })
+watch(filteredPoints, (list) => {
+  const maxPage = Math.max(1, Math.ceil(list.length / pageSize.value))
+  if (pageNum.value > maxPage) pageNum.value = maxPage
+})
+
 const columns = [
   { title: '序号', key: 'index', width: 64 },
   { title: '业务点名称', dataIndex: 'name', key: 'name' },
@@ -442,6 +473,7 @@ const columns = [
 
 function onSelect(keys: (string | number)[]) {
   // 再次点击已选中节点会取消选中（keys 为空），统一回到根节点 = 全量
+  pageNum.value = 1
   const key = String(keys[0] || 'root')
   selectedKey.value = key
   selectedAppCode.value = ''
@@ -780,7 +812,8 @@ async function fetchAppsSafe(): Promise<AppBrief[]> {
 }
 .bp-content {
   padding: 16px;
-  overflow: auto;
+  /* 滚动只发生在表格容器（.ft-scroll），外层不再自己滚，避免横向滚动条随内容下移 */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -813,6 +846,33 @@ async function fetchAppsSafe(): Promise<AppBrief[]> {
 .bp-search {
   width: 220px;
   margin-left: auto;
+}
+/* 滚动条固定：表格区独立纵横滚动，横向滚动条落在分页条上方；操作列走 ft-table 的 sticky right */
+.bp-table-wrap {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.bp-table-wrap > .ant-table-wrapper {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.bp-table-wrap :deep(.ant-spin-nested-loading),
+.bp-table-wrap :deep(.ant-spin-container),
+.bp-table-wrap :deep(.ant-table) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.list-pager {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 14px;
+  border-top: 1px solid var(--panel-border, #eef0f4);
+  background: var(--panel-bg, #fff);
 }
 .bp-table {
   background: var(--color-background-primary, #fff);
