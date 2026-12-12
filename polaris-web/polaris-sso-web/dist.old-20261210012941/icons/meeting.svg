@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星会·会议管理">
-                        <defs><linearGradient id="g-orange2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FB923C"/><stop offset="100%" stop-color="#C2410C"/></linearGradient></defs>
-  <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-orange2)" stroke-width="2" opacity="0.25"/>
-                        <circle cx="50" cy="45" r="15" fill="url(#g-orange2)" opacity="0.6"/>
-                        <circle cx="40" cy="60" r="15" fill="url(#g-orange2)" opacity="0.6"/>
-                        <circle cx="60" cy="60" r="15" fill="url(#g-orange2)" opacity="0.6"/>
-                        <circle cx="50" cy="55" r="5" fill="#FFFFFF"/>
-                    </svg>

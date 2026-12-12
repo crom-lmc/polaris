@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星知·知识库">
-  <defs><linearGradient id="g-blue2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#93C5FD"/><stop offset="100%" stop-color="#2F54EB"/></linearGradient></defs>
-  <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-blue2)" stroke-width="2" opacity="0.25"/>
-  <path d="M 22 28 C 30 24 38 24 50 30 C 62 24 70 24 78 28 L 78 72 C 70 68 62 68 50 74 C 38 68 30 68 22 72 Z" fill="url(#g-blue2)" opacity="0.2"/>
-  <path d="M 22 28 C 30 24 38 24 50 30 C 62 24 70 24 78 28 L 78 72 C 70 68 62 68 50 74 C 38 68 30 68 22 72 Z" fill="none" stroke="url(#g-blue2)" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M 50 30 L 50 74" fill="none" stroke="url(#g-blue2)" stroke-width="2"/>
-  <path d="M 50 10 L 53 17 L 60.5 18 L 55 23 L 56.3 30.5 L 50 27 L 43.7 30.5 L 45 23 L 39.5 18 L 47 17 Z" fill="#FBBF24"/>
-</svg>

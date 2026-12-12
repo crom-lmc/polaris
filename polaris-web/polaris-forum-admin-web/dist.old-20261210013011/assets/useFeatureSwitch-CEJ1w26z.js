@@ -1,1 +1,0 @@
-import{o as u,aT as o,r}from"./index-qE-bzZpx.js";const e=r(!0),t=r(!0);function l(){async function a(){try{const n=await o();e.value=n.lotteryEnabled,t.value=n.exchangeEnabled}catch{e.value=!0,t.value=!0}}return u(()=>{a()}),{lotteryEnabled:e,exchangeEnabled:t,loadFeatureSwitch:a}}export{l as u};

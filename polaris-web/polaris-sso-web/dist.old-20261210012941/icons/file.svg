@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星云·存储中心">
-                        <defs><linearGradient id="g-blue3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#2563EB"/></linearGradient></defs>
-  <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-blue3)" stroke-width="2" opacity="0.25"/>
-                        <path d="M 50 20 A 30 30 0 0 1 80 50 A 30 30 0 0 1 50 80 A 30 30 0 0 1 20 50 A 30 30 0 0 1 50 20 Z" fill="none" stroke="url(#g-blue3)" stroke-width="6" opacity="0.2"/>
-                        <circle cx="50" cy="50" r="22" fill="url(#g-blue3)" opacity="0.8"/>
-                        <circle cx="50" cy="50" r="12" fill="#FFFFFF"/>
-                    </svg>

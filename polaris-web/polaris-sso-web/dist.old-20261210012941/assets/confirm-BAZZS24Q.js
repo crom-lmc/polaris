@@ -1,1 +1,0 @@
-import{M as n}from"./index-Dxe-wFlW.js";function o(e){n.confirm({title:e.title,content:e.content,okText:e.okText??"确定",okType:e.okType??"primary",cancelText:"取消",centered:!0,onOk:e.onOk})}export{o as c};

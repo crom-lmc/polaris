@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星典·配置中心">
-                        <defs><linearGradient id="g-purple1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#C084FC"/><stop offset="100%" stop-color="#7E22CE"/></linearGradient></defs>
-                        <circle cx="50" cy="50" r="30" fill="url(#g-purple1)" opacity="0.1"/>
-                        <rect x="35" y="25" width="30" height="45" rx="5" fill="url(#g-purple1)"/>
-                        <path d="M 42 40 L 58 40 M 42 50 L 58 50" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-                        <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-purple1)" stroke-width="2" opacity="0.3"/>
-                    </svg>

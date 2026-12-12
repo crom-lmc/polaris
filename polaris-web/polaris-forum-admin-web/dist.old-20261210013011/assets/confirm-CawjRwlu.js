@@ -1,1 +1,0 @@
-import{O as t}from"./index-qE-bzZpx.js";function n(e){t.confirm({title:e.title,content:e.content,okText:e.okText||"确定",okType:e.okType||"primary",cancelText:"取消",centered:!0,onOk:e.onOk})}export{n as c};

@@ -1,1 +1,0 @@
-import{o as s,p as a,r}from"./index-D7ghIqg0.js";function c(t=768){const o=r(!1);let e=null;const n=()=>{o.value=!!(e!=null&&e.matches)};return s(()=>{e=window.matchMedia(`(max-width: ${t-1}px)`),n(),e.addEventListener("change",n)}),a(()=>e==null?void 0:e.removeEventListener("change",n)),o}export{c as u};
