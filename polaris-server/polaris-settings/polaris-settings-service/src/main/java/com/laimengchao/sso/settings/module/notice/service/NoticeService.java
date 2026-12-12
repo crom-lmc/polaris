@@ -55,6 +55,12 @@ public interface NoticeService {
     /** 审批单办结后，把该单下的待办消息一并置为已读，前端待办自然消失 */
     int markBizHandled(String bizType, String bizId);
 
+    /**
+     * 业务单据删除后，移除该单下全部未处理待办（kind=1）。
+     * 走 MyBatis-Plus 逻辑删除，消息中心列表/统计立即不再出现。
+     */
+    int deleteBizTodos(String bizType, String bizId);
+
     long unreadCount(Long accountId, Integer kind);
 
     int markRead(Long accountId, List<Long> ids);

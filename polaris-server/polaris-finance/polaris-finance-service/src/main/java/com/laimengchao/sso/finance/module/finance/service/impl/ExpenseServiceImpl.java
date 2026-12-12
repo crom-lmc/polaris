@@ -27,6 +27,7 @@ import com.laimengchao.sso.finance.module.finance.entity.FinSubject;
 import com.laimengchao.sso.finance.module.finance.mapper.FinExpenseMapper;
 import com.laimengchao.sso.finance.module.finance.mapper.FinSubjectMapper;
 import com.laimengchao.sso.finance.module.finance.support.FinanceApprovalLauncher;
+import com.laimengchao.sso.finance.module.finance.support.FinanceTodoSupport;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
@@ -71,6 +72,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final FinanceApprovalLauncher approvalLauncher;
     private final ApprovalApi approvalApi;
     private final DataScopeService dataScopeService;
+    private final FinanceTodoSupport todoSupport;
 
     /** 走审批引擎的 bizType；超高级审批线时用带 senior 的模板（双 bizType 模式，同 EHR 招聘） */
     public static final String BIZ_EXPENSE = "finance.expense";
@@ -242,6 +244,9 @@ public class ExpenseServiceImpl implements ExpenseService {
         e.setStatus(DRAFT);
         e.setOrgCode(dataScopeService.orgCodeOf(req.getOrgCode()));
         expenseMapper.insert(e);
+        // 报销单保存后生成待办，发给当前制单人；通知失败不影响主流程
+        todoSupport.created(FinanceTodoSupport.BIZ_EXPENSE, FinanceTodoSupport.RULE_EXPENSE,
+                e.getId(), e.getNo(), "费用报销 " + e.getNo(), FinanceTodoSupport.PATH_EXPENSE);
         return toVO(e);
     }
 
@@ -436,6 +441,8 @@ public class ExpenseServiceImpl implements ExpenseService {
             throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的报销单可删除");
         }
         expenseMapper.deleteById(id);
+        // 单据删除时随单移除待办，消息中心不再展示
+        todoSupport.deleted(FinanceTodoSupport.BIZ_EXPENSE, id);
     }
 
     private FinExpense changeStatus(Long id, String from1, String from2, String target) {

@@ -7,6 +7,7 @@ import com.laimengchao.sso.contract.module.contract.service.PartnerBlacklistServ
 import com.laimengchao.sso.contract.module.contract.service.PaymentPlanService;
 import com.laimengchao.sso.contract.module.contract.service.ProjectService;
 import com.laimengchao.sso.contract.module.contract.service.PurchasePlanService;
+import com.laimengchao.sso.contract.module.contract.support.ContractTodoSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -43,6 +44,7 @@ public class InternalApprovalCallbackController {
     private final PaymentPlanService paymentPlanService;
     private final PurchasePlanService purchasePlanService;
     private final ProjectService projectService;
+    private final ContractTodoSupport todoSupport;
 
     @PostMapping("/approval-callback")
     public ResponseEntity<R<Void>> approvalCallback(@RequestBody ApprovalCallbackRequest req) {
@@ -67,6 +69,13 @@ public class InternalApprovalCallbackController {
                 partnerBlacklistService.handleReleaseApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
             } else {
                 log.warn("合同审批回调 bizType 未识别：{}", req.getBizType());
+            }
+            // 待办仅在审批通过时置为已读；驳回/撤回单据仍在办理中，待办保留。
+            // 点击待办本身不置读（前端跳转后由审批结果驱动），项目/黑名单等无本类待办返回 null。
+            boolean pass = Boolean.TRUE.equals(req.getApproved()) || Integer.valueOf(1).equals(req.getResult());
+            String todoBizType = pass ? ContractTodoSupport.todoBizTypeOfApproval(req.getBizType()) : null;
+            if (todoBizType != null && req.getBizId() != null) {
+                todoSupport.handled(todoBizType, req.getBizId());
             }
             return ResponseEntity.ok(R.ok());
         } catch (Exception e) {

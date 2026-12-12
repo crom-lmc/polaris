@@ -372,6 +372,18 @@ public class NoticeServiceImpl implements NoticeService {
                 .set(NoticeMessage::getReadAt, LocalDateTime.now()));
     }
 
+    /** 单据删除：待办随单移除；只删 kind=1 待办，不碰已发通知（kind=2） */
+    @Transactional
+    public int deleteBizTodos(String bizType, String bizId) {
+        if (!StringUtils.hasText(bizType) || !StringUtils.hasText(bizId)) {
+            return 0;
+        }
+        return messageMapper.delete(new LambdaQueryWrapper<NoticeMessage>()
+                .eq(NoticeMessage::getBizType, bizType)
+                .eq(NoticeMessage::getBizId, bizId)
+                .eq(NoticeMessage::getKind, 1));
+    }
+
     public long unreadCount(Long accountId, Integer kind) {
         Long n = messageMapper.selectCount(new LambdaQueryWrapper<NoticeMessage>()
                 .eq(NoticeMessage::getAccountId, accountId)
@@ -385,8 +397,10 @@ public class NoticeServiceImpl implements NoticeService {
         if (ids == null || ids.isEmpty()) {
             return 0;
         }
+        // 待办（kind=1）只能由业务办结（markBizHandled）置读；点击/手动已读只作用于消息（kind=2）
         return messageMapper.update(null, new LambdaUpdateWrapper<NoticeMessage>()
                 .eq(NoticeMessage::getAccountId, accountId)
+                .eq(NoticeMessage::getKind, 2)
                 .isNull(NoticeMessage::getReadAt)
                 .in(NoticeMessage::getId, ids)
                 .set(NoticeMessage::getReadAt, LocalDateTime.now()));
@@ -394,8 +408,10 @@ public class NoticeServiceImpl implements NoticeService {
 
     @Transactional
     public int markAllRead(Long accountId) {
+        // 一键已读只清消息，不动待办；待办必须由业务办理结果驱动
         return messageMapper.update(null, new LambdaUpdateWrapper<NoticeMessage>()
                 .eq(NoticeMessage::getAccountId, accountId)
+                .eq(NoticeMessage::getKind, 2)
                 .isNull(NoticeMessage::getReadAt)
                 .set(NoticeMessage::getReadAt, LocalDateTime.now()));
     }

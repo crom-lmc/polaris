@@ -37,6 +37,10 @@ public interface NoticeApi {
     @PostMapping("/internal/notice/biz-handled")
     R<Integer> bizHandled(@RequestBody NoticeBizHandledRequest dto);
 
+    /** 业务单据删除：移除该单下全部待办（kind=1） */
+    @PostMapping("/internal/notice/biz-delete")
+    R<Integer> bizDelete(@RequestBody NoticeBizHandledRequest dto);
+
     /**
      * 取规则上配置的指定接收人：{accountIds: [...], orgIds: [...]}。
      * 两者都为空表示未配置，由业务方调用时自行决定接收人；orgIds 由业务方按自身组织树展开（含下级）。

@@ -23,6 +23,7 @@ import com.laimengchao.sso.contract.module.contract.mapper.ContractPurchasePlanM
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalInfoSupport;
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalLauncher;
 import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
+import com.laimengchao.sso.contract.module.contract.support.ContractTodoSupport;
 import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.ehr.client.api.EhrOrgApi;
@@ -69,6 +70,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     private final EhrOrgApi ehrOrgApi;
     private final ContractApprovalLauncher approvalLauncher;
     private final ContractApprovalInfoSupport approvalInfoSupport;
+    private final ContractTodoSupport todoSupport;
 
     @Value("${contract.internal-base-url:http://127.0.0.1:9015}")
     private String internalBaseUrl;
@@ -226,6 +228,8 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
                 insertItem(entity, itemReq);
             }
         }
+        todoSupport.created(ContractTodoSupport.BIZ_PLAN, ContractTodoSupport.RULE_PLAN,
+                entity.getId(), entity.getNo(), entity.getTitle(), "/purchase-plan");
         return toVO(entity);
     }
 
@@ -433,6 +437,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         itemMapper.delete(new LambdaQueryWrapper<ContractPurchasePlanItem>()
                 .eq(ContractPurchasePlanItem::getPlanNo, entity.getNo()));
         mapper.deleteById(id);
+        todoSupport.deleted(ContractTodoSupport.BIZ_PLAN, entity.getId());
     }
 
     private void insertItem(ContractPurchasePlan plan, ContractRequests.PurchasePlanItemSaveRequest req) {

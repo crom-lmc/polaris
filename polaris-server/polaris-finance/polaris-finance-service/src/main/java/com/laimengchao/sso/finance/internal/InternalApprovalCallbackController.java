@@ -4,6 +4,7 @@ import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.finance.module.finance.dto.ApprovalCallbackRequest;
 import com.laimengchao.sso.finance.module.finance.service.ArApService;
 import com.laimengchao.sso.finance.module.finance.service.ExpenseService;
+import com.laimengchao.sso.finance.module.finance.support.FinanceTodoSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,7 @@ public class InternalApprovalCallbackController {
 
     private final ExpenseService expenseService;
     private final ArApService arApService;
+    private final FinanceTodoSupport todoSupport;
 
     @PostMapping("/approval-callback")
     public ResponseEntity<R<Void>> approvalCallback(@RequestBody ApprovalCallbackRequest req) {
@@ -46,6 +48,13 @@ public class InternalApprovalCallbackController {
                 arApService.handleApprovalResult(req.getBizId(), req.getApproved(), req.getResult());
             } else {
                 log.warn("财务审批回调 bizType 未识别：{}", req.getBizType());
+            }
+            // 待办仅在审批通过时置为已读；驳回/撤回单据仍在办理中，待办保留。
+            // 点击待办本身不置读（前端跳转后由审批结果驱动）。
+            boolean pass = Boolean.TRUE.equals(req.getApproved()) || Integer.valueOf(1).equals(req.getResult());
+            String todoBizType = pass ? FinanceTodoSupport.todoBizTypeOfApproval(req.getBizType()) : null;
+            if (todoBizType != null && req.getBizId() != null) {
+                todoSupport.handled(todoBizType, req.getBizId());
             }
             return ResponseEntity.ok(R.ok());
         } catch (Exception e) {

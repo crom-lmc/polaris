@@ -28,6 +28,7 @@ import com.laimengchao.sso.contract.module.contract.mapper.ContractPartnerMapper
 import com.laimengchao.sso.contract.module.contract.mapper.ContractProjectMapper;
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalLauncher;
 import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
+import com.laimengchao.sso.contract.module.contract.support.ContractTodoSupport;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.file.client.api.FileApi;
 import com.laimengchao.sso.contract.security.DataScopeService;
@@ -90,6 +91,7 @@ public class ContractServiceImpl implements ContractService {
     private final DataScopeService dataScopeService;
     private final PartnerBlacklistService partnerBlacklistService;
     private final FileApi fileApi;
+    private final ContractTodoSupport todoSupport;
 
     /** 采购合同审批 bizType；超升级线用 senior 模板多一级审批（同 EHR 招聘双 bizType 模式） */
     public static final String BIZ_CONTRACT_PURCHASE = "contract.purchase";
@@ -301,6 +303,9 @@ public class ContractServiceImpl implements ContractService {
         entity.setContractSource("DIRECT");
         entity.setCreatedAt(LocalDateTime.now());
         mapper.insert(entity);
+        todoSupport.created(ContractTodoSupport.BIZ_CONTRACT, ContractTodoSupport.RULE_CONTRACT,
+                entity.getId(), entity.getNo(), entity.getName(),
+                PURCHASE.equals(type) ? "/contract/purchase" : "/contract/sales");
         return decorate(List.of(entity)).get(0);
     }
 
@@ -338,6 +343,9 @@ public class ContractServiceImpl implements ContractService {
         entity.setStatus("DRAFT");
         entity.setCreatedAt(LocalDateTime.now());
         mapper.insert(entity);
+        todoSupport.created(ContractTodoSupport.BIZ_CONTRACT, ContractTodoSupport.RULE_CONTRACT,
+                entity.getId(), entity.getNo(), entity.getName(),
+                PURCHASE.equals(type) ? "/contract/purchase" : "/contract/sales");
         return entity;
     }
 
@@ -642,6 +650,7 @@ public class ContractServiceImpl implements ContractService {
             throw new BizException(ContractErrorCode.CONTRACT_STATUS_INVALID, "合同已有清单或付款计划，禁止删除");
         }
         mapper.deleteById(id);
+        todoSupport.deleted(ContractTodoSupport.BIZ_CONTRACT, entity.getId());
     }
 
     public ContractVOs.ContractStatsVO stats(String type, String status, String keyword,

@@ -23,6 +23,7 @@ import com.laimengchao.sso.contract.module.contract.mapper.ContractItemMapper;
 import com.laimengchao.sso.contract.module.contract.mapper.ContractPaymentPlanMapper;
 import com.laimengchao.sso.contract.module.contract.support.ContractApprovalLauncher;
 import com.laimengchao.sso.contract.module.contract.support.ContractAttachments;
+import com.laimengchao.sso.contract.module.contract.support.ContractTodoSupport;
 import com.laimengchao.sso.contract.module.contract.vo.ContractVOs;
 import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
 import com.laimengchao.sso.contract.security.DataScopeService;
@@ -76,6 +77,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     private final ContractApprovalLauncher approvalLauncher;
     private final com.laimengchao.sso.contract.module.contract.support.ContractApprovalInfoSupport approvalInfoSupport;
     private final BizNoService bizNoService;
+    private final ContractTodoSupport todoSupport;
 
     @Value("${contract.internal-base-url:http://127.0.0.1:9015}")
     private String internalBaseUrl;
@@ -248,6 +250,10 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         entity.setOrgCode(header.getOrgCode());
         entity.setCreatedAt(LocalDateTime.now());
         mapper.insert(entity);
+        todoSupport.created(ContractTodoSupport.BIZ_PAYMENT_PLAN, ContractTodoSupport.RULE_PAYMENT_PLAN,
+                entity.getId(), entity.getNo(),
+                (sales ? "收款计划 " : "付款计划 ") + entity.getNo() + " " + nvl(entity.getSummary(), ""),
+                sales ? "/contract/receipt" : "/contract/payment");
         return toVO(entity);
     }
 
@@ -458,6 +464,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
             throw new BizException(ContractErrorCode.PAYMENT_PLAN_NOT_FOUND, "仅待申请计划可删除");
         }
         mapper.deleteById(id);
+        todoSupport.deleted(ContractTodoSupport.BIZ_PAYMENT_PLAN, entity.getId());
     }
 
     /**

@@ -22,6 +22,7 @@ import com.laimengchao.sso.finance.module.finance.entity.FinArAp;
 import com.laimengchao.sso.finance.module.finance.mapper.FinArApMapper;
 import com.laimengchao.sso.finance.module.finance.support.CurrentUserSupport;
 import com.laimengchao.sso.finance.module.finance.support.FinanceApprovalLauncher;
+import com.laimengchao.sso.finance.module.finance.support.FinanceTodoSupport;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
@@ -72,6 +73,7 @@ public class ArApServiceImpl implements ArApService {
     private final com.laimengchao.sso.file.client.api.FileApi fileApi;
     private final FinanceApprovalLauncher approvalLauncher;
     private final ApprovalApi approvalApi;
+    private final FinanceTodoSupport todoSupport;
 
     @Value("${finance.internal-base-url:http://127.0.0.1:9014}")
     private String internalBaseUrl;
@@ -196,6 +198,13 @@ public class ArApServiceImpl implements ArApService {
         // 手工录入落草稿，提交后走审批中心；内部自动建单（create(req)）仍直接生效
         a.setStatus(strict ? DRAFT : APPROVED);
         arApMapper.insert(a);
+        // 仅手工建单生成待办，发给制单人；内部自动建单直接生效不发待办
+        if (strict) {
+            todoSupport.created(FinanceTodoSupport.BIZ_AR_AP, FinanceTodoSupport.RULE_AR_AP,
+                    a.getId(), a.getNo(),
+                    (AR.equals(a.getType()) ? "应收单 " : "应付单 ") + a.getNo(),
+                    FinanceTodoSupport.PATH_AR_AP);
+        }
         return toVO(a);
     }
 
@@ -681,6 +690,8 @@ public class ArApServiceImpl implements ArApService {
             throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的应收应付单可删除");
         }
         arApMapper.deleteById(id);
+        // 单据删除时随单移除待办，消息中心不再展示
+        todoSupport.deleted(FinanceTodoSupport.BIZ_AR_AP, id);
     }
 
     /** 前端 file_id 列表去重去空，落库为逗号分隔串 */

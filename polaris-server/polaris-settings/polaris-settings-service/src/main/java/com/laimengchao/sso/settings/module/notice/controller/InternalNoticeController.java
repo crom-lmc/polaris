@@ -52,6 +52,12 @@ public class InternalNoticeController {
         return R.ok(noticeService.markBizHandled(req.getBizType(), req.getBizId()));
     }
 
+    /** 业务单据删除：移除该单下全部待办（kind=1），不碰普通通知 */
+    @PostMapping("/biz-delete")
+    public R<Integer> bizDelete(@RequestBody NoticeBizHandledRequest req) {
+        return R.ok(noticeService.deleteBizTodos(req.getBizType(), req.getBizId()));
+    }
+
     /**
      * 取规则上配置的指定接收人：{accountIds: [...], orgIds: [...]}。
      * 两者都为空表示未配置，由业务方调用时自行决定接收人；orgIds 由业务方按自身组织树展开（含下级）。

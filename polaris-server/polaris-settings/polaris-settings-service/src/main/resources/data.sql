@@ -2202,3 +2202,14 @@ INSERT IGNORE INTO `cfg_dict_item` (`id`, `type_code`, `value`, `label`, `sort`,
 
 -- 服务台 SLA 阈值：全局默认必填（24 小时，禁删禁停用）；分类/事项按需在配置页覆盖
 INSERT IGNORE INTO `cfg_sla_threshold` (`id`,`scope`,`target_code`,`target_name`,`sla_hours`,`enabled`,`built_in`,`sort`,`deleted`,`created_at`,`updated_at`) VALUES (2026120400000001901,'GLOBAL','','全局默认',24,1,1,0,0,NOW(),NOW());
+
+-- 合同平台单据待办：保存后发给制单人，审批终审后置读，单据删除随单移除
+INSERT IGNORE INTO `cfg_notice_rule` (`id`,`code`,`app_code`,`module`,`name`,`title_tpl`,`content_tpl`,`channel`,`email`,`enabled`,`built_in`,`sort`,`receiver_account_ids`,`receiver_org_ids`,`deleted`,`created_at`,`updated_at`) VALUES
+(11441,'contract.plan.todo','contract','合同平台','采购计划待办','待办：采购计划 {bizNo}','采购计划「{title}」（{bizNo}）已保存，申请人：{applicantName}。请及时处理。详情：{link}',1,0,1,1,10,'','',0,NOW(),NOW()),
+(11442,'contract.contract.todo','contract','合同平台','合同待办','待办：合同 {bizNo}','合同「{title}」（{bizNo}）已保存，申请人：{applicantName}。请及时处理。详情：{link}',1,0,1,1,11,'','',0,NOW(),NOW()),
+(11443,'contract.payment-plan.todo','contract','合同平台','收付款计划待办','待办：收付款计划 {bizNo}','收付款计划「{title}」（{bizNo}）已保存，申请人：{applicantName}。请及时处理。详情：{link}',1,0,1,1,12,'','',0,NOW(),NOW());
+
+-- 财务中心单据待办：报销单 / 应收应付单保存后发给制单人，审批终审后置读，单据删除随单移除
+INSERT IGNORE INTO `cfg_notice_rule` (`id`,`code`,`app_code`,`module`,`name`,`title_tpl`,`content_tpl`,`channel`,`email`,`enabled`,`built_in`,`sort`,`receiver_account_ids`,`receiver_org_ids`,`deleted`,`created_at`,`updated_at`) VALUES
+(11451,'finance.expense.todo','finance','财务中心','费用报销待办','待办：费用报销 {bizNo}','费用报销「{title}」（{bizNo}）已保存，申请人：{applicantName}。请及时处理。详情：{link}',1,0,1,1,13,'','',0,NOW(),NOW()),
+(11452,'finance.ar-ap.todo','finance','财务中心','应收应付待办','待办：应收应付 {bizNo}','应收应付单「{title}」（{bizNo}）已保存，制单人：{applicantName}。请及时处理。详情：{link}',1,0,1,1,14,'','',0,NOW(),NOW());
