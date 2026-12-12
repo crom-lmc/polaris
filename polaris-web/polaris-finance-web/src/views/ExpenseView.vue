@@ -288,7 +288,7 @@ async function saveAndSubmit() {
       <span class="grow" />
       <a-button v-if="canCreate()" type="primary" @click="openCreate">{{ store.permName('finance:expense:create', '＋ 发起报销') }}</a-button>
     </section>
-    <section class="ft-scroll ft-bottom">
+    <section class="ft-scroll ft-bottom" v-top-scrollbar>
       <a-table class="ft-table" style="--ft-min-width: 1865px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="false"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }">

@@ -224,7 +224,7 @@ onMounted(() => {
       <span class="grow" />
       <a-button v-if="store.can('contract:partner:edit')" type="primary" @click="openEdit()">{{ store.permName('contract:partner:edit', '＋ 新增客户/供应商') }}</a-button>
     </section>
-    <section class="ft-scroll ft-bottom">
+    <section class="ft-scroll ft-bottom" v-top-scrollbar>
       <div class="stat-grid">
         <div class="stat-card"><span class="st-label">往来单位档案</span><strong class="st-value">{{ stats.total }} 家</strong><span class="st-foot"><b>统一准入与账期维护</b></span></div>
         <div class="stat-card"><span class="st-label">供应商</span><strong class="st-value">{{ stats.supplier }} 家</strong><span class="st-foot"><b>本页 · 可用于采购合同</b></span></div>

@@ -84,7 +84,7 @@
             </a-tooltip>
           </span>
         </div>
-        <div class="panel-body table-body org-scroll ft-table" style="--ft-min-width: 1640px">
+        <div class="panel-body table-body org-scroll ft-table" v-top-scrollbar style="--ft-min-width: 1640px">
           <a-spin :spinning="loading">
             <a-empty v-if="!listRows.length && !loading" description="还没有组织节点">
               <a-button v-if="canManage" type="primary" @click="openCreate(null)">

@@ -32,7 +32,7 @@
         <a-button v-if="store.can('approval:manage:create-point')" type="primary" :disabled="!bizTypeOptions.length" @click="openCreate">{{ store.permName('approval:manage:create-point', '新增业务点') }}</a-button>
       </div>
 
-      <div class="bp-table-wrap ft-scroll bp-table-scroll" style="--ft-min-width: 920px" v-if="filteredPoints.length">
+      <div class="bp-table-wrap ft-scroll bp-table-scroll" v-top-scrollbar style="--ft-min-width: 920px" v-if="filteredPoints.length">
         <a-table
           v-if="pagedPoints.length"
           :columns="columns"

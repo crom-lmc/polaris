@@ -21,7 +21,7 @@
           </a-space>
         </div>
 
-        <div class="panel-body table-body code-scroll ft-table" style="--ft-min-width: 1260px">
+        <div class="panel-body table-body code-scroll ft-table" v-top-scrollbar style="--ft-min-width: 1260px">
           <a-table
             :columns="columns"
             :data-source="pagedRows"

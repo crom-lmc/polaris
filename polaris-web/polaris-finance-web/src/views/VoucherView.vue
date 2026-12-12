@@ -205,7 +205,7 @@ async function submit() {
       <a-button v-if="store.can('finance:voucher:refresh')" @click="load"><ReloadOutlined />{{ store.permName('finance:voucher:refresh', '刷新') }}</a-button>
       <a-button v-if="canEdit()" type="primary" @click="openCreate">{{ store.permName('finance:voucher:create', '＋ 新增凭证') }}</a-button>
     </section>
-    <section class="ft-scroll ft-bottom">
+    <section class="ft-scroll ft-bottom" v-top-scrollbar>
       <a-table class="ft-table" style="--ft-min-width: 1860px" row-key="id" :columns="columns" :data-source="rows"
                :loading="loading" :pagination="false"
                :class="{ 'tbl-empty-mode': !loading && !rows.length }">

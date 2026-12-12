@@ -325,7 +325,7 @@ onMounted(() => { load(); loadOrgDirectory() })
       <a-button v-if="store.can('contract:plan:list:refresh')" @click="load"><ReloadOutlined />{{ store.permName('contract:plan:list:refresh', '刷新') }}</a-button>
       <a-button v-if="store.can('contract:plan:edit')" type="primary" @click="openCreate">{{ store.permName('contract:plan:edit', '＋ 新建计划') }}</a-button>
     </section>
-    <section class="ft-scroll ft-bottom">
+    <section class="ft-scroll ft-bottom" v-top-scrollbar>
       <div class="stat-grid">
         <div class="stat-card"><span class="st-label">采购计划</span><strong class="st-value">{{ stats.total }} 份</strong><span class="st-foot"><b>全部可见</b></span></div>
         <div class="stat-card"><span class="st-label">计划金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>全部合计</b></span></div>

@@ -33,7 +33,7 @@
         <a-button v-if="store.can('approval:manage:register-scene')" type="primary" @click="openScene()">{{ store.permName('approval:manage:register-scene', '注册场景') }}</a-button>
       </div>
 
-      <div class="as-table-wrap ft-scroll as-table-scroll" style="--ft-min-width: 980px">
+      <div class="as-table-wrap ft-scroll as-table-scroll" v-top-scrollbar style="--ft-min-width: 980px">
         <a-table
           :columns="sceneColumns"
           :data-source="pagedScenes"

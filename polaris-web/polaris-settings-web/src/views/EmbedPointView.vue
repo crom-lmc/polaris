@@ -41,7 +41,7 @@
           </a-space>
         </div>
 
-        <div class="panel-body table-body embed-scroll ft-table"
+        <div class="panel-body table-body embed-scroll ft-table" v-top-scrollbar
              :class="{ 'empty-fill': !loading && !pagedRows.length }" style="--ft-min-width: 1000px">
           <a-table
             :columns="columns"

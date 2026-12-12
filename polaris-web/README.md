@@ -1,6 +1,6 @@
 # Polaris Web（前端）
 
-Polaris 一体化企业平台前端，包含北极星钥·认证中心、北极星宿·人事中心、北极星典·配置中心、北极星源·内容管理、北极星门·员工门户、北极星轨·调度中心、北极星空·员工社区、北极星核·社区管理、北极星桥·接口中心、北极星云·存储中心、北极星眼·审计平台、北极星会·会议管理、北极星账·财务中心、北极星契·合同平台、北极星卷·知识库和北极星驿·服务台共 16 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
+Polaris 一体化企业平台前端，包含北极星钥·认证中心、北极星宿·人事中心、北极星典·配置中心、北极星源·内容管理、北极星门·员工门户、北极星轨·调度中心、北极星空·员工社区、北极星核·社区管理、北极星桥·接口中心、北极星云·存储中心、北极星眼·审计平台、北极星会·会议管理、北极星账·财务中心、北极星契·合同平台、北极星卷·知识库、北极星驿·服务台和北极星仓·资产中心共 17 个独立业务应用。各应用独立开发、独立构建、独立部署，通过统一 SSO 登录，并经 Gateway 访问后端。
 
 技术栈：Vue 3 + TypeScript + Vite 5 + Pinia 2 + Ant Design Vue 4 + axios + vue-router。
 
@@ -28,6 +28,7 @@ Polaris 一体化企业平台前端，包含北极星钥·认证中心、北极�
 | 北极星契·合同平台 | https://polaris-contract.laimengchao.site/ |
 | 北极星卷·知识库 | https://polaris-wiki.laimengchao.site/ |
 | 北极星驿·服务台 | https://polaris-service.laimengchao.site/ |
+| 北极星仓·资产中心 | https://polaris-asset.laimengchao.site/ |
 
 **演示账号**：`yanshi` / `yanshi`（全部菜单可查看；写操作由网关拦截，提示「演示账户不能进行操作」）。
 
@@ -44,7 +45,7 @@ node -v   # 推荐 Node.js 20 LTS
 npm -v
 ```
 
-同时需要后端已就绪：至少启动 Gateway(9080)、Auth(9001)、Account(9002)、MySQL、Redis；按使用范围再启动 Settings(9007)、EHR(9006)、CMS(9004)、Portal(9005)、Job(9008)、Forum(9009)、OpenAPI(9010)、File(9011)、Audit(9012)、Meeting(9013)。详见 [后端 README](../polaris-server/README.md)。
+同时需要后端已就绪：至少启动 Gateway(9080)、Auth(9001)、Account(9002)、MySQL、Redis；按使用范围再启动 Settings(9007)、EHR(9006)、CMS(9004)、Portal(9005)、Job(9008)、Forum(9009)、OpenAPI(9010)、File(9011)、Audit(9012)、Meeting(9013)、Asset(9018)。详见 [后端 README](../polaris-server/README.md)。
 
 ### 1.2 获取代码
 
@@ -114,7 +115,7 @@ sudo mkdir -p /opt/polaris/www/openapi
 sudo cp -r dist/. /opt/polaris/www/openapi/
 ```
 
-其余应用同理，站点目录建议：`sso`、`ehr`、`settings`、`cms`、`portal`、`job`、`forum`、`admin`、`openapi`、`file`、`audit`、`meeting`、`finance`、`contract`。所有前端静态只发布到 **209（10.2.4.8）** 的 `/opt/polaris/www/<站点>/`，blog 前端由 106 的 blog 服务自己提供。构建产物用新 dist 覆盖旧 dist 前，建议先备份：
+其余应用同理，站点目录建议：`sso`、`ehr`、`settings`、`cms`、`portal`、`job`、`forum`、`admin`、`openapi`、`file`、`audit`、`meeting`、`finance`、`contract`、`wiki`、`service`、`asset`。所有前端静态只发布到 **209（10.2.4.8）** 的 `/opt/polaris/www/<站点>/`，blog 前端由 106 的 blog 服务自己提供。构建产物用新 dist 覆盖旧 dist 前，建议先备份：
 
 ```bash
 sudo cp -a /opt/polaris/www/openapi /tmp/openapi-dist-bak-$(date +%Y%m%d_%H%M%S)
@@ -191,12 +192,13 @@ server {
 | `polaris-contract-web` | 北极星契·合同平台 | 5189 | 采购、销售、合同管理员 |
 | `polaris-wiki-web` | 北极星卷·知识库 | 5191 | 全员（公开知识）、授权范围内的员工 |
 | `polaris-service-web` | 北极星驿·服务台 | 5192 | 全员（提单/查单）、服务台坐席、管理员 |
+| `polaris-asset-web` | 北极星仓·资产中心 | 5193 | 资产管理员、财务、审批人 |
 
 ---
 
 ## 四、功能模块
 
-各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **129 张**截图，覆盖 16 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐。
+各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **146 张**截图，覆盖 17 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整流程与截图说明见 [资产中心 E2E 报告](../docs/e2e-asset-2026-12-05/README.md)。
 
 | 统一登录 | 北极星钥-工作台 | 北极星宿-组织树 |
 |:---:|:---:|:---:|
@@ -229,6 +231,10 @@ server {
 | 北极星驿-工作台 | 北极星驿-服务目录 | 北极星驿-工单池 |
 |:---:|:---:|:---:|
 | ![工作台](../docs/screenshots/121-service-dashboard.png) | ![服务目录](../docs/screenshots/122-service-catalog.png) | ![工单池](../docs/screenshots/124-service-pool.png) |
+
+| 北极星仓-资产概览 | 北极星仓-资产卡片 | 北极星仓-账实核对 |
+|:---:|:---:|:---:|
+| ![资产概览](../docs/screenshots/130-asset-dashboard.png) | ![资产卡片](../docs/screenshots/131-asset-cards.png) | ![账实核对](../docs/screenshots/137-asset-reconcile.png) |
 
 **完整截图索引（点击展开各应用）**
 
@@ -460,6 +466,31 @@ server {
 
 </details>
 
+<details>
+<summary>⑰ 北极星仓·资产中心 asset-web（17 张，按菜单）</summary>
+
+| 资产概览 | 资产卡片 | 入库管理 | 领用归还 |
+|:---:|:---:|:---:|:---:|
+| ![资产概览](../docs/screenshots/130-asset-dashboard.png) | ![资产卡片](../docs/screenshots/131-asset-cards.png) | ![入库管理](../docs/screenshots/132-asset-inbound.png) | ![领用归还](../docs/screenshots/133-asset-use.png) |
+
+| 维修管理 | 折旧管理 | 报废处置 | 账实核对 |
+|:---:|:---:|:---:|:---:|
+| ![维修管理](../docs/screenshots/134-asset-repair.png) | ![折旧管理](../docs/screenshots/135-asset-depreciation.png) | ![报废处置](../docs/screenshots/136-asset-dispose.png) | ![账实核对](../docs/screenshots/137-asset-reconcile.png) |
+
+| 审批记录 | 新建入库单 | 验收单选择 | 领用单字段 |
+|:---:|:---:|:---:|:---:|
+| ![审批记录](../docs/screenshots/138-asset-approval-center.png) | ![新建入库单](../docs/screenshots/139-asset-inbound-drawer.png) | ![验收单选择](../docs/screenshots/140-asset-acceptance-picker.png) | ![领用单字段](../docs/screenshots/141-asset-use-fields.png) |
+
+| 新建领用单 | 保管人姓名 | 申请人姓名 | 用途下拉 |
+|:---:|:---:|:---:|:---:|
+| ![新建领用单](../docs/screenshots/142-asset-use-create.png) | ![保管人姓名](../docs/screenshots/143-asset-custodian-name.png) | ![申请人姓名](../docs/screenshots/144-asset-use-applicant-name.png) | ![用途下拉](../docs/screenshots/145-asset-purpose-dropdown.png) |
+
+| 其他用途补充说明 |
+|:---:|
+| ![其他用途补充说明](../docs/screenshots/146-asset-purpose-other.png) |
+
+</details>
+
 ### 4.1 北极星钥·认证中心
 
 面向全员与管理员。登录页 `LoginView`、授权页 `AuthorizeView`；登录后的管理后台 `/admin/`（由 `AdminLayout` 承载）包含：
@@ -655,6 +686,22 @@ server {
 
 组织与人员来自 EHR 代理，数据范围按 `org_code` 隔离；审批接入审批中心（详情复用同款），SLA / 审批金额线 / 派单开关等阈值由配置中心埋点提供。
 
+### 4.15 北极星仓·资产中心
+
+端口 5193，生产域名 `https://polaris-asset.laimengchao.site/`，对接后端 asset-service（:9018，独立库 `polaris_asset`）。定位：**从合同验收到财务核销的资产全生命周期真相源**，页面经 `AssetDesignLike.vue` + `ResourceTable.vue` 统一渲染，覆盖概览、资产卡片、入库、领用归还、低值易耗品/领用出库、调拨、盘点、维修、折旧、报废处置与账实核对：
+
+- **资产概览**：卡片数、原值、净值、在用/在库/维修统计，资产分类分布与「合同验收 → 资产入库 → 折旧凭证 → 报废清理 → 账实核对」快速入口。
+- **资产卡片**：一物一卡，记录原值、使用部门、保管人、来源验收单与状态；支持详情、调拨、报修、报废，列表行高与合同/财务模块统一。
+- **入库管理**：从合同验收单选物品，物品名称 / 规格 / 数量 / 金额 / 合同号只读带出，不允许手工改写；验收单选择器已过滤耗材/服务类，仅保留可入库资产类。
+- **领用归还**：领用单区分领用/借用，借用必须填预计归还日期；用途字典下拉 10 项，选「其他」需补充说明；保管人、申请人显示姓名并联动组织，审批实例号可在列表查看。
+- **低值易耗品与出库**：库存、预警阈值与出库单维护，出库关联费用单与财务凭证。
+- **调拨 / 盘点 / 维修**：调拨按在用资产与接收人联动新部门；盘点单驱动报废来源；维修费用费用化、不增加原值。
+- **折旧管理**：按月计提，展示原值、累计折旧、净值与成本中心，生成转固/折旧凭证；折旧月数由埋点 `asset.depreciation.months` 控制。
+- **报废处置**：报废/变卖走审批中心二级审批，回调后核销原值、写入清理凭证、释放预算并更新卡片状态；报废金额线由埋点 `asset.disposal.approval-amount` 控制。
+- **账实核对**：按成本中心比对台账在账原值与财务核销后固定资产科目，容差由 `asset.reconcile.tolerance` 控制；差异不为 0 时提示排查，不阻断结账。
+
+审批开关由 `asset.approval.enabled` 控制，领用/报废审批回调幂等；人员与组织来自 EHR 代理，凭证与预算联动财务中心。完整 E2E 数据、问题修复与浏览器截图见 [资产中心 E2E 报告](../docs/e2e-asset-2026-12-05/README.md)。
+
 ---
 
 ## 五、技术栈与通用结构
@@ -712,7 +759,7 @@ npm run dev
 账号中心 5173 / CMS 5177 / Portal 5178 / EHR 5179 / Settings 5180
 Job 5181 / 论坛前台 5182 / 论坛管理 5183 / 开放平台 5184
 北极星云 5185 / 北极星眼 5186 / 北极星会 5187 / Gateway 9080
-北极星卷·知识库 5191
+北极星卷·知识库 5191 / 北极星仓·资产中心 5193
 ```
 
 应用登记检查项：应用已启用且当前账号有权限；`base_url` 与浏览器 origin 完全一致；后端 `*_APP_SECRET` 与登记值一致；账号具备角色、功能权限与数据范围。

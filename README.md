@@ -9,15 +9,16 @@ polaris/
 ├── README.md            # 本文件：总览与快速入口
 ├── polaris-server/      # 后端：Java 17 + Spring Boot 3 + Spring Cloud，多模块 Maven
 │   └── README.md        # 后端说明：本地部署、生产部署、模块、环境变量、FAQ
-├── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，16 个独立应用
+├── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，17 个独立应用
 │   └── README.md        # 前端说明：本地部署、生产部署、应用与端口、FAQ
-└── docs/                # 独立使用手册：审批、消息配置、埋点、接口平台、文件/附件、审计
+└── docs/                # 独立使用手册与 E2E 报告：审批、消息配置、埋点、接口平台、文件/附件、审计、资产中心
     ├── APPROVAL-GUIDE.md
     ├── MESSAGE-CONFIG-GUIDE.md
     ├── EMBED-POINT-GUIDE.md
     ├── OPENAPI-GUIDE.md
     ├── FILE-GUIDE.md
-    └── AUDIT-GUIDE.md
+    ├── AUDIT-GUIDE.md
+    └── e2e-asset-2026-12-05/  # 资产中心 E2E 报告与截图
 ```
 
 ## 在线体验
@@ -42,6 +43,7 @@ polaris/
 | 北极星契·合同平台 | https://polaris-contract.laimengchao.site/ |
 | 北极星卷·知识库 | https://polaris-wiki.laimengchao.site/ |
 | 北极星驿·服务台 | https://polaris-service.laimengchao.site/ |
+| 北极星仓·资产中心 | https://polaris-asset.laimengchao.site/ |
 
 **演示账号**：`yanshi` / `yanshi`
 
@@ -51,7 +53,7 @@ polaris/
 
 ## 界面预览
 
-以下截图共 **129 张**，覆盖 16 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐。
+以下截图共 **146 张**，覆盖 17 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整端到端流程与截图说明见 [资产中心 E2E 报告](docs/e2e-asset-2026-12-05/README.md)。
 
 **快速预览**
 
@@ -90,6 +92,10 @@ polaris/
 | 北极星驿-工作台 | 北极星驿-服务目录 | 北极星驿-工单池 |
 |:---:|:---:|:---:|
 | ![工作台](docs/screenshots/121-service-dashboard.png) | ![服务目录](docs/screenshots/122-service-catalog.png) | ![工单池](docs/screenshots/124-service-pool.png) |
+
+| 北极星仓-资产概览 | 北极星仓-资产卡片 | 北极星仓-账实核对 |
+|:---:|:---:|:---:|
+| ![资产概览](docs/screenshots/130-asset-dashboard.png) | ![资产卡片](docs/screenshots/131-asset-cards.png) | ![账实核对](docs/screenshots/137-asset-reconcile.png) |
 
 **完整截图索引（点击展开各应用）**
 
@@ -321,6 +327,31 @@ polaris/
 
 </details>
 
+<details>
+<summary>⑰ 北极星仓·资产中心 asset-web（17 张，按菜单）</summary>
+
+| 资产概览 | 资产卡片 | 入库管理 | 领用归还 |
+|:---:|:---:|:---:|:---:|
+| ![资产概览](docs/screenshots/130-asset-dashboard.png) | ![资产卡片](docs/screenshots/131-asset-cards.png) | ![入库管理](docs/screenshots/132-asset-inbound.png) | ![领用归还](docs/screenshots/133-asset-use.png) |
+
+| 维修管理 | 折旧管理 | 报废处置 | 账实核对 |
+|:---:|:---:|:---:|:---:|
+| ![维修管理](docs/screenshots/134-asset-repair.png) | ![折旧管理](docs/screenshots/135-asset-depreciation.png) | ![报废处置](docs/screenshots/136-asset-dispose.png) | ![账实核对](docs/screenshots/137-asset-reconcile.png) |
+
+| 审批记录 | 新建入库单 | 验收单选择 | 领用单字段 |
+|:---:|:---:|:---:|:---:|
+| ![审批记录](docs/screenshots/138-asset-approval-center.png) | ![新建入库单](docs/screenshots/139-asset-inbound-drawer.png) | ![验收单选择](docs/screenshots/140-asset-acceptance-picker.png) | ![领用单字段](docs/screenshots/141-asset-use-fields.png) |
+
+| 新建领用单 | 保管人姓名 | 申请人姓名 | 用途下拉 |
+|:---:|:---:|:---:|:---:|
+| ![新建领用单](docs/screenshots/142-asset-use-create.png) | ![保管人姓名](docs/screenshots/143-asset-custodian-name.png) | ![申请人姓名](docs/screenshots/144-asset-use-applicant-name.png) | ![用途下拉](docs/screenshots/145-asset-purpose-dropdown.png) |
+
+| 其他用途补充说明 |
+|:---:|
+| ![其他用途补充说明](docs/screenshots/146-asset-purpose-other.png) |
+
+</details>
+
 ## 快速开始
 
 ```bash
@@ -333,7 +364,7 @@ cd polaris
 
 ## 平台能力
 
-平台由 16 个业务域 / 平台组成，每个域都有独立的后端服务与前端应用，经 Gateway 统一接入、共享 SSO 登录与 RBAC 权限体系。
+平台由 17 个业务域 / 平台组成，每个域都有独立的后端服务与前端应用，经 Gateway 统一接入、共享 SSO 登录与 RBAC 权限体系。
 
 | 业务域 | 后端服务（端口） | 前端应用（开发端口） | 核心能力 |
 |---|---|---|---|
@@ -353,18 +384,20 @@ cd polaris
 | **北极星契·合同平台** | contract 9015（独立库 `polaris_contract`） | `polaris-contract-web` (5189) | 合同概览、采购计划、采购/销售合同台账、清单验收、付款/收款计划、往来单位/物料分类/物料/项目主数据、供应商黑名单（移入/移出均走审批）；按节点阶段控制验收与收付款，跨服联动财务应收应付与预算 |
 | **北极星卷·知识库** | wiki 9016（独立库 `polaris_wiki`） | `polaris-wiki-web` (5191) | 公开知识 / 授权知识 / 知识沉淀：知识工作台、分类浏览、知识管理与审批、富文本/Markdown 正文、模板与专题专辑、收藏点赞、评论与版本历史、统计报表；按组织数据范围授权，附件走统一文件服务，聚合统计走 SQL 提效 |
 | **北极星驿·服务台** | service 9017 | `polaris-service-web` (5192) | 服务目录与自助提单、工单池/接单处理、分派规则与自动派单（按事项 + 申请人部门命中并按在手工单数分摊）、SLA 与满意度评价、FAQ 知识库（常见/长尾分页）、统一待办；工单全链路留痕、审批回调驱动状态、附件走统一文件服务、统计走 SQL 聚合 |
+| **北极星仓·资产中心** | asset 9018（独立库 `polaris_asset`） | `polaris-asset-web` (5193) | 合同验收转固与一物一卡、入库/领用归还/维修/调拨/盘点/折旧/报废处置、账实核对；审批回调驱动领用与报废状态，凭证、成本中心与预算释放联动财务；见 [资产中心 E2E 报告](docs/e2e-asset-2026-12-05/README.md) |
 
-四条横向能力贯穿所有业务域：
+多条横向能力贯穿所有业务域：
 
 - **认证与鉴权**：用户登录由 auth 签发 RS256 令牌，Gateway 验签并查吊销名单；前端经一次性 ticket 换登录态；服务端按权限码 + 组织数据范围双层控制。
 - **审批与消息**：settings 提供统一审批流程与站内消息，EHR/CMS 等业务通过回调接入，失败可重试且回调幂等。
 - **开放能力**：对外由开放平台统一暴露接口并审计，对内经 `X-Internal-Token` 调用 `/internal/**`，私钥与内部令牌只通过环境变量或 `ENC(...)` 注入。
 - **文件与审计**：CMS / 论坛 / EHR 的附件走统一文件服务并支持下载水印；网关与业务服务的审计事件异步上报审计中心，全量留痕且不受业务库分库影响。
 - **合同财务闭环**：合同中心维护采购计划、合同、清单验收与收付款计划；经内部令牌调用财务中心的预算科目/预算占用、应收应付创建与结算回调，形成「计划 → 合同 → 验收 → 收付款 → 凭证 → 账表」全链路。
+- **资产生命周期闭环**：合同验收生成入库单并按一物一卡建卡，资产中心管理领用、归还、维修、调拨、盘点、折旧与报废处置；领用/报废经审批中心回调流转，转固、折旧与核销凭证回写财务，账实核对按成本中心比对台账与财务固定资产科目。
 
 各模块的完整功能清单见：[后端 README · 五、功能模块](polaris-server/README.md#五功能模块) 与 [前端 README · 四、功能模块](polaris-web/README.md#四功能模块)。
 
-最近新增的能力集中在合同、财务、文件、服务台四个域：
+最近新增的能力集中在合同、财务、文件、服务台、资产五个域：
 
 - **北极星驿·服务台**（service :9017 / 前端 `polaris-service-web` :5192 / 生产域名 `polaris-service.laimengchao.site`，见 [前端 README · 4.14 北极星驿·服务台](polaris-web/README.md#414-北极星驿服务台)）：面向全员的一站式 IT / 行政 / HR 服务受理平台。员工从服务目录自助提单，坐席在工单池接单处理，管理员维护事项字典与分派规则。分派规则按「事项编码 / 分类前缀 + 申请人部门名称」命中候选人，提交与审批通过后各触发一次自动派单，按「在手工单数升序 → 规则优先级降序 → 姓名升序」择一人并写入待办通知；工单全链路留痕（创建 / 提交 / 派单 / 处理 / 评价），支持发起待确认与回退、富文本图片、SLA 阈值、完结后满意度评价。服务事项由配置中心字典 `service.item` 驱动，改事项只改字典不动代码；FAQ 知识库区分常见 / 长尾问题并做分页，统一待办按真实分页与后端计数统计。所有统计卡片走服务端 SQL 聚合，数据范围按 EHR 组织 `org_code` 隔离。
 
@@ -372,6 +405,7 @@ cd polaris
 - **财务全年月度收支**：凭证管理新增 `GET /api/finance/vouchers/monthly?year=`，按年份一次 SQL 聚合 `POSTED` 凭证（AR 为收入、其它为支出），缺月补 0；概览年度切换独立于列表的近一月筛选（详见 [财务中心](polaris-web/README.md#411-北极星账财务中心)）。
 - **查询性能与默认范围**：合同、财务列表默认近一个月创建范围并提供刷新；应收应付统计卡改 SQL 聚合、物料与伙伴筛选下推服务端、关键字 300ms 防抖、分页均为真实分页；索引迁移见 `polaris-server/deploy/sql/107-query-performance-indexes.sql`。
 - **文件统计与 PDF 预览**：上传趋势取消 366 天限制、日期含完整年份、按日期倒序且截止今天；概览近 5 天统计；PDF 内嵌预览由 Nginx 片段统一放行并保留安全头（片段见 `polaris-server/deploy/nginx/polaris-file-view-frame.inc`）。
+- **北极星仓·资产中心**：新增独立资产域（asset 服务 :9018 / 独立库 `polaris_asset` / 前端 `polaris-asset-web` :5193，生产域名 `polaris-asset.laimengchao.site`）。合同验收金额自动带出并按一物一卡转固；入库、领用归还、维修、调拨、盘点、折旧、报废处置与账实核对全链路闭环；领用/报废走审批中心回调，转固/折旧/核销凭证联动财务，账实核对按成本中心核对在账原值与财务固定资产科目。完整 E2E 报告与浏览器截图见 [资产中心 E2E 报告](docs/e2e-asset-2026-12-05/README.md)。
 - **北极星卷·知识库**：新增独立知识域（wiki 服务 :9016 / 独立库 `polaris_wiki` / 前端 `polaris-wiki-web` :5191，生产域名 `polaris-wiki.laimengchao.site`）。知识分「公开知识」与「授权知识」两类，授权知识按账号组织数据范围（`org_code`）过滤，无范围返回空集；正文支持富文本（wangEditor 5）与 Markdown，模板正文带章节结构，支持专题专辑、收藏点赞、评论、版本历史与统计报表，附件走统一文件服务、审批复用审批中心同款详情。分类含月报 / 年报 / 绩效目标 / 会议纪要等，概览、分类分布与互动统计均走服务端 SQL 聚合。
 
 ## 使用指南

@@ -363,7 +363,7 @@ onMounted(() => {
       <a-button v-if="store.can(opPerm.refresh)" @click="load"><ReloadOutlined /> {{ store.permName(opPerm.refresh, '刷新') }}</a-button>
       <a-button v-if="store.can(opPerm.create)" type="primary" @click="openApply">{{ store.permName(opPerm.create, '＋ 发起' + planWord + '计划') }}</a-button>
     </section>
-    <section class="ft-scroll ft-bottom">
+    <section class="ft-scroll ft-bottom" v-top-scrollbar>
       <div class="stat-grid">
         <div class="stat-card"><span class="st-label">{{ planWord }}计划</span><strong class="st-value">{{ stats.count }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
         <div class="stat-card"><span class="st-label">本期金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>本页合计</b></span></div>

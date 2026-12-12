@@ -29,7 +29,7 @@
                 <a-button v-if="store.can('approval:manage')" type="primary" @click="openEditor()">{{ store.permName('approval:manage', '新建模板') }}</a-button>
               </a-space>
             </div>
-            <div class="panel-body table-body ft-scroll ft-table approval-table-scroll"
+            <div class="panel-body table-body ft-scroll ft-table approval-table-scroll" v-top-scrollbar
                  :class="{ 'empty-fill': !loading && !pagedTemplates.length }" style="--ft-min-width: 980px">
               <a-table
                 :columns="tplColumns"

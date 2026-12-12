@@ -6,9 +6,11 @@ import router from './router'
 import 'ant-design-vue/dist/reset.css'
 import './styles/global.css'
 import '@shared/styles/responsive.css'
+import { topScrollbar } from '@shared/directives/topScrollbar'
 
 const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 app.use(Antd)
+app.directive('top-scrollbar', topScrollbar)
 app.mount('#app')

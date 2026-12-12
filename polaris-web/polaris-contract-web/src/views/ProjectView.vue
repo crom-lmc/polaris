@@ -334,7 +334,7 @@ onMounted(() => { load(); loadOrg() })
       <span class="grow" />
       <a-button v-if="store.can('contract:project:edit')" type="primary" @click="openEdit()">{{ store.permName('contract:project:edit', '＋ 新增项目') }}</a-button>
     </section>
-    <section class="ft-scroll ft-bottom">
+    <section class="ft-scroll ft-bottom" v-top-scrollbar>
       <div class="stat-grid">
         <div class="stat-card"><span class="st-label">项目档案</span><strong class="st-value">{{ stats.total }} 个</strong><span class="st-foot"><b>独立编码，不挂组织树</b></span></div>
         <div class="stat-card"><span class="st-label">执行中</span><strong class="st-value">{{ stats.active }} 个</strong><span class="st-foot"><b>本页已结项 {{ stats.closed }} 个</b></span></div>

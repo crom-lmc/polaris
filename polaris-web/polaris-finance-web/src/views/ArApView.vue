@@ -476,7 +476,7 @@ async function saveAndSubmit() {
       <a-button v-if="store.can('finance:ar-ap:refresh')" @click="load"><ReloadOutlined />{{ store.permName('finance:ar-ap:refresh', '刷新') }}</a-button>
       <a-button v-if="canWrite()" type="primary" @click="openCreate">{{ store.permName('finance:ar-ap:create', '＋ 新增单据') }}</a-button>
     </section>
-    <section class="ft-scroll">
+    <section class="ft-scroll" v-top-scrollbar>
       <div class="stat-grid two">
         <div class="stat-card clickable" @click="type = 'AR'">
           <span class="st-label">应收余额（未核销）</span>
