@@ -1,6 +1,7 @@
 package com.laimengchao.sso.finance.client;
 
 import com.laimengchao.sso.finance.client.api.BudgetApi;
+import com.laimengchao.sso.finance.client.api.PaymentApi;
 import com.laimengchao.sso.finance.client.api.PayableApi;
 import com.laimengchao.sso.finance.client.api.ReceivableApi;
 import com.laimengchao.sso.finance.client.api.VoucherApi;
@@ -16,7 +17,8 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
         BudgetApi.class,
         VoucherApi.class,
         PayableApi.class,
-        ReceivableApi.class
+        ReceivableApi.class,
+        PaymentApi.class
 })
 public class FinanceClientAutoConfiguration {
 }

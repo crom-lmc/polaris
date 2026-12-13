@@ -91,7 +91,9 @@ public class ApprovalCenterController {
                 perms.contains("asset:use:list:approval-detail")
                         || perms.contains(PermissionConstants.ASSET_DISPOSE_APPROVAL_DETAIL)
                         || perms.contains(PermissionConstants.ASSET_CHECK_APPROVAL_DETAIL)
-                        || perms.contains(PermissionConstants.ASSET_DEPRECIATION_APPROVAL_DETAIL));
+                        || perms.contains(PermissionConstants.ASSET_DEPRECIATION_APPROVAL_DETAIL)
+                        // 发薪业务单据追溯：HR/财务持 payroll:approval-detail 即可查看审批轨迹
+                        || perms.contains("payroll:approval-detail"));
         if (!ok) {
             throw new BizException(ErrorCode.FORBIDDEN, "无权限查看该业务单据的审批记录");
         }

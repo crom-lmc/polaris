@@ -56,6 +56,12 @@
             <groupId>com.laimengchao.sso</groupId>
             <artifactId>polaris-sso-client</artifactId>
         </dependency>
+        <!-- 财务域跨服客户端（发薪闭环：应付 PayableApi / 付款 PaymentApi / 凭证 VoucherApi） -->
+        <dependency>
+            <groupId>com.laimengchao.sso</groupId>
+            <artifactId>polaris-finance-client</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

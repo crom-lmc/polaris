@@ -808,4 +808,21 @@ public final class PermissionCodes {
     public static final String ASSET_DEPRECIATION_APPROVAL_DETAIL = "asset:depreciation:list:approval-detail";
     public static final String ASSET_DEPRECIATION_WITHDRAW = "asset:depreciation:withdraw";
     public static final String ASSET_RECONCILE_EXPORT = "asset:reconcile:export";
+
+    /* ============================================================
+     * HR-财务发薪（app_code = ehr / finance）
+     * 与 sso_permission 表 code 一致（241 SQL 播种），前端 meta.perm、后端 @Permit 共用
+     * ============================================================ */
+    public static final String PAYROLL_MENU = "payroll";
+    public static final String PAYROLL_SELF_MENU = "payroll:self";
+    public static final String PAYROLL_CREATE = "payroll:create";
+    public static final String PAYROLL_EDIT = "payroll:edit";
+    public static final String PAYROLL_SUBMIT = "payroll:submit";
+    public static final String PAYROLL_DELETE = "payroll:delete";
+    public static final String PAYROLL_WITHDRAW = "payroll:withdraw";
+    public static final String PAYROLL_APPROVAL_DETAIL = "payroll:approval-detail";
+    public static final String PAYROLL_ARCHIVE_MANAGE = "payroll:archive:manage";
+    /** 财务应用：发薪付款（finance 应用统一 finance: 前缀） */
+    public static final String PAYROLL_PAYMENT_MENU = "finance:payroll:payment";
+    public static final String PAYROLL_PAYMENT_MARK = "finance:payroll:payment:mark";
 }

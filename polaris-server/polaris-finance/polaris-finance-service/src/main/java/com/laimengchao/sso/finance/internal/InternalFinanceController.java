@@ -98,9 +98,27 @@ public class InternalFinanceController {
         return R.ok(paymentService.create(req));
     }
 
+    /** 发薪付款：按 sourceDocNo 幂等创建付款单（polaris-finance-client/PaymentApi 契约） */
+    @PostMapping("/payments/payroll")
+    public R<FinanceVOs.PaymentVO> createPayroll(@RequestBody FinanceRequests.PaymentSaveRequest req) {
+        return R.ok(paymentService.createPayroll(req));
+    }
+
+    /** 按来源单据号查付款单（polaris-finance-client/PaymentApi 契约；无数据 data 为 null） */
+    @GetMapping("/payments/by-source")
+    public R<FinanceVOs.PaymentVO> paymentBySource(@RequestParam("sourceDocNo") String sourceDocNo) {
+        return R.ok(paymentService.bySourceDocNo(sourceDocNo));
+    }
+
     /** client 契约：按合同付款申请登记应付/付款单 */
     @PostMapping("/payables/create")
     public R<FinanceVOs.PaymentVO> createPayableByContract(@RequestBody FinanceRequests.InternalPayableCreateRequest body) {
+        // 发薪应付登记（contractNo=薪资单号 PAY-…）：按单号幂等，避免财务处理重试时重复建单
+        String payrollNo = body == null ? null : body.getContractNo();
+        if (payrollNo != null && payrollNo.startsWith("PAY-")) {
+            FinanceVOs.PaymentVO exist = paymentService.byContractNo(payrollNo);
+            if (exist != null) return R.ok(exist);
+        }
         FinanceRequests.PaymentSaveRequest req = new FinanceRequests.PaymentSaveRequest();
         req.setContractNo(body == null ? null : body.getContractNo());
         req.setParty(body == null ? null : body.getParty());

@@ -13,6 +13,15 @@ public interface PaymentService {
     /** 手工/跨服创建：合同付款申请生成付款单 */
     FinanceVOs.PaymentVO create(FinanceRequests.PaymentSaveRequest req);
 
+    /** 发薪付款：按 sourceDocNo（薪资单号）幂等创建付款单 */
+    FinanceVOs.PaymentVO createPayroll(FinanceRequests.PaymentSaveRequest req);
+
+    /** 按来源单据号查付款单（发薪幂等/回显；无数据返回 null） */
+    FinanceVOs.PaymentVO bySourceDocNo(String sourceDocNo);
+
+    /** 按合同号查付款单（发薪应付登记按薪资单号幂等；无数据返回 null） */
+    FinanceVOs.PaymentVO byContractNo(String contractNo);
+
     void pay(Long id);
 
     /** 支付并记录过账凭证号 */

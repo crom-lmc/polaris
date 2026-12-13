@@ -63,7 +63,8 @@ public class PaymentServiceImpl implements PaymentService {
             String k = keyword.trim();
             w.and(x -> x.like(FinPayment::getNo, k)
                     .or().like(FinPayment::getContractNo, k)
-                    .or().like(FinPayment::getParty, k));
+                    .or().like(FinPayment::getParty, k)
+                    .or().like(FinPayment::getSourceDocNo, k));
         }
         return w;
     }
@@ -94,6 +95,53 @@ public class PaymentServiceImpl implements PaymentService {
         p.setOrgCode(dataScopeService.orgCodeOf(req.getOrgCode()));
         paymentMapper.insert(p);
         return toVO(p);
+    }
+
+    /** 发薪付款：按 sourceDocNo 幂等；已存在直接返回，不重复建单 */
+    @Transactional(rollbackFor = Exception.class)
+    public FinanceVOs.PaymentVO createPayroll(FinanceRequests.PaymentSaveRequest req) {
+        String sourceNo = req.getSourceDocNo() == null ? null : req.getSourceDocNo().trim();
+        if (sourceNo == null || sourceNo.isBlank()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "发薪付款缺少来源单据号");
+        }
+        // 幂等键：仅按 sourceDocNo 查，避免与合同付款单号规则串号
+        FinPayment exist = paymentMapper.selectOne(new LambdaQueryWrapper<FinPayment>()
+                .eq(FinPayment::getSourceDocNo, sourceNo).last("limit 1"));
+        if (exist != null) {
+            return toVO(exist);
+        }
+        FinPayment p = new FinPayment();
+        p.setNo(bizNoService.next(BizNoServiceImpl.TABLE_PAYMENT));
+        // contractNo 语义是合同；发薪写入「PAYROLL」标记，真实来源放 sourceDocNo
+        p.setContractNo("PAYROLL");
+        p.setParty(req.getParty() == null || req.getParty().isBlank() ? "薪资发放" : req.getParty());
+        p.setStage("");
+        p.setAmount(req.getAmount());
+        p.setSummary(req.getSummary());
+        p.setDueDate(req.getDueDate());
+        p.setSourceDocNo(sourceNo);
+        p.setSettleMethod("");
+        p.setDate(LocalDate.now());
+        p.setStatus(PENDING);
+        p.setOrgCode(req.getOrgCode() == null ? "" : req.getOrgCode());
+        paymentMapper.insert(p);
+        return toVO(p);
+    }
+
+    @Override
+    public FinanceVOs.PaymentVO bySourceDocNo(String sourceDocNo) {
+        if (sourceDocNo == null || sourceDocNo.isBlank()) return null;
+        FinPayment p = paymentMapper.selectOne(new LambdaQueryWrapper<FinPayment>()
+                .eq(FinPayment::getSourceDocNo, sourceDocNo.trim()).last("limit 1"));
+        return p == null ? null : toVO(p);
+    }
+
+    @Override
+    public FinanceVOs.PaymentVO byContractNo(String contractNo) {
+        if (contractNo == null || contractNo.isBlank()) return null;
+        FinPayment p = paymentMapper.selectOne(new LambdaQueryWrapper<FinPayment>()
+                .eq(FinPayment::getContractNo, contractNo.trim()).last("limit 1"));
+        return p == null ? null : toVO(p);
     }
 
     @Transactional(rollbackFor = Exception.class)
