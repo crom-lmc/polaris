@@ -34,6 +34,12 @@ public interface AttendanceDailyService {
 
     R.Page<AttendancePunchVO> punches(Long employeeId, LocalDate date, int page, int size);
 
+    /** 当前登录员工本人的打卡记录（员工自助「我的」页签）。 */
+    R.Page<AttendancePunchVO> myPunches(LocalDate date, int page, int size);
+
+    /** 员工本人补卡：只允许给当前登录员工补卡，落 source=MANUAL 后重算当天。 */
+    AttendancePunch addMyPunch(AttendancePunchRequest req);
+
     /** HR 手工补录打卡：落 source=MANUAL，然后重算当天。 */
     AttendancePunch addPunch(AttendancePunchRequest req);
 

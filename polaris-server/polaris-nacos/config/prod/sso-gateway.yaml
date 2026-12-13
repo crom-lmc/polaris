@@ -99,3 +99,7 @@ sso:
       yO53F0jjRFduA0Io8yI5R2zUAp8w0xGX98IVvzRZ/lj9tpn5YplAdvo4nMPnjjy6
       EQIDAQAB
       -----END PUBLIC KEY-----
+
+# JWT + cookies can exceed Tomcat's 8KB default header limit after role expansion.
+server:
+  max-http-request-header-size: 65536

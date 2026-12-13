@@ -176,7 +176,9 @@ public class ApprovalOpsServiceImpl implements ApprovalOpsService {
 
     /** 场景 / 组织维度的审批时效统计 */
     public ApprovalStatsVO stats(String appCode, String bizType, Long orgId, LocalDate from, LocalDate to) {
-        List<ApprInstance> list = queryInstances(appCode, bizType, orgId, from, to, null);
+        // 只取统计列，不加载 formData/snapshot 大 JSON：线上 8 万实例带 JSON 全量加载要 100s+，
+        // 仅取 4 个轻量列则秒级；统计口径与字段完全不变。
+        List<ApprInstance> list = queryInstancesLight(appCode, bizType, orgId, from, to);
         ApprovalStatsVO vo = new ApprovalStatsVO();
         if (list == null || list.isEmpty()) {
             return vo;
@@ -220,12 +222,13 @@ public class ApprovalOpsServiceImpl implements ApprovalOpsService {
     /** 审批人维度统计：按 APPROVE 任务的处理时长聚合 */
     public List<ApprovalApproverStatsVO> approverStats(String appCode, String bizType,
                                                        Long orgId, LocalDate from, LocalDate to) {
-        List<ApprInstance> instances = queryInstances(appCode, bizType, orgId, from, to, null);
+        List<ApprInstance> instances = queryInstancesLight(appCode, bizType, orgId, from, to);
         if (instances == null || instances.isEmpty()) {
             return List.of();
         }
         List<Long> ids = instances.stream().map(ApprInstance::getId).collect(Collectors.toList());
-        List<ApprTask> tasks = tasksOf(ids, List.of(TaskStatus.APPROVED.getCode(), TaskStatus.REJECTED.getCode()));
+        // 审批人聚合只用 5 列：轻量列 + 大批次，避免拉 opinion/acted_at 之外的冗余字段
+        List<ApprTask> tasks = tasksOfLight(ids, List.of(TaskStatus.APPROVED.getCode(), TaskStatus.REJECTED.getCode()));
         Map<Long, Aggregate> byApprover = new LinkedHashMap<>();
         for (ApprTask t : tasks) {
             if (t.getApproverId() == null) {
@@ -419,13 +422,34 @@ public class ApprovalOpsServiceImpl implements ApprovalOpsService {
      */
     private List<ApprInstance> queryInstances(String appCode, String bizType, Long orgId,
                                               LocalDate from, LocalDate to, Integer status) {
+        return instanceMapper.selectList(instanceQuery(appCode, bizType, orgId, from, to, status)
+                .orderByAsc(ApprInstance::getCreatedAt));
+    }
+
+    /**
+     * 统计专用轻量查询：只取 id/status/created_at/finished_at，不加载 formData/snapshot/tableBindings 大 JSON。
+     * stats 与 approverStats 只按 status 计数、按时间算时长，用不到快照；线上 8 万实例带大 JSON
+     * 全量反序列化要 100s+，仅取这几列降到秒级，统计口径完全不变。
+     */
+    private List<ApprInstance> queryInstancesLight(String appCode, String bizType, Long orgId,
+                                                   LocalDate from, LocalDate to) {
+        return instanceMapper.selectList(instanceQuery(appCode, bizType, orgId, from, to, null)
+                .select(ApprInstance::getId, ApprInstance::getStatus,
+                        ApprInstance::getCreatedAt, ApprInstance::getFinishedAt)
+                .orderByAsc(ApprInstance::getCreatedAt));
+    }
+
+    /** stats / approverStats / backlog 共用的过滤条件 */
+    private LambdaQueryWrapper<ApprInstance> instanceQuery(String appCode, String bizType, Long orgId,
+                                                           LocalDate from, LocalDate to, Integer status) {
         LambdaQueryWrapper<ApprInstance> w = Wrappers.lambdaQuery();
         if (appCode != null && !appCode.isBlank()) {
             List<Long> templateIds = templateMapper.selectList(Wrappers.<ApprovalTemplate>lambdaQuery()
                             .eq(ApprovalTemplate::getAppCode, appCode.trim()))
                     .stream().map(ApprovalTemplate::getId).collect(Collectors.toList());
             if (templateIds.isEmpty()) {
-                return null;
+                // 无模板时返回空结果；用不可能满足的条件，保持调用方 list 语义不为空指针
+                return w.eq(ApprInstance::getId, -1L);
             }
             w.in(ApprInstance::getTemplateId, templateIds);
         }
@@ -444,7 +468,7 @@ public class ApprovalOpsServiceImpl implements ApprovalOpsService {
         if (to != null) {
             w.lt(ApprInstance::getCreatedAt, to.plusDays(1).atStartOfDay());
         }
-        return instanceMapper.selectList(w.orderByAsc(ApprInstance::getCreatedAt));
+        return w;
     }
 
     private List<ApprTask> tasksOf(List<Long> instanceIds, List<Integer> statuses) {
@@ -456,6 +480,25 @@ public class ApprovalOpsServiceImpl implements ApprovalOpsService {
                     .eq(ApprTask::getTaskKind, "APPROVE")
                     .in(ApprTask::getStatus, statuses)
                     .orderByAsc(ApprTask::getCreatedAt)));
+        }
+        return out;
+    }
+
+    /**
+     * 审批人聚合专用：只取统计所需列，不加载 opinion 等冗余字段；批次放大到 2000
+     * 把 8 万实例的往返从 160 次降到 40 次。参数仍走 MyBatis 占位符，无注入风险。
+     */
+    private List<ApprTask> tasksOfLight(List<Long> instanceIds, List<Integer> statuses) {
+        List<ApprTask> out = new ArrayList<>();
+        int batch = 2000;
+        for (int i = 0; i < instanceIds.size(); i += batch) {
+            List<Long> part = instanceIds.subList(i, Math.min(i + batch, instanceIds.size()));
+            out.addAll(taskMapper.selectList(Wrappers.<ApprTask>lambdaQuery()
+                    .in(ApprTask::getInstanceId, part)
+                    .eq(ApprTask::getTaskKind, "APPROVE")
+                    .in(ApprTask::getStatus, statuses)
+                    .select(ApprTask::getApproverId, ApprTask::getApproverName, ApprTask::getStatus,
+                            ApprTask::getCreatedAt, ApprTask::getActedAt, ApprTask::getInstanceId)));
         }
         return out;
     }

@@ -460,11 +460,33 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         ContractPaymentPlan entity = require(id);
-        if (!"WAITING".equals(entity.getStatus())) {
-            throw new BizException(ContractErrorCode.PAYMENT_PLAN_NOT_FOUND, "仅待申请计划可删除");
+        if (!canDelete(entity)) {
+            throw new BizException(ContractErrorCode.PAYMENT_PLAN_NOT_FOUND, "仅待申请或已驳回计划可由制单人删除");
         }
         mapper.deleteById(id);
         todoSupport.deleted(ContractTodoSupport.BIZ_PAYMENT_PLAN, entity.getId());
+    }
+
+    /**
+     * 是否允许当前登录人删除该付款计划：状态 ∈ {待申请 WAITING, 已驳回 REJECTED} 且是制单人。
+     * <p>驳回态一定发起过审批，按审批实例 applicant_id（账号 ID）精确判定制单人，
+     * 雪花 ID 精度与姓名重名都不影响；待申请态未发起审批、计划表也无制单人列，沿用数据范围内可删的既有能力。
+     */
+    private boolean canDelete(ContractPaymentPlan e) {
+        String st = e.getStatus();
+        if (!"WAITING".equals(st) && !"REJECTED".equals(st)) {
+            return false;
+        }
+        if (!"REJECTED".equals(st)) {
+            return true;
+        }
+        Long current = com.laimengchao.sso.utils.AccountContext.getAccountId();
+        if (current == null) {
+            return false;
+        }
+        var found = approvalInfoSupport.latest(String.valueOf(e.getId()),
+                BIZ_PAYMENT, BIZ_PAYMENT_SENIOR, BIZ_RECEIPT, BIZ_RECEIPT_SENIOR);
+        return found != null && current.equals(found.getApplicantId());
     }
 
     /**
@@ -784,6 +806,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
         vo.setVoucherNo(e.getVoucherNo());
         vo.setStatus(e.getStatus());
         vo.setOrgCode(e.getOrgCode());
+        vo.setCanDelete(canDelete(e));
         java.util.List<String> fileIds = ContractAttachments.split(e.getFileIds());
         vo.setFileIds(fileIds);
         vo.setAttachmentUrls(ContractAttachments.signedUrls(fileIds, fileApi));

@@ -47,3 +47,7 @@ sso:
     # no default: set SSO_ADMIN_PASSWORD on first boot, or seal it with a compatible encryption tool
     admin-password: ${SSO_ADMIN_PASSWORD}
     admin-email: admin@laimengchao.site
+
+# JWT + cookies can exceed Tomcat's 8KB default header limit after role expansion.
+server:
+  max-http-request-header-size: 65536

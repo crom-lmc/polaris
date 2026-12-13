@@ -10,3 +10,7 @@ spring:
   sql:
     init:
       mode: always
+
+# JWT + cookies can exceed Tomcat's 8KB default header limit after role expansion.
+server:
+  max-http-request-header-size: 65536

@@ -73,6 +73,8 @@ public final class FinanceVOs {
         /** 后端签发的临时预览 URL，与 fileIds 顺序一致 */
         private List<String> attachmentUrls;
         private LocalDateTime createdAt;
+        /** 当前登录人是否可删除该单：状态允许（草稿/驳回）+ 是制单人，前端据此显示删除按钮 */
+        private Boolean canDelete;
     }
 
     /** 发起报销时按当前登录账号从 EHR 反查的申请人/归属部门，避免前端用雪花 ID 匹配员工丢精度 */
@@ -146,6 +148,8 @@ public final class FinanceVOs {
         private String dept;
         private String orgCode;
         private LocalDateTime createdAt;
+        /** 当前登录人是否可删除该单：状态允许（草稿/驳回）+ 是制单人，前端据此显示删除按钮 */
+        private Boolean canDelete;
     }
 
     @Data

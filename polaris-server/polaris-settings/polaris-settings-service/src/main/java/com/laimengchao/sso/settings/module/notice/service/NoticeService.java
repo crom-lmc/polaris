@@ -1,8 +1,10 @@
 package com.laimengchao.sso.settings.module.notice.service;
 
 import com.laimengchao.sso.common.PageResult;
+import com.laimengchao.sso.settings.module.notice.dto.NoticeFeedQuery;
 import com.laimengchao.sso.settings.module.notice.dto.NoticeSendRequest;
 import com.laimengchao.sso.settings.module.notice.entity.NoticeRule;
+import com.laimengchao.sso.settings.module.notice.vo.NoticeFeedVO;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeMessageVO;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeRuleVO;
 
@@ -49,11 +51,24 @@ public interface NoticeService {
     PageResult<NoticeMessageVO> myMessagePage(Long accountId, Integer kind, Boolean unreadOnly,
                                                String ruleCode, String keyword, long current, long size);
 
+    /**
+     * 消息中心统一 feed 真分页：待办(kind=1)为站内待办 + 审批待我审批双源合并去重；
+     * 消息(kind=2)为站内消息。四列筛选下推 SQL，total 准确、不受 limit 上限截断。
+     * 附件按本页 notice 主键回填（合成审批项 id 为负数，无附件）。
+     */
+    PageResult<NoticeFeedVO> feedPage(Long accountId, NoticeFeedQuery q);
+
     /** 我的待办真实计数：全部/待处理/已完成/今日生成，按 ruleCode 过滤，供页签与卡片显示。 */
     Map<String, Long> myMessageStats(Long accountId, String ruleCode);
 
     /** 审批单办结后，把该单下的待办消息一并置为已读，前端待办自然消失 */
     int markBizHandled(String bizType, String bizId);
+
+    /**
+     * 单个审批任务被处理后，只把该审批人自己在这张单上的待办置为已读。
+     * 多级审批时其他节点的审批人仍在等，不能用全单置读把它们提前清掉。
+     */
+    int markBizHandled(String bizType, String bizId, Long accountId);
 
     /**
      * 业务单据删除后，移除该单下全部未处理待办（kind=1）。

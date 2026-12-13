@@ -34,6 +34,15 @@ public interface AttendanceService {
 
     AttendanceMonthVO confirm(String month, Long employeeId);
 
+    /** 员工本人的月度考勤（待办深链「只看自己」用），只返回当前账号绑定的员工一条 */
+    List<AttendanceMonthVO> monthlyMe(String month);
+
+    /**
+     * 员工本人确认上个月度考勤（待办深链入口）：只确认当前登录账号绑定的员工，
+     * 确认成功后把该员工该月的考勤确认待办置为已读。
+     */
+    AttendanceMonthVO confirmMe(String month);
+
     /** 解锁已确认的月度考勤；必须填写原因，解锁后立即按日结果重算汇总。 */
     AttendanceMonthVO unlock(String month, Long employeeId, String reason);
 }

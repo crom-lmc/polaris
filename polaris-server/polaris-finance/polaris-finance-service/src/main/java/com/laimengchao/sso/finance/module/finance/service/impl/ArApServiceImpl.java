@@ -686,12 +686,41 @@ public class ArApServiceImpl implements ArApService {
     public void delete(Long id) {
         FinArAp a = require(id);
         dataScopeService.assertCanAccessOrg(a.getOrgCode());
-        if (!DRAFT.equals(a.getStatus()) && !REJECTED.equals(a.getStatus())) {
-            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的应收应付单可删除");
+        if (!canDelete(a)) {
+            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的应收应付单可由制单人删除");
         }
         arApMapper.deleteById(id);
         // 单据删除时随单移除待办，消息中心不再展示
         todoSupport.deleted(FinanceTodoSupport.BIZ_AR_AP, id);
+    }
+
+    /**
+     * 是否允许当前登录人删除：状态 ∈ {草稿 DRAFT, 已驳回 REJECTED} 且是制单人。
+     * 驳回态一定发起过审批，按审批实例 applicant_id（账号 ID）精确判定；
+     * 草稿态未发起审批，沿用数据范围内可删的既有能力。
+     */
+    private boolean canDelete(FinArAp a) {
+        String st = a.getStatus();
+        if (!DRAFT.equals(st) && !REJECTED.equals(st)) {
+            return false;
+        }
+        if (!REJECTED.equals(st)) {
+            return true;
+        }
+        Long current = AccountContext.getAccountId();
+        if (current == null) {
+            return false;
+        }
+        com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse found = null;
+        for (String bizType : new String[]{BIZ_AR_AP, BIZ_AR_AP_SENIOR}) {
+            var resp = approvalApi.latest(bizType, String.valueOf(a.getId()));
+            var inst = resp != null && resp.ok() ? resp.getData() : null;
+            if (inst != null && inst.getId() != null
+                    && (found == null || inst.getId() > found.getId())) {
+                found = inst;
+            }
+        }
+        return found != null && current.equals(found.getApplicantId());
     }
 
     /** 前端 file_id 列表去重去空，落库为逗号分隔串 */
@@ -972,6 +1001,7 @@ public class ArApServiceImpl implements ArApService {
         vo.setDept(a.getDept());
         vo.setOrgCode(a.getOrgCode());
         vo.setCreatedAt(a.getCreatedAt());
+        vo.setCanDelete(canDelete(a));
         return vo;
     }
 }

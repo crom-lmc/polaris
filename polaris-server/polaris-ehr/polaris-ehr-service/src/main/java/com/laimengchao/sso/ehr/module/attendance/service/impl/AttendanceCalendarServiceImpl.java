@@ -162,6 +162,19 @@ public class AttendanceCalendarServiceImpl implements AttendanceCalendarService 
         return dow == DayOfWeek.SATURDAY || dow == DayOfWeek.SUNDAY ? "REST" : "WORKDAY";
     }
 
+    @Override
+    public LocalDate previousWorkday(LocalDate base) {
+        LocalDate cursor = base == null ? LocalDate.now() : base;
+        // 最长回溯 15 天：足以覆盖春节/国庆等长假期，仍找不到时退回自然日前一天兜底
+        for (int i = 0; i < 15; i++) {
+            cursor = cursor.minusDays(1);
+            if ("WORKDAY".equals(resolveDayType(cursor))) {
+                return cursor;
+            }
+        }
+        return (base == null ? LocalDate.now() : base).minusDays(1);
+    }
+
     /**
      * CSV 批量导入工作日历；首行可为表头。日期支持 yyyy-MM-dd，也支持 2026/10/1。
      * 是否工作日接受 1/0、是/否、工作日/休息、Y/N。

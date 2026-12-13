@@ -158,6 +158,8 @@ public final class ContractVOs {
         private List<String> fileIds;
         /** 附件只读预览 URL（统一文件服务临时签名） */
         private List<String> attachmentUrls;
+        /** 当前登录人是否可删除该单：状态允许（草稿/驳回）+ 是制单人，前端据此显示删除按钮 */
+        private Boolean canDelete;
     }
 
     @Data
@@ -253,6 +255,8 @@ public final class ContractVOs {
         private boolean overdue;
         /** 提醒天数，随 VO 下发便于前端展示口径 */
         private int remindDays;
+        /** 当前登录人是否可删除该单：状态允许（待申请/驳回）+ 是制单人，前端据此显示删除按钮 */
+        private Boolean canDelete;
     }
 
     /** 财务手工建应付单的付款申请候选（已审批待付），字段与 contract-client.PaymentPlanOptionResponse 对齐 */
@@ -316,6 +320,8 @@ public final class ContractVOs {
         private List<String> fileIds;
         /** 附件只读预览 URL（统一文件服务临时签名） */
         private List<String> attachmentUrls;
+        /** 当前登录人是否可删除该单：状态允许（草稿/驳回）+ 是制单人，前端据此显示删除按钮 */
+        private Boolean canDelete;
     }
 
     /** 采购计划概览统计：按当前筛选条件 + 数据范围全量聚合，不取分页后的当前页 */

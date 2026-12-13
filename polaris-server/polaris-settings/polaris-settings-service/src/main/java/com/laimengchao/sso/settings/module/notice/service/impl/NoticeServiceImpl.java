@@ -12,12 +12,14 @@ import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.settings.module.approval.entity.ApprovalTemplate;
 import com.laimengchao.sso.settings.module.approval.mapper.ApprovalTemplateMapper;
+import com.laimengchao.sso.settings.module.notice.dto.NoticeFeedQuery;
 import com.laimengchao.sso.settings.module.notice.dto.NoticeSendRequest;
 import com.laimengchao.sso.settings.module.notice.entity.NoticeMessage;
 import com.laimengchao.sso.settings.module.notice.entity.NoticeRule;
 import com.laimengchao.sso.settings.module.notice.mapper.NoticeMessageMapper;
 import com.laimengchao.sso.settings.module.notice.mapper.NoticeRuleMapper;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeAttachmentVO;
+import com.laimengchao.sso.settings.module.notice.vo.NoticeFeedVO;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeMessageVO;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeRuleVO;
 import lombok.extern.slf4j.Slf4j;
@@ -332,6 +334,26 @@ public class NoticeServiceImpl implements NoticeService {
     }
 
     @Override
+    public PageResult<NoticeFeedVO> feedPage(Long accountId, NoticeFeedQuery q) {
+        long pageNo = Math.max(1, q.getCurrent());
+        long pageSize = Math.min(Math.max(1, q.getSize()), 500L);
+        q.setCurrent(pageNo);
+        q.setSize(pageSize);
+        q.setAccountId(accountId);
+        long total = messageMapper.countFeed(q);
+        List<NoticeFeedVO> rows = total == 0 ? List.of() : messageMapper.pageFeed(q);
+        // 附件按本页 notice 主键回填；审批合成项 id 为负数，listByNoticeIds 查不到，天然为空。
+        List<Long> ids = rows.stream().map(NoticeFeedVO::getId).filter(id -> id != null && id > 0).toList();
+        if (!ids.isEmpty()) {
+            Map<Long, List<NoticeAttachmentVO>> attMap = attachmentService.listByNoticeIds(ids);
+            rows.forEach(r -> r.setAttachments(
+                    r.getId() != null && r.getId() > 0
+                            ? attMap.getOrDefault(r.getId(), List.of()) : List.of()));
+        }
+        return PageResult.of(rows, total, pageNo, pageSize);
+    }
+
+    @Override
     public Map<String, Long> myMessageStats(Long accountId, String ruleCode) {
         long all = messageMapper.selectCount(statsWrapper(accountId, ruleCode));
         long waiting = messageMapper.selectCount(
@@ -361,6 +383,12 @@ public class NoticeServiceImpl implements NoticeService {
     /** 审批单办结后，把该单下的待办消息一并置为已读，前端待办自然消失 */
     @Transactional
     public int markBizHandled(String bizType, String bizId) {
+        return markBizHandled(bizType, bizId, null);
+    }
+
+    /** 单个审批任务处理后只清当前审批人自己的待办，避免误清其他审批节点 */
+    @Transactional
+    public int markBizHandled(String bizType, String bizId, Long accountId) {
         if (!StringUtils.hasText(bizType) || !StringUtils.hasText(bizId)) {
             return 0;
         }
@@ -368,6 +396,7 @@ public class NoticeServiceImpl implements NoticeService {
                 .eq(NoticeMessage::getBizType, bizType)
                 .eq(NoticeMessage::getBizId, bizId)
                 .eq(NoticeMessage::getKind, 1)
+                .eq(accountId != null, NoticeMessage::getAccountId, accountId)
                 .isNull(NoticeMessage::getReadAt)
                 .set(NoticeMessage::getReadAt, LocalDateTime.now()));
     }

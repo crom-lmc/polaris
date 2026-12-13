@@ -27,3 +27,7 @@ sso:
   cms:
     app-code: cms
     auth-base-url: http://sso-auth:9001
+
+# JWT + cookies can exceed Tomcat's 8KB default header limit after role expansion.
+server:
+  max-http-request-header-size: 65536

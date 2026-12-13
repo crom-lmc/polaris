@@ -25,3 +25,7 @@ sso:
   audit:
     app-code: ${SSO_AUDIT_APP_CODE:audit}
     app-secret: ${SSO_AUDIT_APP_SECRET:}
+
+# JWT + cookies can exceed Tomcat's 8KB default header limit after role expansion.
+server:
+  max-http-request-header-size: 65536

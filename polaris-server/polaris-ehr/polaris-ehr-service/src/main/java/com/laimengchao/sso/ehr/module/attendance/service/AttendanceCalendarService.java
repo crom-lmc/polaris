@@ -17,6 +17,9 @@ public interface AttendanceCalendarService {
     /** 日类型：WORKDAY 工作日 / REST 休息日 / LEGAL_HOLIDAY 法定节假日。 */
     String resolveDayType(LocalDate date);
 
+    /** 取指定日期之前最近的一个工作日（含调休上班日，排除休息日与法定节假日）。 */
+    LocalDate previousWorkday(LocalDate base);
+
     /**
      * CSV 批量导入工作日历；首行可为表头。日期支持 yyyy-MM-dd，也支持 2026/10/1。
      * 是否工作日接受 1/0、是/否、工作日/休息、Y/N。

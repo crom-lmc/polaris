@@ -5,8 +5,10 @@ import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
+import com.laimengchao.sso.settings.module.notice.dto.NoticeFeedQuery;
 import com.laimengchao.sso.settings.module.notice.service.NoticeAttachmentService;
 import com.laimengchao.sso.settings.module.notice.service.NoticeService;
+import com.laimengchao.sso.settings.module.notice.vo.NoticeFeedVO;
 import com.laimengchao.sso.settings.module.notice.vo.NoticeMessageVO;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
@@ -59,6 +61,30 @@ public class MeNoticeController {
                                                  @RequestParam(required = false, defaultValue = "1") long current,
                                                  @RequestParam(required = false, defaultValue = "20") long size) {
         return R.ok(noticeService.myMessagePage(currentAccountId(), kind, unreadOnly, ruleCode, keyword, current, size));
+    }
+
+    /**
+     * 消息中心统一 feed 真分页：待办(kind=1)=站内待办 + 审批待我审批合并去重；
+     * 消息(kind=2)=站内消息。四列筛选(主题/应用/业务编码/发起人)下推 SQL，
+     * current/size/total 全由后端给出，不受 /my 的 100 条上限截断。
+     */
+    @GetMapping("/my/feed")
+    public R<PageResult<NoticeFeedVO>> feed(@RequestParam(defaultValue = "1") Integer kind,
+                                            @RequestParam(required = false) String subject,
+                                            @RequestParam(required = false) String app,
+                                            @RequestParam(required = false) String bizNo,
+                                            @RequestParam(required = false) String applicant,
+                                            @RequestParam(required = false, defaultValue = "1") long current,
+                                            @RequestParam(required = false, defaultValue = "10") long size) {
+        NoticeFeedQuery q = new NoticeFeedQuery();
+        q.setKind(kind);
+        q.setSubject(subject);
+        q.setApp(app);
+        q.setBizNo(bizNo);
+        q.setApplicant(applicant);
+        q.setCurrent(current);
+        q.setSize(size);
+        return R.ok(noticeService.feedPage(currentAccountId(), q));
     }
 
     /** 真实计数：全部/待处理/已完成/今日生成，按 ruleCode 过滤；供页签与统计卡片显示。 */

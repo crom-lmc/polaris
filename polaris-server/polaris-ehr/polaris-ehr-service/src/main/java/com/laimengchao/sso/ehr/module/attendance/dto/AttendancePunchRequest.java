@@ -4,7 +4,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** HR 手工补录打卡。 */
+/** 补卡请求：HR 手工补录（可指定员工）或员工自助补卡（服务端强制本人）。 */
 @Data
 public class AttendancePunchRequest {
 

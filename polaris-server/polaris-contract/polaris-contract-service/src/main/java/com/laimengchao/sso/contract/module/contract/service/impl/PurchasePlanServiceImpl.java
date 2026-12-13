@@ -431,13 +431,34 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         ContractPurchasePlan entity = require(id);
-        if (!"DRAFT".equals(entity.getStatus())) {
-            throw new BizException(ContractErrorCode.PLAN_STATUS_INVALID, "仅草稿采购计划可删除");
+        if (!canDelete(entity)) {
+            throw new BizException(ContractErrorCode.PLAN_STATUS_INVALID, "仅草稿或已驳回的采购计划可由制单人删除");
         }
         itemMapper.delete(new LambdaQueryWrapper<ContractPurchasePlanItem>()
                 .eq(ContractPurchasePlanItem::getPlanNo, entity.getNo()));
         mapper.deleteById(id);
         todoSupport.deleted(ContractTodoSupport.BIZ_PLAN, entity.getId());
+    }
+
+    /**
+     * 是否允许当前登录人删除：状态 ∈ {草稿 DRAFT, 已驳回 REJECTED} 且是制单人。
+     * 驳回态一定发起过审批，按审批实例 applicant_id（账号 ID）精确判定；
+     * 草稿态未发起审批，沿用数据范围内可删的既有能力。
+     */
+    private boolean canDelete(ContractPurchasePlan e) {
+        String st = e.getStatus();
+        if (!"DRAFT".equals(st) && !"REJECTED".equals(st)) {
+            return false;
+        }
+        if (!"REJECTED".equals(st)) {
+            return true;
+        }
+        Long current = com.laimengchao.sso.utils.AccountContext.getAccountId();
+        if (current == null) {
+            return false;
+        }
+        var found = approvalInfoSupport.latest(String.valueOf(e.getId()), BIZ_PLAN);
+        return found != null && current.equals(found.getApplicantId());
     }
 
     private void insertItem(ContractPurchasePlan plan, ContractRequests.PurchasePlanItemSaveRequest req) {
@@ -507,6 +528,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         vo.setStatus(e.getStatus());
         vo.setContractNo(e.getContractNo());
         vo.setOrgCode(e.getOrgCode());
+        vo.setCanDelete(canDelete(e));
         BigDecimal amount = items.stream().map(i -> i.getAmount() == null ? BigDecimal.ZERO : i.getAmount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         vo.setAmount(amount);

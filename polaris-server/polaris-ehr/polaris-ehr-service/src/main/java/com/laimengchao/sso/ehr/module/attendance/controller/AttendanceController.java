@@ -71,6 +71,20 @@ public class AttendanceController {
         return R.ok(attendanceService.confirm(month, employeeId));
     }
 
+    /** 员工本人确认月度考勤（待办深链入口）：只确认当前账号绑定的员工，无需「员工考勤汇总」管理权限 */
+    /** 员工本人月度考勤（待办深链「只看自己」，无需「员工考勤汇总」管理权限） */
+    @GetMapping("/monthly/mine")
+    @Permit(PermissionCodes.ATTENDANCE_MY_MONTH_CONFIRM)
+    public R<List<AttendanceMonthVO>> monthlyMe(@RequestParam String month) {
+        return R.ok(attendanceService.monthlyMe(month));
+    }
+
+    @PostMapping("/monthly/confirm-me")
+    @Permit(PermissionCodes.ATTENDANCE_MY_MONTH_CONFIRM)
+    public R<AttendanceMonthVO> confirmMe(@RequestParam String month) {
+        return R.ok(attendanceService.confirmMe(month));
+    }
+
     /** 解锁已确认的月度考勤，必须填写原因 */
     @PostMapping("/monthly/unlock")
     @Permit(PermissionCodes.ATTENDANCE_MONTH_UNLOCK)

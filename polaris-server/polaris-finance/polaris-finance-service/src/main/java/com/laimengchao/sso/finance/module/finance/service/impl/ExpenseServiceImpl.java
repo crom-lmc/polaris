@@ -437,12 +437,41 @@ public class ExpenseServiceImpl implements ExpenseService {
     public void delete(Long id) {
         FinExpense e = require(id);
         dataScopeService.assertCanAccessOrg(e.getOrgCode());
-        if (!DRAFT.equals(e.getStatus()) && !REJECTED.equals(e.getStatus())) {
-            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的报销单可删除");
+        if (!canDelete(e)) {
+            throw new BizException(FinanceErrorCode.STATUS_INVALID, "仅草稿或已驳回的报销单可由制单人删除");
         }
         expenseMapper.deleteById(id);
         // 单据删除时随单移除待办，消息中心不再展示
         todoSupport.deleted(FinanceTodoSupport.BIZ_EXPENSE, id);
+    }
+
+    /**
+     * 是否允许当前登录人删除：状态 ∈ {草稿 DRAFT, 已驳回 REJECTED} 且是制单人。
+     * 驳回态一定发起过审批，按审批实例 applicant_id（账号 ID）精确判定；
+     * 草稿态未发起审批，沿用数据范围内可删的既有能力。
+     */
+    private boolean canDelete(FinExpense e) {
+        String st = e.getStatus();
+        if (!DRAFT.equals(st) && !REJECTED.equals(st)) {
+            return false;
+        }
+        if (!REJECTED.equals(st)) {
+            return true;
+        }
+        Long current = AccountContext.getAccountId();
+        if (current == null) {
+            return false;
+        }
+        com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse found = null;
+        for (String bizType : new String[]{BIZ_EXPENSE, BIZ_EXPENSE_SENIOR}) {
+            var resp = approvalApi.latest(bizType, String.valueOf(e.getId()));
+            var inst = resp != null && resp.ok() ? resp.getData() : null;
+            if (inst != null && inst.getId() != null
+                    && (found == null || inst.getId() > found.getId())) {
+                found = inst;
+            }
+        }
+        return found != null && current.equals(found.getApplicantId());
     }
 
     private FinExpense changeStatus(Long id, String from1, String from2, String target) {
@@ -637,6 +666,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         }
         vo.setAttachmentUrls(urls);
         vo.setCreatedAt(e.getCreatedAt());
+        vo.setCanDelete(canDelete(e));
         return vo;
     }
 }

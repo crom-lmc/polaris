@@ -184,6 +184,10 @@ public final class PermissionCodes {
     public static final String ATTENDANCE_MY = "attendance:my";
     public static final String ATTENDANCE_DAILY = "attendance:daily";
     public static final String ATTENDANCE_PUNCHES = "attendance:punches";
+    /** 打卡记录 - 我的（只看本人，员工自助角色） */
+    public static final String ATTENDANCE_PUNCHES_MINE = "attendance:punches:mine";
+    /** 打卡记录 - 全部（沿用原打卡记录权限） */
+    public static final String ATTENDANCE_PUNCHES_ALL = "attendance:punches:all";
     public static final String ATTENDANCE_CORRECTIONS = "attendance:corrections";
     public static final String ATTENDANCE_RULES = "attendance:rules";
     public static final String ATTENDANCE_CALENDAR = "attendance:calendar";
@@ -199,6 +203,8 @@ public final class PermissionCodes {
     /* 考勤：我的考勤按钮 */
     public static final String ATTENDANCE_MY_CORRECTION_APPLY = "attendance:my:correction:apply";
     public static final String ATTENDANCE_MY_CORRECTION_CANCEL = "attendance:my:correction:cancel";
+    /** 员工本人确认上个月度考勤（待办深链入口，无需「员工考勤汇总」管理权限） */
+    public static final String ATTENDANCE_MY_MONTH_CONFIRM = "attendance:my:month-confirm";
     /* 考勤：日结果、打卡、补卡审批按钮 */
     public static final String ATTENDANCE_DAILY_GENERATE = "attendance:daily:generate";
     public static final String ATTENDANCE_DAILY_MOCK = "attendance:daily:mock";

@@ -638,9 +638,9 @@ public class ContractServiceImpl implements ContractService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         ContractHeader entity = require(id);
-        // 仅草稿可删除；已生效/执行中/完成/终止的合同是业务凭证，禁止删除
-        if (!"DRAFT".equals(entity.getStatus())) {
-            throw new BizException(ContractErrorCode.CONTRACT_STATUS_INVALID, "仅草稿状态的合同可删除");
+        // 驳回态在合同域即草稿（审批驳回/撤回回到 DRAFT）；已生效/执行中/完成/终止的合同是业务凭证，禁止删除
+        if (!canDelete(entity)) {
+            throw new BizException(ContractErrorCode.CONTRACT_STATUS_INVALID, "仅草稿或已驳回的合同可由制单人删除");
         }
         Long items = itemMapper.selectCount(new LambdaQueryWrapper<ContractItem>()
                 .eq(ContractItem::getContractNo, entity.getNo()));
@@ -651,6 +651,27 @@ public class ContractServiceImpl implements ContractService {
         }
         mapper.deleteById(id);
         todoSupport.deleted(ContractTodoSupport.BIZ_CONTRACT, entity.getId());
+    }
+
+    /**
+     * 是否允许当前登录人删除合同：仅草稿（审批驳回/撤回也回到草稿）且是制单人。
+     * 若该合同发起过审批（被驳回过），按审批实例 applicant_id（账号 ID）精确判定；
+     * 从未提交审批的纯草稿无实例，沿用数据范围内可删的既有能力。
+     */
+    private boolean canDelete(ContractHeader e) {
+        if (!"DRAFT".equals(e.getStatus())) {
+            return false;
+        }
+        Long current = com.laimengchao.sso.utils.AccountContext.getAccountId();
+        if (current == null) {
+            return true; // 内部回调无登录上下文时不在此拦截（删除入口本身要求登录）
+        }
+        boolean sales = SALES.equals(e.getType());
+        var found = approvalInfoSupport.latest(String.valueOf(e.getId()),
+                sales ? new String[]{BIZ_CONTRACT_SALES}
+                      : new String[]{BIZ_CONTRACT_PURCHASE, BIZ_CONTRACT_PURCHASE_SENIOR});
+        // 有审批记录（被驳回/撤回过）→ 仅制单人可删；从未提交审批 → 保持原能力
+        return found == null || found.getApplicantId() == null || current.equals(found.getApplicantId());
     }
 
     public ContractVOs.ContractStatsVO stats(String type, String status, String keyword,
@@ -839,6 +860,7 @@ public class ContractServiceImpl implements ContractService {
         vo.setFileIds(fileIds);
         if (withAttachments) {
             vo.setAttachmentUrls(ContractAttachments.signedUrls(fileIds, fileApi));
+            vo.setCanDelete(canDelete(e));
         }
         return vo;
     }

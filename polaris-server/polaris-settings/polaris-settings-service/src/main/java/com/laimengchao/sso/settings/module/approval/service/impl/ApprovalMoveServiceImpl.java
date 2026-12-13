@@ -16,6 +16,7 @@ import com.laimengchao.sso.settings.module.approval.entity.ApprInstance;
 import com.laimengchao.sso.settings.module.approval.entity.ApprTask;
 import com.laimengchao.sso.settings.module.approval.mapper.ApprDelegateMapper;
 import com.laimengchao.sso.settings.module.approval.mapper.ApprTaskMapper;
+import com.laimengchao.sso.settings.module.notice.service.NoticeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,12 +46,14 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
     private final ApprTaskMapper taskMapper;
     private final ApprDelegateMapper delegateMapper;
     private final ApprovalEngine engine;
+    private final NoticeService noticeService;
 
     // ================================================================ 转办
 
     @Transactional(rollbackFor = Exception.class)
     public void transfer(Long taskId, ApprovalActionRequest req) {
         ApprTask task = requirePending(taskId, req.getOperatorId());
+        ApprInstance inst = engine.require(task.getInstanceId());
         if (req.getTargetId() == null) {
             throw new BizException(SettingsErrorCode.APPROVAL_TASK_NOT_FOUND, "转办目标不能为空");
         }
@@ -71,6 +74,8 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
         task.setStatus(TaskStatus.TRANSFERRED.getCode());
         task.setOpinion("转办：" + safe(req.getNote()));
         taskMapper.updateById(task);
+        // 原审批人已把任务交出去，他的待办立即清掉
+        noticeService.markBizHandled(inst.getBizType(), String.valueOf(inst.getId()), task.getApproverId());
 
         ApprTask next = copyTask(task);
         next.setApproverId(req.getTargetId());
@@ -79,6 +84,8 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
         next.setDelegateOwnerId(null);
         next.setDelegateOwnerName("");
         taskMapper.insert(next);
+        // 接手人需要拿到新的审批待办
+        engine.notifyTask(inst, next);
 
         engine.logAction(task.getInstanceId(), task.getId(), task.getStepSeq(),
                 req.getOperatorId(), req.getOperatorName(), ActionType.TRANSFER,
@@ -92,6 +99,7 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
     @Transactional(rollbackFor = Exception.class)
     public void addSign(Long taskId, ApprovalActionRequest req) {
         ApprTask task = requirePending(taskId, req.getOperatorId());
+        ApprInstance inst = engine.require(task.getInstanceId());
         if (req.getTargetId() == null) {
             throw new BizException(SettingsErrorCode.APPROVAL_TASK_NOT_FOUND, "加签目标不能为空");
         }
@@ -116,6 +124,8 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
         int base = task.getSeqInNode() == null ? 0 : task.getSeqInNode();
         added.setSeqInNode("BEFORE".equalsIgnoreCase(req.getPosition()) ? Math.max(base - 1, 0) : base + 1);
         taskMapper.insert(added);
+        // 被加签的人同样要审批，补发他的待办
+        engine.notifyTask(inst, added);
 
         engine.logAction(task.getInstanceId(), task.getId(), task.getStepSeq(),
                 req.getOperatorId(), req.getOperatorName(), ActionType.ADD_SIGN,

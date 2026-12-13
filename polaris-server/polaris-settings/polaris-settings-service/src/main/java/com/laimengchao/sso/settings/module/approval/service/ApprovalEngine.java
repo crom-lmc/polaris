@@ -463,6 +463,8 @@ public class ApprovalEngine {
         task.setOpinion(nullToEmpty(req.getNote()));
         task.setActedAt(LocalDateTime.now());
         taskMapper.updateById(task);
+        // 当前审批人已处理：只清他自己的审批待办，其他节点仍保持未读
+        markTaskTodoHandled(inst, task.getApproverId());
 
         logAction(inst.getId(), task.getId(), task.getStepSeq(), req.getOperatorId(),
                 req.getOperatorName(), pass ? ActionType.APPROVE : ActionType.REJECT,
@@ -493,6 +495,8 @@ public class ApprovalEngine {
                         s.setStatus(TaskStatus.CANCELLED.getCode());
                         s.setOpinion("或签已由他人处理");
                         taskMapper.updateById(s);
+                        // 或签被他人抢先处理：被作废的任务对应的待办也要清掉
+                        markTaskTodoHandled(inst, s.getApproverId());
                     }
                 }
             }
@@ -743,6 +747,28 @@ public class ApprovalEngine {
         } catch (Exception ex) {
             log.warn("审批结果通知发送失败：instanceId={} err={}", inst.getId(), ex.getMessage());
         }
+    }
+
+    /**
+     * 审批任务处理后，清掉该审批人在这张单上的待办。
+     * 注意只能带 accountId 过滤：多级审批里其他人还在等，不能按 bizType+bizId 全单置读。
+     */
+    private void markTaskTodoHandled(ApprInstance inst, Long approverId) {
+        if (approverId == null || inst == null) {
+            return;
+        }
+        try {
+            noticeService.markBizHandled(inst.getBizType(), String.valueOf(inst.getId()), approverId);
+        } catch (Exception ex) {
+            // 待办清理失败不应影响审批主流程，终态时还会做一次全单兜底置读
+            log.warn("审批待办置读失败：instanceId={} approverId={} err={}",
+                    inst.getId(), approverId, ex.getMessage());
+        }
+    }
+
+    /** 转办/加签产生的新任务也要给新审批人发待办，供 ApprovalMoveService 调用 */
+    public void notifyTask(ApprInstance inst, ApprTask task) {
+        notifyApprover(inst, task);
     }
 
     /** 新待办通知审批人；渠道（待办/消息）与是否发邮件由配置页决定 */

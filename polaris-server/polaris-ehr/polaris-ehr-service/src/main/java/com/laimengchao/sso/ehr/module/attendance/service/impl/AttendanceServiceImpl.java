@@ -25,6 +25,7 @@ import com.laimengchao.sso.ehr.module.attendance.entity.Overtime;
 import com.laimengchao.sso.ehr.module.attendance.mapper.AttendanceMonthMapper;
 import com.laimengchao.sso.ehr.module.attendance.mapper.AttendancePunchMapper;
 import com.laimengchao.sso.ehr.module.attendance.mapper.OvertimeMapper;
+import com.laimengchao.sso.ehr.module.attendance.support.AttendanceConfirmCodes;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendanceMonthVO;
 import com.laimengchao.sso.ehr.module.attendance.vo.OvertimePreviewVO;
 import com.laimengchao.sso.ehr.module.attendance.vo.OvertimeVO;
@@ -42,9 +43,11 @@ import com.laimengchao.sso.ehr.security.DataScopeService;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.settings.client.api.ApprovalApi;
+import com.laimengchao.sso.settings.client.api.NoticeApi;
 import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
 import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
 import com.laimengchao.sso.settings.client.dto.ApprovalStartRequest;
+import com.laimengchao.sso.settings.client.dto.NoticeBizHandledRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -109,6 +112,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final AttendanceCalendarService calendarService;
     private final AttendanceDailyService dailyService;
     private final BizNoService bizNoService;
+    private final NoticeApi noticeApi;
 
     @Value("${ehr.self-base-url:http://127.0.0.1:9006}")
     private String selfBaseUrl;
@@ -655,6 +659,31 @@ public class AttendanceServiceImpl implements AttendanceService {
         computed.setConfirmed(1);
         save(computed, null);
         return toVO(computed, emp.getName());
+    }
+
+    @Override
+    public List<AttendanceMonthVO> monthlyMe(String month) {
+        YearMonth ym = parseMonth(month);
+        // 只看当前登录账号绑定的员工本人，不走数据权限范围
+        Employee emp = currentEmployee();
+        return List.of(computeOne(emp, ym));
+    }
+
+    @Override
+    public AttendanceMonthVO confirmMe(String month) {
+        // 只确认当前登录账号绑定的员工，杜绝员工代他人确认
+        Employee emp = currentEmployee();
+        AttendanceMonthVO vo = confirm(month, emp.getId());
+        // 确认成功即把本人该月待办置为已读；失败只记日志，不影响考勤已确认的结果
+        try {
+            NoticeBizHandledRequest req = new NoticeBizHandledRequest();
+            req.setBizType(AttendanceConfirmCodes.BIZ_TYPE);
+            req.setBizId(AttendanceConfirmCodes.bizId(emp.getId(), vo.getMonth()));
+            noticeApi.bizHandled(req);
+        } catch (Exception e) {
+            log.warn("考勤确认待办置读失败 employeeId={} month={}：{}", emp.getId(), vo.getMonth(), e.getMessage());
+        }
+        return vo;
     }
 
     /** 解锁已确认的月度考勤；必须填写原因，解锁后立即按日结果重算汇总。 */

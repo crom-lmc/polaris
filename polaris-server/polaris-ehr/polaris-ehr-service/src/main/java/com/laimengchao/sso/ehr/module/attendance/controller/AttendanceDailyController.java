@@ -51,14 +51,32 @@ public class AttendanceDailyController {
         return R.ok(dailyService.my(month));
     }
 
+    /** 打卡记录 - 全部：沿用原打卡记录权限，授权给原来有权限的角色。 */
     @GetMapping("/punches")
-    @Permit(PermissionCodes.ATTENDANCE_PUNCHES)
+    @Permit(PermissionCodes.ATTENDANCE_PUNCHES_ALL)
     public R<R.Page<AttendancePunchVO>> punches(@RequestParam(required = false) Long employeeId,
                                                 @RequestParam(required = false)
                                                 @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date,
                                                 @RequestParam(defaultValue = "1") int page,
                                                 @RequestParam(defaultValue = "50") int size) {
         return R.ok(dailyService.punches(employeeId, date, page, size));
+    }
+
+    /** 打卡记录 - 我的：员工自助角色只看本人打卡记录。 */
+    @GetMapping("/punches/mine")
+    @Permit(PermissionCodes.ATTENDANCE_PUNCHES_MINE)
+    public R<R.Page<AttendancePunchVO>> myPunches(@RequestParam(required = false)
+                                                 @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date,
+                                                 @RequestParam(defaultValue = "1") int page,
+                                                 @RequestParam(defaultValue = "50") int size) {
+        return R.ok(dailyService.myPunches(date, page, size));
+    }
+
+    /** 我的页签补卡：员工只能给自己补，employeeId 由服务端按登录人推导。 */
+    @PostMapping("/punches/mine")
+    @Permit(PermissionCodes.ATTENDANCE_PUNCHES_CREATE)
+    public R<AttendancePunch> addMyPunch(@RequestBody AttendancePunchRequest req) {
+        return R.ok(dailyService.addMyPunch(req));
     }
 
     @PostMapping("/punches")

@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.ehr.common.EhrErrorCode;
@@ -239,16 +240,26 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
     }
 
     public R.Page<AttendancePunchVO> punches(Long employeeId, LocalDate date, int page, int size) {
-        LambdaQueryWrapper<AttendancePunch> w = new LambdaQueryWrapper<>();
         if (employeeId != null) {
-            w.eq(AttendancePunch::getEmployeeId, requireAccessible(employeeId).getId());
-        } else {
-            List<Long> ids = accessibleEmployees().stream().map(Employee::getId).toList();
-            if (ids.isEmpty()) {
-                return R.Page.of(List.of(), 0);
-            }
-            w.in(AttendancePunch::getEmployeeId, ids);
+            return queryPunches(List.of(requireAccessible(employeeId).getId()), date, page, size);
         }
+        List<Long> ids = accessibleEmployees().stream().map(Employee::getId).toList();
+        return queryPunches(ids, date, page, size);
+    }
+
+    /** 当前登录员工本人的打卡记录：员工自助只能看自己，不接受外部 employeeId。 */
+    @Override
+    public R.Page<AttendancePunchVO> myPunches(LocalDate date, int page, int size) {
+        return queryPunches(List.of(currentEmployee().getId()), date, page, size);
+    }
+
+    /** 按员工 ID 集合查询打卡记录，调用方负责确定可见范围。 */
+    private R.Page<AttendancePunchVO> queryPunches(List<Long> ids, LocalDate date, int page, int size) {
+        LambdaQueryWrapper<AttendancePunch> w = new LambdaQueryWrapper<>();
+        if (ids.isEmpty()) {
+            return R.Page.of(List.of(), 0);
+        }
+        w.in(AttendancePunch::getEmployeeId, ids);
         if (date != null) {
             w.ge(AttendancePunch::getPunchTime, date.atStartOfDay())
                     .lt(AttendancePunch::getPunchTime, date.plusDays(1).atStartOfDay());
@@ -264,13 +275,34 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         return R.Page.of(rows, ip.getTotal());
     }
 
+    /** 员工本人补卡：employeeId 一律由当前登录人推导，防止自助角色替他人补卡。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AttendancePunch addMyPunch(AttendancePunchRequest req) {
+        AttendancePunchRequest mine = new AttendancePunchRequest();
+        mine.setEmployeeId(currentEmployee().getId());
+        mine.setPunchTime(req == null ? null : req.getPunchTime());
+        mine.setPunchType(req == null ? null : req.getPunchType());
+        mine.setRemark(req == null ? null : req.getRemark());
+        return addPunch(mine);
+    }
+
     /** HR 手工补录打卡：落 source=MANUAL，然后重算当天。 */
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public AttendancePunch addPunch(AttendancePunchRequest req) {
-        if (req == null || req.getEmployeeId() == null || req.getPunchTime() == null) {
-            throw new BizException(ErrorCode.PARAM_ERROR, "员工和打卡时间不能为空");
+        if (req == null || req.getPunchTime() == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "打卡时间不能为空");
         }
-        Employee emp = employeeMapper.selectById(req.getEmployeeId());
+        // 没有「全部打卡记录」权限的人（员工自助）只能给自己补卡，防止自助角色替他人补卡
+        SecurityUser user = SecurityUtils.currentUser().orElse(null);
+        boolean canManageAll = user != null && (user.isSuperAdmin()
+                || user.getPermissions().contains(PermissionCodes.ATTENDANCE_PUNCHES_ALL));
+        Long targetEmployeeId = canManageAll ? req.getEmployeeId() : currentEmployee().getId();
+        if (targetEmployeeId == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "员工不能为空");
+        }
+        Employee emp = employeeMapper.selectById(targetEmployeeId);
         if (emp == null) {
             throw new BizException(EhrErrorCode.EMP_NOT_FOUND, "员工不存在");
         }
