@@ -361,12 +361,25 @@ public final class AssetResponses {
         private String status;
         private String orgCode;
         private String createdAt;
+        /** 财务闭环状态 NONE/PENDING/SUCCESS/FAILED/HISTORICAL */
+        private String financeStatus;
+        private String financeError;
+        private Integer financeRetryCount;
+        private String writeOffVoucherNo;
+        private String clearingVoucherNo;
+        private Integer budgetYear;
+        private String dept;
+        /** 关联审批实例ID（雪花ID字符串化由 BeanUtils + 手动处理） */
+        private String approvalInstanceId;
+        /** 后端统一计算的删除权限：草稿/编辑中/驳回 + 制单人 */
+        private Boolean canDelete;
 
         public static DisposeResponse from(AssetDispose e) {
             DisposeResponse r = new DisposeResponse();
-            BeanUtils.copyProperties(e, r, "id");
+            BeanUtils.copyProperties(e, r, "id", "approvalInstanceId");
             r.setId(id(e.getId()));
             r.setCreatedAt(dateTime(e));
+            r.setApprovalInstanceId(e.getApprovalInstanceId() == null ? null : String.valueOf(e.getApprovalInstanceId()));
             return r;
         }
     }

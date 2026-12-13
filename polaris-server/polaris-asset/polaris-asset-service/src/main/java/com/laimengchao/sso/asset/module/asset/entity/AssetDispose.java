@@ -54,4 +54,34 @@ public class AssetDispose extends BaseEntity {
     private String status;
 
     private String orgCode;
+
+    /** 制单人账号ID：删除权限按制单人判定（雪花ID，禁止前端传姓名比对） */
+    private Long applicantId;
+
+    /** 报废部门快照：预算释放 uses */
+    private String dept;
+
+    /** 预算年度快照：建单时从卡片入库年度固化，跨年不重算 */
+    private Integer budgetYear;
+
+    /** 财务闭环状态：NONE/PENDING/SUCCESS/FAILED/HISTORICAL */
+    private String financeStatus;
+
+    /** 财务处理失败原因 */
+    private String financeError;
+
+    /** 财务处理重试次数 */
+    private Integer financeRetryCount;
+
+    /** 财务闭环成功时间 */
+    private java.time.LocalDateTime financeProcessedAt;
+
+    /** 固定资产核销凭证号 */
+    private String writeOffVoucherNo;
+
+    /** 固定资产清理凭证号（与 voucherNo 双写兼容） */
+    private String clearingVoucherNo;
+
+    /** 关联审批实例ID（详情抽屉跳转审批详情） */
+    private Long approvalInstanceId;
 }

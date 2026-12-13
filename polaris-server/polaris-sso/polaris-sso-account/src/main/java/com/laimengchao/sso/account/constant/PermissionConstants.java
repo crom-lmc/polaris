@@ -721,6 +721,11 @@ public final class PermissionConstants {
     public static final String ASSET_CHECK_EDIT = "asset:check:edit";
     public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
     public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";
+    /** 报废闭环新增按钮权限码 */
+    public static final String ASSET_DISPOSE_VIEW = "asset:dispose:list:view";
+    public static final String ASSET_DISPOSE_DELETE = "asset:dispose:delete";
+    public static final String ASSET_DISPOSE_FINANCE_RETRY = "asset:dispose:finance-retry";
+    public static final String ASSET_DISPOSE_WRITEOFF_VOUCHER = "asset:dispose:list:writeoff-voucher";
     public static final String ASSET_RECONCILE_EXPORT = "asset:reconcile:export";
 
     public static final java.util.List<PermDef> ASSET_BUILTIN = java.util.List.of(
@@ -742,6 +747,10 @@ public final class PermissionConstants {
             new PermDef("维护盘点单", ASSET_CHECK_EDIT, PermissionType.BUTTON, ASSET_CHECK_LIST, 1),
             new PermDef("维护折旧单", ASSET_DEPRECIATION_EDIT, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 1),
             new PermDef("维护报废单", ASSET_DISPOSE_EDIT, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 1),
+            new PermDef("查看报废单", ASSET_DISPOSE_VIEW, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 2),
+            new PermDef("删除报废单", ASSET_DISPOSE_DELETE, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 3),
+            new PermDef("重试财务处理", ASSET_DISPOSE_FINANCE_RETRY, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 4),
+            new PermDef("查看核销凭证", ASSET_DISPOSE_WRITEOFF_VOUCHER, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 5),
             new PermDef("导到账实核对", ASSET_RECONCILE_EXPORT, PermissionType.BUTTON, ASSET_RECONCILE_LIST, 1)
     );
 

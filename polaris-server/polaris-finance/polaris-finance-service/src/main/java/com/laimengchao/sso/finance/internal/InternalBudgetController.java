@@ -38,10 +38,16 @@ public class InternalBudgetController {
         return R.ok();
     }
 
-    /** 合同承诺释放 */
+    /** 合同承诺释放：带 bizNo/bizType 时走幂等释放（报废财务闭环），否则沿用原口径 */
     @PostMapping("/release")
     public R<Void> release(@RequestBody FinanceRequests.BudgetOperateRequest req) {
-        budgetService.release(req.getDept(), req.getYear(), req.getAmount());
+        if (req.getBizNo() != null && !req.getBizNo().isBlank()
+                && req.getBizType() != null && !req.getBizType().isBlank()) {
+            budgetService.releaseIdempotent(req.getDept(), req.getYear(), req.getAmount(),
+                    req.getBizType(), req.getBizNo());
+        } else {
+            budgetService.release(req.getDept(), req.getYear(), req.getAmount());
+        }
         return R.ok();
     }
 

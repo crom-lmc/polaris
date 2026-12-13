@@ -80,19 +80,29 @@ public class AssetReconcileServiceImpl implements AssetReconcileService {
         }
         BigDecimal finance = financeResp.getData().setScale(2, RoundingMode.HALF_UP);
 
-        // 处置侧只做展示调节项：清理凭证按净值，固定资产核销与预算释放按原值。
+        // 处置侧只做展示调节项：仅认财务闭环成功/历史迁移的单据（FINANCE_FAILED 不进正常调节项）。
+        // 核销金额以核销凭证号存在为准，清理金额以清理凭证号存在为准，避免财务未完成时虚增调节项。
         List<AssetDispose> disposed = disposeMapper.selectList(new LambdaQueryWrapper<AssetDispose>()
                 .apply("org_code LIKE {0}", root + "%")
                 .in(AssetDispose::getStatus, List.of("DONE", "DISPOSED"))
-                .isNotNull(AssetDispose::getVoucherNo)
-                .ne(AssetDispose::getVoucherNo, ""));
+                .in(AssetDispose::getFinanceStatus, List.of("SUCCESS", "HISTORICAL")));
         BigDecimal writeOff = BigDecimal.ZERO;
         BigDecimal clearing = BigDecimal.ZERO;
         for (AssetDispose d : disposed) {
+            // 历史单 finance_status=HISTORICAL 可能无核销凭证号，按原值兜底；新单以核销凭证号为准。
+            boolean hasWriteOffVoucher = d.getWriteOffVoucherNo() != null && !d.getWriteOffVoucherNo().isBlank();
+            boolean historical = "HISTORICAL".equals(d.getFinanceStatus());
             BigDecimal write = d.getWriteOffAmount();
             if (write == null || write.compareTo(BigDecimal.ZERO) <= 0) write = d.getReleasedBudget();
-            writeOff = writeOff.add(write == null ? BigDecimal.ZERO : write);
-            clearing = clearing.add(d.getAmount() == null ? BigDecimal.ZERO : d.getAmount());
+            if (hasWriteOffVoucher || historical) {
+                writeOff = writeOff.add(write == null ? BigDecimal.ZERO : write);
+            }
+            String clearingNo = d.getClearingVoucherNo() != null && !d.getClearingVoucherNo().isBlank()
+                    ? d.getClearingVoucherNo() : d.getVoucherNo();
+            boolean hasClearingVoucher = clearingNo != null && !clearingNo.isBlank();
+            if (hasClearingVoucher || historical) {
+                clearing = clearing.add(d.getAmount() == null ? BigDecimal.ZERO : d.getAmount());
+            }
         }
         writeOff = writeOff.setScale(2, RoundingMode.HALF_UP);
         clearing = clearing.setScale(2, RoundingMode.HALF_UP);

@@ -792,5 +792,9 @@ public final class PermissionCodes {
     public static final String ASSET_CHECK_EDIT = "asset:check:edit";
     public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
     public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";
+    public static final String ASSET_DISPOSE_VIEW = "asset:dispose:list:view";
+    public static final String ASSET_DISPOSE_DELETE = "asset:dispose:delete";
+    public static final String ASSET_DISPOSE_FINANCE_RETRY = "asset:dispose:finance-retry";
+    public static final String ASSET_DISPOSE_WRITEOFF_VOUCHER = "asset:dispose:list:writeoff-voucher";
     public static final String ASSET_RECONCILE_EXPORT = "asset:reconcile:export";
 }

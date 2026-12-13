@@ -16,4 +16,6 @@ public class BudgetOccupyRequest {
     private Integer year;
     private BigDecimal amount;
     private String bizNo;
+    /** 幂等业务类型：报废预算释放传 ASSET_DISPOSE；与 bizNo 一起触发服务端幂等释放 */
+    private String bizType;
 }

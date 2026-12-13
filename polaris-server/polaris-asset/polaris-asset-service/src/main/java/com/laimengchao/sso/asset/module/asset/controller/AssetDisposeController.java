@@ -1,7 +1,6 @@
 package com.laimengchao.sso.asset.module.asset.controller;
 
 import com.laimengchao.sso.asset.module.asset.dto.AssetResponses;
-
 import com.laimengchao.sso.asset.module.asset.dto.AssetRequests.DisposeSaveRequest;
 import com.laimengchao.sso.asset.module.asset.entity.AssetDispose;
 import com.laimengchao.sso.asset.module.asset.service.AssetDisposeService;
@@ -19,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /** 资产报废处置接口。 */
 @RestController
 @RequiredArgsConstructor
@@ -33,7 +34,15 @@ public class AssetDisposeController {
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
             @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(service.list(keyword, status, current, size), AssetResponses.DisposeResponse::from));
+        PageResult<AssetDispose> page = service.list(keyword, status, current, size);
+        if (page == null) return R.ok(null);
+        List<AssetResponses.DisposeResponse> rows = page.getRecords() == null ? List.of()
+                : page.getRecords().stream().map(e -> {
+                    AssetResponses.DisposeResponse vo = AssetResponses.DisposeResponse.from(e);
+                    vo.setCanDelete(service.canDelete(e));
+                    return vo;
+                }).toList();
+        return R.ok(PageResult.of(rows, page.getTotal(), page.getPage(), page.getSize()));
     }
 
     @PostMapping("/api/asset/disposes")
@@ -48,8 +57,22 @@ public class AssetDisposeController {
         return R.ok(AssetResponses.DisposeResponse.from(service.update(id, request)));
     }
 
-    @DeleteMapping("/api/asset/disposes/{id}")
+    /** 驳回态修改后原单重提 */
+    @PostMapping("/api/asset/disposes/{id}/resubmit")
     @Permit(PermissionCodes.ASSET_DISPOSE_EDIT)
+    public R<AssetResponses.DisposeResponse> resubmit(@PathVariable("id") String id, @RequestBody DisposeSaveRequest request) {
+        return R.ok(AssetResponses.DisposeResponse.from(service.resubmit(id, request)));
+    }
+
+    /** 财务处理失败后手动重试 */
+    @PostMapping("/api/asset/disposes/{id}/retry-finance")
+    @Permit(PermissionCodes.ASSET_DISPOSE_FINANCE_RETRY)
+    public R<AssetResponses.DisposeResponse> retryFinance(@PathVariable("id") String id) {
+        return R.ok(AssetResponses.DisposeResponse.from(service.retryFinance(id)));
+    }
+
+    @DeleteMapping("/api/asset/disposes/{id}")
+    @Permit(PermissionCodes.ASSET_DISPOSE_DELETE)
     public R<Void> delete(@PathVariable("id") String id) {
         service.delete(id);
         return R.ok();

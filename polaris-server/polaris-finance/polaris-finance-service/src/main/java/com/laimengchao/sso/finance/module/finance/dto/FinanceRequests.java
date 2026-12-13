@@ -166,6 +166,10 @@ public final class FinanceRequests {
         /** 合同在途金额（仅 contract-stats 使用） */
         private BigDecimal inFlightAmount;
         private String contractNo;
+        /** 幂等业务单号：报废释放预算传 BF 单号，唯一键 biz_type+biz_no+op_type 防重复扣减 */
+        private String bizNo;
+        /** 幂等业务类型：如 ASSET_DISPOSE */
+        private String bizType;
     }
 
     /** 过账回写：由业务单生成凭证 */

@@ -30,6 +30,9 @@ public interface BudgetService {
     /** 合同承诺释放：扣减 contract_committed，最低 0 */
     void release(String dept, Integer year, BigDecimal amount);
 
+    /** 幂等释放：bizType+bizNo 唯一，重复调用不重复扣减（报废财务闭环用） */
+    void releaseIdempotent(String dept, Integer year, BigDecimal amount, String bizType, String bizNo);
+
     /** 合同域写入已付/在途（只更新这两个字段，不碰 base 与占用） */
     void syncContractStats(String dept, Integer year, BigDecimal paid, BigDecimal inFlight);
 }

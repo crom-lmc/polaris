@@ -9,8 +9,10 @@ import com.laimengchao.sso.finance.common.EmbedPointService;
 import com.laimengchao.sso.finance.common.FinanceErrorCode;
 import com.laimengchao.sso.finance.module.finance.dto.FinanceRequests;
 import com.laimengchao.sso.finance.module.finance.entity.FinBudget;
+import com.laimengchao.sso.finance.module.finance.entity.FinBudgetOperation;
 import com.laimengchao.sso.finance.module.finance.entity.FinVoucher;
 import com.laimengchao.sso.finance.module.finance.mapper.FinBudgetMapper;
+import com.laimengchao.sso.finance.module.finance.mapper.FinBudgetOperationMapper;
 import com.laimengchao.sso.finance.module.finance.mapper.FinVoucherMapper;
 import com.laimengchao.sso.finance.module.finance.vo.FinanceVOs;
 import com.laimengchao.sso.finance.security.DataScopeService;
@@ -22,6 +24,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +37,7 @@ public class BudgetServiceImpl implements BudgetService {
 
     private final FinBudgetMapper budgetMapper;
     private final FinVoucherMapper voucherMapper;
+    private final FinBudgetOperationMapper budgetOperationMapper;
     private final EmbedPointService embedPointService;
     private final DataScopeService dataScopeService;
 
@@ -169,6 +173,44 @@ public class BudgetServiceImpl implements BudgetService {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BizException(FinanceErrorCode.BUDGET_AMOUNT_INVALID);
         }
+        FinBudget b = requireFor(dept, year);
+        BigDecimal next = nvl(b.getContractCommitted()).subtract(amount).max(BigDecimal.ZERO);
+        budgetMapper.update(null, new LambdaUpdateWrapper<FinBudget>()
+                .eq(FinBudget::getId, b.getId())
+                .set(FinBudget::getContractCommitted, next));
+    }
+
+    /** 幂等释放：先写流水（唯一键 biz_type+biz_no+op_type），写成功才扣减；重复调用直接返回。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void releaseIdempotent(String dept, Integer year, BigDecimal amount, String bizType, String bizNo) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BizException(FinanceErrorCode.BUDGET_AMOUNT_INVALID);
+        }
+        if (!StringUtils.hasText(bizType) || !StringUtils.hasText(bizNo)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "幂等释放缺少 bizType/bizNo");
+        }
+        // 已处理过直接返回
+        Long exists = budgetOperationMapper.selectCount(new LambdaQueryWrapper<FinBudgetOperation>()
+                .eq(FinBudgetOperation::getBizType, bizType)
+                .eq(FinBudgetOperation::getBizNo, bizNo)
+                .eq(FinBudgetOperation::getOpType, "RELEASE"));
+        if (exists != null && exists > 0) return;
+        FinBudgetOperation op = new FinBudgetOperation();
+        op.setBizType(bizType);
+        op.setBizNo(bizNo);
+        op.setOpType("RELEASE");
+        op.setDept(dept);
+        op.setYear(year);
+        op.setAmount(amount);
+        op.setCreatedAt(LocalDateTime.now());
+        try {
+            budgetOperationMapper.insert(op);
+        } catch (org.springframework.dao.DuplicateKeyException dup) {
+            // 并发下唯一键冲突，说明另一请求已扣减
+            return;
+        }
+        // 扣减（复用原口径），最低 0
         FinBudget b = requireFor(dept, year);
         BigDecimal next = nvl(b.getContractCommitted()).subtract(amount).max(BigDecimal.ZERO);
         budgetMapper.update(null, new LambdaUpdateWrapper<FinBudget>()

@@ -14,8 +14,14 @@ import com.laimengchao.sso.asset.module.asset.service.AssetDisposeService;
 import com.laimengchao.sso.asset.module.asset.support.AssetApprovalSupport;
 import com.laimengchao.sso.asset.module.asset.support.AssetExtensionSupport;
 import com.laimengchao.sso.asset.security.DataScopeService;
+import com.laimengchao.sso.common.BizException;
+import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.PageResult;
+import com.laimengchao.sso.settings.client.api.ApprovalApi;
+import com.laimengchao.sso.settings.client.dto.ApprovalInstanceResponse;
+import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,14 +29,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
-/** 资产报废处置实现。 */
+/** 资产报废处置实现：单据侧生命周期 + 审批回调；财务闭环由 AssetDisposeFinanceService 承担。 */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AssetDisposeServiceImpl implements AssetDisposeService {
 
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    /** 可删除状态：草稿 / 编辑中 / 已驳回 */
+    private static final List<String> DELETABLE_STATUS = List.of("DRAFT", "EDITING", "REJECTED");
 
     private final AssetDisposeMapper mapper;
     private final AssetCardMapper cardMapper;
@@ -39,6 +49,7 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
     private final BizNoService bizNoService;
     private final AssetExtensionSupport support;
     private final AssetApprovalSupport approvalSupport;
+    private final ApprovalApi approvalApi;
 
     @Override
     public PageResult<AssetDispose> list(String keyword, String status, long current, long size) {
@@ -72,6 +83,13 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
         if ("DISPOSED".equals(card.getStatus())) {
             throw new IllegalStateException("该资产已报废，不可重复发起报废申请");
         }
+        // 同一卡片不允许存在进行中的报废单（审批中/财务处理中/财务失败），防止重复报废。
+        long running = mapper.selectCount(new LambdaQueryWrapper<AssetDispose>()
+                .eq(AssetDispose::getCardNo, card.getAssetNo())
+                .in(AssetDispose::getStatus, List.of("APPROVING", "FINANCE_PROCESSING", "FINANCE_FAILED")));
+        if (running > 0) {
+            throw new IllegalStateException("该资产已有进行中的报废单，不可重复申请");
+        }
 
         AssetDispose e = new AssetDispose();
         BeanUtils.copyProperties(request, e);
@@ -101,31 +119,32 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
         if (e.getApplyDate() == null || e.getApplyDate().isBlank()) {
             e.setApplyDate(LocalDate.now().toString());
         }
-        // 原值核销与预算释放按一期口径 = 原值，审批通过后由 applyCard 再兜底。
+        // 原值核销与预算释放按一期口径 = 原值。
         e.setWriteOffAmount(original);
         e.setReleasedBudget(original);
 
+        // 闭环快照：制单人、部门、预算年度（卡片入库年度固化）、财务状态初始 NONE。
+        e.setApplicantId(currentAccountId());
+        e.setDept(card.getDeptName() == null ? "" : card.getDeptName());
+        e.setBudgetYear(resolveBudgetYear(card));
+        e.setFinanceStatus("NONE");
+        e.setFinanceRetryCount(0);
+        e.setFinanceError("");
+
         if (approvalSupport.enabled() && !"DONE".equals(e.getStatus()) && !"DISPOSED".equals(e.getStatus())) {
-            // 审批模式：处置单置 APPROVING，卡片保持原状态，终审回调通过后才置 DISPOSED。
+            // 审批模式：处置单置 APPROVING，卡片保持原状态，终审通过后才由财务 worker 置 DISPOSED。
             e.setStatus("APPROVING");
             mapper.insert(e);
-            var dto = approvalSupport.baseDTO(AssetApprovalSupport.BIZ_DISPOSE, String.valueOf(e.getId()),
-                    e.getNo(), "资产报废审批 · " + card.getName(), card.getDeptName());
-            dto.getFormData().put("disposeId", String.valueOf(e.getId()));
-            dto.getFormData().put("no", e.getNo());
-            dto.getFormData().put("assetNo", e.getCardNo());
-            dto.getFormData().put("assetName", e.getAssetName());
-            dto.getFormData().put("spec", e.getSpec() == null ? "" : e.getSpec());
-            dto.getFormData().put("originalValue", original.toPlainString());
-            dto.getFormData().put("netValue", net.toPlainString());
-            dto.getFormData().put("reason", e.getReason());
-            dto.getFormData().put("applyDate", e.getApplyDate());
-            dto.getFormData().put("method", e.getMethod() == null ? "" : e.getMethod());
-            dto.getFormData().put("dept", card.getDeptName() == null ? "" : card.getDeptName());
-            approvalSupport.launch(() -> dto);
+            var inst = launchApproval(e, card, original, net);
+            if (inst != null && inst.getId() != null) {
+                e.setApprovalInstanceId(inst.getId());
+                mapper.updateById(e);
+            }
         } else {
+            // 审批未开启时，直接落到财务处理队列（不再直接改卡片，保持闭环口径一致）。
+            e.setStatus("FINANCE_PROCESSING");
+            e.setFinanceStatus("PENDING");
             mapper.insert(e);
-            applyCard(e);
         }
         return e;
     }
@@ -135,6 +154,10 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
     public AssetDispose update(String id, DisposeSaveRequest request) {
         AssetDispose old = support.require(mapper, id);
         dataScopeService.assertCanAccessOrg(old.getOrgCode());
+        // 仅草稿/编辑中/驳回可改；审批中、财务处理中、已处置不可改。
+        if (!DELETABLE_STATUS.contains(old.getStatus())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "当前状态不可修改报废单");
+        }
         AssetDispose e = new AssetDispose();
         BeanUtils.copyProperties(request, e);
         e.setId(old.getId());
@@ -148,15 +171,86 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
         e.setAmount(old.getAmount());
         e.setWriteOffAmount(old.getWriteOffAmount());
         e.setReleasedBudget(old.getReleasedBudget());
+        e.setApplicantId(old.getApplicantId());
+        e.setDept(old.getDept());
+        e.setBudgetYear(old.getBudgetYear());
+        e.setFinanceStatus(old.getFinanceStatus());
+        e.setStatus("EDITING");
         mapper.updateById(e);
-        applyCard(e);
         return mapper.selectById(old.getId());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(String id) {
+        AssetDispose e = support.require(mapper, id);
+        if (!canDelete(e)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "仅草稿、编辑中或已驳回状态可由制单人删除");
+        }
         support.softDelete(mapper, id, AssetDispose::getOrgCode);
+    }
+
+    @Override
+    public boolean canDelete(AssetDispose e) {
+        if (e == null || !DELETABLE_STATUS.contains(e.getStatus())) return false;
+        Long current = AccountContext.getAccountId();
+        if (current == null) return false;
+        // 建单已写 applicantId：精确按制单人判定。
+        if (e.getApplicantId() != null && e.getApplicantId() > 0) {
+            return current.equals(e.getApplicantId());
+        }
+        // 历史单 applicantId 缺失：按审批实例申请人兜底（驳回态一定发起过审批）。
+        ApprovalInstanceResponse inst = approvalSupport.latest(String.valueOf(e.getId()),
+                AssetApprovalSupport.BIZ_DISPOSE);
+        return inst != null && current.equals(inst.getApplicantId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AssetDispose resubmit(String id, DisposeSaveRequest request) {
+        AssetDispose old = support.require(mapper, id);
+        if (!"REJECTED".equals(old.getStatus()) && !"EDITING".equals(old.getStatus())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "仅已驳回或编辑中的报废单可修改重提");
+        }
+        if (!canDelete(old)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "仅制单人可修改重提报废单");
+        }
+        // 沿用 update 的可变字段口径，但重提直接置 APPROVING 并重新发起审批。
+        update(id, request);
+        AssetDispose e = mapper.selectById(old.getId());
+        AssetCard card = cardMapper.selectOne(new LambdaQueryWrapper<AssetCard>()
+                .eq(AssetCard::getAssetNo, e.getCardNo() == null ? "" : e.getCardNo()).last("limit 1"));
+        e.setStatus("APPROVING");
+        e.setFinanceStatus("NONE");
+        e.setFinanceError("");
+        mapper.updateById(e);
+        if (card != null && approvalSupport.enabled()) {
+            var inst = launchApproval(e, card, e.getOriginalValue(), e.getAmount());
+            if (inst != null && inst.getId() != null) {
+                e.setApprovalInstanceId(inst.getId());
+                mapper.updateById(e);
+            }
+        } else {
+            e.setStatus("FINANCE_PROCESSING");
+            e.setFinanceStatus("PENDING");
+            mapper.updateById(e);
+        }
+        return mapper.selectById(old.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AssetDispose retryFinance(String id) {
+        AssetDispose e = support.require(mapper, id);
+        if (!"FINANCE_FAILED".equals(e.getStatus())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "仅财务处理失败的单据可重试");
+        }
+        e.setStatus("FINANCE_PROCESSING");
+        e.setFinanceStatus("PENDING");
+        e.setFinanceError("");
+        e.setFinanceRetryCount(0);
+        mapper.updateById(e);
+        return e;
     }
 
     @Override
@@ -169,15 +263,61 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
         } catch (NumberFormatException ignored) {
             return;
         }
-        // 幂等：只处理审批中的处置单。
+        // 幂等：只处理审批中的处置单；重复回调直接返回。
         if (e == null || !"APPROVING".equals(e.getStatus())) return;
         if (!pass) {
             e.setStatus("REJECTED");
+            e.setFinanceStatus("NONE");
             mapper.updateById(e);
             return;
         }
-        e.setStatus("DONE");
-        applyCard(e);
+        // 审批通过不直接置终态、不改卡片：进入财务处理中，由 worker 完成闭环后才置 DISPOSED。
+        e.setStatus("FINANCE_PROCESSING");
+        e.setFinanceStatus("PENDING");
+        e.setFinanceError("");
+        e.setFinanceRetryCount(0);
+        mapper.updateById(e);
+    }
+
+    /** 启动审批（create/resubmit 复用），返回审批实例用于详情跳转 */
+    private ApprovalInstanceResponse launchApproval(AssetDispose e, AssetCard card, BigDecimal original, BigDecimal net) {
+        var dto = approvalSupport.baseDTO(AssetApprovalSupport.BIZ_DISPOSE, String.valueOf(e.getId()),
+                e.getNo(), "资产报废审批 · " + card.getName(), card.getDeptName());
+        dto.getFormData().put("disposeId", String.valueOf(e.getId()));
+        dto.getFormData().put("no", e.getNo());
+        dto.getFormData().put("assetNo", e.getCardNo());
+        dto.getFormData().put("assetName", e.getAssetName());
+        dto.getFormData().put("spec", e.getSpec() == null ? "" : e.getSpec());
+        dto.getFormData().put("originalValue", original.toPlainString());
+        dto.getFormData().put("netValue", net.toPlainString());
+        dto.getFormData().put("reason", e.getReason());
+        dto.getFormData().put("applyDate", e.getApplyDate());
+        dto.getFormData().put("method", e.getMethod() == null ? "" : e.getMethod());
+        dto.getFormData().put("dept", card.getDeptName() == null ? "" : card.getDeptName());
+        return approvalSupport.launch(() -> dto);
+    }
+
+    /** 财务闭环成功后由 FinanceService 回调：卡片置已报废（仅此处改卡片状态）。 */
+    @Transactional(rollbackFor = Exception.class)
+    public void markDisposed(AssetDispose e) {
+        AssetCard card = cardMapper.selectOne(new LambdaQueryWrapper<AssetCard>()
+                .eq(AssetCard::getAssetNo, e.getCardNo() == null ? "" : e.getCardNo().trim())
+                .last("limit 1"));
+        if (card == null) return;
+        card.setStatus("DISPOSED");
+        card.setVoucherNo(e.getVoucherNo());
+        cardMapper.updateById(card);
+    }
+
+    private Long currentAccountId() {
+        Long id = AccountContext.getAccountId();
+        return id == null ? 0L : id;
+    }
+
+    /** 预算年度：卡片入库年度（created_at 年份）固化，无日期退化到申请年度。 */
+    private Integer resolveBudgetYear(AssetCard card) {
+        if (card.getCreatedAt() != null) return card.getCreatedAt().getYear();
+        return LocalDate.now().getYear();
     }
 
     private BigDecimal sumDepreciation(String cardNo) {
@@ -188,31 +328,5 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
             if (d.getAmount() != null) sum = sum.add(d.getAmount());
         }
         return sum.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private void applyCard(AssetDispose e) {
-        AssetCard card = cardMapper.selectOne(new LambdaQueryWrapper<AssetCard>()
-                .eq(AssetCard::getAssetNo, e.getCardNo() == null ? "" : e.getCardNo().trim())
-                .last("limit 1"));
-        if (card == null) {
-            return;
-        }
-        // 卡片状态只用字典四态；报废审批中用处置单 status 表达，禁止写 WAITING/DONE 到卡片。
-        boolean done = "DONE".equals(e.getStatus()) || "DISPOSED".equals(e.getStatus());
-        if (done) {
-            card.setStatus("DISPOSED");
-            // 口径：固定资产核销原值 = 释放预算 = 卡片原值；清理凭证金额(amount)按净值单列。
-            BigDecimal original = e.getOriginalValue() != null ? e.getOriginalValue()
-                    : (card.getOriginalValue() == null ? ZERO : card.getOriginalValue());
-            if (e.getWriteOffAmount() == null || e.getWriteOffAmount().compareTo(ZERO) <= 0) {
-                e.setWriteOffAmount(original);
-            }
-            if (e.getReleasedBudget() == null || e.getReleasedBudget().compareTo(ZERO) <= 0) {
-                e.setReleasedBudget(original);
-            }
-            mapper.updateById(e);
-        }
-        card.setVoucherNo(e.getVoucherNo());
-        cardMapper.updateById(card);
     }
 }
