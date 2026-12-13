@@ -33,6 +33,8 @@ dist/
 dist_bak_*/
 dist_old_*/
 dist.old.*/
+# 前端构建备份目录（实际命名用连字符 dist.old-<时间戳>/，覆盖各子应用）
+polaris-web/polaris-*/dist.old-*/
 # Vite 运行期临时配置片段
 *.timestamp-*.mjs
 .env.local
@@ -48,8 +50,11 @@ polaris-web/polaris-design-web/
 .workbuddy/tmp-shots/
 # 本地验证/构建/打包临时产物（部署验证用，不入库）
 .workbuddy/tmp-verify/
+.workbuddy/backups/
 polaris-web/polaris-*/dist-verify-*/
 service-web-*.tar.gz
+# 表格/文档处理临时材料
+.sheet-materials/
 __pycache__/
 *.pyc
 .idea/
