@@ -1,7 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import {
+  fetchApps, listTemplates, listScenes,
+  type AppBrief, type ApprovalTemplate, type BizScene
+} from '@/api/approval'
+import {
+  listApps, listTypes, listAllItems, listBizCategories,
+  type AppOption, type DictType, type BizCategory
+} from '@/api/settings'
+import { listNoticeRules, type NoticeRule } from '@/api/notice'
+import { listCodeRules, type CodeRule } from '@/api/codeRule'
 import {
   ApartmentOutlined,
   AuditOutlined,
@@ -14,21 +24,62 @@ import {
 const router = useRouter()
 const store = useUserStore()
 
+/* 概览数据全部来自真实接口：各统计按 appCode 聚合，不写死应用与数字 */
+const apps = ref<Array<AppBrief | AppOption>>([])
+const types = ref<DictType[]>([])
+const enabledItemCount = ref(0)
+const templates = ref<ApprovalTemplate[]>([])
+const scenes = ref<BizScene[]>([])
+const notices = ref<NoticeRule[]>([])
+const codeRules = ref<CodeRule[]>([])
+const categories = ref<BizCategory[]>([])
+
+onMounted(async () => {
+  // 各接口独立容错：单个模块无权限/失败不影响概览其余部分
+  const [appRes, appAltRes, typeRes, itemRes, tplRes, sceneRes, noticeRes, ruleRes, catRes] =
+    await Promise.allSettled([
+      fetchApps(), listApps(), listTypes(), listAllItems({ status: 1 }),
+      listTemplates(), listScenes(), listNoticeRules(), listCodeRules(), listBizCategories()
+    ])
+  const appList = appRes.status === 'fulfilled' ? appRes.value : (appAltRes.status === 'fulfilled' ? appAltRes.value : [])
+  apps.value = appList || []
+  types.value = typeRes.status === 'fulfilled' ? (typeRes.value || []) : []
+  enabledItemCount.value = itemRes.status === 'fulfilled' ? (itemRes.value || []).length : 0
+  templates.value = tplRes.status === 'fulfilled' ? (tplRes.value || []) : []
+  scenes.value = sceneRes.status === 'fulfilled' ? (sceneRes.value || []) : []
+  notices.value = noticeRes.status === 'fulfilled' ? (noticeRes.value || []) : []
+  codeRules.value = ruleRes.status === 'fulfilled' ? (ruleRes.value || []) : []
+  categories.value = catRes.status === 'fulfilled' ? (catRes.value || []) : []
+})
+
+const dictItemTotal = computed(() =>
+  types.value.reduce((sum, t) => sum + Number(t.itemCount || 0), 0))
+const dictAppCount = computed(() =>
+  new Set(types.value.map((t) => t.appCode).filter(Boolean)).size)
+const enabledTplCount = computed(() => templates.value.filter((t) => t.enabled === 1).length)
+const sceneAppCount = computed(() =>
+  new Set(scenes.value.map((s) => s.appCode).filter(Boolean)).size)
+
 const stats = computed(() => [
-  { code: 'settings:dashboard:dict-type', label: store.permName('settings:dashboard:dict-type', '字典类型'), value: 12, note: '覆盖 4 个应用', icon: ControlOutlined, color: '#2f54eb', bg: '#eef2ff' },
-  { code: 'settings:dashboard:dict-item', label: store.permName('settings:dashboard:dict-item', '字典项'), value: 36, note: '启用 34 项', icon: DatabaseOutlined, color: '#13c2c2', bg: '#e6fffb' },
-  { code: 'settings:dashboard:master-data', label: store.permName('settings:dashboard:master-data', '主数据分类'), value: 6, note: '全局共享', icon: ApartmentOutlined, color: '#722ed1', bg: '#f9f0ff' },
-  { code: 'settings:dashboard:approval-template', label: store.permName('settings:dashboard:approval-template', '审批模板'), value: 8, note: '启用 6 个', icon: AuditOutlined, color: '#fa8c16', bg: '#fff7e6' },
-  { code: 'settings:dashboard:biz-scene', label: store.permName('settings:dashboard:biz-scene', '业务场景'), value: 12, note: '接入 3 个应用', icon: BellOutlined, color: '#eb2f96', bg: '#fff0f6' },
-  { code: 'settings:dashboard:code-rule', label: store.permName('settings:dashboard:code-rule', '单号规则'), value: 6, note: '运行正常', icon: NumberOutlined, color: '#52c41a', bg: '#f6ffed' }
+  { code: 'settings:dashboard:dict-type', label: store.permName('settings:dashboard:dict-type', '字典类型'), value: types.value.length, note: `覆盖 ${dictAppCount.value} 个应用`, icon: ControlOutlined, color: '#2f54eb', bg: '#eef2ff' },
+  { code: 'settings:dashboard:dict-item', label: store.permName('settings:dashboard:dict-item', '字典项'), value: dictItemTotal.value, note: `启用 ${enabledItemCount.value} 项`, icon: DatabaseOutlined, color: '#13c2c2', bg: '#e6fffb' },
+  { code: 'settings:dashboard:master-data', label: store.permName('settings:dashboard:master-data', '主数据分类'), value: categories.value.length, note: '全局共享', icon: ApartmentOutlined, color: '#722ed1', bg: '#f9f0ff' },
+  { code: 'settings:dashboard:approval-template', label: store.permName('settings:dashboard:approval-template', '审批模板'), value: templates.value.length, note: `启用 ${enabledTplCount.value} 个`, icon: AuditOutlined, color: '#fa8c16', bg: '#fff7e6' },
+  { code: 'settings:dashboard:biz-scene', label: store.permName('settings:dashboard:biz-scene', '业务场景'), value: scenes.value.length, note: `接入 ${sceneAppCount.value} 个应用`, icon: BellOutlined, color: '#eb2f96', bg: '#fff0f6' },
+  { code: 'settings:dashboard:code-rule', label: store.permName('settings:dashboard:code-rule', '单号规则'), value: codeRules.value.length, note: '运行正常', icon: NumberOutlined, color: '#52c41a', bg: '#f6ffed' }
 ])
 
-const apps = [
-  { name: '统一账号中心', code: 'account', dict: 6, approval: '—', notice: 3, status: '已接入' },
-  { name: '人力中心', code: 'ehr', dict: 12, approval: 5, notice: 4, status: '已接入' },
-  { name: '内容中心', code: 'cms', dict: 4, approval: 1, notice: 2, status: '已接入' },
-  { name: '调度中心', code: 'job', dict: 5, approval: 2, notice: 2, status: '已接入' }
-]
+/* 应用配置概览：应用来自注册表，三列按 appCode 真实聚合 */
+const appRows = computed(() => apps.value.map((app) => ({
+  name: app.name,
+  code: app.code,
+  dict: types.value
+    .filter((t) => t.appCode === app.code)
+    .reduce((sum, t) => sum + Number(t.itemCount || 0), 0),
+  approval: templates.value.filter((t) => t.appCode === app.code).length,
+  notice: notices.value.filter((n) => n.appCode === app.code).length,
+  status: '已接入'
+})))
 
 const changes = [
   { title: '更新候选人沟通方式字典', module: '字典配置', operator: 'wanghaoran', time: '10:24', color: 'blue' },
@@ -82,7 +133,7 @@ const changes = [
 
     <div class="main-grid">
       <a-card class="fill-card" :bordered="false" :title="store.permName('settings:dashboard:app-overview', '应用配置概览')" :body-style="{ padding: '0 16px' }">
-        <template #extra><span class="panel-extra">5 个应用</span></template>
+        <template #extra><span class="panel-extra">{{ appRows.length }} 个应用</span></template>
         <div class="app-table">
           <div class="app-row app-header">
             <span>应用</span>
@@ -91,7 +142,7 @@ const changes = [
             <span>消息渠道</span>
             <span>状态</span>
           </div>
-          <div v-for="app in apps" :key="app.code" class="app-row">
+          <div v-for="app in appRows" :key="app.code" class="app-row">
             <div class="app-name">
               <span class="app-code">{{ app.code.slice(0, 1).toUpperCase() }}</span>
               <div>
@@ -279,13 +330,20 @@ const changes = [
   flex-direction: column;
 }
 
+/* 应用数量多时卡片内部滚动，表头吸顶，不撑开整页 */
+.app-table {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .change-list {
   overflow-y: auto;
 }
 
 .app-row {
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 48px;
+  height: 48px;
   display: grid;
   grid-template-columns: minmax(150px, 1.5fr) repeat(3, minmax(68px, 0.7fr)) 76px;
   align-items: center;
@@ -301,8 +359,13 @@ const changes = [
 }
 
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   flex: 0 0 42px;
   min-height: 42px;
+  height: 42px;
+  background: var(--panel-bg);
   color: var(--muted);
   font-size: 12px;
 }

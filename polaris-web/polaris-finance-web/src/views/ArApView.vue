@@ -586,7 +586,7 @@ async function saveAndSubmit() {
                 <a v-if="canWrite() && store.can('finance:ar-ap:confirm') && record.status === 'PENDING'" @click="act(record, approveArAp, `单据 ${record.no} 已审批通过`)">{{ store.permName('finance:ar-ap:confirm', '确认') }}</a>
                 <a v-if="canWrite() && store.can('finance:ar-ap:post') && record.status === 'APPROVED'" @click="act(record, postArAp, `单据 ${record.no} 已过账并生成凭证`)">{{ store.permName('finance:ar-ap:post', '过账') }}</a>
                 <a v-if="canWrite() && store.can('finance:ar-ap:write-off') && (record.status === 'APPROVED' || record.status === 'POSTED')" @click="openWriteOff(record)">{{ store.permName('finance:ar-ap:write-off', '核销') }}</a>
-                <a v-if="canWrite() && store.can('finance:ar-ap:delete') && ['DRAFT', 'REJECTED'].includes(record.status)" @click="onDelete(record)">{{ store.permName('finance:ar-ap:delete', '删除') }}</a>
+                <a v-if="canWrite() && store.can('finance:ar-ap:delete') && record.canDelete" @click="onDelete(record)">{{ store.permName('finance:ar-ap:delete', '删除') }}</a>
                 <span v-if="!canWrite()" class="muted">-</span>
               </a-space>
             </template>

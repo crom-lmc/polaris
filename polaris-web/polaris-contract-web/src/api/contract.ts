@@ -395,6 +395,8 @@ export interface ContractVO {
   fileIds?: string[]
   /** 附件只读预览 URL（统一文件服务临时签名） */
   attachmentUrls?: string[]
+  /** 当前登录人是否可删除（后端判定：草稿/驳回态 + 制单人） */
+  canDelete?: boolean
 }
 
 export interface ContractSave {
@@ -637,6 +639,8 @@ export interface PaymentPlanVO {
   overdue?: boolean
   /** 提醒天数 */
   remindDays?: number
+  /** 当前登录人是否可删除（后端判定：待申请/驳回态 + 制单人） */
+  canDelete?: boolean
 }
 
 export interface PaymentPlanSave {
@@ -746,6 +750,8 @@ export interface PurchasePlanVO {
   fileIds?: string[]
   /** 附件只读预览 URL（统一文件服务临时签名） */
   attachmentUrls?: string[]
+  /** 当前登录人是否可删除（后端判定：草稿/驳回态 + 制单人） */
+  canDelete?: boolean
 }
 
 export interface PurchasePlanItemSave {

@@ -121,7 +121,7 @@ async function act(row: ExpenseVO, fn: (id: string) => Promise<unknown>, ok: str
 }
 function onDelete(row: ExpenseVO) {
   Modal.confirm({
-    title: '删除报销单', content: `确定删除草稿报销单 ${row.no} 吗？`, centered: true,
+    title: '删除报销单', content: `确定删除报销单 ${row.no} 吗？删除后不可恢复。`, centered: true,
     onOk: async () => {
       try { await deleteExpense(row.id); message.success('已删除'); load() }
       catch (e: any) { message.error(e?.message || '删除失败') }
@@ -361,7 +361,7 @@ async function saveAndSubmit() {
                 <a v-if="store.can('finance:expense:post') && record.status === 'APPROVED'" @click="act(record, postExpense, `已为 ${record.no} 生成凭证并过账`)">{{ store.permName('finance:expense:post', '生成凭证并过账') }}</a>
                 <a v-if="store.can('finance:expense:pay') && record.status === 'POSTED'" @click="act(record, payExpense, `报销单 ${record.no} 已付款`)">{{ store.permName('finance:expense:pay', '付款') }}</a>
               </template>
-              <a v-if="canCreate() && store.can('finance:expense:delete') && record.status === 'DRAFT'" @click="onDelete(record)">{{ store.permName('finance:expense:delete', '删除') }}</a>
+              <a v-if="canCreate() && store.can('finance:expense:delete') && record.canDelete" @click="onDelete(record)">{{ store.permName('finance:expense:delete', '删除') }}</a>
             </a-space>
           </template>
         </template>

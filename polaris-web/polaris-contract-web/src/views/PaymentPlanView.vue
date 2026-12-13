@@ -427,10 +427,13 @@ async function openFromTodoLink() {
               <a v-if="store.can(opPerm.withdraw) && record.status === 'PENDING'" :class="{ 'link-disabled': withdrawing === record.id }" @click="withdraw(record)">{{ store.permName(opPerm.withdraw, '撤回') }}</a>
               <template v-if="record.status === 'WAITING'">
                 <a v-if="store.can(opPerm.edit)" @click="openEdit(record)">{{ store.permName(opPerm.edit, '编辑') }}</a>
-                <a-popconfirm v-if="store.can(opPerm.delete)" :title="'确认删除该待申请' + planWord + '计划？'" ok-text="删除" cancel-text="取消" @confirm="remove(record)">
-                  <a class="link-danger">{{ store.permName(opPerm.delete, '删除') }}</a>
-                </a-popconfirm>
               </template>
+              <!-- 删除：后端按「待申请/已驳回 + 制单人」精确下发 canDelete，非制单人不展示 -->
+              <a-popconfirm v-if="store.can(opPerm.delete) && record.canDelete"
+                            :title="'确认删除该' + (record.status === 'REJECTED' ? '已驳回' : '待申请') + planWord + '计划？删除后不可恢复'"
+                            ok-text="删除" cancel-text="取消" @confirm="remove(record)">
+                <a class="link-danger">{{ store.permName(opPerm.delete, '删除') }}</a>
+              </a-popconfirm>
               <a v-if="store.can(opPerm.apply) && (record.status === 'WAITING' || record.status === 'REJECTED')"
                  @click="apply(record)">{{ store.permName(opPerm.apply, '发起申请') }}</a>
             </a-space>

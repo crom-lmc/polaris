@@ -209,7 +209,10 @@ async function openNotice(m: NoticeMessage) {
   }
   notices.value = notices.value.filter((x) => x.id !== m.id)
   unreadCount.value = Math.max(0, unreadCount.value - 1)
-  if (m.link && m.link !== route.path) {
+  if (m.link && /^https?:\/\//i.test(m.link)) {
+    // 跨应用消息（如考勤异常提醒）新开页打开对应应用
+    window.open(m.link, '_blank', 'noopener')
+  } else if (m.link && m.link !== route.path) {
     router.push(m.link)
   }
 }

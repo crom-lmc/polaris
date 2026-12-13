@@ -57,7 +57,7 @@
         :columns="todoColumns"
         :data-source="visibleRows"
         :loading="loading"
-        :pagination="{ pageSize: 10, size: 'small', hideOnSinglePage: true }"
+        :pagination="tablePagination"
         row-key="id"
         size="middle"
         :custom-row="(record: MsgItem) => ({ onClick: () => openItem(record) })"
@@ -127,59 +127,6 @@
       mode="approve"
       @done="onApproved"
     />
-
-    <!-- 面试待办：直接在统一账号中心维护面试结果，不跳转 EHR -->
-    <a-modal
-      v-model:open="ivOpen"
-      :title="ivReadonly ? '面试结果' : '维护面试结果'"
-      :footer="null"
-      width="560px"
-      centered
-    >
-      <a-spin :spinning="ivLoading">
-        <div class="iv-meta">
-          <div>
-            <span class="iv-label">候选人</span>{{ ivForm.candidateName }}
-            <span v-if="ivForm.position" class="muted"> · {{ ivForm.position }}</span>
-          </div>
-          <div><span class="iv-label">轮次</span>第 {{ ivForm.roundNo }} 轮面试</div>
-          <div><span class="iv-label">时间</span>{{ ivForm.scheduledAt || '待定' }}</div>
-          <div><span class="iv-label">方式</span>{{ ivMethodText }}</div>
-          <div v-if="ivForm.location"><span class="iv-label">地点</span>{{ ivForm.location }}</div>
-          <div v-if="ivReadonly"><span class="iv-label">状态</span>面试已结束，以下为已维护的结果</div>
-        </div>
-        <div class="iv-field">
-          <div class="iv-label">本轮结果 <span v-if="!ivReadonly" class="req">*</span></div>
-          <a-radio-group v-model:value="ivForm.result" :disabled="ivReadonly">
-            <a-radio value="PASS">通过</a-radio>
-            <a-radio value="FAIL">不通过</a-radio>
-          </a-radio-group>
-          <template v-if="!ivReadonly">
-            <div v-if="ivForm.result === 'FAIL'" class="iv-warn">
-              不通过将直接淘汰候选人，且其半年内不可网投。
-            </div>
-            <div v-else class="muted iv-tip">通过后由 HR 决定直接发 Offer 或安排下一轮。</div>
-          </template>
-        </div>
-        <div class="iv-field">
-          <div class="iv-label">评分</div>
-          <a-rate v-model:value="ivForm.score" :disabled="ivReadonly" />
-        </div>
-        <div class="iv-field">
-          <div class="iv-label">面试反馈 <span v-if="!ivReadonly" class="req">*</span></div>
-          <a-textarea v-model:value="ivForm.feedback" :rows="4" :disabled="ivReadonly" placeholder="请填写本轮面试评价" />
-        </div>
-        <div class="iv-actions">
-          <template v-if="ivReadonly">
-            <a-button @click="ivOpen = false">关闭</a-button>
-          </template>
-          <template v-else>
-            <a-button @click="ivOpen = false">取消</a-button>
-            <a-button type="primary" :loading="ivSaving" @click="saveInterviewFeedback">提交反馈</a-button>
-          </template>
-        </div>
-      </a-spin>
-    </a-modal>
   </div>
 </template>
 
@@ -188,29 +135,25 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { fetchEnabledApplications } from '@/api/apps'
-import { fetchApprovals } from '@/api/approvals'
 import {
   downloadNoticeAttachment,
-  fetchMyNotices,
+  fetchNoticeFeed,
+  fetchUnreadNoticeCount,
+  markAllNoticesRead,
   markNoticesRead,
   type NoticeAttachment,
-  type NoticeMessage
+  type NoticeFeedItem
 } from '@/api/notice'
 import ApprovalDetailDrawer from './components/ApprovalDetailDrawer.vue'
-import { fetchMyInterviews, submitInterviewFeedback } from '@/api/interview'
 import { useUserStore } from '@/stores/user'
 
-/** 列表项：站内消息 + 直接由待审批单据合成的待办 */
-type MsgItem = NoticeMessage & {
-  /** 站内消息ID；由审批单合成的待办没有 */
+/** 列表项：后端 feed 统一结构（站内待办/消息 + 审批合成项） */
+type MsgItem = NoticeFeedItem & {
+  /** 站内消息ID；审批合成项 id 为负数，置空避免误调置读 */
   noticeId?: string
-  /** 待办类型（审批业务名），「待办类型」列用 */
-  todoType?: string
   /** 所属应用编码，「应用」筛选用 */
   appCode?: string
-  /** 发起人，来自审批单 */
-  applicantName?: string
-  /** 关联审批单ID：能匹配上审批单时用它打开抽屉（站内待办的 bizId 历史数据可能是业务ID） */
+  /** 关联审批单ID：打开审批抽屉用（审批合成项 bizId 即审批单ID） */
   instId?: string
 }
 
@@ -247,8 +190,10 @@ const applied = reactive({ subject: '', app: undefined as string | undefined, bi
  *  额外补「通用」项，对应没归属应用的待办/消息（同消息配置的「通用」分组）。
  *  接口失败时退回登录人可见应用，保证筛选仍可用。 */
 const store = useUserStore()
+/** 考勤异常消息：点击查看即已读，并直达 EHR「我的打卡记录」 */
+const ATTENDANCE_EXCEPTION_BIZ_TYPE = 'ehr.attendance.exception'
 const GENERAL_APP = '__general__'
-const allApps = ref<Array<{ code: string; name: string }>>([])
+const allApps = ref<Array<{ code: string; name: string; baseUrl?: string }>>([])
 const appOptions = computed(() => [
   { value: GENERAL_APP, label: '通用' },
   ...(allApps.value.length ? allApps.value : store.appList).map((a) => ({ value: a.code, label: a.name }))
@@ -267,100 +212,21 @@ const activeId = ref<string | null>(null)
 /** 抽屉里处理完的待办，回来时同步成已读 */
 const activeNoticeId = ref<string>('')
 
-/* 面试待办：直接在当前页面维护面试结果 */
-const ivOpen = ref(false)
-const ivLoading = ref(false)
-const ivSaving = ref(false)
-const ivNoticeId = ref('')
-/** 面试已结束（已维护结果）：只展示，不提供取消/提交反馈 */
-const ivReadonly = ref(false)
-const ivForm = reactive({
-  id: '',
-  candidateName: '',
-  position: '',
-  roundNo: 1,
-  scheduledAt: '',
-  method: '',
-  location: '',
-  result: 'PASS' as 'PASS' | 'FAIL',
-  score: 4 as number | undefined,
-  feedback: ''
-})
-const ivMethodText = computed(() => {
-  const map: Record<string, string> = { ONSITE: '现场面试', VIDEO: '视频面试', PHONE: '电话面试' }
-  return map[ivForm.method] || ivForm.method || '—'
-})
-
-async function openInterviewFeedback(m: MsgItem) {
-  ivNoticeId.value = m.noticeId || ''
-  ivForm.id = String(m.bizId || '')
-  ivForm.candidateName = ''
-  ivForm.position = ''
-  ivForm.roundNo = 1
-  ivForm.scheduledAt = ''
-  ivForm.method = ''
-  ivForm.location = ''
-  ivForm.result = 'PASS'
-  ivForm.score = 4
-  ivForm.feedback = ''
-  ivReadonly.value = false
-  ivOpen.value = true
-  ivLoading.value = true
-  try {
-    const res = await fetchMyInterviews()
-    const t = (res.data || []).find((x) => String(x.id) === String(m.bizId))
-    if (!t) {
-      ivOpen.value = false
-      message.warning('该面试已完成或不是您的面试')
-      return
-    }
-    ivForm.candidateName = t.candidateName || ''
-    ivForm.position = t.position || ''
-    ivForm.roundNo = t.roundNo
-    ivForm.scheduledAt = t.scheduledAt || ''
-    ivForm.method = t.method || ''
-    ivForm.location = t.location || ''
-    if (t.status === 'DONE') {
-      ivReadonly.value = true
-      ivForm.result = (t.result as 'PASS' | 'FAIL') || 'PASS'
-      ivForm.score = t.score ?? 0
-      ivForm.feedback = t.feedback || ''
-    }
-  } catch (e: any) {
-    ivOpen.value = false
-    message.error(e?.message || '加载面试信息失败')
-  } finally {
-    ivLoading.value = false
-  }
-}
-
-async function saveInterviewFeedback() {
-  if (!ivForm.result) {
-    message.warning('请选择本轮面试结果')
+/** EHR 前端兜底域名：应用注册未配置 baseUrl 时使用 */
+const EHR_WEB_FALLBACK = 'https://polaris-ehr.laimengchao.site'
+/** 面试待办深链：直达 EHR「我的面试」并自动打开反馈弹窗。
+ *  面试数据在 EHR、接口要求 ehr 作用域令牌，不能在 SSO 用 sso 令牌直调（会被权限切面 403）。
+ *  EHR 前端未登录时自动走 SSO 授权码免登并带回原路径（同考勤异常深链），无需在 SSO 换票。
+ *  反馈提交后由 EHR 后端 closeNotice 置读，点击待办本身不算已读。 */
+function openInterviewFeedback(m: MsgItem) {
+  const interviewId = String(m.bizId || '')
+  if (!interviewId) {
+    message.warning('面试信息不完整，无法打开')
     return
   }
-  if (!ivForm.feedback.trim()) {
-    message.warning('请填写面试反馈')
-    return
-  }
-  ivSaving.value = true
-  try {
-    await submitInterviewFeedback(ivForm.id, {
-      score: ivForm.score,
-      feedback: ivForm.feedback.trim(),
-      result: ivForm.result
-    })
-    message.success(ivForm.result === 'FAIL' ? '反馈已提交，候选人已淘汰' : '反馈已提交')
-    ivOpen.value = false
-    if (ivNoticeId.value) {
-      await markNoticesRead([ivNoticeId.value]).catch(() => {})
-    }
-    await load()
-  } catch (e: any) {
-    message.error(e?.message || '提交失败')
-  } finally {
-    ivSaving.value = false
-  }
+  const registered = allApps.value.find((a) => a.code === 'ehr')?.baseUrl
+  const base = (registered || EHR_WEB_FALLBACK).replace(/\/+$/, '')
+  window.open(`${base}/recruit?tab=interviews&interviewId=${encodeURIComponent(interviewId)}`, '_blank', 'noopener')
 }
 
 onMounted(() => {
@@ -371,85 +237,46 @@ onMounted(() => {
 async function load() {
   loading.value = true
   try {
-    // 待办以「待我审批」为准，站内消息只做补充：
-    // 这样功能上线前就存在的在途单也会出现在待办里，审批完自动消失。
-    const [noticeRes, pending] = await Promise.all([
-      fetchMyNotices({ limit: 100 }),
-      fetchApprovals('pending', { page: 1, size: 100 })
-        .then((res) => res.records || [])
-        .catch(() => [])
-    ])
-    // 审批单索引：站内待办缺发起人/业务编码时从对应审批单补齐。
-    // 同时按「审批单ID」和「业务ID」两种键索引：历史待办通知里 bizId 存的是业务ID而不是审批单ID，
-    // 只认一种就会匹配不上，于是既显示站内待办、又合成一条审批单待办（同一单出现两条）。
-    const instMap = new Map<string, any>()
-    pending.forEach((i: any) => {
-      instMap.set(String(i.id), i)
-      if (i.bizId) instMap.set(String(i.bizId), i)
+    // 真分页：待办/消息由后端合并去重、筛选、分页后返回，前端不再本地 slice/filter。
+    // 待办已含「站内待办 + 审批待我审批」，已读项保留（主题置灰）。
+    const res = await fetchNoticeFeed({
+      kind: tab.value === 'todo' ? 1 : 2,
+      subject: applied.subject || undefined,
+      app: applied.app || undefined,
+      bizNo: applied.bizNo || undefined,
+      applicant: applied.applicant || undefined,
+      current: pageCurrent.value,
+      size: pageSize.value
     })
-    // 同一审批单可能产生多条站内待办（多级/多人任务），按审批单去重，只保留最新一条
-    const seenTodo = new Set<string>()
-    const noticeItems = (noticeRes.data || [])
-      .filter((m) => {
-        if (m.kind !== 1) return true
-        // 待办被置读即代表已办结（审批结束由服务端统一置读），不再展示；
-        // 仍在途的待办即使被点开过也保持原样（打开审批抽屉不会置读）
-        if (m.readAt) return false
-        const inst = m.bizId ? instMap.get(String(m.bizId)) : undefined
-        const key = inst ? String(inst.id) : m.bizId ? String(m.bizId) : `notice-${m.id}`
-        if (seenTodo.has(key)) return false
-        seenTodo.add(key)
-        return true
-      })
-      .map<MsgItem>((m) => {
-        const inst = m.bizId ? instMap.get(String(m.bizId)) : undefined
-        return {
-          ...m,
-          noticeId: m.id,
-          instId: inst ? String(inst.id) : undefined,
-          // 模块取消息配置里的「模块」，没有时按审批单业务名兜底
-          todoType: m.module || inst?.bizName || m.groupName,
-          // 消息带模板推导的应用编码；缺省按 bizType 前缀兜底
-          appCode: m.groupApp || bizTypeApp(inst?.bizType) || bizTypeApp(m.bizType),
-          // 消息自带发起人（审批结果消息是实际审批人），待办再回退到审批单申请人
-          applicantName: m.applicantName || inst?.applicantName,
-          bizNo: m.bizNo || inst?.bizNo
-        }
-      })
-    const items: MsgItem[] = noticeItems
-    // 已覆盖的审批单：站内待办关联的审批单不再重复合成
-    const covered = new Set<string>()
-    items.forEach((m) => {
-      if (m.kind !== 1) return
-      if (m.instId) covered.add(m.instId)
-      if (m.bizId) covered.add(String(m.bizId))
+    rows.value = (res.records || []).map<MsgItem>((m) => {
+      const numericId = Number(m.id)
+      const synthetic = !Number.isFinite(numericId) || numericId < 0
+      return {
+        ...m,
+        // 审批合成项 id 为负数，不当作 noticeId，避免误调置读接口
+        noticeId: synthetic ? undefined : m.id,
+        instId: synthetic ? m.bizId : undefined,
+        appCode: m.groupApp || bizTypeApp(m.bizType)
+      }
     })
-    for (const inst of pending) {
-      if (covered.has(String(inst.id))) continue
-      items.push({
-        id: `approval-${inst.id}`,
-        kind: 1,
-        title: inst.title,
-        content: [inst.applicantName, inst.bizNo ? `单号 ${inst.bizNo}` : ''].filter(Boolean).join(' · '),
-        bizType: inst.bizType,
-        bizId: String(inst.id),
-        instId: String(inst.id),
-        bizNo: inst.bizNo,
-        // 无站内记录的审批单待办：模块统一归「审批中心」，与消息配置里的审批规则模块一致
-        todoType: '审批中心',
-        appCode: bizTypeApp(inst.bizType),
-        applicantName: inst.applicantName,
-        groupName: inst.bizName || inst.bizType,
-        createdAt: inst.createdAt
-      })
-    }
-    items.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
-    rows.value = items
+    total.value = Number(res.total || 0)
+    // 角标数字取服务端未读数（不受本页/筛选影响）
+    await loadUnreadCounts()
   } catch (e: any) {
     message.error(e?.message || '加载失败')
   } finally {
     loading.value = false
   }
+}
+
+/** 页签角标：服务端未读数，待办/消息各取一次 */
+async function loadUnreadCounts() {
+  const [todo, msg] = await Promise.all([
+    fetchUnreadNoticeCount(1).then((r) => Number(r.data || 0)).catch(() => 0),
+    fetchUnreadNoticeCount(2).then((r) => Number(r.data || 0)).catch(() => 0)
+  ])
+  unreadTodo.value = todo
+  unreadMsg.value = msg
 }
 
 /** bizType 约定为「应用编码.业务」，取前缀作为所属应用 */
@@ -459,26 +286,14 @@ function bizTypeApp(bizType?: string) {
   return idx > 0 ? bizType.slice(0, idx) : bizType
 }
 
-/** 待办：已办结的在 load 时按置读剔除，这里只剩在途待办 */
-const rawTodos = computed(() => rows.value.filter((m) => m.kind === 1))
+/** 页签角标：服务端未读数 */
+const unreadTodo = ref(0)
+const unreadMsg = ref(0)
+const unreadTodoCount = computed(() => unreadTodo.value)
+const unreadMsgCount = computed(() => unreadMsg.value)
 
-/** 待办页签角标：未读待办数（保持原有顺序） */
-
-const unreadTodoCount = computed(() => rawTodos.value.filter((m) => !m.readAt).length)
-
-/** 按已生效的筛选条件过滤，待办与消息共用 */
-function filterByQuery(list: MsgItem[]) {
-  return list.filter((m) => {
-    if (applied.subject && !(m.title || '').includes(applied.subject.trim())) return false
-    if (applied.app && (m.appCode || GENERAL_APP) !== applied.app) return false
-    if (applied.bizNo && !(m.bizNo || '').includes(applied.bizNo.trim())) return false
-    if (applied.applicant && !(m.applicantName || '').includes(applied.applicant.trim())) return false
-    return true
-  })
-}
-
-/** 待办 tab：未读待办 */
-const todoRows = computed(() => filterByQuery(rawTodos.value))
+/** 服务端已按当前页签(kind)返回对应数据，前端不再本地按 kind 过滤 */
+const visibleRows = computed(() => rows.value)
 
 function applyQuery() {
   Object.assign(applied, {
@@ -487,6 +302,8 @@ function applyQuery() {
     bizNo: query.bizNo,
     applicant: query.applicant
   })
+  pageCurrent.value = 1
+  load()
 }
 
 function resetQuery() {
@@ -512,16 +329,30 @@ async function downloadAttachment(f: NoticeAttachment) {
   }
 }
 
-/** 消息 tab：全部消息（含已读），与待办共用同一套列和筛选 */
-const msgRows = computed(() => filterByQuery(rows.value.filter((m) => m.kind === 2)))
+/** 真分页：当前页数据 + 后端总数 */
+const total = ref(0)
+const pageCurrent = ref(1)
+const pageSize = ref(10)
+const tablePagination = computed(() => ({
+  current: pageCurrent.value,
+  pageSize: pageSize.value,
+  total: total.value,
+  size: 'small',
+  showSizeChanger: true,
+  pageSizeOptions: ['10', '20', '50', '100'],
+  hideOnSinglePage: false,
+  onChange: (p: number) => { pageCurrent.value = p; load() },
+  onShowSizeChange: (_p: number, size: number) => {
+    pageSize.value = size
+    pageCurrent.value = 1
+    load()
+  }
+}))
+// 手动点击页签切换时回到第一页并重新取数
+watch(tab, () => { pageCurrent.value = 1; load() })
 
-/** 当前页签的数据 */
-const visibleRows = computed(() => (tab.value === 'todo' ? todoRows.value : msgRows.value))
-
-const unreadMsgCount = computed(() => msgRows.value.filter((m) => !m.readAt).length)
-
-/** 「全部已读」只作用于消息：还有未读消息时按钮可点 */
-const hasUnreadMsg = computed(() => rows.value.some((m) => m.kind === 2 && !m.readAt))
+/** 「全部已读」只作用于消息：服务端未读消息数大于 0 时可点 */
+const hasUnreadMsg = computed(() => unreadMsg.value > 0)
 
 /** 弹窗展示的消息 */
 const msgOpen = ref(false)
@@ -551,6 +382,13 @@ async function openItem(m: MsgItem) {
     drawerOpen.value = true
     return
   }
+  // 考勤异常消息：点击查看即置读，并直达我的打卡记录；其余消息保持弹窗查看后置读
+  if (m.kind === 2 && m.bizType === ATTENDANCE_EXCEPTION_BIZ_TYPE
+      && m.link && /^https?:\/\//i.test(m.link)) {
+    await markRead(m)
+    window.open(m.link, '_blank', 'noopener')
+    return
+  }
   // 消息：打开弹窗时即置为已读
   activeMsg.value = m
   msgOpen.value = true
@@ -566,17 +404,15 @@ async function onApproved() {
   await load()
 }
 
-/** 全部已读：只批量置读消息；待办要处理完审批才会消，不提供一键已读 */
+/** 全部已读：后端一键已读只清消息(kind=2)、不动待办；真分页下必须全量置读而非仅本页 */
 async function readAll() {
-  const ids = rows.value.filter((m) => m.kind === 2 && m.noticeId && !m.readAt).map((m) => m.noticeId as string)
   try {
-    if (ids.length) {
-      await markNoticesRead(ids)
-    }
+    await markAllNoticesRead()
     const now = new Date().toISOString()
     rows.value.forEach((m) => {
       if (m.kind === 2 && !m.readAt) m.readAt = now
     })
+    unreadMsg.value = 0
     message.success('已全部标记为已读')
   } catch (e: any) {
     message.error(e?.message || '操作失败')
@@ -791,44 +627,6 @@ async function markRead(m: MsgItem) {
   border-bottom: none;
 }
 
-.iv-meta {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 16px;
-  padding: 10px 12px;
-  background: #fafafa;
-  border-radius: 6px;
-  font-size: 13px;
-}
-.iv-meta .iv-label {
-  display: inline-block;
-  width: 64px;
-  color: #8c8c8c;
-}
-.iv-field {
-  margin-bottom: 14px;
-}
-.iv-field > .iv-label {
-  margin-bottom: 6px;
-  color: #595959;
-}
-.iv-warn {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #cf1322;
-}
-.iv-tip {
-  margin-top: 6px;
-  font-size: 12px;
-}
-.req {
-  color: #cf1322;
-}
-.iv-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
 .tbl-empty {
   height: 100%;
   min-height: 220px;

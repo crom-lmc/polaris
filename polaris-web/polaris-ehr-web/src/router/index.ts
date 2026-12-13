@@ -72,6 +72,8 @@ const router = createRouter({
               'attendance:my',
               'attendance:daily',
               'attendance:punches',
+              'attendance:punches:mine',
+              'attendance:punches:all',
               'attendance:corrections',
               'attendance:rules',
               'attendance:calendar',

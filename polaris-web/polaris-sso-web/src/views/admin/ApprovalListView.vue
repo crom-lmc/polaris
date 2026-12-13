@@ -302,9 +302,9 @@ const store = useUserStore()
 /** 页签键：五个办理视图 + 运营（运营需要 approval:ops） */
 type TabKey = ApprovalScope | 'ops'
 
-/** 页签 -> 基本权限码：审批是基本权限，所有角色默认拥有，缺少该码时隐藏页签 */
+/** 页签 -> 基本权限码：与权限表 sso_permission.code 精确一致，缺少该码时隐藏页签 */
 const SCOPE_PERMS: Record<ApprovalScope, string> = {
-  pending: 'approval:todo',
+  pending: 'approval:todo:todo-approval',
   approved: 'approval:done',
   mine: 'approval:started',
   cc: 'approval:cc',

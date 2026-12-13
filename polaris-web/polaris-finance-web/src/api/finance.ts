@@ -131,6 +131,8 @@ export interface ExpenseVO {
   /** 后端签发的临时预览 URL，与 fileIds 顺序一致 */
   attachmentUrls?: string[]
   createdAt?: string
+  /** 当前登录人是否可删除（后端判定：草稿/驳回态 + 制单人） */
+  canDelete?: boolean
 }
 
 /** 报销类型字典项：remark 承载 JSON {subjectCode, subjectName} 映射 */
@@ -206,6 +208,8 @@ export interface ArApVO {
   attachmentUrls?: string[]
   orgCode?: string
   createdAt?: string
+  /** 当前登录人是否可删除（后端判定：草稿/驳回态 + 制单人） */
+  canDelete?: boolean
 }
 
 export interface BudgetVO {

@@ -103,8 +103,8 @@
       </section>
     </template>
 
-    <!-- ================= 员工考勤汇总 ================= -->
-    <template v-else-if="tab === 'monthly' && canMonthly">
+    <!-- ================= 员工考勤汇总 / 待办深链「只看自己」考勤确认 ================= -->
+    <template v-else-if="tab === 'monthly' && (canMonthly || isMineMode)">
       <div class="toolbar">
         <div class="toolbar-left">
           <a-date-picker
@@ -115,21 +115,21 @@
             :allow-clear="false"
             style="width: 140px"
           />
-          <a-button v-if="store.can('attendance:monthly:refresh')" @click="loadMonthly">
+          <a-button v-if="!isMineMode && store.can('attendance:monthly:refresh')" @click="loadMonthly">
             <template #icon><reload-outlined /></template>
             {{ store.permName('attendance:monthly:refresh', '刷新') }}
           </a-button>
         </div>
         <div class="toolbar-right">
-          <a-button v-if="canMonthExport" :loading="attendanceExporting" @click="doExportAttendance">
+          <a-button v-if="!isMineMode && canMonthExport" :loading="attendanceExporting" @click="doExportAttendance">
             <template #icon><download-outlined /></template>{{ store.permName('attendance:monthly:export', '导出月度考勤') }}</a-button>
         </div>
       </div>
       <section class="panel month-panel">
         <div class="panel-head">
-          <span>员工考勤汇总</span>
+          <span>{{ isMineMode ? '我的月度考勤确认' : '员工考勤汇总' }}</span>
           <span class="muted">
-            {{ canMonthConfirm ? '按工作日历与已通过的请假/加班计算，确认后锁定' : '数据由系统按工作日历与已通过的请假/加班计算' }}
+            {{ isMineMode ? '请核对本人考勤数据，确认后锁定；每月 3 号 12:00 前未确认将自动确认' : (canMonthConfirm ? '按工作日历与已通过的请假/加班计算，确认后锁定' : '数据由系统按工作日历与已通过的请假/加班计算') }}
           </span>
         </div>
         <div class="panel-body table-body ft-scroll ft-bottom month-body">
@@ -155,11 +155,11 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <a-button
-                  v-if="canMonthConfirm && record.confirmed !== 1"
+                  v-if="canConfirmVisible && record.confirmed !== 1"
                   size="small"
                   type="link"
-                  @click="doConfirm(record)"
-                >{{ store.permName('attendance:monthly:confirm','确认') }}</a-button>
+                  @click="isMineMode ? doConfirmMe() : doConfirm(record)"
+                >{{ store.permName(isMineMode ? 'attendance:my:month-confirm' : 'attendance:monthly:confirm', '确认') }}</a-button>
                 <a-tag v-else-if="record.confirmed === 1" color="green">已确认</a-tag>
                 <span v-else class="muted">—</span>
               </template>
@@ -306,11 +306,12 @@
       </section>
     </template>
 
-    <!-- ================= 打卡记录 ================= -->
-    <template v-else-if="tab === 'punches' && canPunches">
+    <!-- ================= 打卡记录：我的 / 全部 ================= -->
+    <template v-else-if="(isPunchMine && canPunchesMine) || (isPunchAll && canPunchesAll)">
       <div class="toolbar">
         <div class="toolbar-left">
           <a-select
+            v-if="isPunchAll"
             v-model:value="punchFilters.employeeId"
             show-search
             allow-clear
@@ -330,13 +331,14 @@
             style="width: 140px"
             @change="reloadPunches"
           />
-          <a-button v-if="store.can('attendance:punches:query')" @click="reloadPunches">
+          <a-button v-if="isPunchAll ? store.can('attendance:punches:query') : canPunchesMine" @click="reloadPunches">
             <template #icon><reload-outlined /></template>
             {{ store.permName('attendance:punches:query', '查询') }}
           </a-button>
         </div>
-        <div v-if="canPunchCreate" class="toolbar-right">
-          <a-button type="primary" @click="openPunch">{{ store.permName('attendance:punches:create','手工补录') }}</a-button>
+        <!-- 补卡只在「我的」页签展示；「全部」页签保持原来的只读页面 -->
+        <div v-if="isPunchMine && canPunchCreate" class="toolbar-right">
+          <a-button type="primary" @click="openPunch">{{ store.permName('attendance:punches:create', '补卡') }}</a-button>
         </div>
       </div>
       <section class="panel ft-grow">
@@ -806,10 +808,10 @@
       </a-form>
     </a-modal>
 
-    <!-- 手工补录打卡 -->
+    <!-- 我的页签补卡 -->
     <a-modal
       v-model:open="punchOpen"
-      title="手工补录打卡"
+      title="补卡"
       :confirm-loading="punchSaving"
       ok-text="保存"
       cancel-text="取消"
@@ -819,7 +821,7 @@
       @ok="submitPunch"
     >
       <a-form layout="vertical">
-        <a-form-item label="员工" required>
+        <a-form-item v-if="isPunchAll" label="员工" required>
           <a-select
             v-model:value="punchForm.employeeId"
             show-search
@@ -1163,10 +1165,13 @@ import { DownloadOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icon
 import dayjs, { type Dayjs } from 'dayjs'
 import {
   addAttendancePunch,
+  addMyAttendancePunch,
   applyAttendanceCorrection,
   approveAttendanceCorrection,
   cancelOvertime,
   confirmAttendanceMonthly,
+  confirmMyAttendanceMonthly,
+  listMyAttendanceMonthly,
   createAnnualLeavePolicy,
   createAttendanceRule,
   deleteAttendanceRule,
@@ -1187,6 +1192,7 @@ import {
   pageAttendanceCorrections,
   pageAttendanceDaily,
   pageAttendancePunches,
+  pageMyAttendancePunches,
   pageAttendanceRules,
   pageEmployees,
   rejectAttendanceCorrection,
@@ -1219,20 +1225,45 @@ const attendanceTabs = [
   { key: 'monthly', label: '员工考勤汇总', permission: 'attendance:monthly' },
   { key: 'my', label: '我的考勤', permission: 'attendance:my' },
   { key: 'daily', label: '日结果', permission: 'attendance:daily' },
-  { key: 'punches', label: '打卡记录', permission: 'attendance:punches' },
+  { key: 'punches', label: '全部打卡记录', permission: 'attendance:punches:all' },
+  { key: 'punches-mine', label: '我的打卡记录', permission: 'attendance:punches:mine' },
   { key: 'corrections', label: '补卡审批', permission: 'attendance:corrections' },
   { key: 'rules', label: '考勤规则', permission: 'attendance:rules' },
   { key: 'calendar', label: '工作日历', permission: 'attendance:calendar' },
   { key: 'annual', label: '年假策略', permission: 'attendance:annual' }
 ] as const
 type AttendanceTab = (typeof attendanceTabs)[number]['key']
-const visibleTabs = computed(() => attendanceTabs.filter((item) => store.can(item.permission)))
+
+/* 路由：同时支持 ?tab=calendar 等直达，以及待办深链 ?tab=monthly&mine=1&month=YYYY-MM */
+const route = useRoute()
+const router = useRouter()
+
+/** 待办深链「只看自己」模式：?tab=monthly&mine=1&month=YYYY-MM
+ *  员工没有「员工考勤汇总」管理权限时，也能从待办进入确认本人考勤。 */
+const isMineMode = computed(() => route.query.mine === '1')
+/** 本人确认权限（无需「员工考勤汇总」管理权限） */
+const canConfirmMe = computed(() => store.can('attendance:my:month-confirm'))
+
+const visibleTabs = computed<Array<{ key: AttendanceTab; label: string; permission: string }>>(() => {
+  const list: Array<{ key: AttendanceTab; label: string; permission: string }> = attendanceTabs
+    .filter((item) => store.can(item.permission))
+    .map((item) => ({ key: item.key, label: item.label, permission: item.permission }))
+  // mine 模式注入一个「考勤确认」页签，允许无管理权限的员工查看/确认本人考勤
+  if (isMineMode.value && canConfirmMe.value && !list.some((t) => t.key === 'monthly')) {
+    list.push({ key: 'monthly', label: '考勤确认', permission: 'attendance:my:month-confirm' })
+  }
+  return list
+})
 
 const canOvertime = computed(() => store.can('attendance:overtime'))
 const canMonthly = computed(() => store.can('attendance:monthly'))
 const canMy = computed(() => store.can('attendance:my'))
 const canDaily = computed(() => store.can('attendance:daily'))
-const canPunches = computed(() => store.can('attendance:punches'))
+const canPunchesMine = computed(() => store.can('attendance:punches:mine'))
+const canPunchesAll = computed(() => store.can('attendance:punches:all'))
+/** 打卡记录页签：「我的」只看本人且不选员工；「全部」保持原有页面 */
+const isPunchMine = computed(() => tab.value === 'punches-mine')
+const isPunchAll = computed(() => tab.value === 'punches')
 const canCorrections = computed(() => store.can('attendance:corrections'))
 const canRules = computed(() => store.can('attendance:rules'))
 const canCalendar = computed(() => store.can('attendance:calendar'))
@@ -1241,6 +1272,8 @@ const canOvertimePreview = computed(() => store.can('attendance:overtime:preview
 const canOvertimeSubmit = computed(() => store.can('attendance:overtime:submit'))
 const canOvertimeCancel = computed(() => store.can('attendance:overtime:cancel'))
 const canMonthConfirm = computed(() => store.can('attendance:monthly:confirm'))
+/** 确认按钮是否可见：HR 管理确认，或待办深链下的本人确认 */
+const canConfirmVisible = computed(() => canMonthConfirm.value || (isMineMode.value && canConfirmMe.value))
 const canMonthExport = computed(() => store.can('attendance:monthly:export'))
 const canMyCorrectionApply = computed(() => store.can('attendance:my:correction:apply'))
 const canDailyGenerate = computed(() => store.can('attendance:daily:generate'))
@@ -1269,8 +1302,6 @@ type OvertimeScope = (typeof overtimeScopes)[number]['value']
 const visibleOvertimeScopes = computed(() => overtimeScopes.filter((item) => store.can(item.permission)))
 
 /* 支持通过 ?tab=calendar 等路由参数直达已授权页签，未授权时回退到第一个可见页签 */
-const route = useRoute()
-const router = useRouter()
 function isVisibleTab(key: string): key is AttendanceTab {
   return visibleTabs.value.some((item) => item.key === key)
 }
@@ -1324,7 +1355,7 @@ function onEmployeeSearch(keyword: string) {
 }
 
 async function loadEmployeeOptions(keyword?: string) {
-  if ((tab.value !== 'daily' || !canDaily.value) && (tab.value !== 'punches' || !canPunches.value)) return
+  if ((tab.value !== 'daily' || !canDaily.value) && (tab.value !== 'punches' || !canPunchesAll.value)) return
   empLoading.value = true
   try {
     const data = await pageEmployees({ keyword: keyword || undefined, page: 1, size: 50 })
@@ -1574,7 +1605,12 @@ function statusColor(status: number) {
 /* ---------- 月度汇总 ---------- */
 const monthRows = ref<AttendanceMonthItem[]>([])
 const monthLoading = ref(false)
-const summaryMonth = ref(dayjs().format('YYYY-MM'))
+// 待办深链带 month 时按该月确认；否则默认当前月
+const summaryMonth = ref(
+  typeof route.query.month === 'string' && /^\d{4}-\d{2}$/.test(route.query.month)
+    ? route.query.month
+    : dayjs().format('YYYY-MM')
+)
 
 const monthColumns = [
   { title: '员工', key: 'employee', width: 160 },
@@ -1588,10 +1624,14 @@ const monthColumns = [
 ]
 
 async function loadMonthly() {
-  if (tab.value !== 'monthly' || !canMonthly.value) return
+  if (tab.value !== 'monthly' || (!canMonthly.value && !isMineMode.value)) return
   monthLoading.value = true
   try {
-    monthRows.value = await listAttendanceMonthly(summaryMonth.value || dayjs().format('YYYY-MM'))
+    const month = summaryMonth.value || dayjs().format('YYYY-MM')
+    // 待办深链：只加载当前登录人本人的月度考勤
+    monthRows.value = isMineMode.value
+      ? await listMyAttendanceMonthly(month)
+      : await listAttendanceMonthly(month)
   } catch (e: any) {
     message.error(e?.message || '加载月度汇总失败')
   } finally {
@@ -1603,6 +1643,17 @@ async function doConfirm(record: AttendanceMonthItem) {
   try {
     await confirmAttendanceMonthly(summaryMonth.value, record.employeeId)
     message.success('已确认并锁定')
+    await loadMonthly()
+  } catch (e: any) {
+    message.error(e?.message || '确认失败')
+  }
+}
+
+/** 待办深链：员工本人确认本人考勤（后端确认成功后自动置读待办） */
+async function doConfirmMe() {
+  try {
+    await confirmMyAttendanceMonthly(summaryMonth.value)
+    message.success('已确认并锁定，待办已完成')
     await loadMonthly()
   } catch (e: any) {
     message.error(e?.message || '确认失败')
@@ -1824,10 +1875,20 @@ async function doGenerate() {
   }
 }
 
-/* ================= 打卡记录 / 手工补录 ================= */
+/* ================= 打卡记录（我的 / 全部）/ 补卡 ================= */
+/** 考勤异常消息深链带来的日期：?date=YYYY-MM-DD，缺省当天 */
+const punchDateFromRoute = typeof route.query.date === 'string'
+  && /^\d{4}-\d{2}-\d{2}$/.test(route.query.date) ? route.query.date : dayjs().format('YYYY-MM-DD')
 const punchFilters = reactive<{ employeeId?: string; date?: string }>({
   employeeId: undefined,
-  date: dayjs().format('YYYY-MM-DD')
+  date: punchDateFromRoute
+})
+// 已在考勤页时从顶栏消息再次进入：query.date 变化后同步刷新本人打卡记录
+watch(() => route.query.date, (v) => {
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v !== punchFilters.date) {
+    punchFilters.date = v
+    reloadPunches()
+  }
 })
 const punchRows = ref<AttendancePunchItem[]>([])
 const punchLoading = ref(false)
@@ -1854,15 +1915,23 @@ const punchPagination = computed(() => ({
 }))
 
 async function loadPunches() {
-  if (tab.value !== 'punches' || !canPunches.value) return
+  if (isPunchMine.value && !canPunchesMine.value) return
+  if (isPunchAll.value && !canPunchesAll.value) return
   punchLoading.value = true
   try {
-    const res = await pageAttendancePunches({
-      employeeId: punchFilters.employeeId || undefined,
-      date: punchFilters.date || undefined,
-      page: punchPage.value,
-      size: punchSize.value
-    })
+    // 「我的」只查当前登录员工的打卡记录；「全部」保持原查询（含员工筛选）
+    const res = isPunchMine.value
+      ? await pageMyAttendancePunches({
+          date: punchFilters.date || undefined,
+          page: punchPage.value,
+          size: punchSize.value
+        })
+      : await pageAttendancePunches({
+          employeeId: punchFilters.employeeId || undefined,
+          date: punchFilters.date || undefined,
+          page: punchPage.value,
+          size: punchSize.value
+        })
     punchRows.value = res.list || []
     punchTotal.value = res.total || 0
   } catch (e: any) {
@@ -1890,7 +1959,7 @@ function punchSourceText(source?: string) {
     case 'MOCK':
       return '模拟'
     case 'MANUAL':
-      return '手工补录'
+      return '补卡'
     case 'CORRECTION':
       return '补卡'
     default:
@@ -1913,7 +1982,8 @@ const punchTypeOptions = [
 ]
 
 function openPunch() {
-  punchForm.employeeId = punchFilters.employeeId
+  // 我的页签不给前端选员工，服务端按登录人推导
+  punchForm.employeeId = isPunchAll.value ? punchFilters.employeeId : undefined
   punchForm.punchType = undefined
   punchForm.punchTime = `${punchFilters.date || dayjs().format('YYYY-MM-DD')}T09:00:00`
   punchForm.remark = ''
@@ -1921,7 +1991,7 @@ function openPunch() {
 }
 
 async function submitPunch() {
-  if (!punchForm.employeeId) {
+  if (isPunchAll.value && !punchForm.employeeId) {
     message.warning('请选择员工')
     return
   }
@@ -1931,17 +2001,21 @@ async function submitPunch() {
   }
   punchSaving.value = true
   try {
-    await addAttendancePunch({
-      employeeId: punchForm.employeeId,
+    const body = {
       punchTime: punchForm.punchTime,
       punchType: punchForm.punchType || undefined,
       remark: punchForm.remark.trim() || undefined
-    })
-    message.success('打卡已补录')
+    }
+    if (isPunchAll.value) {
+      await addAttendancePunch({ ...body, employeeId: punchForm.employeeId! })
+    } else {
+      await addMyAttendancePunch(body)
+    }
+    message.success('补卡成功')
     punchOpen.value = false
     loadPunches()
   } catch (e: any) {
-    message.error(e?.message || '补录失败')
+    message.error(e?.message || '补卡失败')
   } finally {
     punchSaving.value = false
   }
@@ -2658,8 +2732,8 @@ watch(
     else if (key === 'daily') {
       loadEmployeeOptions()
       loadDaily()
-    } else if (key === 'punches') {
-      loadEmployeeOptions()
+    } else if (key === 'punches' || key === 'punches-mine') {
+      if (key === 'punches') loadEmployeeOptions()
       loadPunches()
     } else if (key === 'corrections') loadCorrections()
     else if (key === 'rules') loadRules()

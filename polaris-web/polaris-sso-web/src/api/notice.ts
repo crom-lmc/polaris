@@ -1,4 +1,5 @@
 import request from './request'
+import type { PageResult } from '@/types'
 
 /**
  * 我的待办 / 消息：数据在 settings 服务，网关按 /api/settings/** 转发。
@@ -43,6 +44,34 @@ export interface NoticeAttachment {
 /** 风格与 apps.ts 保持一致：TS 泛型声明 { data: X }，运行时拦截器解包后 .data 即数据本体 */
 export function fetchMyNotices(params?: { kind?: number; unreadOnly?: boolean; limit?: number }) {
   return request.get<never, { data: NoticeMessage[] }>('/api/settings/notices/my', { params })
+}
+
+/** 消息中心统一 feed 行：站内待办/消息与审批合成项共用结构。 */
+export interface NoticeFeedItem extends NoticeMessage {
+  module?: string
+  todoType?: string
+  groupApp?: string
+  groupName?: string
+}
+
+export interface NoticeFeedQuery {
+  /** 1 待办 / 2 消息 */
+  kind: number
+  subject?: string
+  app?: string
+  bizNo?: string
+  applicant?: string
+  current: number
+  size: number
+}
+
+/**
+ * 消息中心真分页：待办=站内待办 + 审批待我审批合并去重；消息=站内消息。
+ * 四列筛选下推服务端，total 由后端给出。
+ */
+export async function fetchNoticeFeed(params: NoticeFeedQuery): Promise<PageResult<NoticeFeedItem>> {
+  const res = await request.get<never, { data: PageResult<NoticeFeedItem> }>('/api/settings/notices/my/feed', { params })
+  return res.data
 }
 
 /** kind 不传=全部未读；1=待办未读 2=消息未读 */

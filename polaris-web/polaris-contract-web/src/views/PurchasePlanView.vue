@@ -277,12 +277,12 @@ async function submitPlan(row: PurchasePlanVO) {
   } catch (e: any) { message.error(e?.message || '提交审批失败') }
 }
 
-/* 删除草稿计划：服务端再次校验仅 DRAFT 可删 */
+/* 删除草稿/驳回计划：服务端按「草稿/驳回 + 制单人」再次校验 */
 function remove(row: PurchasePlanVO) {
   Modal.confirm({
     centered: true,
     title: '删除采购计划',
-    content: `确定删除「${row.title}」吗？仅草稿状态可删除。`,
+    content: `确定删除「${row.title}」吗？删除后不可恢复。`,
     okButtonProps: { danger: true },
     onOk: async () => {
       try { await deletePurchasePlan(row.id); message.success('已删除'); resetAndLoad() }
@@ -387,7 +387,7 @@ async function openFromTodoLink() {
                 <!-- 提交审批后由审批中心审批/驳回并回调推进，不再提供手工审批入口 -->
                 <a v-if="store.can('contract:plan:list:to-contract') && record.status === 'APPROVED'" @click="openConvert(record)">{{ store.permName('contract:plan:list:to-contract', '转合同') }}</a>
               </template>
-              <a v-if="store.can('contract:plan:list:delete') && record.status === 'DRAFT'" @click="remove(record)">{{ store.permName('contract:plan:list:delete', '删除') }}</a>
+              <a v-if="store.can('contract:plan:list:delete') && record.canDelete" @click="remove(record)">{{ store.permName('contract:plan:list:delete', '删除') }}</a>
             </a-space>
           </template>
         </template>

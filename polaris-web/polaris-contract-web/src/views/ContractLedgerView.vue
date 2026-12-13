@@ -333,7 +333,7 @@ async function openFromTodoLink() {
                      @click="requestStatusAction(action, record)">{{ store.permName(action.target === 'PENDING' ? opPerm.submit : opPerm.terminate, action.label) }}</a>
                 </template>
               </template>
-              <a v-if="store.can(opPerm.delete) && record.status === 'DRAFT'" @click="remove(record)">{{ store.permName(opPerm.delete, '删除') }}</a>
+              <a v-if="store.can(opPerm.delete) && record.canDelete" @click="remove(record)">{{ store.permName(opPerm.delete, '删除') }}</a>
             </a-space>
           </template>
         </template>

@@ -1675,6 +1675,18 @@ export const confirmAttendanceMonthly = (month: string, employeeId: string) =>
     params: { month, employeeId }
   })
 
+/** 员工本人月度考勤（待办深链「只看自己」） */
+export const listMyAttendanceMonthly = (month: string) =>
+  request.get<never, AttendanceMonthItem[]>('/api/ehr/attendance/monthly/mine', {
+    params: { month }
+  })
+
+/** 员工本人确认月度考勤，确认后后端自动置读该月待办 */
+export const confirmMyAttendanceMonthly = (month: string) =>
+  request.post<never, AttendanceMonthItem>('/api/ehr/attendance/monthly/confirm-me', null, {
+    params: { month }
+  })
+
 export const unlockAttendanceMonthly = (month: string, employeeId: string, reason: string) =>
   request.post<never, AttendanceMonthItem>('/api/ehr/attendance/monthly/unlock', null, {
     params: { month, employeeId, reason }
@@ -2063,6 +2075,13 @@ export interface AttendancePunchBody {
   remark?: string
 }
 
+/** 我的页签补卡：员工 ID 由服务端按登录人推导，不由前端传 */
+export interface AttendanceMyPunchBody {
+  punchTime: string
+  punchType?: string
+  remark?: string
+}
+
 /** 补卡申请（AttendanceCorrectionVO） */
 export interface AttendanceCorrectionItem {
   id: string
@@ -2202,6 +2221,17 @@ export const pageAttendancePunches = (params: {
 
 export const addAttendancePunch = (body: AttendancePunchBody) =>
   request.post<never, AttendancePunchItem>('/api/ehr/attendance/punches', body)
+
+/** 我的打卡记录：只看当前登录员工 */
+export const pageMyAttendancePunches = (params: {
+  date?: string
+  page?: number
+  size?: number
+}) => request.get<never, PageData<AttendancePunchItem>>('/api/ehr/attendance/punches/mine', { params })
+
+/** 我的页签补卡：只能给自己补 */
+export const addMyAttendancePunch = (body: AttendanceMyPunchBody) =>
+  request.post<never, AttendancePunchItem>('/api/ehr/attendance/punches/mine', body)
 
 export const applyAttendanceCorrection = (body: AttendanceCorrectionBody) =>
   request.post<never, AttendanceCorrectionItem>('/api/ehr/attendance/corrections', body)
