@@ -108,6 +108,21 @@ export function fetchApprovalContext(id: string) {
   })
 }
 
+/**
+ * 业务单据追溯详情/上下文：资产侧「查看审批」专用。
+ * 与审批中心的详情不同，这里只要持有资产审批查看权限码即可，
+ * 不要求当前登录人是该单的申请人或审批人（服务端按业务权限码放行）。
+ */
+export function fetchApprovalDetailBiz(id: string) {
+  return request.get<never, ApprovalInstance>(`/api/accounts/approvals/biz/${id}`)
+}
+
+export function fetchApprovalContextBiz(id: string) {
+  return request.get<never, ApprovalContext>(`/api/accounts/approvals/biz/${id}/context`, {
+    params: { view: 'APPROVAL' }
+  })
+}
+
 /** 撤回：仅发起人、流程进行中可撤回；账号中心透传到审批中心校验身份 */
 export function withdrawApproval(id: string, note?: string) {
   return request.post<never, ApprovalInstance>(`/api/accounts/approvals/${id}/withdraw`, { note })

@@ -8,13 +8,13 @@
  */
 import { computed, ref, watch } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { fetchApprovalContext, fetchApprovalDetail, withdrawApproval, type ApprovalContext, type ApprovalInstance, type ApprovalPageField, type ApprovalPageSection, type ApprovalTask } from '@/api/approvals'
+import { fetchApprovalContext, fetchApprovalContextBiz, fetchApprovalDetail, fetchApprovalDetailBiz, withdrawApproval, type ApprovalContext, type ApprovalInstance, type ApprovalPageField, type ApprovalPageSection, type ApprovalTask } from '@/api/approvals'
 import { useUserStore } from '@/stores/user'
 import AttachmentLinks from '@shared/components/AttachmentLinks.vue'
 
 const props = withDefaults(
-  defineProps<{ open: boolean; instanceId: string | null; width?: number | string }>(),
-  { width: 860 }
+  defineProps<{ open: boolean; instanceId: string | null; width?: number | string; bizMode?: boolean }>(),
+  { width: 860, bizMode: false }
 )
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'done'): void }>()
 
@@ -256,9 +256,11 @@ async function load() {
   if (!props.instanceId) return
   loading.value = true
   try {
+    const detailApi = props.bizMode ? fetchApprovalDetailBiz : fetchApprovalDetail
+    const contextApi = props.bizMode ? fetchApprovalContextBiz : fetchApprovalContext
     const [d, c] = await Promise.all([
-      fetchApprovalDetail(props.instanceId),
-      fetchApprovalContext(props.instanceId).catch(() => null)
+      detailApi(props.instanceId),
+      contextApi(props.instanceId).catch(() => null)
     ])
     detail.value = d || null
     ctx.value = c || null

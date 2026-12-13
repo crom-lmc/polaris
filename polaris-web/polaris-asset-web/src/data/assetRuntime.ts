@@ -106,10 +106,13 @@ const DOC_STATUS: Record<string, string> = {
   WAITING: '待处理', DRAFT: '草稿', DISPOSED: '已处置', REPAIRING: '维修中',
   APPROVING: '审批中', APPROVED: '已通过', REJECTED: '已驳回', CANCELLED: '已取消',
   PROCESSING: '处理中', COMPLETED: '完成', EDITING: '编辑中',
-  FINANCE_PROCESSING: '凭证处理中', FINANCE_FAILED: '财务处理失败'
+  FINANCE_PROCESSING: '凭证处理中', FINANCE_FAILED: '财务处理失败',
+  POSTED: '已过账'
 }
 const CHECK_STATUS: Record<string, string> = {
-  PROCESSING: '进行中', RECHECK: '待复盘', DONE: '已完成'
+  PROCESSING: '进行中', RECHECK: '待复盘', DONE: '已完成',
+  DRAFT: '草稿', EDITING: '编辑中', APPROVING: '审批中', REJECTED: '已驳回',
+  FINANCE_PROCESSING: '盘点处理中', FINANCE_FAILED: '处理失败'
 }
 const TRANSFER_STATUS: Record<string, string> = {
   WAITING: '待接收', CONFIRMED: '已接收'
@@ -253,7 +256,16 @@ export function mapCheck(row: any) {
     lossCount: Number(row.lossCount || 0),
     checker: row.checker || '',
     disposeNo: row.disposeNo || '',
-    status: checkStatusOf(row.status)
+    status: checkStatusOf(row.status),
+    financeStatus: row.financeStatus || 'NONE',
+    financeError: row.financeError || '',
+    financeRetryCount: Number(row.financeRetryCount || 0),
+    lossTodo: row.lossTodo || 'NONE',
+    approvalInstanceId: row.approvalInstanceId || '',
+    applicantId: row.applicantId || '',
+    applicantName: row.applicantName || row.checker || '',
+    canDelete: row.canDelete === true,
+    _raw: row
   }
 }
 
@@ -280,7 +292,16 @@ export function mapDepreciation(row: any) {
     netValue,
     costCenter: row.costCenter || '',
     subject: row.subject || '固定资产',
-    voucherNo: row.voucherNo || ''
+    voucherNo: row.voucherNo || '',
+    status: docStatusOf(row.status || 'POSTED'),
+    financeStatus: row.financeStatus || 'NONE',
+    financeError: row.financeError || '',
+    financeRetryCount: Number(row.financeRetryCount || 0),
+    approvalInstanceId: row.approvalInstanceId || '',
+    applicantId: row.applicantId || '',
+    applicantName: row.applicantName || '',
+    canDelete: row.canDelete === true,
+    _raw: row
   }
 }
 
