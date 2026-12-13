@@ -26,6 +26,8 @@ public class AssetApprovalSupport {
 
     public static final String BIZ_USE = "asset.use.approve";
     public static final String BIZ_DISPOSE = "asset.dispose.approve";
+    public static final String BIZ_CHECK = "asset.check.approve";
+    public static final String BIZ_DEPRECIATION = "asset.depreciation.approve";
 
     private final ApprovalApi approvalApi;
     private final EmbedPointService embedPointService;

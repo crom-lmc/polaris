@@ -2,8 +2,11 @@ package com.laimengchao.sso.asset.internal;
 
 import com.laimengchao.sso.asset.module.asset.dto.ApprovalCallbackRequest;
 import com.laimengchao.sso.asset.module.asset.support.AssetApprovalSupport;
+import com.laimengchao.sso.asset.module.asset.support.AssetTodoSupport;
 import com.laimengchao.sso.asset.module.asset.service.AssetService;
 import com.laimengchao.sso.asset.module.asset.service.AssetDisposeService;
+import com.laimengchao.sso.asset.module.asset.service.AssetCheckService;
+import com.laimengchao.sso.asset.module.asset.service.AssetDepreciationService;
 import com.laimengchao.sso.common.R;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +27,9 @@ public class InternalApprovalCallbackController {
 
     private final AssetService service;
     private final AssetDisposeService disposeService;
+    private final AssetCheckService checkService;
+    private final AssetDepreciationService depreciationService;
+    private final AssetTodoSupport todoSupport;
 
     @PostMapping("/approval-callback")
     public ResponseEntity<R<Void>> callback(@RequestBody ApprovalCallbackRequest req) {
@@ -55,8 +61,17 @@ public class InternalApprovalCallbackController {
                 service.handleApprovalResult(req.getBizId(), pass, req.getResult());
             } else if (AssetApprovalSupport.BIZ_DISPOSE.equals(req.getBizType())) {
                 disposeService.handleApprovalResult(req.getBizId(), pass, req.getResult());
+            } else if (AssetApprovalSupport.BIZ_CHECK.equals(req.getBizType())) {
+                checkService.handleApprovalResult(req.getBizId(), pass, req.getResult());
+            } else if (AssetApprovalSupport.BIZ_DEPRECIATION.equals(req.getBizType())) {
+                depreciationService.handleApprovalResult(req.getBizId(), pass, req.getResult());
             } else {
                 log.warn("资产中心审批回调 bizType 未处理：{}", req.getBizType());
+            }
+            // 终审（通过/驳回/撤回）统一关闭三类单据业务待办，bizId 即业务单据ID
+            String todoBizType = AssetTodoSupport.todoBizTypeOfApproval(req.getBizType());
+            if (todoBizType != null) {
+                todoSupport.handled(todoBizType, req.getBizId());
             }
             return ResponseEntity.ok(R.ok());
         } catch (Exception e) {

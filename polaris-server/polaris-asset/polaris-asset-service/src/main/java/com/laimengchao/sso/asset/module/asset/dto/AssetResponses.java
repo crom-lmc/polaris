@@ -305,11 +305,27 @@ public final class AssetResponses {
         private String orgName;
         private String status;
         private String orgCode;
+        private String createdAt;
+        private String dept;
+        /** 财务/业务闭环状态 NONE/PENDING/SUCCESS/FAILED/HISTORICAL */
+        private String financeStatus;
+        private String financeError;
+        private Integer financeRetryCount;
+        private String lossTodo;
+        private String approvalInstanceId;
+        /** 制单人账号ID（字符串下发，前端精确判断撤回入口） */
+        private String applicantId;
+        private String applicantName;
+        private Boolean canDelete;
 
         public static CheckResponse from(AssetCheck e) {
             CheckResponse r = new CheckResponse();
-            BeanUtils.copyProperties(e, r, "id");
+            BeanUtils.copyProperties(e, r, "id", "approvalInstanceId", "applicantId");
             r.setId(id(e.getId()));
+            r.setCreatedAt(dateTime(e));
+            r.setApprovalInstanceId(e.getApprovalInstanceId() == null ? null : String.valueOf(e.getApprovalInstanceId()));
+            r.setApplicantId(id(e.getApplicantId()));
+            r.setApplicantName(e.getChecker());
             return r;
         }
     }
@@ -330,12 +346,22 @@ public final class AssetResponses {
         private String voucherNo;
         private String orgCode;
         private String createdAt;
+        private String status;
+        private String financeStatus;
+        private String financeError;
+        private Integer financeRetryCount;
+        private String approvalInstanceId;
+        /** 制单人账号ID（字符串下发，前端精确判断撤回入口） */
+        private String applicantId;
+        private Boolean canDelete;
 
         public static DepreciationResponse from(AssetDepreciation e) {
             DepreciationResponse r = new DepreciationResponse();
-            BeanUtils.copyProperties(e, r, "id");
+            BeanUtils.copyProperties(e, r, "id", "approvalInstanceId", "applicantId");
             r.setId(id(e.getId()));
             r.setCreatedAt(dateTime(e));
+            r.setApprovalInstanceId(e.getApprovalInstanceId() == null ? null : String.valueOf(e.getApprovalInstanceId()));
+            r.setApplicantId(id(e.getApplicantId()));
             return r;
         }
     }

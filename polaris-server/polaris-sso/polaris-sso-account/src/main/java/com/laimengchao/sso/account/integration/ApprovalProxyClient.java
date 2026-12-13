@@ -53,6 +53,12 @@ public class ApprovalProxyClient {
                 "/internal/approval/instances/" + instanceId);
     }
 
+    /** 业务单据追溯详情：上游已按业务权限码校验，跳过参与者校验 */
+    public JsonNode detailBiz(Long instanceId, Long viewerId) {
+        return call(() -> approvalApi.detailBizRaw(instanceId, viewerId),
+                "/internal/approval/instances/" + instanceId + "/biz");
+    }
+
     /**
      * 批量反查「某笔业务的最新审批单」：业务列表显示「XX审批被驳回」用。
      * 只回精简信息，详情仍走 {@link #detail(Long, Long)}。
@@ -75,6 +81,12 @@ public class ApprovalProxyClient {
     public JsonNode context(Long instanceId, Long viewerId, String view) {
         return call(() -> approvalApi.contextRaw(instanceId, view == null ? "APPROVAL" : view, viewerId),
                 "/internal/approval/instances/" + instanceId + "/context");
+    }
+
+    /** 业务单据追溯渲染上下文：跳过参与者校验 */
+    public JsonNode contextBiz(Long instanceId, Long viewerId, String view) {
+        return call(() -> approvalApi.contextBizRaw(instanceId, view == null ? "APPROVAL" : view, viewerId),
+                "/internal/approval/instances/" + instanceId + "/context/biz");
     }
 
     /* ---------------- 动作 ---------------- */

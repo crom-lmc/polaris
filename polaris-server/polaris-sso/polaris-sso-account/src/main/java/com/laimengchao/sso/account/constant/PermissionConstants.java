@@ -726,6 +726,18 @@ public final class PermissionConstants {
     public static final String ASSET_DISPOSE_DELETE = "asset:dispose:delete";
     public static final String ASSET_DISPOSE_FINANCE_RETRY = "asset:dispose:finance-retry";
     public static final String ASSET_DISPOSE_WRITEOFF_VOUCHER = "asset:dispose:list:writeoff-voucher";
+    public static final String ASSET_DISPOSE_APPROVAL_DETAIL = "asset:dispose:list:approval-detail";
+    /** 盘点/折旧闭环新增按钮权限码 */
+    public static final String ASSET_CHECK_VIEW = "asset:check:list:view";
+    public static final String ASSET_CHECK_DELETE = "asset:check:delete";
+    public static final String ASSET_CHECK_FINANCE_RETRY = "asset:check:finance-retry";
+    public static final String ASSET_CHECK_APPROVAL_DETAIL = "asset:check:list:approval-detail";
+    public static final String ASSET_CHECK_WITHDRAW = "asset:check:withdraw";
+    public static final String ASSET_DEPRECIATION_VIEW = "asset:depreciation:list:view";
+    public static final String ASSET_DEPRECIATION_DELETE = "asset:depreciation:delete";
+    public static final String ASSET_DEPRECIATION_FINANCE_RETRY = "asset:depreciation:finance-retry";
+    public static final String ASSET_DEPRECIATION_APPROVAL_DETAIL = "asset:depreciation:list:approval-detail";
+    public static final String ASSET_DEPRECIATION_WITHDRAW = "asset:depreciation:withdraw";
     public static final String ASSET_RECONCILE_EXPORT = "asset:reconcile:export";
 
     public static final java.util.List<PermDef> ASSET_BUILTIN = java.util.List.of(
@@ -751,6 +763,17 @@ public final class PermissionConstants {
             new PermDef("删除报废单", ASSET_DISPOSE_DELETE, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 3),
             new PermDef("重试财务处理", ASSET_DISPOSE_FINANCE_RETRY, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 4),
             new PermDef("查看核销凭证", ASSET_DISPOSE_WRITEOFF_VOUCHER, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 5),
+            new PermDef("查看报废审批", ASSET_DISPOSE_APPROVAL_DETAIL, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 6),
+            new PermDef("查看盘点单", ASSET_CHECK_VIEW, PermissionType.BUTTON, ASSET_CHECK_LIST, 3),
+            new PermDef("删除盘点单", ASSET_CHECK_DELETE, PermissionType.BUTTON, ASSET_CHECK_LIST, 4),
+            new PermDef("重试盘点处理", ASSET_CHECK_FINANCE_RETRY, PermissionType.BUTTON, ASSET_CHECK_LIST, 5),
+            new PermDef("查看盘点审批", ASSET_CHECK_APPROVAL_DETAIL, PermissionType.BUTTON, ASSET_CHECK_LIST, 6),
+            new PermDef("撤回盘点审批", ASSET_CHECK_WITHDRAW, PermissionType.BUTTON, ASSET_CHECK_LIST, 7),
+            new PermDef("查看折旧单", ASSET_DEPRECIATION_VIEW, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 3),
+            new PermDef("删除折旧单", ASSET_DEPRECIATION_DELETE, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 4),
+            new PermDef("重试折旧凭证", ASSET_DEPRECIATION_FINANCE_RETRY, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 5),
+            new PermDef("查看折旧审批", ASSET_DEPRECIATION_APPROVAL_DETAIL, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 6),
+            new PermDef("撤回折旧审批", ASSET_DEPRECIATION_WITHDRAW, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 7),
             new PermDef("导到账实核对", ASSET_RECONCILE_EXPORT, PermissionType.BUTTON, ASSET_RECONCILE_LIST, 1)
     );
 

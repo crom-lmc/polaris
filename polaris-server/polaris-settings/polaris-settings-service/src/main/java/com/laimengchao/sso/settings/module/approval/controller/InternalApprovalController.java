@@ -329,6 +329,16 @@ public class InternalApprovalController {
         return R.ok(queryService.detail(id, viewerId));
     }
 
+    /**
+     * 业务单据追溯详情：由上游业务服务经内部令牌调用，且已按业务权限码校验。
+     * 跳过参与者校验；审批中心页面仍走 {@link #detail}，安全边界不受影响。
+     */
+    @GetMapping("/instances/{id}/biz")
+    public R<ApprovalInstanceVO> detailBiz(@PathVariable Long id,
+                                           @RequestParam(required = false) Long viewerId) {
+        return R.ok(queryService.detailForBiz(id, viewerId));
+    }
+
     /** 待办五视图：pending 待我审批 / approved 已审批 / mine 我发起 / cc 抄送我 / delegated 我委托的 */
     @GetMapping("/pending")
     public R<PageResult<ApprovalInstanceVO>> pending(
@@ -500,5 +510,13 @@ public class InternalApprovalController {
                                         @RequestParam(required = false) Long viewerId,
                                         @RequestParam(defaultValue = "APPROVAL") String view) {
         return R.ok(contextService.context(id, viewerId, view));
+    }
+
+    /** 业务单据追溯渲染上下文：上游已按业务权限码校验，跳过参与者校验 */
+    @GetMapping("/instances/{id}/context/biz")
+    public R<ApprovalContextVO> contextBiz(@PathVariable Long id,
+                                           @RequestParam(required = false) Long viewerId,
+                                           @RequestParam(defaultValue = "APPROVAL") String view) {
+        return R.ok(contextService.contextForBiz(id, viewerId, view));
     }
 }

@@ -796,5 +796,16 @@ public final class PermissionCodes {
     public static final String ASSET_DISPOSE_DELETE = "asset:dispose:delete";
     public static final String ASSET_DISPOSE_FINANCE_RETRY = "asset:dispose:finance-retry";
     public static final String ASSET_DISPOSE_WRITEOFF_VOUCHER = "asset:dispose:list:writeoff-voucher";
+    public static final String ASSET_DISPOSE_APPROVAL_DETAIL = "asset:dispose:list:approval-detail";
+    public static final String ASSET_CHECK_VIEW = "asset:check:list:view";
+    public static final String ASSET_CHECK_DELETE = "asset:check:delete";
+    public static final String ASSET_CHECK_FINANCE_RETRY = "asset:check:finance-retry";
+    public static final String ASSET_CHECK_APPROVAL_DETAIL = "asset:check:list:approval-detail";
+    public static final String ASSET_CHECK_WITHDRAW = "asset:check:withdraw";
+    public static final String ASSET_DEPRECIATION_VIEW = "asset:depreciation:list:view";
+    public static final String ASSET_DEPRECIATION_DELETE = "asset:depreciation:delete";
+    public static final String ASSET_DEPRECIATION_FINANCE_RETRY = "asset:depreciation:finance-retry";
+    public static final String ASSET_DEPRECIATION_APPROVAL_DETAIL = "asset:depreciation:list:approval-detail";
+    public static final String ASSET_DEPRECIATION_WITHDRAW = "asset:depreciation:withdraw";
     public static final String ASSET_RECONCILE_EXPORT = "asset:reconcile:export";
 }

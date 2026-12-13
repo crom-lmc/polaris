@@ -13,6 +13,7 @@ import com.laimengchao.sso.asset.module.asset.mapper.AssetDisposeMapper;
 import com.laimengchao.sso.asset.module.asset.service.AssetDisposeService;
 import com.laimengchao.sso.asset.module.asset.support.AssetApprovalSupport;
 import com.laimengchao.sso.asset.module.asset.support.AssetExtensionSupport;
+import com.laimengchao.sso.asset.module.asset.support.AssetTodoSupport;
 import com.laimengchao.sso.asset.security.DataScopeService;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
@@ -50,6 +51,7 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
     private final AssetExtensionSupport support;
     private final AssetApprovalSupport approvalSupport;
     private final ApprovalApi approvalApi;
+    private final AssetTodoSupport todoSupport;
 
     @Override
     public PageResult<AssetDispose> list(String keyword, String status, long current, long size) {
@@ -146,6 +148,8 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
             e.setFinanceStatus("PENDING");
             mapper.insert(e);
         }
+        todoSupport.created(AssetTodoSupport.BIZ_DISPOSE, AssetTodoSupport.RULE_DISPOSE,
+                e.getId(), e.getNo(), e.getAssetName(), "/disposes");
         return e;
     }
 
@@ -188,6 +192,7 @@ public class AssetDisposeServiceImpl implements AssetDisposeService {
             throw new BizException(ErrorCode.FORBIDDEN, "仅草稿、编辑中或已驳回状态可由制单人删除");
         }
         support.softDelete(mapper, id, AssetDispose::getOrgCode);
+        todoSupport.deleted(AssetTodoSupport.BIZ_DISPOSE, e.getId());
     }
 
     @Override

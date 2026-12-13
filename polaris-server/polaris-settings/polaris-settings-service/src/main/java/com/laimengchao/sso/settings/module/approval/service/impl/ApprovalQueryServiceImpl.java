@@ -52,6 +52,20 @@ public class ApprovalQueryServiceImpl implements ApprovalQueryService {
     public ApprovalInstanceVO detail(Long instanceId, Long viewerId) {
         ApprInstance inst = engine.require(instanceId);
         requireParticipant(inst, viewerId);
+        return assembleDetail(inst, viewerId);
+    }
+
+    /**
+     * 业务单据追溯场景详情：上游已按业务权限码校验，经内部令牌访问，跳过参与者校验。
+     * 与 detail() 共用同一份数据组装，仅可见性判定不同。
+     */
+    @Override
+    public ApprovalInstanceVO detailForBiz(Long instanceId, Long viewerId) {
+        ApprInstance inst = engine.require(instanceId);
+        return assembleDetail(inst, viewerId);
+    }
+
+    private ApprovalInstanceVO assembleDetail(ApprInstance inst, Long viewerId) {
         List<ApprTask> tasks = taskMapper.selectList(Wrappers.<ApprTask>lambdaQuery()
                 .eq(ApprTask::getInstanceId, inst.getId())
                 .orderByAsc(ApprTask::getStepSeq)

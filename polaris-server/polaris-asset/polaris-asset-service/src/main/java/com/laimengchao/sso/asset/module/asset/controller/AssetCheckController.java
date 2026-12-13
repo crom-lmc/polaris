@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /** 资产盘点接口。 */
 @RestController
 @RequiredArgsConstructor
@@ -32,7 +34,15 @@ public class AssetCheckController {
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
             @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(service.list(keyword, current, size), AssetResponses.CheckResponse::from));
+        PageResult<AssetCheck> page = service.list(keyword, current, size);
+        if (page == null) return R.ok(null);
+        List<AssetResponses.CheckResponse> rows = page.getRecords() == null ? List.of()
+                : page.getRecords().stream().map(e -> {
+                    AssetResponses.CheckResponse vo = AssetResponses.CheckResponse.from(e);
+                    vo.setCanDelete(service.canDelete(e));
+                    return vo;
+                }).toList();
+        return R.ok(PageResult.of(rows, page.getTotal(), page.getPage(), page.getSize()));
     }
 
     @PostMapping("/api/asset/checks")
@@ -47,8 +57,22 @@ public class AssetCheckController {
         return R.ok(AssetResponses.CheckResponse.from(service.update(id, request)));
     }
 
-    @DeleteMapping("/api/asset/checks/{id}")
+    /** 驳回态修改后原单重提 */
+    @PostMapping("/api/asset/checks/{id}/resubmit")
     @Permit(PermissionCodes.ASSET_CHECK_EDIT)
+    public R<AssetResponses.CheckResponse> resubmit(@PathVariable("id") String id, @RequestBody CheckSaveRequest request) {
+        return R.ok(AssetResponses.CheckResponse.from(service.resubmit(id, request)));
+    }
+
+    /** 业务处理失败后手动重试 */
+    @PostMapping("/api/asset/checks/{id}/retry-finance")
+    @Permit(PermissionCodes.ASSET_CHECK_FINANCE_RETRY)
+    public R<AssetResponses.CheckResponse> retryFinance(@PathVariable("id") String id) {
+        return R.ok(AssetResponses.CheckResponse.from(service.retryFinance(id)));
+    }
+
+    @DeleteMapping("/api/asset/checks/{id}")
+    @Permit(PermissionCodes.ASSET_CHECK_DELETE)
     public R<Void> delete(@PathVariable("id") String id) {
         service.delete(id);
         return R.ok();

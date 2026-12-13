@@ -60,6 +60,44 @@ public class ApprovalCenterController {
     }
 
     /**
+     * 业务单据追溯详情：资产应用「查看审批」专用。
+     * <p>
+     * 与 {@link #detail} 的登录人必须是申请人/审批人不同，这里按业务权限码放行：
+     * 持有任一资产审批查看权限码（或超管）即可查看对应业务单据的审批轨迹，便于运营追溯。
+     * 权限在账号中心校验，settings 侧只提供跳过参与者校验的专用内部端点。
+     */
+    @GetMapping("/biz/{id}")
+    public R<JsonNode> detailBiz(@PathVariable Long id) {
+        requireAssetBizViewPermission();
+        return R.ok(approvalClient.detailBiz(id, accountId()));
+    }
+
+    /** 业务单据追溯渲染上下文（资产应用「查看审批」专用，权限口径同 detailBiz） */
+    @GetMapping("/biz/{id}/context")
+    public R<JsonNode> contextBiz(@PathVariable Long id,
+                                  @RequestParam(defaultValue = "APPROVAL") String view) {
+        requireAssetBizViewPermission();
+        return R.ok(approvalClient.contextBiz(id, accountId(), view));
+    }
+
+    /** 资产业务审批查看权限码：任一命中即放行（含超管） */
+    private void requireAssetBizViewPermission() {
+        accountId(); // 登录态硬要求
+        if (AccountContext.isSuperAdmin()) {
+            return;
+        }
+        java.util.Set<String> perms = AccountContext.getPermissions();
+        boolean ok = perms != null && (
+                perms.contains("asset:use:list:approval-detail")
+                        || perms.contains(PermissionConstants.ASSET_DISPOSE_APPROVAL_DETAIL)
+                        || perms.contains(PermissionConstants.ASSET_CHECK_APPROVAL_DETAIL)
+                        || perms.contains(PermissionConstants.ASSET_DEPRECIATION_APPROVAL_DETAIL));
+        if (!ok) {
+            throw new BizException(ErrorCode.FORBIDDEN, "无权限查看该业务单据的审批记录");
+        }
+    }
+
+    /**
      * 批量反查某笔业务的最新审批单。
      * <p>
      * 业务回调在终态会清掉业务表上的实例号，业务列表想显示「XX审批被驳回 · 查看审批信息」

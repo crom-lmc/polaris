@@ -44,4 +44,25 @@ public class AssetCheck extends BaseEntity {
     private String status;
 
     private String orgCode;
+
+    /** 制单人账号ID（删除权限判定） */
+    private Long applicantId;
+
+    /** 关联审批实例ID（详情抽屉跳转用） */
+    private Long approvalInstanceId;
+
+    /** 盘点部门快照（审批用） */
+    private String dept;
+
+    /** NONE/PENDING/SUCCESS/FAILED/HISTORICAL */
+    private String financeStatus;
+
+    private String financeError;
+
+    private Integer financeRetryCount;
+
+    private java.time.LocalDateTime financeProcessedAt;
+
+    /** 盘亏待处置标记 NONE/PENDING/DONE */
+    private String lossTodo;
 }

@@ -104,6 +104,11 @@ public interface ApprovalApi {
     R<JsonNode> detailRaw(@PathVariable("id") Long id,
                           @RequestParam(value = "viewerId", required = false) Long viewerId);
 
+    /** 业务单据追溯详情：经内部令牌访问，跳过参与者校验（权限由上游业务服务把关） */
+    @GetMapping("/internal/approval/instances/{id}/biz")
+    R<JsonNode> detailBizRaw(@PathVariable("id") Long id,
+                             @RequestParam(value = "viewerId", required = false) Long viewerId);
+
     @PostMapping("/internal/approval/instances/latest-batch")
     R<JsonNode> latestBatchRaw(@RequestBody Object refs);
 
@@ -115,6 +120,12 @@ public interface ApprovalApi {
     R<JsonNode> contextRaw(@PathVariable("id") Long id,
                            @RequestParam(value = "view", required = false) String view,
                            @RequestParam(value = "viewerId", required = false) Long viewerId);
+
+    /** 业务单据追溯渲染上下文：跳过参与者校验 */
+    @GetMapping("/internal/approval/instances/{id}/context/biz")
+    R<JsonNode> contextBizRaw(@PathVariable("id") Long id,
+                              @RequestParam(value = "view", required = false) String view,
+                              @RequestParam(value = "viewerId", required = false) Long viewerId);
 
     @GetMapping("/internal/approval/orgs/tree")
     R<JsonNode> orgTreeRaw();
