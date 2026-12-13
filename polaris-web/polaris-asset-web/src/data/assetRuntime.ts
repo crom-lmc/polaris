@@ -105,7 +105,8 @@ const DOC_STATUS: Record<string, string> = {
   INBOUNDED: '已入库', IN_USE: '已领用', RETURNED: '已归还', DONE: '完成',
   WAITING: '待处理', DRAFT: '草稿', DISPOSED: '已处置', REPAIRING: '维修中',
   APPROVING: '审批中', APPROVED: '已通过', REJECTED: '已驳回', CANCELLED: '已取消',
-  PROCESSING: '处理中', COMPLETED: '完成'
+  PROCESSING: '处理中', COMPLETED: '完成', EDITING: '编辑中',
+  FINANCE_PROCESSING: '凭证处理中', FINANCE_FAILED: '财务处理失败'
 }
 const CHECK_STATUS: Record<string, string> = {
   PROCESSING: '进行中', RECHECK: '待复盘', DONE: '已完成'
@@ -302,7 +303,17 @@ export function mapDispose(row: any) {
     checkNo: row.sourceCheckNo || '',
     clearVoucherNo: row.voucherNo || '',
     releasedBudget: yuanNumber(row.releasedBudget),
-    status: docStatusOf(row.status)
+    status: docStatusOf(row.status),
+    rawStatus: row.status || '',
+    financeStatus: row.financeStatus || 'NONE',
+    financeError: row.financeError || '',
+    financeRetryCount: Number(row.financeRetryCount || 0),
+    writeOffVoucherNo: row.writeOffVoucherNo || '',
+    clearingVoucherNo: row.clearingVoucherNo || '',
+    budgetYear: row.budgetYear || 0,
+    dept: row.dept || '',
+    approvalInstanceId: row.approvalInstanceId || '',
+    canDelete: row.canDelete === true
   }
 }
 

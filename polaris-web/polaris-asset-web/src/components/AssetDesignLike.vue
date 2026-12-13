@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, reactive, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { message, Tooltip } from 'ant-design-vue'
-import { fetchPublicDict, get, post, type DictOption, type PageShell } from '@/api/app'
+import { fetchPublicDict, get, post, del, type DictOption, type PageShell } from '@/api/app'
 import EntityPickerModal, { type PickerColumn, type PickerLoadParams, type PickerResult, type PickerRow } from '@shared/components/EntityPickerModal.vue'
 import ApprovalDetailDrawer from './ApprovalDetailDrawer.vue'
 import { bootstrapAssetData } from '@/data/assetRuntime'
@@ -899,7 +899,8 @@ const disposeColumns = [
   { title: '来源盘点单', dataIndex: 'checkNo', width: 150 },
   { title: '清理凭证', dataIndex: 'clearVoucherNo', width: 170 },
   { title: '释放预算', key: 'releasedBudget', width: 110, align: 'right' as const },
-  { title: '状态', dataIndex: 'status', width: 100 }
+  { title: '状态', dataIndex: 'status', width: 120 },
+  { title: '操作', key: 'action', width: 220, fixed: 'right' as const }
 ]
 
 // ---------- 低值易耗品 ----------
@@ -955,6 +956,48 @@ const checkList = serverList({ path: '/api/asset/checks', unit: '单', map: mapC
 const depList = serverList({ path: '/api/asset/depreciations', unit: '条', map: mapDepreciation, syncTo: depRows })
 const disposeList = serverList({ path: '/api/asset/disposes', unit: '单', map: mapDispose, syncTo: disposeRows })
 const consumableList = serverList({ path: '/api/asset/consumables', unit: '项', map: mapConsumable })
+
+// ---------- 报废单详情抽屉 + 闭环操作 ----------
+const disposeDetailOpen = ref(false)
+const disposeDetailRow = ref<any>(null)
+function openDisposeDetail(row: any) { disposeDetailRow.value = row; disposeDetailOpen.value = true }
+async function removeDispose(row: any) {
+  if (!row?.canDelete) { message.warning('仅制单人可删除草稿、编辑中或已驳回的报废单'); return }
+  try {
+    await del(`/api/asset/disposes/${row.id}`)
+    message.success('报废单已删除')
+    disposeDetailOpen.value = false
+    await disposeList.reload()
+  } catch (e: any) { message.error(e?.message || '删除失败') }
+}
+async function retryDisposeFinance(row: any) {
+  try {
+    await post(`/api/asset/disposes/${row.id}/retry-finance`, {})
+    message.success('已重新提交财务处理')
+    disposeDetailOpen.value = false
+    await disposeList.reload()
+  } catch (e: any) { message.error(e?.message || '重试失败') }
+}
+function resubmitDispose(row: any) {
+  // 复用录入抽屉：带出原单字段，提交时改走 resubmit 接口
+  docForm.kind = 'dispose'
+  docForm.cardNo = row.cardNo || ''
+  docForm.assetName = row.assetName || ''
+  docForm.spec = row.spec || ''
+  docForm.costCenter = row.costCenter || ''
+  docForm.originalValue = row.originalValue
+  docForm.accumDep = row.accumDep
+  docForm.method = row.method || ''
+  docForm.reason = row.reason || ''
+  docForm.applyDate = row.applyDate || ''
+  docForm.sourceCheckNo = row.checkNo || ''
+  docForm.voucherNo = row.clearVoucherNo || ''
+  docForm.amount = row.netValue
+  resubmitId.value = row.id
+  disposeDetailOpen.value = false
+  docFormOpen.value = true
+}
+const resubmitId = ref<string | null>(null)
 // 卡片搜索框（单号/名称/规格/保管人 + 归属组织）合并为后端 keyword；tab/状态/分类变化走 extra 下推。
 watch([cardKeyword, cardOrg], () => {
   cardList.keyword = [cardKeyword.value, cardOrg.value].filter(Boolean).join(' ').trim()
@@ -1070,6 +1113,7 @@ function openDocCreate(kind: string) {
     method: '', reason: '', applyDate: new Date().toISOString().slice(0, 10),
     sourceCheckNo: '', voucherNo: '', amount: undefined
   })
+  resubmitId.value = null
   docFormOpen.value = true
 }
 // 盘点单：人员/组织各自独立弹窗选择。此处组织是「盘点目标」，与盘点人的所属部门无关，故不联动。
@@ -1133,16 +1177,22 @@ async function submitDoc() {
       if (!docForm.method) missing.push('处置方式')
       if (!docForm.reason.trim()) missing.push('报废原因')
       if (missing.length) { message.warning(`请选择或填写：${missing.join('、')}`); return }
-      await post('/api/asset/disposes', {
+      const body = {
         cardNo: docForm.cardNo, assetName: docForm.assetName, spec: docForm.spec,
         originalValue: docForm.originalValue, accumDep: docForm.accumDep,
         method: docForm.method, reason: docForm.reason.trim(), applyDate: docForm.applyDate,
         costCenter: docForm.costCenter, sourceCheckNo: docForm.sourceCheckNo,
         voucherNo: docForm.voucherNo, amount: disposeNetPreview.value
-      })
+      }
+      if (resubmitId.value) {
+        await post(`/api/asset/disposes/${resubmitId.value}/resubmit`, body)
+      } else {
+        await post('/api/asset/disposes', body)
+      }
     }
     message.success('已保存到后端')
     docFormOpen.value = false
+    resubmitId.value = null
     await refreshCurrentSection()
   } catch (e: any) {
     message.error(e?.message || '保存失败')
@@ -1487,7 +1537,15 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
               <span v-else class="ad-muted">待生成</span>
             </template>
             <template v-else-if="column.key === 'releasedBudget'">{{ record.releasedBudget ? yuan(record.releasedBudget) : '—' }}</template>
-            <template v-else-if="column.key === 'status'"><a-tag :color="record.status === '已处置' ? 'green' : record.status === '审批中' ? 'processing' : 'default'">{{ record.status }}</a-tag></template>
+            <template v-else-if="column.key === 'status'">
+              <a-tag :color="record.status === '已处置' ? 'green' : record.status === '财务处理失败' ? 'red' : record.status === '凭证处理中' || record.status === '审批中' ? 'processing' : 'default'">{{ record.status }}</a-tag>
+            </template>
+            <template v-else-if="column.key === 'action'">
+              <a v-if="userStore.can('asset:dispose:list:view')" @click="openDisposeDetail(record)">{{ userStore.permName('asset:dispose:list:view', '查看') }}</a>
+              <a v-if="userStore.can('asset:dispose:delete') && record.canDelete" @click="removeDispose(record)">{{ userStore.permName('asset:dispose:delete', '删除') }}</a>
+              <a v-if="userStore.can('asset:dispose:finance-retry') && record.rawStatus === 'FINANCE_FAILED'" @click="retryDisposeFinance(record)">{{ userStore.permName('asset:dispose:finance-retry', '重试财务') }}</a>
+              <a v-if="record.rawStatus === 'REJECTED' && record.canDelete" @click="resubmitDispose(record)">修改重提</a>
+            </template>
           </template>
         </a-table>
       </section>
@@ -2133,6 +2191,66 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
         </a-space>
       </template>
     </a-drawer>
+
+    <!-- 报废单详情抽屉：单据快照 + 审批进度 + 财务闭环三段 -->
+    <a-drawer v-model:open="disposeDetailOpen" title="报废单详情" placement="right"
+              :width="isMobile ? '100%' : 680" :footer="null" destroy-on-close>
+      <template v-if="disposeDetailRow">
+        <a-descriptions :column="2" bordered size="small" title="一、单据快照">
+          <a-descriptions-item label="处置单号">{{ disposeDetailRow.disposeNo }}</a-descriptions-item>
+          <a-descriptions-item label="状态"><a-tag :color="disposeDetailRow.status === '已处置' ? 'green' : disposeDetailRow.status === '财务处理失败' ? 'red' : 'processing'">{{ disposeDetailRow.status }}</a-tag></a-descriptions-item>
+          <a-descriptions-item label="资产编号">{{ disposeDetailRow.cardNo }}</a-descriptions-item>
+          <a-descriptions-item label="资产名称">{{ disposeDetailRow.assetName }}</a-descriptions-item>
+          <a-descriptions-item label="规格型号">{{ disposeDetailRow.spec || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="处置方式">{{ disposeDetailRow.method }}</a-descriptions-item>
+          <a-descriptions-item label="原值">{{ yuan(disposeDetailRow.originalValue) }}</a-descriptions-item>
+          <a-descriptions-item label="累计折旧">{{ yuan(disposeDetailRow.accumDep) }}</a-descriptions-item>
+          <a-descriptions-item label="净值">{{ yuan(disposeDetailRow.netValue) }}</a-descriptions-item>
+          <a-descriptions-item label="成本中心">{{ costCenterName(disposeDetailRow.costCenter) }}</a-descriptions-item>
+          <a-descriptions-item label="报废原因" :span="2">{{ disposeDetailRow.reason }}</a-descriptions-item>
+          <a-descriptions-item label="申请日期">{{ disposeDetailRow.applyDate }}</a-descriptions-item>
+          <a-descriptions-item label="来源盘点单">{{ disposeDetailRow.checkNo || '—' }}</a-descriptions-item>
+        </a-descriptions>
+
+        <a-divider orientation="left">二、审批进度</a-divider>
+        <div class="ad-note">报废单走「部门负责人 → 财务中心负责人」二级审批，审批记录以审批中心为准。</div>
+        <a-button v-if="disposeDetailRow.approvalInstanceId && userStore.can('asset:dispose:list:approval-detail')"
+                  type="link" size="small" @click="approvalInstanceId = String(disposeDetailRow.approvalInstanceId); approvalOpen = true">
+          {{ userStore.permName('asset:dispose:list:approval-detail', '查看审批详情') }}
+        </a-button>
+        <span v-else class="ad-muted">暂无关联审批单</span>
+
+        <a-divider orientation="left">三、财务闭环</a-divider>
+        <a-descriptions :column="2" bordered size="small">
+          <a-descriptions-item label="财务状态">
+            <a-tag :color="disposeDetailRow.financeStatus === 'SUCCESS' || disposeDetailRow.financeStatus === 'HISTORICAL' ? 'green' : disposeDetailRow.financeStatus === 'FAILED' ? 'red' : 'processing'">
+              {{ ({ NONE: '未开始', PENDING: '处理中', SUCCESS: '已完成', FAILED: '处理失败', HISTORICAL: '历史数据' } as Record<string,string>)[disposeDetailRow.financeStatus] || disposeDetailRow.financeStatus }}
+            </a-tag>
+          </a-descriptions-item>
+          <a-descriptions-item label="预算年度">{{ disposeDetailRow.budgetYear || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="核销凭证">
+            <a v-if="disposeDetailRow.writeOffVoucherNo && userStore.can('asset:dispose:list:writeoff-voucher')" @click="message.info('核销凭证 ' + disposeDetailRow.writeOffVoucherNo)">{{ disposeDetailRow.writeOffVoucherNo }}</a>
+            <span v-else>{{ disposeDetailRow.writeOffVoucherNo || '待生成' }}</span>
+          </a-descriptions-item>
+          <a-descriptions-item label="清理凭证">{{ disposeDetailRow.clearingVoucherNo || disposeDetailRow.clearVoucherNo || '待生成' }}</a-descriptions-item>
+          <a-descriptions-item label="固定资产核销">{{ yuan(disposeDetailRow.writeOffAmount) }}</a-descriptions-item>
+          <a-descriptions-item label="释放预算">{{ yuan(disposeDetailRow.releasedBudget) }}</a-descriptions-item>
+          <a-descriptions-item v-if="disposeDetailRow.financeError" label="失败原因" :span="2">
+            <span class="ad-error">{{ disposeDetailRow.financeError }}</span>
+          </a-descriptions-item>
+        </a-descriptions>
+        <a-space style="margin-top:16px">
+          <a-popconfirm v-if="userStore.can('asset:dispose:delete') && disposeDetailRow.canDelete" title="确定删除该报废单？" @confirm="removeDispose(disposeDetailRow)">
+            <a-button danger size="small">删除</a-button>
+          </a-popconfirm>
+          <a-button v-if="userStore.can('asset:dispose:finance-retry') && disposeDetailRow.rawStatus === 'FINANCE_FAILED'"
+                    type="primary" size="small" @click="retryDisposeFinance(disposeDetailRow)">重试财务</a-button>
+          <a-button v-if="disposeDetailRow.rawStatus === 'REJECTED' && disposeDetailRow.canDelete"
+                    type="primary" size="small" @click="resubmitDispose(disposeDetailRow)">修改重提</a-button>
+        </a-space>
+      </template>
+    </a-drawer>
+
     <EntityPickerModal v-model:open="docAssetPickerOpen" title="选择资产编号" :columns="useAssetColumns"
                        row-key="assetNo" :initial-value="docForm.cardNo" initial-match-key="assetNo"
                        placeholder="资产编号 / 资产名称 / 规格型号" :load="loadDisposeAssetPicker"
@@ -2156,6 +2274,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
 .ad-mt { margin-top: 12px; }
 .grow { flex: 1 1 auto; }
 .ad-muted { color: var(--muted); }
+.ad-error { color: var(--danger, #cf1322); }
 .ad-mono { font-family: 'JetBrains Mono', monospace; font-size: .92em; }
 .ad-full { width: 100%; }
 .dep-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
