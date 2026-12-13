@@ -126,7 +126,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
-import { fetchApprovalContext, fetchApprovalDetail } from '@/api/approvals'
+import { fetchApprovalContext, fetchApprovalContextBiz, fetchApprovalDetail, fetchApprovalDetailBiz } from '@/api/approvals'
 import AttachmentLinks from '@shared/components/AttachmentLinks.vue'
 import type {
   ApprovalContext,
@@ -142,7 +142,10 @@ import type {
  * 只读展示审批中心实例：信息区、流程进度、审批人、意见。审批操作已统一到认证中心审批中心，
  * 本组件不再提供通过/驳回/转办/加签/撤回，前端只画，不参与取值与权限判断。
  */
-const props = defineProps<{ open: boolean; instanceId: string | null }>()
+const props = withDefaults(
+  defineProps<{ open: boolean; instanceId: string | null; bizMode?: boolean }>(),
+  { bizMode: false }
+)
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
 
 const loading = ref(false)
@@ -446,9 +449,12 @@ async function load() {
   loading.value = true
   try {
     // ehr-web 的 request 已解包 Result 壳，拿到的就是实例本体
+    // bizMode：业务单据追溯通道（发薪「查看审批」），按业务权限码放行
+    const detailApi = props.bizMode ? fetchApprovalDetailBiz : fetchApprovalDetail
+    const contextApi = props.bizMode ? fetchApprovalContextBiz : fetchApprovalContext
     const [d, c] = await Promise.all([
-      fetchApprovalDetail(props.instanceId),
-      fetchApprovalContext(props.instanceId).catch(() => null)
+      detailApi(props.instanceId),
+      contextApi(props.instanceId).catch(() => null)
     ])
     detail.value = d || null
     ctx.value = c || null

@@ -27,6 +27,20 @@ export function fetchApprovalContext(id: string, view = 'APPROVAL') {
   })
 }
 
+/**
+ * 业务单据追溯详情/上下文：发薪管理「查看审批」专用（biz-view 通道）。
+ * 与普通详情不同，只要持有 payroll:approval-detail 权限即可，不要求是申请人/审批人。
+ */
+export function fetchApprovalDetailBiz(id: string) {
+  return request.get<never, ApprovalInstance>(`/api/accounts/approvals/biz/${id}`)
+}
+
+export function fetchApprovalContextBiz(id: string) {
+  return request.get<never, ApprovalContext>(`/api/accounts/approvals/biz/${id}/context`, {
+    params: { view: 'APPROVAL' }
+  })
+}
+
 export function approveTask(taskId: string, pass: boolean, note?: string) {
   return request.post<never, ApprovalInstance>(
     `/api/ehr/approvals/center/tasks/${taskId}/approve`,

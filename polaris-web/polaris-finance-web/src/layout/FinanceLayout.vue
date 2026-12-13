@@ -116,7 +116,8 @@ const menuRoutes: Record<string, { path: string; icon: any; short?: string; tabL
   'finance:report:view': { path: '/report', icon: BarChartOutlined, short: '报表' },
   'finance:master:list': { path: '/master-data', icon: BookOutlined, short: '主数据' },
   'finance:account-subject:list': { path: '/account-subject', icon: BookOutlined, short: '会计科目' },
-  'finance:budget-subject:list': { path: '/budget-subject', icon: AimOutlined, short: '预算科目' }
+  'finance:budget-subject:list': { path: '/budget-subject', icon: AimOutlined, short: '预算科目' },
+  'finance:payroll:payment': { path: '/payroll-payment', icon: WalletOutlined, short: '发薪付款' }
 }
 
 const menus = computed<AppMenuItem[]>(() => {

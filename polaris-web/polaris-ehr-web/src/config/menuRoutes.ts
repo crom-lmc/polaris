@@ -1,4 +1,4 @@
-import { ApartmentOutlined, AppstoreOutlined, CalendarOutlined, ClockCircleOutlined, ExportOutlined, FundOutlined, NotificationOutlined, RiseOutlined, TeamOutlined, UserAddOutlined } from '@ant-design/icons-vue'
+import { ApartmentOutlined, AppstoreOutlined, CalendarOutlined, ClockCircleOutlined, ExportOutlined, FundOutlined, NotificationOutlined, RiseOutlined, TeamOutlined, UserAddOutlined, WalletOutlined } from '@ant-design/icons-vue'
 
 import type { MenuRoute } from '@shared/dynamicMenu'
 
@@ -17,4 +17,6 @@ export const EHR_MENU_ROUTES: Record<string, MenuRoute> = {
   attendance: { path: '/attendance', icon: ClockCircleOutlined },
   'announcement:view': { path: '/announcements', icon: NotificationOutlined },
   ledger: { path: '/hr-ledgers', icon: FundOutlined },
+  payroll: { path: '/payroll', icon: FundOutlined },
+  'payroll:self': { path: '/payroll-self', icon: WalletOutlined },
 }
