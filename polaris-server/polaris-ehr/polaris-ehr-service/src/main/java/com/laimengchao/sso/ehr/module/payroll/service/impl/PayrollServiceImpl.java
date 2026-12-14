@@ -1010,14 +1010,21 @@ public class PayrollServiceImpl implements PayrollService {
         m.put("financeError", p.getFinanceError());
         m.put("financeRetryCount", p.getFinanceRetryCount());
         m.put("financeProcessedAt", p.getFinanceProcessedAt() == null ? null : p.getFinanceProcessedAt().toString());
-        m.put("approvalInstanceId", p.getApprovalInstanceId());
+        // 实例号已退役：本地字段只作历史兼容；在途审批统一按 (bizType, bizId) 反查审批中心，
+        // 避免提交时审批中心已建单但本地未回写导致「审批中」看不到「查看审批」。
+        String instanceId = p.getApprovalInstanceId();
+        if ((instanceId == null || instanceId.isBlank()) && S_APPROVING.equals(p.getStatus())) {
+            Long runningId = approvalLauncher.latestRunningId(BIZ_PAYROLL, String.valueOf(p.getId()));
+            if (runningId != null) instanceId = String.valueOf(runningId);
+        }
+        m.put("approvalInstanceId", instanceId);
         boolean applicant = user != null && p.getApplicantId() != null && p.getApplicantId().equals(user.getAccountId());
         boolean admin = user != null && (user.isSuperAdmin()
                 || user.getPermissions().contains("payroll:delete"));
         m.put("canWithdraw", S_APPROVING.equals(p.getStatus()) && applicant);
         m.put("canDelete", (S_DRAFT.equals(p.getStatus()) || S_REJECTED.equals(p.getStatus())) && (applicant || admin));
         m.put("canSubmit", (S_DRAFT.equals(p.getStatus()) || S_REJECTED.equals(p.getStatus())) && applicant);
-        m.put("canApprovalDetail", p.getApprovalInstanceId() != null && !p.getApprovalInstanceId().isBlank());
+        m.put("canApprovalDetail", instanceId != null && !instanceId.isBlank());
         m.put("payableNo", p.getPayableNo());
         m.put("paymentNo", p.getPaymentNo());
         m.put("voucherNo", p.getVoucherNo());
