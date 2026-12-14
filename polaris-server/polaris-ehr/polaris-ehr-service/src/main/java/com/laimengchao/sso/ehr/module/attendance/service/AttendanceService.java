@@ -34,6 +34,12 @@ public interface AttendanceService {
 
     AttendanceMonthVO confirm(String month, Long employeeId);
 
+    /**
+     * 系统级确认（调度/批处理用）：不做登录账号的数据范围校验，仅按员工 id 确认。
+     * 调度线程无 SecurityUser，走 confirm() 的 requireAccessible 会被判无权而失败。
+     */
+    AttendanceMonthVO confirmSystem(String month, Long employeeId);
+
     /** 员工本人的月度考勤（待办深链「只看自己」用），只返回当前账号绑定的员工一条 */
     List<AttendanceMonthVO> monthlyMe(String month);
 

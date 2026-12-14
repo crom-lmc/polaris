@@ -70,8 +70,8 @@ public class AttendanceConfirmAutoJob implements JobHandler {
                 continue;
             }
             try {
-                // 走统一确认逻辑（按需计算并落库）
-                attendanceService.confirm(month, emp.getId());
+                // 走系统级确认（调度无登录上下文，不能走带数据范围校验的 confirm）
+                attendanceService.confirmSystem(month, emp.getId());
                 autoConfirmed++;
                 // 逐人精确置读该员工该月待办
                 try {

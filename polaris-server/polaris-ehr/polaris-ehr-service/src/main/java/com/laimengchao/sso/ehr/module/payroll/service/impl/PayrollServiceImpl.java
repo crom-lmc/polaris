@@ -512,9 +512,12 @@ public class PayrollServiceImpl implements PayrollService {
         }
         Map<Long, List<AttendanceDaily>> dailiesByEmp = attendanceDailies(ym);
         Map<Long, SalaryArchive> archives = new LinkedHashMap<>();
+        // 只带入在职员工：已离职员工档案 status=INACTIVE，其当月考勤汇总可能残留，
+        // 若不过滤会把离职人员也带入核算单（如 381 在职被算成 394）。
         for (SalaryArchive a : archiveMapper.selectList(new LambdaQueryWrapper<SalaryArchive>()
                 .eq(SalaryArchive::getDeleted, 0)
-                .eq(SalaryArchive::getApprovalStatus, A_EFFECTIVE))) {
+                .eq(SalaryArchive::getApprovalStatus, A_EFFECTIVE)
+                .ne(SalaryArchive::getStatus, "INACTIVE"))) {
             archives.putIfAbsent(a.getEmployeeId(), a);
         }
 

@@ -67,5 +67,6 @@ Thumbs.db
 
 # 生产敏感数据导出（含工号/姓名/银行卡号，绝不入库）
 polaris-server/deploy/seed/_*.tsv
+polaris-server/deploy/seed/_*.tsv.bak-*
 
 # 迭代文档位于仓库外（../迭代文档/），不在本仓库内

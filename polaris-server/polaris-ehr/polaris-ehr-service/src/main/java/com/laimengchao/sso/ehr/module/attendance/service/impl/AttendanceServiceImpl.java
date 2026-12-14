@@ -640,8 +640,24 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     public AttendanceMonthVO confirm(String month, Long employeeId) {
+        // 用户手动确认：需做数据范围校验，防止越权确认他人考勤
+        return doConfirm(month, requireAccessible(employeeId));
+    }
+
+    @Override
+    public AttendanceMonthVO confirmSystem(String month, Long employeeId) {
+        // 调度/批处理自动确认：调度线程无登录上下文，不能走 requireAccessible 的数据范围校验；
+        // 员工范围由调用方（AttendanceConfirmAutoJob）按在职+有账号精确筛选。
+        Employee emp = employeeId == null ? null : employeeMapper.selectById(employeeId);
+        if (emp == null) {
+            throw new BizException(EhrErrorCode.EMP_NOT_FOUND, "员工不存在");
+        }
+        return doConfirm(month, emp);
+    }
+
+    /** 确认核心逻辑：对已存在的月度汇总置 1，不存在则按日结果计算后落库并置 1 */
+    private AttendanceMonthVO doConfirm(String month, Employee emp) {
         YearMonth ym = parseMonth(month);
-        Employee emp = requireAccessible(employeeId);
         AttendanceMonth row = monthMapper.selectOne(new LambdaQueryWrapper<AttendanceMonth>()
                 .eq(AttendanceMonth::getEmployeeId, emp.getId())
                 .eq(AttendanceMonth::getMonth, ym.toString())
