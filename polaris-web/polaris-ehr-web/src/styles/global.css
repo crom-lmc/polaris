@@ -234,7 +234,22 @@ body {
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  /* 滚动条独占槽位，不再压住 sticky 操作列（避免右侧「穿模」）；Firefox 用细滚动条 */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel-border, #d9d9d9) transparent;
 }
+/* Chromium/WebKit：纤细、内收的滚动条，避免粗深色原生滚动条与操作列叠在一起 */
+.ft-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.ft-scroll::-webkit-scrollbar-track { background: transparent; }
+.ft-scroll::-webkit-scrollbar-thumb {
+  background: var(--panel-border, #d9d9d9);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+.ft-scroll::-webkit-scrollbar-thumb:hover { background: #bfbfbf; background-clip: padding-box; }
+.ft-scroll::-webkit-scrollbar-corner { background: transparent; }
 .ft-scroll.ft-bottom {
   display: flex;
   flex-direction: column;
@@ -252,11 +267,25 @@ body {
   position: sticky;
   bottom: 0;
   /* 必须高于 sticky 操作列的 3，否则纵向滚动时操作列单元格会盖住分页条 */
-  z-index: 5;
+  z-index: 10;
+  /* 关键：antd 默认给分页加 float:right，元素宽度只等于页码内容宽——
+     左侧一大片没有背景，纵向滚动时表格行会从那片空白透出来（穿模）。
+     拉满整行 + 改 flex 右对齐，背景才能真正遮住整行。 */
+  float: none !important;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   margin: auto 0 0;
   padding: 10px 14px;
-  background: var(--panel-bg, var(--header-bg));
+  /* 不透明遮罩 + 阴影：纵向滚动时表格行从分页条下方经过，背景必须完全不透明，否则行文字「穿模」透出 */
+  background: var(--panel-bg, #fff) !important;
   border-top: 1px solid var(--panel-border, var(--header-border));
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, .05);
+}
+/* 保持 antd 默认视觉分布：「共 N 条」贴左，页码与每页条数贴右 */
+.ft-scroll.ft-bottom .ant-table-wrapper .ant-table-pagination .ant-pagination-total-text {
+  margin-right: auto;
 }
 .ft-table .ant-table table {
   min-width: var(--ft-min-width, 0px);

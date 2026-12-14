@@ -212,7 +212,7 @@
       <a-form layout="vertical">
         <div v-if="!personalOnly" class="form-hint">
           标 <span class="req-star">*</span> 的项为「提交入职」的前置条件（工号、邮箱由系统生成，备注选填）；提交入职还要求
-          银行卡、教育背景、工作经历、家庭成员各至少 1 条。
+          银行卡、教育背景、工作经历、家庭成员、合同各至少 1 条，且「薪资组成」页签五项收入全部录入。
         </div>
         <a-row :gutter="12">
           <a-col :span="6">
@@ -392,6 +392,12 @@
               <a-input v-model:value="form.nativeDetail" :maxlength="128" placeholder="乡镇/街道/门牌" :disabled="personalOnly" />
             </a-form-item>
           </a-col>
+          <a-col :span="6">
+            <a-form-item label="参保城市">
+              <a-select v-model:value="form.socialCity" :options="cityOptions" show-search allow-clear
+                placeholder="选择参保城市" :disabled="personalOnly" />
+            </a-form-item>
+          </a-col>
         </a-row>
         <a-row :gutter="12">
           <a-col :span="6">
@@ -547,6 +553,89 @@
               </template>
             </template>
           </a-table>
+        </a-tab-pane>
+
+        <!-- 薪资组成：入职时一次录完，保存后同步生成薪资档案 -->
+        <a-tab-pane key="salary" tab="薪资组成">
+          <div class="sub-toolbar">
+            <span class="muted">五项收入均在「提交入职」前录完；填 0 表示明确不发放该项</span>
+          </div>
+          <a-form layout="vertical">
+            <a-row :gutter="12">
+              <a-col :span="8">
+                <a-form-item label="基本工资" :required="!personalOnly">
+                  <a-input-number
+                    v-model:value="form.baseSalary"
+                    :min="0"
+                    :precision="2"
+                    :step="0.01"
+                    :disabled="personalOnly"
+                    style="width: 100%"
+                    placeholder="请输入基本工资"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="岗位工资" :required="!personalOnly">
+                  <a-input-number
+                    v-model:value="form.positionSalary"
+                    :min="0"
+                    :precision="2"
+                    :step="0.01"
+                    :disabled="personalOnly"
+                    style="width: 100%"
+                    placeholder="请输入岗位工资"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="补贴" :required="!personalOnly">
+                  <a-input-number
+                    v-model:value="form.allowance"
+                    :min="0"
+                    :precision="2"
+                    :step="0.01"
+                    :disabled="personalOnly"
+                    style="width: 100%"
+                    placeholder="请输入补贴"
+                  />
+                </a-form-item>
+              </a-col>
+            </a-row>
+            <a-row :gutter="12">
+              <a-col :span="8">
+                <a-form-item label="绩效工资" :required="!personalOnly">
+                  <a-input-number
+                    v-model:value="form.performanceSalary"
+                    :min="0"
+                    :precision="2"
+                    :step="0.01"
+                    :disabled="personalOnly"
+                    style="width: 100%"
+                    placeholder="请输入绩效工资"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="工龄工资" :required="!personalOnly">
+                  <a-input-number
+                    v-model:value="form.senioritySalary"
+                    :min="0"
+                    :precision="2"
+                    :step="0.01"
+                    :disabled="personalOnly"
+                    style="width: 100%"
+                    placeholder="请输入工龄工资"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="月度应发合计">
+                  <a-input :value="salaryTotalText" readonly placeholder="自动计算" />
+                </a-form-item>
+              </a-col>
+            </a-row>
+          </a-form>
         </a-tab-pane>
       </a-tabs>
     </a-modal>
@@ -1128,6 +1217,7 @@ import {
   type SenioritySegmentItem,
   type WorkBody
 } from '@/api/ehr'
+import { salaryArchiveByEmployee } from '@/api/payroll'
 import { useUserStore } from '@/stores/user'
 import { provinces, regionFromIdCard } from '@/utils/region-data'
 import {
@@ -1483,6 +1573,7 @@ const form = reactive<{
   nativeCity: string
   nativeDistrict: string
   nativeDetail: string
+  socialCity: string
   idCard: string
   birthday?: string
   nation?: string
@@ -1496,6 +1587,11 @@ const form = reactive<{
   probationMonths?: number
   exemptProbation: boolean
   remark: string
+  baseSalary?: number
+  positionSalary?: number
+  allowance?: number
+  performanceSalary?: number
+  senioritySalary?: number
 }>({
   empNo: '',
   name: '',
@@ -1508,6 +1604,7 @@ const form = reactive<{
   nativeCity: '',
   nativeDistrict: '',
   nativeDetail: '',
+  socialCity: '',
   idCard: '',
   birthday: undefined,
   nation: undefined,
@@ -1520,7 +1617,24 @@ const form = reactive<{
   hireDate: undefined,
   probationMonths: 3,
   exemptProbation: false,
-  remark: ''
+  remark: '',
+  baseSalary: undefined,
+  positionSalary: undefined,
+  allowance: undefined,
+  performanceSalary: undefined,
+  senioritySalary: undefined
+})
+
+/** 薪资组成合计：未录入按 0 展示，避免 NaN */
+const salaryTotalText = computed(() => {
+  const sum = [
+    form.baseSalary,
+    form.positionSalary,
+    form.allowance,
+    form.performanceSalary,
+    form.senioritySalary
+  ].reduce<number>((acc, v) => acc + (typeof v === 'number' && Number.isFinite(v) ? v : 0), 0)
+  return sum.toFixed(2)
 })
 
 /** 预计转正时间：免试用期不计算；否则 = 入职日期 + 试用期月数 */
@@ -1550,12 +1664,13 @@ const dicts = reactive<{
   gender: DictOption[]
   position: DictOption[]
   resignReason: DictOption[]
-}>({ nation: [], marital: [], political: [], education: [], bank: [], familyRelation: [], gender: [], position: [], resignReason: [] })
+  city: DictOption[]
+}>({ nation: [], marital: [], political: [], education: [], bank: [], familyRelation: [], gender: [], position: [], resignReason: [], city: [] })
 let dictsLoaded = false
 async function loadDicts() {
   if (dictsLoaded) return
   dictsLoaded = true
-  const [nation, marital, political, education, bank, familyRelation, gender, position, resignReason] = await Promise.all([
+  const [nation, marital, political, education, bank, familyRelation, gender, position, resignReason, city] = await Promise.all([
     dictOptions('general.nation').catch(() => []),
     dictOptions('ehr.marital_status').catch(() => []),
     dictOptions('ehr.political_status').catch(() => []),
@@ -1564,7 +1679,8 @@ async function loadDicts() {
     bizOptions('family_relation').catch(() => []),
     dictOptions('ehr.gender').catch(() => []),
     bizOptions('position').catch(() => []),
-    bizOptions('resign_reason').catch(() => [])
+    bizOptions('resign_reason').catch(() => []),
+    dictOptions('ehr.job_city').catch(() => [])
   ])
   dicts.nation = nation
   dicts.marital = marital
@@ -1575,7 +1691,11 @@ async function loadDicts() {
   dicts.gender = gender
   dicts.position = position
   dicts.resignReason = resignReason
+  dicts.city = city
 }
+
+/** 参保城市下拉：settings 字典 ehr.job_city */
+const cityOptions = computed(() => dicts.city.map((d) => ({ label: d.label || d.value, value: d.value })))
 
 function optLabel(list: DictOption[], v?: string) {
   if (!v) return '—'
@@ -1697,6 +1817,16 @@ async function reloadSubs(empId: string) {
   eduRows.value = (p.educations || []).map((x) => ({ ...x, _key: x.id }))
   workRows.value = (p.works || []).map((x) => ({ ...x, _key: x.id }))
   familyRows.value = (p.families || []).map((x) => ({ ...x, _key: x.id }))
+}
+
+/** 回填入职时录入的薪资组成；招聘转入的草稿可能还没有档案，保持空值让 HR 补齐 */
+async function reloadSalary(empId: string) {
+  const a = await salaryArchiveByEmployee(empId)
+  form.baseSalary = a?.baseSalary ?? undefined
+  form.positionSalary = a?.positionSalary ?? undefined
+  form.allowance = a?.allowance ?? undefined
+  form.performanceSalary = a?.performanceSalary ?? undefined
+  form.senioritySalary = a?.senioritySalary ?? undefined
 }
 
 /** 新增成功后把暂存行落库；返回失败条数 */
@@ -2010,6 +2140,7 @@ function resetForm() {
   form.nativeCity = ''
   form.nativeDistrict = ''
   form.nativeDetail = ''
+  form.socialCity = ''
   form.idCard = ''
   form.birthday = undefined
   form.nation = undefined
@@ -2023,6 +2154,11 @@ function resetForm() {
   form.probationMonths = 3
   form.exemptProbation = false
   form.remark = ''
+  form.baseSalary = undefined
+  form.positionSalary = undefined
+  form.allowance = undefined
+  form.performanceSalary = undefined
+  form.senioritySalary = undefined
 }
 
 function openCreate() {
@@ -2063,6 +2199,7 @@ async function openEdit(row: EmployeeItem) {
   form.nativeCity = row.nativeCity || ''
   form.nativeDistrict = row.nativeDistrict || ''
   form.nativeDetail = row.nativeDetail || ''
+  form.socialCity = row.socialCity || ''
   form.idCard = source.idCard || ''
   form.birthday = row.birthday || undefined
   form.nation = row.nation || undefined
@@ -2079,6 +2216,7 @@ async function openEdit(row: EmployeeItem) {
   modalOpen.value = true
   // 子档案异步加载，不阻塞表单打开
   reloadSubs(row.id).catch(() => {})
+  reloadSalary(row.id).catch(() => {})
 }
 
 async function submit() {
@@ -2108,6 +2246,26 @@ async function submit() {
     const pm = Number(form.probationMonths)
     if (!pm || pm < 1 || pm > 12) {
       message.warning('试用期时长必填，范围 1-12 个月；确无试用期请勾选「免试用期」')
+      return
+    }
+  }
+  // 薪资组成在入职环节一次录完：0 是有效值，undefined 才是未录入
+  if (!personalOnly.value) {
+    const salaryFields: Array<[string, number | undefined]> = [
+      ['基本工资', form.baseSalary],
+      ['岗位工资', form.positionSalary],
+      ['补贴', form.allowance],
+      ['绩效工资', form.performanceSalary],
+      ['工龄工资', form.senioritySalary]
+    ]
+    const empty = salaryFields.filter(([, v]) => typeof v !== 'number' || !Number.isFinite(v)).map(([label]) => label)
+    if (empty.length) {
+      message.warning(`请录入薪资组成：${empty.join('、')}（无该项请填 0）`)
+      return
+    }
+    const negative = salaryFields.filter(([, v]) => (v as number) < 0).map(([label]) => label)
+    if (negative.length) {
+      message.warning(`薪资组成不能为负数：${negative.join('、')}`)
       return
     }
   }

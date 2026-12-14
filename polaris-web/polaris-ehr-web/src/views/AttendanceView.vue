@@ -264,15 +264,6 @@
             {{ store.permName('attendance:daily:query', '查询') }}
           </a-button>
         </div>
-        <div v-if="canDailyGenerate || canDailyMock" class="toolbar-right">
-          <a-date-picker
-            v-model:value="generateDate"
-            value-format="YYYY-MM-DD"
-            style="width: 130px"
-          />
-          <a-button v-if="canDailyGenerate" type="primary" :loading="generating" @click="doGenerate">{{ store.permName('attendance:daily:generate', '生成考勤') }}</a-button>
-          <a-button v-if="canDailyMock" :loading="mockLoading" class="mock-btn" @click="doMock">{{ store.permName('attendance:daily:mock', '模拟数据') }}</a-button>
-        </div>
       </div>
       <section class="panel ft-grow">
         <div class="panel-body table-body ft-scroll ft-bottom">
@@ -288,7 +279,7 @@
             @change="onDailyTableChange"
           >
             <template #emptyText>
-              <div class="tbl-empty"><a-empty v-if="!dailyLoading" description="暂无日结果，可先点击生成考勤" /></div>
+              <div class="tbl-empty"><a-empty v-if="!dailyLoading" description="暂无日结果" /></div>
             </template>
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'dayType'">{{ dayTypeText(record.dayType) }}</template>
@@ -306,12 +297,12 @@
       </section>
     </template>
 
-    <!-- ================= 打卡记录：我的 / 全部 ================= -->
-    <template v-else-if="(isPunchMine && canPunchesMine) || (isPunchAll && canPunchesAll)">
+    <!-- ================= 打卡记录（合并页签：按 all 权限决定看全部/本人） ================= -->
+    <template v-else-if="tab === 'punches'">
       <div class="toolbar">
         <div class="toolbar-left">
           <a-select
-            v-if="isPunchAll"
+            v-if="punchScopeAll"
             v-model:value="punchFilters.employeeId"
             show-search
             allow-clear
@@ -331,13 +322,13 @@
             style="width: 140px"
             @change="reloadPunches"
           />
-          <a-button v-if="isPunchAll ? store.can('attendance:punches:query') : canPunchesMine" @click="reloadPunches">
+          <a-button v-if="punchScopeAll ? store.can('attendance:punches:query') : true" @click="reloadPunches">
             <template #icon><reload-outlined /></template>
             {{ store.permName('attendance:punches:query', '查询') }}
           </a-button>
         </div>
-        <!-- 补卡只在「我的」页签展示；「全部」页签保持原来的只读页面 -->
-        <div v-if="isPunchMine && canPunchCreate" class="toolbar-right">
+        <!-- 补卡按钮由 create 权限独立控制：本人范围给自己补，全部范围可选员工补 -->
+        <div v-if="canPunchCreate" class="toolbar-right">
           <a-button type="primary" @click="openPunch">{{ store.permName('attendance:punches:create', '补卡') }}</a-button>
         </div>
       </div>
@@ -605,11 +596,6 @@
           </a-button>
           <span class="muted">同时只有一条策略启用，启用后作为全员年假档位依据</span>
         </div>
-        <div v-if="canAnnualGenerate || canAnnualCreate" class="toolbar-right">
-          <a-input-number v-if="canAnnualGenerate" v-model:value="generateYear" :min="2000" :max="2100" style="width: 100px" />
-          <a-button v-if="canAnnualGenerate" :loading="annualGenerating" @click="doGenerateAnnual">{{ store.permName('attendance:annual:generate', '生成年度额度') }}</a-button>
-          <a-button v-if="canAnnualCreate" type="primary" @click="openPolicy()">{{ store.permName('attendance:annual:create', '新增策略') }}</a-button>
-        </div>
       </div>
       <section class="panel ft-grow">
         <div class="panel-body table-body ft-scroll ft-bottom">
@@ -821,7 +807,7 @@
       @ok="submitPunch"
     >
       <a-form layout="vertical">
-        <a-form-item v-if="isPunchAll" label="员工" required>
+        <a-form-item v-if="punchScopeAll" label="员工" required>
           <a-select
             v-model:value="punchForm.employeeId"
             show-search
@@ -1070,7 +1056,7 @@
     <!-- 年假策略编辑 -->
     <a-modal
       v-model:open="policyModalOpen"
-      :title="policyEditingId ? '编辑年假策略' : '新增年假策略'"
+      title="编辑年假策略"
       :confirm-loading="policySaving"
       ok-text="保存"
       cancel-text="取消"
@@ -1172,15 +1158,12 @@ import {
   confirmAttendanceMonthly,
   confirmMyAttendanceMonthly,
   listMyAttendanceMonthly,
-  createAnnualLeavePolicy,
   createAttendanceRule,
   deleteAttendanceRule,
   applyNextYearCalendar,
   calendarNextYearStatus,
   enableAnnualLeavePolicy,
   exportAttendanceXlsx,
-  generateAnnualLeave,
-  generateAttendanceDaily,
   getAttendanceRule,
   importWorkCalendarCsv,
   listAnnualLeavePolicies,
@@ -1196,7 +1179,6 @@ import {
   pageAttendanceRules,
   pageEmployees,
   rejectAttendanceCorrection,
-  runAttendanceMock,
   saveWorkCalendar,
   submitOvertime,
   previewOvertime,
@@ -1225,8 +1207,7 @@ const attendanceTabs = [
   { key: 'monthly', label: '员工考勤汇总', permission: 'attendance:monthly' },
   { key: 'my', label: '我的考勤', permission: 'attendance:my' },
   { key: 'daily', label: '日结果', permission: 'attendance:daily' },
-  { key: 'punches', label: '全部打卡记录', permission: 'attendance:punches:all' },
-  { key: 'punches-mine', label: '我的打卡记录', permission: 'attendance:punches:mine' },
+  { key: 'punches', label: '打卡记录', permission: 'attendance:punches' },
   { key: 'corrections', label: '补卡审批', permission: 'attendance:corrections' },
   { key: 'rules', label: '考勤规则', permission: 'attendance:rules' },
   { key: 'calendar', label: '工作日历', permission: 'attendance:calendar' },
@@ -1259,11 +1240,9 @@ const canOvertime = computed(() => store.can('attendance:overtime'))
 const canMonthly = computed(() => store.can('attendance:monthly'))
 const canMy = computed(() => store.can('attendance:my'))
 const canDaily = computed(() => store.can('attendance:daily'))
-const canPunchesMine = computed(() => store.can('attendance:punches:mine'))
 const canPunchesAll = computed(() => store.can('attendance:punches:all'))
-/** 打卡记录页签：「我的」只看本人且不选员工；「全部」保持原有页面 */
-const isPunchMine = computed(() => tab.value === 'punches-mine')
-const isPunchAll = computed(() => tab.value === 'punches')
+/** 打卡记录已合并为单一页签：有 all 权限看全部（含员工筛选），否则只看本人 */
+const punchScopeAll = computed(() => canPunchesAll.value)
 const canCorrections = computed(() => store.can('attendance:corrections'))
 const canRules = computed(() => store.can('attendance:rules'))
 const canCalendar = computed(() => store.can('attendance:calendar'))
@@ -1276,8 +1255,6 @@ const canMonthConfirm = computed(() => store.can('attendance:monthly:confirm'))
 const canConfirmVisible = computed(() => canMonthConfirm.value || (isMineMode.value && canConfirmMe.value))
 const canMonthExport = computed(() => store.can('attendance:monthly:export'))
 const canMyCorrectionApply = computed(() => store.can('attendance:my:correction:apply'))
-const canDailyGenerate = computed(() => store.can('attendance:daily:generate'))
-const canDailyMock = computed(() => store.can('attendance:daily:mock'))
 const canPunchCreate = computed(() => store.can('attendance:punches:create'))
 const canCorrectionApprove = computed(() => store.can('attendance:corrections:approve'))
 const canCorrectionReject = computed(() => store.can('attendance:corrections:reject'))
@@ -1288,10 +1265,8 @@ const canRuleToggle = computed(() => store.can('attendance:rules:toggle'))
 const canCalendarSave = computed(() => store.can('attendance:calendar:save'))
 const canCalendarImport = computed(() => store.can('attendance:calendar:import'))
 const canCalendarApplyNextYear = computed(() => store.can('attendance:calendar:apply-next-year'))
-const canAnnualCreate = computed(() => store.can('attendance:annual:create'))
 const canAnnualUpdate = computed(() => store.can('attendance:annual:update'))
 const canAnnualEnable = computed(() => store.can('attendance:annual:enable'))
-const canAnnualGenerate = computed(() => store.can('attendance:annual:generate'))
 
 const overtimeScopes = [
   { value: 'mine', label: '我的加班', permission: 'attendance:overtime:mine' },
@@ -1306,7 +1281,9 @@ function isVisibleTab(key: string): key is AttendanceTab {
   return visibleTabs.value.some((item) => item.key === key)
 }
 function resolveTab(requested: unknown): AttendanceTab | '' {
-  const key = typeof requested === 'string' ? requested : ''
+  let key = typeof requested === 'string' ? requested : ''
+  // 兼容旧的「我的打卡记录」深链：已合并进统一的「打卡记录」页签
+  if (key === 'punches-mine') key = 'punches'
   return isVisibleTab(key) ? key : visibleTabs.value[0]?.key || ''
 }
 const tab = ref<AttendanceTab | ''>(resolveTab(route.query.tab))
@@ -1323,21 +1300,6 @@ watch([visibleTabs, () => route.query.tab], ([, requested]) => {
 function onTabChange(key: string | number) {
   if (!isVisibleTab(String(key))) tab.value = resolveTab('')
 }
-const mockLoading = ref(false)
-
-async function doMock() {
-  mockLoading.value = true
-  try {
-    const n = await runAttendanceMock(generateDate.value || dayjs().format('YYYY-MM-DD'))
-    message.success(n > 0 ? `已生成 ${n} 条模拟考勤数据` : '模拟考勤未生成新数据（可能非工作日或已生成）')
-    reloadDaily()
-  } catch (e: any) {
-    message.error(e?.message || '模拟数据生成失败')
-  } finally {
-    mockLoading.value = false
-  }
-}
-
 /* ---------- 员工下拉（远程搜索） ---------- */
 interface EmpOption {
   value: string
@@ -1790,9 +1752,6 @@ const dailyLoading = ref(false)
 const dailyTotal = ref(0)
 const dailyPage = ref(1)
 const dailySize = ref(20)
-const generateDate = ref(dayjs().format('YYYY-MM-DD'))
-const generating = ref(false)
-
 const dailyStatusOptions = [
   { value: 'NORMAL', label: '正常' },
   { value: 'LATE', label: '迟到' },
@@ -1858,23 +1817,6 @@ function onDailyTableChange(p: any) {
   loadDaily()
 }
 
-async function doGenerate() {
-  if (!generateDate.value) {
-    message.warning('请选择生成日期')
-    return
-  }
-  generating.value = true
-  try {
-    const n = await generateAttendanceDaily(generateDate.value)
-    message.success(`已生成 ${n} 条考勤日结果`)
-    reloadDaily()
-  } catch (e: any) {
-    message.error(e?.message || '生成考勤失败')
-  } finally {
-    generating.value = false
-  }
-}
-
 /* ================= 打卡记录（我的 / 全部）/ 补卡 ================= */
 /** 考勤异常消息深链带来的日期：?date=YYYY-MM-DD，缺省当天 */
 const punchDateFromRoute = typeof route.query.date === 'string'
@@ -1915,12 +1857,10 @@ const punchPagination = computed(() => ({
 }))
 
 async function loadPunches() {
-  if (isPunchMine.value && !canPunchesMine.value) return
-  if (isPunchAll.value && !canPunchesAll.value) return
   punchLoading.value = true
   try {
-    // 「我的」只查当前登录员工的打卡记录；「全部」保持原查询（含员工筛选）
-    const res = isPunchMine.value
+    // 本人范围只查当前登录员工；全部范围查全员（含员工筛选）
+    const res = !punchScopeAll.value
       ? await pageMyAttendancePunches({
           date: punchFilters.date || undefined,
           page: punchPage.value,
@@ -1982,8 +1922,8 @@ const punchTypeOptions = [
 ]
 
 function openPunch() {
-  // 我的页签不给前端选员工，服务端按登录人推导
-  punchForm.employeeId = isPunchAll.value ? punchFilters.employeeId : undefined
+  // 本人范围不给前端选员工，服务端按登录人推导
+  punchForm.employeeId = punchScopeAll.value ? punchFilters.employeeId : undefined
   punchForm.punchType = undefined
   punchForm.punchTime = `${punchFilters.date || dayjs().format('YYYY-MM-DD')}T09:00:00`
   punchForm.remark = ''
@@ -1991,7 +1931,7 @@ function openPunch() {
 }
 
 async function submitPunch() {
-  if (isPunchAll.value && !punchForm.employeeId) {
+  if (punchScopeAll.value && !punchForm.employeeId) {
     message.warning('请选择员工')
     return
   }
@@ -2006,7 +1946,7 @@ async function submitPunch() {
       punchType: punchForm.punchType || undefined,
       remark: punchForm.remark.trim() || undefined
     }
-    if (isPunchAll.value) {
+    if (punchScopeAll.value) {
       await addAttendancePunch({ ...body, employeeId: punchForm.employeeId! })
     } else {
       await addMyAttendancePunch(body)
@@ -2589,8 +2529,6 @@ const policyLoading = ref(false)
 const policyModalOpen = ref(false)
 const policySaving = ref(false)
 const policyEditingId = ref<string | null>(null)
-const generateYear = ref(dayjs().year())
-const annualGenerating = ref(false)
 
 const policyColumns = [
   { title: '策略名称', dataIndex: 'name', width: 200 },
@@ -2682,13 +2620,13 @@ async function submitPolicy() {
     effectiveFrom: policyForm.effectiveFrom || null,
     remark: policyForm.remark || null
   }
+  if (!policyEditingId.value) {
+    message.warning('仅支持编辑已有策略')
+    return
+  }
   policySaving.value = true
   try {
-    if (policyEditingId.value) {
-      await updateAnnualLeavePolicy(policyEditingId.value, body)
-    } else {
-      await createAnnualLeavePolicy(body)
-    }
+    await updateAnnualLeavePolicy(policyEditingId.value, body)
     message.success('年假策略已保存')
     policyModalOpen.value = false
     loadPolicies()
@@ -2709,18 +2647,6 @@ async function doEnablePolicy(record: AnnualLeavePolicyItem) {
   }
 }
 
-async function doGenerateAnnual() {
-  annualGenerating.value = true
-  try {
-    const n = await generateAnnualLeave(generateYear.value)
-    message.success(`已为 ${n} 名员工生成 ${generateYear.value} 年度年假额度`)
-  } catch (e: any) {
-    message.error(e?.message || '生成年度额度失败')
-  } finally {
-    annualGenerating.value = false
-  }
-}
-
 /* ================= tab 切换加载 ================= */
 watch(
   tab,
@@ -2732,8 +2658,8 @@ watch(
     else if (key === 'daily') {
       loadEmployeeOptions()
       loadDaily()
-    } else if (key === 'punches' || key === 'punches-mine') {
-      if (key === 'punches') loadEmployeeOptions()
+    } else if (key === 'punches') {
+      if (punchScopeAll.value) loadEmployeeOptions()
       loadPunches()
     } else if (key === 'corrections') loadCorrections()
     else if (key === 'rules') loadRules()
@@ -2766,9 +2692,6 @@ watch(
 }
 .tabs :deep(.ant-tabs-nav) {
   margin: 0;
-}
-.mock-btn {
-  flex: 0 0 auto;
 }
 .toolbar {
   display: flex;

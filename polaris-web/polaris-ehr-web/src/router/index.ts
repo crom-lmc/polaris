@@ -44,7 +44,7 @@ const router = createRouter({
           meta: { title: '招聘管理', perms: ['recruit:board', 'recruit:offers', 'recruit:jobs', 'recruit:interviews'] }
         },
         { path: 'announcements', component: () => import('@/views/AnnouncementView.vue'), meta: { title: '通知管理', perm: 'announcement:view' } },
-        { path: 'payroll', component: () => import('@/views/PayrollView.vue'), meta: { title: '发薪管理', perm: 'payroll' } },
+        { path: 'payroll', component: () => import('@/views/PayrollView.vue'), meta: { title: '薪资管理', perm: 'payroll' } },
         { path: 'payroll-self', component: () => import('@/views/PayrollSelfView.vue'), meta: { title: '我的薪资', perm: 'payroll:self' } },
         {
           path: 'hr-ledgers',

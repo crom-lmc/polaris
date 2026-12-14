@@ -1,9 +1,5 @@
 <template>
   <div class="page-root">
-    <div class="head">
-      <h2>发薪付款</h2>
-      <p class="muted">HR 薪资核算审批通过后生成的付款单（来源单号为薪资单号 PAY-…）。可在此标记已支付并跳转到 EHR 查看发薪单。</p>
-    </div>
     <div class="toolbar">
       <div class="toolbar-left">
         <a-input v-model:value="keyword" allow-clear placeholder="薪资单号 / 付款单号" style="width: 220px" @press-enter="reload" />
@@ -47,7 +43,7 @@ const canMark = computed(() => store.can('finance:payroll:payment:mark'))
 // EHR 前端地址：优先环境变量，回退到生产域名；本地联调可配 VITE_EHR_ORIGIN
 const ehrOrigin = (import.meta as any).env?.VITE_EHR_ORIGIN || 'https://polaris-ehr.laimengchao.site'
 
-const keyword = ref('PAY-'), status = ref<string | undefined>(undefined)
+const keyword = ref(''), status = ref<string | undefined>(undefined)
 const rows = ref<PaymentVO[]>([]), loading = ref(false)
 const page = ref(1), size = ref(20), total = ref(0)
 const pagination = computed(() => ({ current: page.value, pageSize: size.value, total: total.value, showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条` }))
@@ -89,9 +85,6 @@ onMounted(reload)
 
 <style scoped>
 .page-root { display: flex; flex-direction: column; height: 100%; }
-.head { flex: none; padding: 4px 0; }
-.head h2 { margin: 0 0 4px; font-size: 18px; }
-.muted { color: #999; font-size: 12px; margin: 0; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
 .toolbar-left { display: flex; gap: 8px; }
 .panel { background: #fff; border-radius: 6px; }

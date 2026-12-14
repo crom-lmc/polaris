@@ -269,6 +269,8 @@ export interface EmployeeItem {
   nativeCity?: string
   nativeDistrict?: string
   nativeDetail?: string
+  /** 参保城市（社保配置按此匹配） */
+  socialCity?: string
   idCard?: string
   birthday?: string | null
   age?: number | null
@@ -347,6 +349,8 @@ export interface EmployeeSaveBody {
   nativeCity?: string
   nativeDistrict?: string
   nativeDetail?: string
+  /** 参保城市（社保配置按此匹配） */
+  socialCity?: string
   idCard?: string
   birthday?: string | null
   nation?: string
@@ -2209,9 +2213,6 @@ export const pageAttendanceDaily = (params: {
   size?: number
 }) => request.get<never, PageData<AttendanceDailyItem>>('/api/ehr/attendance/daily', { params })
 
-export const generateAttendanceDaily = (date: string) =>
-  request.post<never, number>('/api/ehr/attendance/daily/generate', null, { params: { date } })
-
 export const pageAttendancePunches = (params: {
   employeeId?: string
   date?: string
@@ -2299,10 +2300,6 @@ export const applyNextYearCalendar = () =>
     '/api/ehr/attendance/calendar/apply-next-year',
   )
 
-/** 手动触发模拟考勤；不传日期默认生成昨天 */
-export const runAttendanceMock = (date?: string) =>
-  request.post<never, number>('/api/ehr/attendance/mock/run', null, { params: { date } })
-
 /* ---------------- P4 年假策略 ---------------- */
 
 export interface AnnualLeavePolicyItem {
@@ -2330,17 +2327,11 @@ export type AnnualLeavePolicyBody = Omit<AnnualLeavePolicyItem, 'id' | 'createdA
 export const listAnnualLeavePolicies = () =>
   request.get<never, AnnualLeavePolicyItem[]>('/api/ehr/admin/annual-leave-policies')
 
-export const createAnnualLeavePolicy = (body: AnnualLeavePolicyBody) =>
-  request.post<never, AnnualLeavePolicyItem>('/api/ehr/admin/annual-leave-policies', body)
-
 export const updateAnnualLeavePolicy = (id: string, body: AnnualLeavePolicyBody) =>
   request.put<never, AnnualLeavePolicyItem>(`/api/ehr/admin/annual-leave-policies/${id}`, body)
 
 export const enableAnnualLeavePolicy = (id: string) =>
   request.post<never, AnnualLeavePolicyItem>(`/api/ehr/admin/annual-leave-policies/${id}/enable`)
-
-export const generateAnnualLeave = (year: number) =>
-  request.post<never, number>('/api/ehr/admin/annual-leave/generate', null, { params: { year } })
 
 /* ---------------- P4 司龄核定 ---------------- */
 

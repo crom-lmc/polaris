@@ -6,10 +6,10 @@ import { ReloadOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useIsMobile } from '@/composables/useIsMobile'
 import {
-  listContracts, listPaymentPlansPage, savePaymentPlan, updatePaymentPlan, deletePaymentPlan, applyPaymentPlan,
+  listContracts, listPaymentPlansPage, getPaymentPlanStats, savePaymentPlan, updatePaymentPlan, deletePaymentPlan, applyPaymentPlan,
   listPaymentTerms, listItems, listAppliedPaymentItems, paymentStageLabel,
   fetchPaymentApprovalInfo,
-  type PaymentPlanVO, type ContractVO, type PaymentTermVO, type ItemVO
+  type PaymentPlanVO, type ContractVO, type PaymentTermVO, type ItemVO, type PaymentPlanStats
 } from '@/api/contract'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import { useApprovalWithdraw } from '@/composables/useApprovalWithdraw'
@@ -76,27 +76,26 @@ function onPageChange(page: number, size: number) {
   query.size = size
   load()
 }
-const stats = computed(() => ({
-  count: total.value,
-  amount: rows.value.reduce((s, p) => s + Number(p.amount || 0), 0),
-  pending: rows.value.filter((p) => p.status === 'PENDING').length,
-  applied: rows.value.filter((p) => p.status !== 'WAITING').length
-}))
+/** 顶部统计由后端按当前筛选 + 数据范围全量聚合，不随翻页变化 */
+const stats = ref<PaymentPlanStats>({ total: 0, amount: 0, pending: 0, applied: 0 })
 
-/** 列表按菜单方向 + 创建时间范围走服务端分页；合同候选单独加载供申请表单选择 */
+/** 列表按菜单方向 + 创建时间范围走服务端分页；合同候选与统计并行加载 */
 async function load() {
   loading.value = true
   try {
-    const [res, cs] = await Promise.all([
-      listPaymentPlansPage({
-        direction: direction.value, contractNo: query.contractNo, status: query.status,
-        keyword: query.keyword || undefined, ...createdParams.value, page: query.page, size: query.size
-      }),
-      listContracts({ page: 1, size: 200, type: direction.value })
+    const filters = {
+      direction: direction.value, contractNo: query.contractNo, status: query.status,
+      keyword: query.keyword || undefined, ...createdParams.value
+    }
+    const [res, cs, st] = await Promise.all([
+      listPaymentPlansPage({ ...filters, page: query.page, size: query.size }),
+      listContracts({ page: 1, size: 200, type: direction.value }),
+      getPaymentPlanStats(filters)
     ])
     rows.value = res.records || []
     total.value = res.total || 0
     contracts.value = cs.records || []
+    stats.value = st || { total: 0, amount: 0, pending: 0, applied: 0 }
   } catch (e: any) { message.error(e?.message || `加载${planWord.value}计划失败`) }
   finally { loading.value = false }
 }
@@ -380,10 +379,10 @@ async function openFromTodoLink() {
     </section>
     <section class="ft-scroll ft-bottom" v-top-scrollbar>
       <div class="stat-grid">
-        <div class="stat-card"><span class="st-label">{{ planWord }}计划</span><strong class="st-value">{{ stats.count }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
-        <div class="stat-card"><span class="st-label">本期金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>本页合计</b></span></div>
-        <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 笔</strong><span class="st-foot"><b>本页</b></span></div>
-        <div class="stat-card"><span class="st-label">已发起申请</span><strong class="st-value">{{ stats.applied }} 笔</strong><span class="st-foot"><b>本页</b></span></div>
+        <div class="stat-card"><span class="st-label">{{ planWord }}计划</span><strong class="st-value">{{ stats.total }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
+        <div class="stat-card"><span class="st-label">本期金额</span><strong class="st-value">{{ yuan(stats.amount) }}</strong><span class="st-foot"><b>按筛选条件合计</b></span></div>
+        <div class="stat-card"><span class="st-label">待审批</span><strong class="st-value">{{ stats.pending }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
+        <div class="stat-card"><span class="st-label">已发起申请</span><strong class="st-value">{{ stats.applied }} 笔</strong><span class="st-foot"><b>按筛选条件</b></span></div>
       </div>
       <a-table class="ft-table" row-key="id" :columns="columns" :data-source="rows" :loading="loading"
                :pagination="false" :class="{ 'tbl-empty-mode': !loading && !rows.length }"

@@ -658,11 +658,24 @@ export interface PaymentPlanSave {
   fileIds?: string[]
 }
 
+/** 收付款计划顶部统计：与列表同筛选 + 数据范围全量聚合，与分页无关 */
+export interface PaymentPlanStats {
+  total: number
+  amount: number
+  pending: number
+  applied: number
+}
+
 /** 收付款计划全局分页列表：菜单固定 direction，from/to 按创建日期过滤 */
 export const listPaymentPlansPage = (params: {
   direction: 'PURCHASE' | 'SALES'; contractNo?: string; status?: string; keyword?: string;
   from?: string; to?: string; page: number; size: number
 }) => request.get<never, PageResult<PaymentPlanVO>>('/api/contract/payment-plans', { params })
+/** 顶部统计：与列表同筛选 + 数据范围全量聚合，与分页无关 */
+export const getPaymentPlanStats = (params: {
+  direction: 'PURCHASE' | 'SALES'; contractNo?: string; status?: string; keyword?: string;
+  from?: string; to?: string
+}) => request.get<never, PaymentPlanStats>('/api/contract/payment-plans/stats', { params })
 /** direction 不传时保持合同详情内嵌只读编辑器的原行为（不过滤） */
 export const listPaymentPlans = (contractNo: string, direction?: 'PURCHASE' | 'SALES') =>
   request.get<never, PaymentPlanVO[]>(`/api/contract/payment-plans/contract/${contractNo}`,
