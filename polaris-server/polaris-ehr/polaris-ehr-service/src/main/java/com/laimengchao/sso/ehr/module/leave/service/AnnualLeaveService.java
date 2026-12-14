@@ -41,9 +41,6 @@ public interface AnnualLeaveService {
      */
     CalcResult calcAnnualDays(Employee emp, int year, AnnualLeavePolicy policy);
 
-    /** 手动生成全员当年额度（联调用），返回本次新建数量 */
-    int generateAll(int year);
-
     /**
      * 每日 02:30（调度入口见 schedule 包的 AnnualLeaveRefreshJob）：
      * 缺失额度补建；source=AUTO 的额度按新规则重算（年中入职/离职/跨档/条例排除都会反映），

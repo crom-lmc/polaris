@@ -424,20 +424,6 @@ public class AnnualLeaveServiceImpl implements AnnualLeaveService {
         return list.stream().map(l -> nvl(l.getDays())).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** 手动生成全员当年额度（联调用），返回本次新建数量 */
-    @Transactional(rollbackFor = Exception.class)
-    public int generateAll(int year) {
-        int created = 0;
-        for (Employee e : employeesInScope(year)) {
-            if (findQuota(e.getId(), year) == null) {
-                generateYear(e.getId(), year);
-                created++;
-            }
-        }
-        log.info("手动生成 {} 年年假额度，新建 {} 条", year, created);
-        return created;
-    }
-
     /**
      * 每日 02:30（调度入口见 schedule 包的 AnnualLeaveRefreshJob）：
      * 缺失额度补建；source=AUTO 的额度按新规则重算（年中入职/离职/跨档/条例排除都会反映），

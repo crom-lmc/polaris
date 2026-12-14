@@ -4,6 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /** 员工新增/编辑入参。openAccount=false 时只建档不开户（入职流程未走完等场景） */
 @Data
 public class EmployeeRequest {
@@ -27,6 +29,8 @@ public class EmployeeRequest {
     private String nativeCity;
     /** 籍贯-区/县（身份证地址码自动带出，禁改） */
     private String nativeDistrict;
+    /** 参保城市（社保配置按此匹配，与籍贯无关） */
+    private String socialCity;
     /** 籍贯-详细地址 */
     private String nativeDetail;
     private String idCard;
@@ -60,6 +64,19 @@ public class EmployeeRequest {
     private Boolean exemptProbation;
     private Integer status;
     private String remark;
+
+    /* ---------- 入职时录入的薪资组成（同步写入 ehr_salary_archive） ---------- */
+    /** 基本工资 */
+    private BigDecimal baseSalary;
+    /** 岗位工资 */
+    private BigDecimal positionSalary;
+    /** 补贴 */
+    private BigDecimal allowance;
+    /** 绩效工资 */
+    private BigDecimal performanceSalary;
+    /** 工龄工资 */
+    private BigDecimal senioritySalary;
+
     /** 是否同时开通统一账号，默认 true */
     private Boolean openAccount;
     /** 初始密码（留空则服务端随机生成，仅在响应里返回一次） */

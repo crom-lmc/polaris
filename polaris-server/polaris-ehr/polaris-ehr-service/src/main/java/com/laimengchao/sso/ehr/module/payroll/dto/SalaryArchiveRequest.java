@@ -25,4 +25,6 @@ public class SalaryArchiveRequest {
     private String bankBranch;
     private LocalDate effectiveFrom;
     private String status;
+    /** 发起变更时必填的变更事由 */
+    private String changeRemark;
 }

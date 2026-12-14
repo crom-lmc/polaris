@@ -41,6 +41,18 @@ public class PaymentPlanController {
         return R.ok(planService.page(direction, contractNo, status, keyword, from, to, page, size));
     }
 
+    /** 顶部统计：与列表同筛选 + 数据范围全量聚合，与分页无关 */
+    @GetMapping("/stats")
+    @Permit(PermissionCodes.CONTRACT_PAYMENT_LIST)
+    public R<?> stats(@RequestParam(required = false) String direction,
+                      @RequestParam(required = false) String contractNo,
+                      @RequestParam(required = false) String status,
+                      @RequestParam(required = false) String keyword,
+                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return R.ok(planService.stats(direction, contractNo, status, keyword, from, to));
+    }
+
     @GetMapping("/contract/{contractNo}")
     @Permit(PermissionCodes.CONTRACT_PAYMENT_LIST)
     public R<?> list(@PathVariable("contractNo") String contractNo,

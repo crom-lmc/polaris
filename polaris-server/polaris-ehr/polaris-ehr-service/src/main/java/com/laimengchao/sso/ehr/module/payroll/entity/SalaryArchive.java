@@ -27,6 +27,19 @@ public class SalaryArchive extends BaseEntity {
     private String bankName;
     private String bankBranch;
     private LocalDate effectiveFrom;
-    /** ACTIVE / INACTIVE */
+    /** ACTIVE / INACTIVE（在职生命周期口径，与 approvalStatus 相互独立） */
     private String status;
+
+    /** 审批状态：DRAFT 草稿 / APPROVING 审批中 / EFFECTIVE 已生效（锁定编辑）/ REJECTED 已驳回 */
+    private String approvalStatus;
+    /** 制单人（提交审批时冻结） */
+    private Long applicantId;
+    private String applicantName;
+    /** 变更事由：新建为空，发起变更时必填 */
+    private String changeRemark;
+    /**
+     * 待生效变更快照（JSON）：发起变更时写入五项薪资 + 工资卡 + 生效日期，
+     * 审批通过后覆盖正式列并清空；新建/草稿编辑该列为空。
+     */
+    private String pendingJson;
 }

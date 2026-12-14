@@ -51,6 +51,8 @@ import com.laimengchao.sso.ehr.module.employee.vo.EmployeeLookupDetailVO;
 import com.laimengchao.sso.ehr.module.employee.vo.EmployeeLookupVO;
 import com.laimengchao.sso.ehr.module.employee.vo.EmployeeVO;
 import com.laimengchao.sso.ehr.module.employee.vo.HandoverCandidateVO;
+import com.laimengchao.sso.ehr.module.payroll.entity.SalaryArchive;
+import com.laimengchao.sso.ehr.module.payroll.mapper.SalaryArchiveMapper;
 import com.laimengchao.sso.ehr.module.org.entity.OrgNode;
 import com.laimengchao.sso.ehr.module.org.mapper.OrgNodeMapper;
 import com.laimengchao.sso.common.security.SecurityUser;
@@ -65,6 +67,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -95,6 +99,9 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final EmployeeWorkMapper workMapper;
     private final EmployeeFamilyMapper familyMapper;
     private final ContractMapper contractMapper;
+    /** 入职时同步落薪资档案，避免 HR 再跑到发薪页重复录一遍 */
+    private final SalaryArchiveMapper salaryArchiveMapper;
+    private final com.laimengchao.sso.ehr.module.payroll.service.SalaryMarketService salaryMarketService;
     /** 人员数据范围（按权限码解析 ALL / ORG_TREE / ORG / SELF） */
     private final DataScopeService dataScope;
     /** 查看 / 明文 / 导出审计 */
@@ -449,6 +456,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         emp.setEmergencyContact(nvl(req.getEmergencyContact()));
         emp.setEmergencyPhone(nvl(req.getEmergencyPhone()));
         emp.setCurrentAddress(nvl(req.getCurrentAddress()));
+        emp.setSocialCity(nvl(req.getSocialCity()));
         emp.setOrgId(req.getOrgId());
         emp.setPosition(nvl(req.getPosition()));
         emp.setHireDate(parseDate(req.getHireDate()));
@@ -475,6 +483,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (!inserted) {
             throw new BizException(EhrErrorCode.EMP_NO_DUPLICATED, "工号自动生成冲突，请重试");
         }
+        // 所有人建档即生成薪资档案（未录薪资组成时按 0 建空档），避免「人已入职、发薪时才知道工资是多少」
+        syncSalaryArchive(emp, req);
 
         // 待入职草稿不开户：统一账号在「提交 → 入职审批中」时才开，避免人没来先建号
         return toVOs(List.of(emp)).get(0);
@@ -552,6 +562,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (!inserted) {
             throw new BizException(EhrErrorCode.EMP_NO_DUPLICATED, "工号自动生成冲突，请重试");
         }
+        // 招聘/门户转入建档同样先建薪资档案（0 元占位），确保全员都有档案
+        ensureSalaryArchive(emp);
         return emp.getId();
     }
 
@@ -568,6 +580,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         // 待入职草稿没走过任何审批、也没有生效数据可保护，编辑仍直改（人事字段 + 个人信息全放行）
         applyPendingEdit(emp, req);
         approvalLauncher.inTx(() -> employeeMapper.updateById(emp));
+        syncSalaryArchive(emp, req);
         return toVOs(List.of(emp)).get(0);
     }
 
@@ -648,6 +661,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (req.getCurrentAddress() != null) {
             emp.setCurrentAddress(req.getCurrentAddress().trim());
         }
+        if (req.getSocialCity() != null) {
+            emp.setSocialCity(req.getSocialCity().trim());
+        }
         // 刻意忽略 req.status：在职/离职必须走 resign / reinstate，
         // 否则「改个职位顺手把状态改了」会绕过离职日期与账号停用
         recalcExpectedRegularizeDate(emp);
@@ -677,6 +693,10 @@ public class EmployeeServiceImpl implements EmployeeService {
         emp.setEmpNo(base + "-del-" + (id % 1000000));
         employeeMapper.updateById(emp);
         employeeMapper.deleteById(id);
+        SalaryArchive salaryArchive = findSalaryArchive(id);
+        if (salaryArchive != null) {
+            salaryArchiveMapper.deleteById(salaryArchive.getId());
+        }
     }
 
     /**
@@ -755,6 +775,12 @@ public class EmployeeServiceImpl implements EmployeeService {
             emp.setResignDate(LocalDate.now());
         }
         employeeMapper.updateById(emp);
+        // 薪资档案保留，状态同步为 INACTIVE；前端状态列按员工档案显示「已离职」
+        SalaryArchive archive = findSalaryArchive(emp.getId());
+        if (archive != null) {
+            archive.setStatus("INACTIVE");
+            salaryArchiveMapper.updateById(archive);
+        }
 
         boolean accountDisabled = false;
         if (emp.getAccountId() != null) {
@@ -829,6 +855,11 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .set(Employee::getResignDate, null)
                 .set(Employee::getResignReason, "")
                 .set(Employee::getRemark, remark));
+        SalaryArchive archive = findSalaryArchive(id);
+        if (archive != null) {
+            archive.setStatus("ACTIVE");
+            salaryArchiveMapper.updateById(archive);
+        }
 
         boolean enable = req == null || req.getEnableAccount() == null || req.getEnableAccount();
         boolean accountDisabled = false;
@@ -888,6 +919,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new BizException(EhrErrorCode.EMP_STATUS_INVALID, "只有「待入职」草稿可以提交入职");
         }
         assertConfirmedOffer(emp);
+        // 薪资卡快照可能在建档后才补，提交前刷新一次，保证审批看到的是当前工资卡
+        refreshSalaryArchiveForSubmit(emp);
         assertOnboardComplete(emp);
         // ① 本地状态变更先提交：settings 的同步回调发生时，这行一定可见
         emp.setStatus(EmployeeStatus.ONBOARDING.getCode());
@@ -953,6 +986,17 @@ public class EmployeeServiceImpl implements EmployeeService {
                 emp.getExpectedRegularizeDate() == null ? null : emp.getExpectedRegularizeDate().toString());
         m.put("probationText", probationSummary(emp));
         m.put("profileStats", profileStats(emp.getId()));
+        // 薪资组成随审批快照一起冻结，驳回后重新提交会重新读取当前档案
+        SalaryArchive salaryArchive = findSalaryArchive(emp.getId());
+        if (salaryArchive != null) {
+            m.put("baseSalary", moneyText(salaryArchive.getBaseSalary()));
+            m.put("positionSalary", moneyText(salaryArchive.getPositionSalary()));
+            m.put("allowance", moneyText(salaryArchive.getAllowance()));
+            m.put("performanceSalary", moneyText(salaryArchive.getPerformanceSalary()));
+            m.put("senioritySalary", moneyText(salaryArchive.getSenioritySalary()));
+            m.put("salaryTotal", moneyText(salaryTotal(salaryArchive)));
+            m.put("salaryText", salarySummary(salaryArchive));
+        }
         return m;
     }
 
@@ -1380,6 +1424,18 @@ public class EmployeeServiceImpl implements EmployeeService {
                 missing.add("试用期时长(1-12个月)");
             }
         }
+        // 薪资组成必须在入职审批前录完（值为 0 也算明确录入，null 视为未录入）
+        List<String> salaryMissing = new ArrayList<>();
+        SalaryArchive salaryArchive = findSalaryArchive(emp.getId());
+        if (salaryArchive == null) {
+            salaryMissing.add("薪资组成");
+        } else {
+            if (salaryArchive.getBaseSalary() == null) salaryMissing.add("基本工资");
+            if (salaryArchive.getPositionSalary() == null) salaryMissing.add("岗位工资");
+            if (salaryArchive.getAllowance() == null) salaryMissing.add("补贴");
+            if (salaryArchive.getPerformanceSalary() == null) salaryMissing.add("绩效工资");
+            if (salaryArchive.getSenioritySalary() == null) salaryMissing.add("工龄工资");
+        }
 
         Long id = emp.getId();
         List<String> emptyCards = new ArrayList<>();
@@ -1405,20 +1461,141 @@ public class EmployeeServiceImpl implements EmployeeService {
             emptyCards.add("合同");
         }
 
-        if (missing.isEmpty() && emptyCards.isEmpty()) {
+        if (missing.isEmpty() && emptyCards.isEmpty() && salaryMissing.isEmpty()) {
             return;
         }
         StringBuilder msg = new StringBuilder("入职资料未填完整：");
         if (!missing.isEmpty()) {
             msg.append("基本信息缺少「").append(String.join("、", missing)).append("」");
         }
+        if (!salaryMissing.isEmpty()) {
+            if (msg.length() > "入职资料未填完整：".length()) msg.append("；");
+            msg.append("薪资组成缺少「").append(String.join("、", salaryMissing)).append("」");
+        }
         if (!emptyCards.isEmpty()) {
-            if (!missing.isEmpty()) {
+            if (msg.length() > "入职资料未填完整：".length()) {
                 msg.append("；");
             }
             msg.append("以下档案至少填 1 条：").append(String.join("、", emptyCards));
         }
         throw new BizException(EhrErrorCode.EMP_ONBOARD_INCOMPLETE, msg.toString());
+    }
+
+    /* ---------- 入职薪资组成：与人员档案同事务落薪资档案 ---------- */
+
+    private SalaryArchive findSalaryArchive(Long employeeId) {
+        if (employeeId == null) return null;
+        return salaryArchiveMapper.selectOne(new LambdaQueryWrapper<SalaryArchive>()
+                .eq(SalaryArchive::getEmployeeId, employeeId).last("limit 1"));
+    }
+
+    /** 新增时缺省按 0 落库；编辑时未传的字段保留原值，避免局部更新把工资抹掉 */
+    private BigDecimal mergeAmount(BigDecimal incoming, BigDecimal existing, String label) {
+        BigDecimal v = incoming == null ? existing : incoming;
+        if (v == null) v = BigDecimal.ZERO;
+        if (v.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BizException(ErrorCode.PARAM_ERROR, label + "不能为负数");
+        }
+        return v.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** 建档即建薪资档案：未录薪资组成时按市场行情预填（未命中再按 0），确保全员都有档案 */
+    private void ensureSalaryArchive(Employee emp) {
+        if (findSalaryArchive(emp.getId()) != null) return;
+        syncSalaryArchive(emp, new EmployeeRequest());
+        SalaryArchive archive = findSalaryArchive(emp.getId());
+        if (archive == null) return;
+        Map<String, Object> market = salaryMarketService.preview(emp);
+        if (!Boolean.TRUE.equals(market.get("matched"))) return;
+        archive.setBaseSalary(marketAmount(market, "baseSalary"));
+        archive.setPositionSalary(marketAmount(market, "positionSalary"));
+        archive.setAllowance(marketAmount(market, "allowance"));
+        archive.setPerformanceSalary(marketAmount(market, "performanceSalary"));
+        archive.setSenioritySalary(marketAmount(market, "senioritySalary"));
+        salaryArchiveMapper.updateById(archive);
+    }
+
+    private BigDecimal marketAmount(Map<String, Object> market, String key) {
+        Object v = market == null ? null : market.get(key);
+        return v instanceof BigDecimal ? (BigDecimal) v : BigDecimal.ZERO;
+    }
+
+    private void syncSalaryArchive(Employee emp, EmployeeRequest req) {
+        SalaryArchive archive = findSalaryArchive(emp.getId());
+        boolean create = archive == null;
+        if (create) {
+            archive = new SalaryArchive();
+            archive.setEmployeeId(emp.getId());
+        }
+        archive.setEmpNo(nvl(emp.getEmpNo()));
+        archive.setName(nvl(emp.getName()));
+        archive.setOrgCode(nvl(emp.getOrgCode()));
+        archive.setBaseSalary(mergeAmount(req.getBaseSalary(), archive.getBaseSalary(), "基本工资"));
+        archive.setPositionSalary(mergeAmount(req.getPositionSalary(), archive.getPositionSalary(), "岗位工资"));
+        archive.setAllowance(mergeAmount(req.getAllowance(), archive.getAllowance(), "补贴"));
+        archive.setPerformanceSalary(mergeAmount(req.getPerformanceSalary(), archive.getPerformanceSalary(), "绩效工资"));
+        archive.setSenioritySalary(mergeAmount(req.getSenioritySalary(), archive.getSenioritySalary(), "工龄工资"));
+        if (archive.getEffectiveFrom() == null) {
+            archive.setEffectiveFrom(req.getHireDate() == null || req.getHireDate().isBlank()
+                    ? emp.getHireDate() : parseDate(req.getHireDate()));
+            if (archive.getEffectiveFrom() == null) archive.setEffectiveFrom(LocalDate.now());
+        }
+        archive.setStatus("ACTIVE");
+        // 入职/人员编辑建档纳入各自审批链，档案作为已核定基线直接生效；档案自身的变更须走档案审批
+        if (create) archive.setApprovalStatus("EFFECTIVE");
+        applyBankSnapshot(archive, emp.getId());
+        if (create) salaryArchiveMapper.insert(archive); else salaryArchiveMapper.updateById(archive);
+    }
+
+    /** 建档时工资卡可能还没录，提交入职前用当前工资卡补齐快照 */
+    private void refreshSalaryArchiveForSubmit(Employee emp) {
+        SalaryArchive archive = findSalaryArchive(emp.getId());
+        if (archive == null) return;
+        String before = String.join("|", nvl(archive.getEmpNo()), nvl(archive.getName()),
+                nvl(archive.getOrgCode()), nvl(archive.getBankAccount()), nvl(archive.getBankName()),
+                nvl(archive.getBankBranch()), archive.getEffectiveFrom() == null ? "" : archive.getEffectiveFrom().toString());
+        if (blank(archive.getBankAccount())) {
+            applyBankSnapshot(archive, emp.getId());
+        }
+        if (emp.getHireDate() != null && archive.getEffectiveFrom() == null) {
+            archive.setEffectiveFrom(emp.getHireDate());
+        }
+        archive.setEmpNo(nvl(emp.getEmpNo()));
+        archive.setName(nvl(emp.getName()));
+        archive.setOrgCode(nvl(emp.getOrgCode()));
+        String after = String.join("|", nvl(archive.getEmpNo()), nvl(archive.getName()),
+                nvl(archive.getOrgCode()), nvl(archive.getBankAccount()), nvl(archive.getBankName()),
+                nvl(archive.getBankBranch()), archive.getEffectiveFrom() == null ? "" : archive.getEffectiveFrom().toString());
+        if (!before.equals(after)) salaryArchiveMapper.updateById(archive);
+    }
+
+    private void applyBankSnapshot(SalaryArchive archive, Long employeeId) {
+        if (!blank(archive.getBankAccount())) return;
+        EmployeeBank bank = bankMapper.selectOne(new LambdaQueryWrapper<EmployeeBank>()
+                .eq(EmployeeBank::getEmployeeId, employeeId)
+                .eq(EmployeeBank::getIsPrimary, 1).last("limit 1"));
+        if (bank == null) return;
+        archive.setBankAccount(nvl(bank.getAccountNo()));
+        archive.setBankName(nvl(bank.getBank()));
+        archive.setBankBranch(nvl(bank.getBranch()));
+    }
+
+    private BigDecimal salaryTotal(SalaryArchive a) {
+        return java.util.stream.Stream.of(a.getBaseSalary(), a.getPositionSalary(), a.getAllowance(),
+                        a.getPerformanceSalary(), a.getSenioritySalary())
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private String moneyText(BigDecimal v) {
+        return v == null ? "0.00" : v.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private String salarySummary(SalaryArchive a) {
+        return "基本 " + moneyText(a.getBaseSalary()) + " / 岗位 " + moneyText(a.getPositionSalary())
+                + " / 补贴 " + moneyText(a.getAllowance()) + " / 绩效 " + moneyText(a.getPerformanceSalary())
+                + " / 工龄 " + moneyText(a.getSenioritySalary()) + " · 合计 " + moneyText(salaryTotal(a));
     }
 
     private long countSub(Long count) {
@@ -1614,6 +1791,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         vo.setEmergencyContact(e.getEmergencyContact());
         vo.setEmergencyPhone(maskSensitive ? SensitiveMasker.maskMobile(e.getEmergencyPhone()) : e.getEmergencyPhone());
         vo.setCurrentAddress(e.getCurrentAddress());
+        vo.setSocialCity(e.getSocialCity());
         vo.setOrgId(e.getOrgId());
         vo.setPosition(e.getPosition());
         vo.setHireDate(e.getHireDate());

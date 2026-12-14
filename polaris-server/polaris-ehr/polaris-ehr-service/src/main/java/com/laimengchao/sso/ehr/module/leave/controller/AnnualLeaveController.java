@@ -34,13 +34,6 @@ public class AnnualLeaveController {
         return R.ok(annualLeaveService.listPolicies());
     }
 
-    @PostMapping("/annual-leave-policies")
-    @Permit(PermissionCodes.ATTENDANCE_ANNUAL_CREATE)
-    public R<AnnualLeavePolicy> create(@RequestBody AnnualLeavePolicyRequest policy) {
-        policy.setId(null);
-        return R.ok(annualLeaveService.savePolicy(policy));
-    }
-
     @PutMapping("/annual-leave-policies/{id}")
     @Permit(PermissionCodes.ATTENDANCE_ANNUAL_UPDATE)
     public R<AnnualLeavePolicy> update(@PathVariable Long id,
@@ -54,14 +47,6 @@ public class AnnualLeaveController {
     @Permit(PermissionCodes.ATTENDANCE_ANNUAL_ENABLE)
     public R<AnnualLeavePolicy> enable(@PathVariable Long id) {
         return R.ok(annualLeaveService.enablePolicy(id));
-    }
-
-    /** 手动生成全员指定年度年假额度（联调用），返回新建数量 */
-    @PostMapping("/annual-leave/generate")
-    @Permit(PermissionCodes.ATTENDANCE_ANNUAL_GENERATE)
-    public R<Integer> generate(@RequestParam(required = false) Integer year) {
-        int y = year == null ? LocalDate.now().getYear() : year;
-        return R.ok(annualLeaveService.generateAll(y));
     }
 
     /** 按新规则重算指定年度全员年假额度（含已离职按在册折算），返回新建+有变化的条数 */

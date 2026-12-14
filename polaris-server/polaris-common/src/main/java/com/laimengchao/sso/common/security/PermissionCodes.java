@@ -206,8 +206,6 @@ public final class PermissionCodes {
     /** 员工本人确认上个月度考勤（待办深链入口，无需「员工考勤汇总」管理权限） */
     public static final String ATTENDANCE_MY_MONTH_CONFIRM = "attendance:my:month-confirm";
     /* 考勤：日结果、打卡、补卡审批按钮 */
-    public static final String ATTENDANCE_DAILY_GENERATE = "attendance:daily:generate";
-    public static final String ATTENDANCE_DAILY_MOCK = "attendance:daily:mock";
     public static final String ATTENDANCE_PUNCHES_CREATE = "attendance:punches:create";
     public static final String ATTENDANCE_CORRECTIONS_APPROVE = "attendance:corrections:approve";
     public static final String ATTENDANCE_CORRECTIONS_REJECT = "attendance:corrections:reject";
@@ -221,10 +219,8 @@ public final class PermissionCodes {
     public static final String ATTENDANCE_CALENDAR_IMPORT = "attendance:calendar:import";
     public static final String ATTENDANCE_CALENDAR_APPLY_NEXT_YEAR = "attendance:calendar:apply-next-year";
     /* 考勤：年假策略按钮 */
-    public static final String ATTENDANCE_ANNUAL_CREATE = "attendance:annual:create";
     public static final String ATTENDANCE_ANNUAL_UPDATE = "attendance:annual:update";
     public static final String ATTENDANCE_ANNUAL_ENABLE = "attendance:annual:enable";
-    public static final String ATTENDANCE_ANNUAL_GENERATE = "attendance:annual:generate";
     public static final String ATTENDANCE_ANNUAL_RECALCULATE = "attendance:annual:recalculate";
     /* 考勤：操作列与刷新查询（前端名称配置化） */
     public static final String ATTENDANCE_OVERTIME_REFRESH = "attendance:overtime:refresh";
@@ -822,6 +818,14 @@ public final class PermissionCodes {
     public static final String PAYROLL_WITHDRAW = "payroll:withdraw";
     public static final String PAYROLL_APPROVAL_DETAIL = "payroll:approval-detail";
     public static final String PAYROLL_ARCHIVE_MANAGE = "payroll:archive:manage";
+    /** 查看薪资档案五项收入明文（后端留 PLAIN 审计） */
+    public static final String PAYROLL_SALARY_VIEW = "payroll:salary:view";
+    /** 薪资异动：奖金/奖项/上月多发少发调整 */
+    public static final String PAYROLL_CHANGE_MANAGE = "payroll:change:manage";
+    /** 社保基数/比例配置（城市必填、部门可选） */
+    public static final String PAYROLL_SOCIAL_MANAGE = "payroll:social:manage";
+    /** 员工自助：确认本人薪资 */
+    public static final String PAYROLL_SELF_CONFIRM = "payroll:self:confirm";
     /** 财务应用：发薪付款（finance 应用统一 finance: 前缀） */
     public static final String PAYROLL_PAYMENT_MENU = "finance:payroll:payment";
     public static final String PAYROLL_PAYMENT_MARK = "finance:payroll:payment:mark";

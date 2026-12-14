@@ -29,6 +29,9 @@ public class PayrollNoticeSupport {
     public static final String RULE_TODO = "ehr.payroll.todo";
     public static final String RULE_PAID = "ehr.payroll.paid";
     public static final String RULE_FAILED = "ehr.payroll.failed";
+    /** 员工薪资确认待办：bizId = employeeId|period，逐人精确置读 */
+    public static final String BIZ_CONFIRM = "ehr.payroll.confirm";
+    public static final String RULE_CONFIRM = "ehr.payroll.confirm";
 
     private final NoticeApi noticeApi;
 
@@ -74,6 +77,32 @@ public class PayrollNoticeSupport {
                 log.warn("删除发薪待办失败 bizId={}：{}", id, e.getMessage());
             }
         });
+    }
+
+    /**
+     * 发薪日给员工发「确认薪资」待办。由调度中心任务触发，非事务上下文直接发送。
+     * bizId 固定为 employeeId|period，员工确认/自动确认后据此精确置读。
+     */
+    public void confirmTodo(Long accountId, String bizId, String period, String no, String link) {
+        if (accountId == null || bizId == null) return;
+        Map<String, String> vars = Map.of("period", nvl(period), "bizNo", nvl(no), "link", nvl(link));
+        send(RULE_CONFIRM, accountId, BIZ_CONFIRM, bizId, period, period, "薪资中心",
+                "待办：确认 " + nvl(period) + " 薪资",
+                "请确认 " + nvl(period) + " 薪资明细。每月 13 号 18:00 前未确认的，系统将自动确认。点击本待办可查看并确认本人薪资。",
+                link, vars);
+    }
+
+    /** 员工确认或自动确认后，置读对应薪资确认待办。 */
+    public void confirmHandled(String bizId) {
+        if (bizId == null) return;
+        try {
+            NoticeBizHandledRequest dto = new NoticeBizHandledRequest();
+            dto.setBizType(BIZ_CONFIRM);
+            dto.setBizId(bizId);
+            noticeApi.bizHandled(dto);
+        } catch (Exception e) {
+            log.warn("关闭薪资确认待办失败 bizId={}：{}", bizId, e.getMessage());
+        }
     }
 
     /** 发放成功/失败结果消息。bizType 与待办区分，避免误置读。 */

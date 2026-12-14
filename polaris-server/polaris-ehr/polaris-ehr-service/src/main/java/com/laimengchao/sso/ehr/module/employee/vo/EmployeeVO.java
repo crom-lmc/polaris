@@ -24,6 +24,8 @@ public class EmployeeVO {
     private String nativeCity;
     private String nativeDistrict;
     private String nativeDetail;
+    /** 参保城市（社保配置按此匹配） */
+    private String socialCity;
     private String idCard;
     private LocalDate birthday;
     /** 周岁，由出生日期动态计算，不落库 */

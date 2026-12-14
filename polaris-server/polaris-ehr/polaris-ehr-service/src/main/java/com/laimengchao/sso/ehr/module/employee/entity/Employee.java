@@ -30,6 +30,8 @@ public class Employee extends BaseEntity {
     private String nativeCity;
     /** 籍贯-区/县（如 雁塔区；身份证地址码自动带出，禁改） */
     private String nativeDistrict;
+    /** 参保城市（社保配置按城市必填匹配；与籍贯城市无关） */
+    private String socialCity;
     /** 籍贯-详细地址（乡镇/街道/门牌） */
     private String nativeDetail;
     /** 18 位身份证号；出生日期/性别为空时由它推导 */

@@ -1,0 +1,32 @@
+-- 270 删除年假策略「新增策略 / 生成年度额度」按钮权限（2026-12-14）
+-- 需求：删除年假策略页的「生成年假策略」「新增策略」两个按钮 + 年份选择框，含前端代码、后端接口、权限配置。
+-- 后端已删 POST /annual-leave-policies(create)、POST /annual-leave/generate(generate) 接口与两个 PermissionCodes 常量；
+-- 本脚本清理生产库 sso_ms 中这两个按钮权限码及其角色授权，保留 update/enable/recalculate 及年假策略菜单本身。
+-- 幂等：按 code 精确匹配，复跑 0 行；删除前备份 sso_permission / sso_role_permission。执行库 sso_ms。
+
+USE sso_ms;
+
+-- 0) 备份（幂等：表不存在才建，保留首次删除前快照）
+CREATE TABLE IF NOT EXISTS sso_permission_bak_20261214_annual AS SELECT * FROM sso_permission WHERE 1=0;
+INSERT INTO sso_permission_bak_20261214_annual
+  SELECT * FROM sso_permission
+  WHERE code IN ('attendance:annual:create','attendance:annual:generate')
+    AND NOT EXISTS (SELECT 1 FROM sso_permission_bak_20261214_annual b WHERE b.id=sso_permission.id);
+CREATE TABLE IF NOT EXISTS sso_role_permission_bak_20261214_annual AS SELECT * FROM sso_role_permission WHERE 1=0;
+INSERT INTO sso_role_permission_bak_20261214_annual
+  SELECT rp.* FROM sso_role_permission rp JOIN sso_permission p ON p.id=rp.permission_id
+  WHERE p.code IN ('attendance:annual:create','attendance:annual:generate')
+    AND NOT EXISTS (SELECT 1 FROM sso_role_permission_bak_20261214_annual b WHERE b.role_id=rp.role_id AND b.permission_id=rp.permission_id);
+
+-- 1) 删除角色授权（只删这两个权限码的授权，不动其它）
+DELETE rp FROM sso_role_permission rp
+  JOIN sso_permission p ON p.id=rp.permission_id
+  WHERE p.code IN ('attendance:annual:create','attendance:annual:generate');
+
+-- 2) 删除权限定义本身
+DELETE FROM sso_permission WHERE code IN ('attendance:annual:create','attendance:annual:generate');
+
+-- 3) 核对：应为 0 行
+SELECT 'remain permission' k, COUNT(*) n FROM sso_permission WHERE code IN ('attendance:annual:create','attendance:annual:generate');
+SELECT 'remain role_permission' k, COUNT(*) n FROM sso_role_permission rp JOIN sso_permission p ON p.id=rp.permission_id WHERE p.code IN ('attendance:annual:create','attendance:annual:generate');
+SELECT 'kept annual perms' k, code FROM sso_permission WHERE code LIKE 'attendance:annual:%' ORDER BY code;

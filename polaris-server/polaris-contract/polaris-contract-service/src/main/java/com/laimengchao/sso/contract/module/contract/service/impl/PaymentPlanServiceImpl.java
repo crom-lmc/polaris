@@ -95,6 +95,29 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
     @Override
     public PageResult<ContractVOs.PaymentPlanVO> page(String direction, String contractNo, String status,
                                                       String keyword, LocalDate from, LocalDate to, int page, int size) {
+        Page<ContractPaymentPlan> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)),
+                query(direction, contractNo, status, keyword, from, to));
+        return PageResult.of(p.getRecords().stream().map(this::toVO).toList(),
+                p.getTotal(), p.getCurrent(), p.getSize());
+    }
+
+    @Override
+    public ContractVOs.PaymentPlanStatsVO stats(String direction, String contractNo, String status,
+                                                String keyword, LocalDate from, LocalDate to) {
+        // 顶部统计必须基于当前筛选 + 数据范围的全量结果，不能复用列表分页后的当前页
+        List<ContractPaymentPlan> plans = mapper.selectList(query(direction, contractNo, status, keyword, from, to));
+        ContractVOs.PaymentPlanStatsVO vo = new ContractVOs.PaymentPlanStatsVO();
+        vo.setTotal(plans.size());
+        vo.setAmount(plans.stream().map(ContractPaymentPlan::getAmount)
+                .filter(a -> a != null).reduce(BigDecimal.ZERO, BigDecimal::add));
+        vo.setPending(plans.stream().filter(p -> "PENDING".equals(p.getStatus())).count());
+        vo.setApplied(plans.stream().filter(p -> p.getStatus() != null && !"WAITING".equals(p.getStatus())).count());
+        return vo;
+    }
+
+    /** 列表与统计共用同一套筛选 + 数据范围条件，保证两处口径一致 */
+    private LambdaQueryWrapper<ContractPaymentPlan> query(String direction, String contractNo, String status,
+                                                          String keyword, LocalDate from, LocalDate to) {
         String kw = keyword == null ? "" : keyword.trim();
         Set<String> stageCodes = STAGE_LABELS.entrySet().stream()
                 .filter(e -> e.getValue().contains(kw) || e.getKey().equalsIgnoreCase(kw))
@@ -119,9 +142,7 @@ public class PaymentPlanServiceImpl implements PaymentPlanService {
                 .orderByDesc(ContractPaymentPlan::getCreatedAt)
                 .orderByDesc(ContractPaymentPlan::getId);
         dataScopeService.applyOrgScope(qw, ContractPaymentPlan::getOrgCode);
-        Page<ContractPaymentPlan> p = mapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), qw);
-        return PageResult.of(p.getRecords().stream().map(this::toVO).toList(),
-                p.getTotal(), p.getCurrent(), p.getSize());
+        return qw;
     }
 
     /** 跨服务只读：internal Feign 无 X-Account-Id，显式传账号解析范围；只出 APPROVED（已审批待付） */

@@ -62,4 +62,10 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# 根目录一次性数据修复脚本/中间数据（非部署资产）
+/deploy/
+
+# 生产敏感数据导出（含工号/姓名/银行卡号，绝不入库）
+polaris-server/deploy/seed/_*.tsv
+
 # 迭代文档位于仓库外（../迭代文档/），不在本仓库内

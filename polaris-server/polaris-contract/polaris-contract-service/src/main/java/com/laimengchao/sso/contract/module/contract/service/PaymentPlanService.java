@@ -21,6 +21,10 @@ public interface PaymentPlanService {
     PageResult<ContractVOs.PaymentPlanVO> page(String direction, String contractNo, String status,
                                                String keyword, LocalDate from, LocalDate to, int page, int size);
 
+    /** 顶部统计：与列表同筛选 + 数据范围全量聚合，与分页无关 */
+    ContractVOs.PaymentPlanStatsVO stats(String direction, String contractNo, String status,
+                                         String keyword, LocalDate from, LocalDate to);
+
     /** 财务手工建应付单用：合同下已审批待付的付款申请候选，按显式账号解析数据范围 */
     List<ContractVOs.PaymentPlanOptionVO> payableOptions(String contractNo, Long accountId);
 

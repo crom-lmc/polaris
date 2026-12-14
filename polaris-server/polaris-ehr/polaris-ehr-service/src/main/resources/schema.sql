@@ -520,6 +520,7 @@ CREATE TABLE IF NOT EXISTS `ehr_employee` (
   `native_city` varchar(32) DEFAULT '' COMMENT '籍贯-市（身份证地址码自动带出，禁改）',
   `native_district` varchar(32) DEFAULT '' COMMENT '籍贯-区/县（身份证地址码自动带出，禁改）',
   `native_detail` varchar(128) DEFAULT '' COMMENT '籍贯-详细地址',
+  `social_city` varchar(64) DEFAULT '' COMMENT '参保城市（社保配置按此匹配）',
   `id_card` varchar(18) DEFAULT '' COMMENT '18位身份证号（应用层校验码+查重）',
   `birthday` date DEFAULT NULL COMMENT '出生日期（年龄动态计算不落库）',
   `nation` varchar(16) DEFAULT '' COMMENT '民族（字典 general.nation）',
@@ -1186,7 +1187,12 @@ CREATE TABLE IF NOT EXISTS `ehr_salary_archive` (
   `bank_name` varchar(64) DEFAULT '' COMMENT '开户行快照',
   `bank_branch` varchar(128) DEFAULT '' COMMENT '支行快照',
   `effective_from` date DEFAULT NULL COMMENT '生效日期',
-  `status` varchar(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / INACTIVE',
+  `status` varchar(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / INACTIVE（在职生命周期）',
+  `approval_status` varchar(16) NOT NULL DEFAULT 'DRAFT' COMMENT '审批状态 DRAFT/APPROVING/EFFECTIVE/REJECTED',
+  `applicant_id` bigint(20) DEFAULT NULL COMMENT '制单人账号ID',
+  `applicant_name` varchar(64) DEFAULT '' COMMENT '制单人姓名',
+  `change_remark` varchar(255) DEFAULT '' COMMENT '变更事由',
+  `pending_json` text COMMENT '待生效变更快照JSON：审批通过后覆盖正式列',
   `deleted` tinyint(4) NOT NULL DEFAULT '0',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -1248,14 +1254,31 @@ CREATE TABLE IF NOT EXISTS `ehr_payroll_item` (
   `allowance` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '补贴',
   `performance` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '绩效',
   `seniority` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '工龄',
+  `bonus` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '薪资异动-奖励类合计',
+  `adjustment` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '薪资异动-调整合计（扣回为负）',
+  `change_remark` varchar(500) NOT NULL DEFAULT '' COMMENT '异动事由摘要',
   `gross` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '应发合计',
   `social` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '社保扣款',
+  `social_detail` varchar(500) NOT NULL DEFAULT '' COMMENT '社保分项说明',
   `tax` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '个税扣款',
   `other_deduct` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '其他扣款',
+  `attendance_deduct` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '考勤缺勤扣款（固定工资/应出勤天数/640*缺勤分钟）',
+  `should_days` decimal(6,2) NOT NULL DEFAULT '0.00' COMMENT '月度考勤-应出勤天数',
+  `actual_days` decimal(6,2) NOT NULL DEFAULT '0.00' COMMENT '月度考勤-实际出勤天数',
+  `leave_days` decimal(6,2) NOT NULL DEFAULT '0.00' COMMENT '月度考勤-请假天数',
+  `absent_days` decimal(6,2) NOT NULL DEFAULT '0.00' COMMENT '月度考勤-缺勤天数',
+  `absent_minutes` int(11) NOT NULL DEFAULT '0' COMMENT '月度考勤-缺勤分钟数（按日结果精确汇总）',
+  `late_minutes` int(11) NOT NULL DEFAULT '0' COMMENT '月度考勤-迟到分钟数',
+  `overtime_hours` decimal(6,2) NOT NULL DEFAULT '0.00' COMMENT '月度考勤-加班小时数',
+  `attendance_confirmed` tinyint(4) NOT NULL DEFAULT '0' COMMENT '月度考勤是否已确认：0未确认/1已确认',
   `net` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '实发',
   `bank_account` varchar(64) DEFAULT '' COMMENT '工资卡号快照',
   `bank_name` varchar(64) DEFAULT '' COMMENT '开户行快照',
   `payment_status` varchar(16) NOT NULL DEFAULT 'NONE' COMMENT 'NONE / PENDING / PAID / FAILED',
+  `confirm_status` varchar(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / CONFIRMED / AUTO_CONFIRMED',
+  `confirmed_at` datetime DEFAULT NULL COMMENT '确认时间（含自动确认）',
+  `confirm_notice_at` datetime DEFAULT NULL COMMENT '确认待办发送时间',
+  `confirm_remark` varchar(500) NOT NULL DEFAULT '' COMMENT '员工确认备注/异议说明',
   `deleted` tinyint(4) NOT NULL DEFAULT '0',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -1263,4 +1286,79 @@ CREATE TABLE IF NOT EXISTS `ehr_payroll_item` (
   KEY `idx_item_payroll` (`payroll_id`),
   KEY `idx_item_employee` (`employee_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='薪资核算明细（每人一行）';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE IF NOT EXISTS `ehr_salary_change` (
+  `id` bigint(20) NOT NULL COMMENT '雪花ID',
+  `employee_id` bigint(20) NOT NULL COMMENT '员工ID',
+  `emp_no` varchar(32) DEFAULT '' COMMENT '工号快照',
+  `name` varchar(64) DEFAULT '' COMMENT '姓名快照',
+  `org_code` varchar(64) DEFAULT '' COMMENT '组织编码快照',
+  `period` varchar(7) NOT NULL COMMENT '归属核算月份 yyyy-MM',
+  `type` varchar(16) NOT NULL COMMENT 'BONUS/AWARD/REISSUE/DEDUCT',
+  `reason` varchar(300) NOT NULL COMMENT '事由',
+  `amount` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '金额（扣回核算时取负）',
+  `source_no` varchar(64) DEFAULT '' COMMENT '奖项/来源单号',
+  `occurrence_date` date DEFAULT NULL COMMENT '发生日期',
+  `remark` varchar(500) DEFAULT '',
+  `status` varchar(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE/APPLIED/VOID',
+  `applicant_id` bigint(20) DEFAULT NULL,
+  `applicant_name` varchar(64) DEFAULT '',
+  `applied_payroll_no` varchar(64) DEFAULT '' COMMENT '并入的薪资单号',
+  `applied_payroll_id` bigint(20) DEFAULT NULL COMMENT '并入的薪资单ID',
+  `deleted` tinyint(4) NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_salary_change_period` (`period`, `status`),
+  KEY `idx_salary_change_employee` (`employee_id`, `period`),
+  KEY `idx_salary_change_applied` (`applied_payroll_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='薪资异动：奖金/奖项/上月多发少发';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE IF NOT EXISTS `ehr_social_config` (
+  `id` bigint(20) NOT NULL COMMENT '雪花ID',
+  `city` varchar(64) NOT NULL COMMENT '参保城市（必填）',
+  `org_code` varchar(64) DEFAULT NULL COMMENT '部门组织编码（可选，NULL=全市通用）',
+  `org_name` varchar(128) DEFAULT '' COMMENT '部门名称快照',
+  `base` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '社保/公积金申报基数',
+  `pension_rate` decimal(8,4) NOT NULL DEFAULT '0.0000' COMMENT '养老个人比例',
+  `medical_rate` decimal(8,4) NOT NULL DEFAULT '0.0000' COMMENT '医疗个人比例',
+  `unemployment_rate` decimal(8,4) NOT NULL DEFAULT '0.0000' COMMENT '失业个人比例',
+  `injury_rate` decimal(8,4) NOT NULL DEFAULT '0.0000' COMMENT '工伤个人比例',
+  `maternity_rate` decimal(8,4) NOT NULL DEFAULT '0.0000' COMMENT '生育个人比例',
+  `housing_rate` decimal(8,4) NOT NULL DEFAULT '0.0000' COMMENT '住房公积金个人比例',
+  `status` varchar(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / INACTIVE',
+  `remark` varchar(500) DEFAULT '',
+  `deleted` tinyint(4) NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_social_city_dept` (`city`, `org_code`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社保配置：城市必填、部门可选';
+
+-- 市场薪资基准：城市 + 岗位分位值，供薪资档案定薪参考（251）
+CREATE TABLE IF NOT EXISTS `ehr_salary_market` (
+  `id` bigint(20) NOT NULL COMMENT '雪花ID',
+  `city` varchar(64) NOT NULL COMMENT '基准档位：北京/上海/深圳/成都/全国',
+  `position_key` varchar(100) NOT NULL COMMENT '标准岗位，通用兜底为 *',
+  `position_alias` varchar(255) DEFAULT '' COMMENT '岗位别名，逗号分隔',
+  `job_family` varchar(32) DEFAULT '' COMMENT 'TECH/PRODUCT/FUNCTION/OPERATION/MANUAL',
+  `p25` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '25分位月薪（元）',
+  `p50` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '50分位月薪（元），推荐取此档',
+  `p75` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '75分位月薪（元）',
+  `effective_from` varchar(7) NOT NULL DEFAULT '2026-10' COMMENT '生效年月 yyyy-MM',
+  `status` varchar(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE/INACTIVE',
+  `remark` varchar(500) DEFAULT '',
+  `deleted` tinyint(4) NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_city_position_eff` (`city`, `position_key`, `effective_from`),
+  KEY `idx_status_city` (`status`, `city`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='市场薪资基准：城市+岗位分位值，供薪资档案定薪参考';
 /*!40101 SET character_set_client = @saved_cs_client */;

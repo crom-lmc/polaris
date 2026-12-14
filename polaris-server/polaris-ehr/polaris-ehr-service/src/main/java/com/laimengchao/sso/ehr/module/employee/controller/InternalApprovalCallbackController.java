@@ -73,6 +73,7 @@ public class InternalApprovalCallbackController {
     private final com.laimengchao.sso.ehr.module.attendance.service.AttendanceCorrectionService correctionService;
     private final com.laimengchao.sso.ehr.module.recruit.service.RecruitService recruitService;
     private final com.laimengchao.sso.ehr.module.payroll.service.PayrollService payrollService;
+    private final com.laimengchao.sso.ehr.module.payroll.service.SalaryChangeService salaryChangeService;
 
     @PostMapping("/approval-callback")
     public ResponseEntity<R<Void>> approvalCallback(@RequestBody ApprovalCallbackRequest req) {
@@ -111,6 +112,14 @@ public class InternalApprovalCallbackController {
                 // 薪资核算审批：通过→推财务处理；驳回/撤回→REJECTED
                 boolean pass = Boolean.TRUE.equals(req.getApproved()) || Integer.valueOf(1).equals(req.getResult());
                 payrollService.handleApprovalResult(req.getBizId(), pass, req.getResult());
+            } else if ("ehr.salary.change.approve".equals(req.getBizType())) {
+                // 薪资异动审批：通过→ACTIVE 可并入核算；驳回/撤回→REJECTED
+                boolean pass = Boolean.TRUE.equals(req.getApproved()) || Integer.valueOf(1).equals(req.getResult());
+                salaryChangeService.handleApprovalResult(req.getBizId(), pass, req.getResult());
+            } else if ("ehr.salary.archive.approve".equals(req.getBizType())) {
+                // 薪资档案审批：通过→EFFECTIVE（如有变更快照则覆盖生效并锁定编辑）；驳回/撤回→REJECTED
+                boolean pass = Boolean.TRUE.equals(req.getApproved()) || Integer.valueOf(1).equals(req.getResult());
+                payrollService.handleArchiveApprovalResult(req.getBizId(), pass, req.getResult());
             } else {
                 // 未知场景收下不处理：直接回 5xx 会让 settings 无意义地重试 8 次
                 log.info("审批回调的业务场景尚未接入，忽略：bizType={}", req.getBizType());

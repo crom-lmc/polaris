@@ -38,12 +38,6 @@ public class AttendanceDailyController {
         return R.ok(dailyService.page(month, employeeId, status, page, size));
     }
 
-    @PostMapping("/daily/generate")
-    @Permit(PermissionCodes.ATTENDANCE_DAILY_GENERATE)
-    public R<Integer> generate(@RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date) {
-        return R.ok(dailyService.generate(date));
-    }
-
     /** 当前登录员工本人某月考勤。 */
     @GetMapping("/my")
     @Permit(PermissionCodes.ATTENDANCE_MY)

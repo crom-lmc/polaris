@@ -259,6 +259,15 @@ public final class ContractVOs {
         private Boolean canDelete;
     }
 
+    /** 收付款计划顶部统计：与列表同筛选 + 数据范围全量聚合，与分页无关 */
+    @Data
+    public static class PaymentPlanStatsVO {
+        private long total;
+        private BigDecimal amount;
+        private long pending;
+        private long applied;
+    }
+
     /** 财务手工建应付单的付款申请候选（已审批待付），字段与 contract-client.PaymentPlanOptionResponse 对齐 */
     @Data
     public static class PaymentPlanOptionVO {
