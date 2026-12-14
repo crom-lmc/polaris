@@ -230,8 +230,7 @@
           <h4 class="sec-title">工资卡信息</h4>
           <a-descriptions class="archive-detail-desc" :column="1" bordered size="small">
             <a-descriptions-item label="工资卡号">{{ archiveViewData.bankAccount || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="开户行">{{ archiveViewData.bankName || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="支行">{{ archiveViewData.bankBranch || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="开户行">{{ archiveViewData.bankBranch || '—' }}</a-descriptions-item>
           </a-descriptions>
         </template>
       </a-spin>
@@ -290,7 +289,7 @@
         </a-space>
       </div>
       <!-- 固定表体高度：横向滚动条固定在表格底部，无需滚到最下才能左右滑动 -->
-      <a-table class="item-table" :columns="itemColumns" :data-source="form.items" row-key="rowKey" size="small" :pagination="false" :scroll="{ x: 2500, y: 460 }">
+      <a-table class="item-table" :columns="itemColumns" :data-source="form.items" row-key="rowKey" size="small" :pagination="false" :scroll="{ x: 2440, y: 460 }">
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'employee'">
             <a-select v-model:value="record.employeeId" show-search :options="employeeOptions" :filter-option="filterOption"
@@ -521,11 +520,13 @@ function statusColor(s: string) {
   return 'default'
 }
 function financeStatusName(s: string) {
-  return ({ SUCCESS: '成功', FAILED: '失败', FINANCE_FAILED: '失败', PENDING: '处理中' } as Record<string, string>)[s] || (s ? '失败' : '未开始')
+  return ({ SUCCESS: '成功', PAID: '已发放', FAILED: '失败', FINANCE_FAILED: '失败',
+    PENDING: '处理中', PROCESSING: '处理中', FINANCE_PROCESSING: '处理中',
+    NONE: '未开始' } as Record<string, string>)[s] || '未开始'
 }
 function financeStatusColor(s: string) {
-  if (s === 'SUCCESS') return 'green'
-  if (s === 'PENDING') return 'processing'
+  if (s === 'SUCCESS' || s === 'PAID') return 'green'
+  if (s === 'PENDING' || s === 'PROCESSING' || s === 'FINANCE_PROCESSING') return 'processing'
   if (s === 'FAILED' || s === 'FINANCE_FAILED') return 'red'
   return 'default'
 }
@@ -1079,7 +1080,7 @@ const itemColumns = [
   { title: '生育', key: 'maternity', width: 96, ...C }, { title: '公积金', key: 'housing', width: 96, ...C },
   { title: '社保合计', key: 'social', width: 100, ...C }, { title: '个税', key: 'tax', width: 92, ...C },
   { title: '其他扣款', key: 'otherDeduct', width: 100, ...C }, { title: '实发', key: 'net', width: 100, ...C },
-  { title: '操作', key: 'action', width: 100, fixed: 'right', ...C }
+  { title: '操作', key: 'action', width: 100, ...C }
 ]
 function blankItem(): any {
   return { rowKey: String(Date.now()) + Math.random(), employeeId: undefined, empNo: '', name: '',
@@ -1379,9 +1380,9 @@ onMounted(() => {
 }
 .pt-body :deep(.ant-table-container .ant-table-thead > tr > th:last-child) { z-index: 5; }
 
-/* 新建核算单抽屉：底部按钮靠左；明细表固定表体高度使横向滚动条固定在表格底部 */
-.form-drawer-footer { text-align: left; width: 100%; }
-:deep(.ant-drawer .ant-drawer-footer) { text-align: left; }
+/* 新建核算单抽屉：底部按钮右对齐；明细表固定表体高度使横向滚动条固定在表格底部 */
+.form-drawer-footer { display: flex; justify-content: flex-end; width: 100%; }
+:deep(.ant-drawer .ant-drawer-footer) { text-align: right; }
 .item-table :deep(.ant-table-body) {
   overflow: auto !important;
   max-height: 460px !important;
