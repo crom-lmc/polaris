@@ -21,8 +21,8 @@
         </div>
       </div>
       <section class="panel ft-grow">
-        <div class="panel-body table-body ft-scroll ft-bottom">
-          <a-table class="ft-table" :columns="archiveColumns" :data-source="archiveRows" :loading="archiveLoading"
+        <div class="panel-body table-body pt-body">
+          <a-table :class="['ft-table', { 'is-empty': !archiveRows.length }]" :columns="archiveColumns" :data-source="archiveRows" :loading="archiveLoading"
             row-key="id" size="middle" :pagination="archivePagination" @change="onArchiveChange">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'department'">
@@ -54,6 +54,10 @@
               </template>
             </template>
           </a-table>
+          <div v-if="!archiveRows.length" class="pt-empty-pagination">
+            <span class="ant-pagination-total-text">共 0 条</span>
+            <a-pagination :total="1" :current="1" :page-size="archiveSize" show-size-changer disabled />
+          </div>
         </div>
       </section>
     </template>
@@ -72,8 +76,8 @@
         </div>
       </div>
       <section class="panel ft-grow">
-        <div class="panel-body table-body ft-scroll ft-bottom">
-          <a-table class="ft-table" :columns="payrollColumns" :data-source="rows" :loading="loading"
+        <div class="panel-body table-body pt-body">
+          <a-table :class="['ft-table', { 'is-empty': !rows.length }]" :columns="payrollColumns" :data-source="rows" :loading="loading"
             row-key="id" size="middle" :pagination="pagination" @change="onTableChange">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'status'">
@@ -99,6 +103,10 @@
               </template>
             </template>
           </a-table>
+          <div v-if="!rows.length" class="pt-empty-pagination">
+            <span class="ant-pagination-total-text">共 0 条</span>
+            <a-pagination :total="1" :current="1" :page-size="size" show-size-changer disabled />
+          </div>
         </div>
       </section>
     </template>
@@ -117,8 +125,8 @@
         </div>
       </div>
       <section class="panel ft-grow">
-        <div class="panel-body table-body ft-scroll ft-bottom">
-          <a-table class="ft-table" :columns="changeColumns" :data-source="changeRows" :loading="changeLoading"
+        <div class="panel-body table-body pt-body">
+          <a-table :class="['ft-table', { 'is-empty': !changeRows.length }]" :columns="changeColumns" :data-source="changeRows" :loading="changeLoading"
             row-key="id" size="middle" :pagination="changePagination" @change="onChangeTable">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'amount'">
@@ -142,6 +150,10 @@
               </template>
             </template>
           </a-table>
+          <div v-if="!changeRows.length" class="pt-empty-pagination">
+            <span class="ant-pagination-total-text">共 0 条</span>
+            <a-pagination :total="1" :current="1" :page-size="changeSize" show-size-changer disabled />
+          </div>
         </div>
       </section>
     </template>
@@ -159,8 +171,8 @@
         </div>
       </div>
       <section class="panel ft-grow">
-        <div class="panel-body table-body ft-scroll ft-bottom">
-          <a-table class="ft-table" :columns="socialColumns" :data-source="socialRows" :loading="socialLoading"
+        <div class="panel-body table-body pt-body">
+          <a-table :class="['ft-table', { 'is-empty': !socialRows.length }]" :columns="socialColumns" :data-source="socialRows" :loading="socialLoading"
             row-key="id" size="middle" :pagination="socialPagination" @change="onSocialTable">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'city'">{{ record.city || '—' }}</template>
@@ -188,6 +200,10 @@
               </template>
             </template>
           </a-table>
+          <div v-if="!socialRows.length" class="pt-empty-pagination">
+            <span class="ant-pagination-total-text">共 0 条</span>
+            <a-pagination :total="1" :current="1" :page-size="socialSize" show-size-changer disabled />
+          </div>
         </div>
       </section>
     </template>
@@ -196,14 +212,14 @@
     <a-drawer v-model:open="archiveViewDrawer" title="查看薪资档案" :width="640" @close="archiveViewDrawer = false">
       <a-spin :spinning="archiveViewLoading">
         <template v-if="archiveViewData">
-          <a-descriptions :column="2" bordered size="small">
+          <a-descriptions class="archive-detail-desc" :column="2" bordered size="small">
             <a-descriptions-item label="工号">{{ archiveViewData.empNo || '—' }}</a-descriptions-item>
             <a-descriptions-item label="姓名">{{ archiveViewData.name || '—' }}</a-descriptions-item>
             <a-descriptions-item label="部门">{{ archiveViewData.orgName || archiveViewData.orgCode || '—' }}</a-descriptions-item>
             <a-descriptions-item label="状态">{{ archiveViewData.statusText || (archiveViewData.employmentStatus === 'LEFT' ? '已离职' : '在职') }}</a-descriptions-item>
           </a-descriptions>
           <h4 class="sec-title">薪资组成（元）</h4>
-          <a-descriptions :column="2" bordered size="small">
+          <a-descriptions class="archive-detail-desc" :column="2" bordered size="small">
             <a-descriptions-item label="基本工资">{{ money(archiveViewData.baseSalary) }}</a-descriptions-item>
             <a-descriptions-item label="岗位工资">{{ money(archiveViewData.positionSalary) }}</a-descriptions-item>
             <a-descriptions-item label="补贴">{{ money(archiveViewData.allowance) }}</a-descriptions-item>
@@ -212,18 +228,10 @@
             <a-descriptions-item label="生效日期">{{ archiveViewData.effectiveFrom || '—' }}</a-descriptions-item>
           </a-descriptions>
           <h4 class="sec-title">工资卡信息</h4>
-          <a-descriptions :column="1" bordered size="small">
+          <a-descriptions class="archive-detail-desc" :column="1" bordered size="small">
             <a-descriptions-item label="工资卡号">{{ archiveViewData.bankAccount || '—' }}</a-descriptions-item>
             <a-descriptions-item label="开户行">{{ archiveViewData.bankName || '—' }}</a-descriptions-item>
             <a-descriptions-item label="支行">{{ archiveViewData.bankBranch || '—' }}</a-descriptions-item>
-          </a-descriptions>
-          <h4 class="sec-title">审批信息</h4>
-          <a-descriptions :column="2" bordered size="small">
-            <a-descriptions-item label="审批状态">
-              <a-tag :color="approvalTagColor(archiveViewData.approvalStatus)">{{ archiveViewData.approvalStatusText || '草稿' }}</a-tag>
-            </a-descriptions-item>
-            <a-descriptions-item label="提交人">{{ archiveViewData.applicantName || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="变更事由" :span="2">{{ archiveViewData.changeRemark || '—' }}</a-descriptions-item>
           </a-descriptions>
         </template>
       </a-spin>
@@ -271,34 +279,28 @@
     <a-drawer v-model:open="formDrawer" :title="form.id ? '编辑核算单' : '新建核算单'" :width="1020" @close="formDrawer = false">
       <a-form layout="vertical">
         <a-row :gutter="12">
-          <a-col :span="8"><a-form-item label="核算月份"><a-input v-model:value="form.period" placeholder="yyyy-MM" /></a-form-item></a-col>
-          <a-col :span="16"><a-form-item label="标题"><a-input v-model:value="form.title" placeholder="如 2026-12 薪资核算" /></a-form-item></a-col>
+          <a-col :span="8"><a-form-item label="核算月份" required><a-input v-model:value="form.period" placeholder="yyyy-MM" /></a-form-item></a-col>
+          <a-col :span="16"><a-form-item label="标题" required><a-input v-model:value="form.title" placeholder="如 2026-12 薪资核算" /></a-form-item></a-col>
         </a-row>
       </a-form>
       <div class="items-head">
         <span>薪资明细</span>
         <a-space>
-          <a-button size="small" type="primary" @click="fillFromArchive"><template #icon><import-outlined /></template>从薪资档案带入</a-button>
+          <a-button size="small" type="primary" :loading="archiveFilling" @click="fillFromArchive"><template #icon><import-outlined /></template>从薪资档案带入</a-button>
         </a-space>
       </div>
-      <a-table :columns="itemColumns" :data-source="form.items" row-key="rowKey" size="small" :pagination="false" :scroll="{ x: 2000 }">
+      <!-- 固定表体高度：横向滚动条固定在表格底部，无需滚到最下才能左右滑动 -->
+      <a-table class="item-table" :columns="itemColumns" :data-source="form.items" row-key="rowKey" size="small" :pagination="false" :scroll="{ x: 2500, y: 460 }">
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'employee'">
             <a-select v-model:value="record.employeeId" show-search :options="employeeOptions" :filter-option="filterOption"
               placeholder="选择员工" style="width:150px" @change="onItemEmployee(record)" />
           </template>
-          <template v-else-if="['base','position','allowance','performance','seniority','social','tax','otherDeduct'].includes(column.key)">
-            <a-input-number v-model:value="record[column.key]" :min="0" :precision="2" style="width:88px"
-              :placeholder="['social','tax'].includes(column.key) ? '自动' : ''" @change="recalc(record)" />
+          <template v-else-if="['base','position','allowance','performance','seniority','bonus','adjustment','social','tax','otherDeduct'].includes(column.key)">
+            <span :title="record[column.key] == null ? '' : String(record[column.key])">{{ money(record[column.key]) }}</span>
           </template>
-          <template v-else-if="column.key === 'socialDetail'">
-            <span :title="record.socialDetail" class="cell-ellipsis">{{ record.socialDetail || '—' }}</span>
-          </template>
-          <template v-else-if="column.key === 'bonus'">
-            <a-input-number v-model:value="record.bonus" :min="0" :precision="2" style="width:88px" @change="recalc(record)" />
-          </template>
-          <template v-else-if="column.key === 'adjustment'">
-            <a-input-number v-model:value="record.adjustment" :precision="2" style="width:88px" @change="recalc(record)" />
+          <template v-else-if="['pension','medical','unemployment','injury','maternity','housing'].includes(column.key)">
+            <span :title="record.socialDetail">{{ money(socialParts(record.socialDetail)[column.key as 'pension']) }}</span>
           </template>
           <template v-else-if="column.key === 'changeRemark'">
             <span :title="record.changeRemark" class="cell-ellipsis">{{ record.changeRemark || '—' }}</span>
@@ -323,8 +325,13 @@
         <span>实发合计：<b>{{ money(totals.net) }}</b></span>
       </div>
       <template #footer>
-        <a-space><a-button @click="formDrawer = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="savePayroll">保存</a-button></a-space>
+        <div class="form-drawer-footer">
+          <a-space>
+            <a-button @click="formDrawer = false">取消</a-button>
+            <a-button :loading="saving" @click="savePayroll">保存</a-button>
+            <a-button type="primary" :loading="submitting" @click="submitFromDrawer">提交</a-button>
+          </a-space>
+        </div>
       </template>
     </a-drawer>
 
@@ -422,14 +429,28 @@
             <a-descriptions-item label="应发合计">{{ money(detail.totalGross) }}</a-descriptions-item>
             <a-descriptions-item label="扣款合计">{{ money(detail.totalDeduct) }}</a-descriptions-item>
             <a-descriptions-item label="实发合计">{{ money(detail.totalNet) }}</a-descriptions-item>
-            <a-descriptions-item label="财务状态">{{ detail.financeStatus }}</a-descriptions-item>
+            <a-descriptions-item label="财务状态"><a-tag :color="financeStatusColor(detail.financeStatus)">{{ financeStatusName(detail.financeStatus) }}</a-tag></a-descriptions-item>
           </a-descriptions>
           <div v-if="detail.financeError" class="err-box">财务处理失败：{{ detail.financeError }}</div>
           <h4 class="sec-title">薪资明细</h4>
-          <a-table :columns="detailItemColumns" :data-source="detail.items || []" row-key="id" size="small" :pagination="false">
+          <!-- 固定表体高度：横向滚动条停在表格底部（抽屉内部），表头 nowrap 不堆叠 -->
+          <a-table class="detail-item-table" :columns="detailItemColumns" :data-source="detail.items || []" row-key="id" size="small"
+            :pagination="false" :scroll="{ x: 2500, y: 420 }">
             <template #bodyCell="{ column, record }">
-              <template v-if="['attendanceDeduct','gross','social','tax','otherDeduct','net'].includes(column.key)">
+              <template v-if="['base','position','allowance','performance','seniority','bonus','adjustment','attendanceDeduct','gross','social','tax','otherDeduct','net'].includes(column.key)">
                 {{ money(record[column.key]) }}
+              </template>
+              <template v-else-if="['pension','medical','unemployment','injury','maternity','housing'].includes(column.key)">
+                {{ money(socialParts(record.socialDetail)[column.key as 'pension']) }}
+              </template>
+              <template v-else-if="column.key === 'attendance'">
+                {{ record.actualDays ?? 0 }} / {{ record.shouldDays ?? 0 }} 天 · 缺勤 {{ record.absentMinutes ?? 0 }} 分钟
+              </template>
+              <template v-else-if="column.key === 'changeRemark'">
+                <span :title="record.changeRemark" class="cell-ellipsis">{{ record.changeRemark || '—' }}</span>
+              </template>
+              <template v-else-if="column.key === 'paymentStatus'">
+                {{ paymentStatusName(record.paymentStatus) }}
               </template>
             </template>
           </a-table>
@@ -499,8 +520,51 @@ function statusColor(s: string) {
   if (s === 'REJECTED' || s === 'FINANCE_FAILED') return 'red'
   return 'default'
 }
+function financeStatusName(s: string) {
+  return ({ SUCCESS: '成功', FAILED: '失败', FINANCE_FAILED: '失败', PENDING: '处理中' } as Record<string, string>)[s] || (s ? '失败' : '未开始')
+}
+function financeStatusColor(s: string) {
+  if (s === 'SUCCESS') return 'green'
+  if (s === 'PENDING') return 'processing'
+  if (s === 'FAILED' || s === 'FINANCE_FAILED') return 'red'
+  return 'default'
+}
 function money(v: unknown) {
   return Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+/** 从 socialDetail 解析全部险种分项，兼容后端字符串与旧造数 JSON 两种格式 */
+function socialParts(detail: unknown): {
+  pension: number; medical: number; unemployment: number
+  injury: number; maternity: number; housing: number
+} {
+  const out = { pension: 0, medical: 0, unemployment: 0, injury: 0, maternity: 0, housing: 0 }
+  const s = typeof detail === 'string' ? detail : ''
+  if (!s) return out
+  // 旧造数 JSON：{"养老":480.0,"医疗":120.0,...}
+  if (s.trim().startsWith('{')) {
+    try {
+      const o = JSON.parse(s)
+      out.pension = Number(o['养老'] || 0)
+      out.medical = Number(o['医疗'] || 0)
+      out.unemployment = Number(o['失业'] || 0)
+      out.injury = Number(o['工伤'] || 0)
+      out.maternity = Number(o['生育'] || 0)
+      out.housing = Number(o['公积金'] || 0)
+      return out
+    } catch { /* 解析失败则退回字符串匹配 */ }
+  }
+  // 后端字符串：养老480.00+医疗120.00+失业30.00+公积金420.00
+  const pick = (name: string) => {
+    const m = s.match(new RegExp(name + '([0-9.]+)'))
+    return m ? Number(m[1]) : 0
+  }
+  out.pension = pick('养老')
+  out.medical = pick('医疗')
+  out.unemployment = pick('失业')
+  out.injury = pick('工伤')
+  out.maternity = pick('生育')
+  out.housing = pick('公积金')
+  return out
 }
 function filterOption(input: string, option: any) {
   return String(option?.label || '').toLowerCase().includes(input.toLowerCase())
@@ -512,7 +576,7 @@ const employeeOptions = ref<Array<{ label: string; value: string }>>([])
 const employeeOrgMap = ref<Record<string, string>>({})
 async function loadEmployeeOptions() {
   try {
-    const res = await pageEmployees({ page: 1, size: 500 })
+    const res = await pageEmployees({ page: 1, size: 2000 })
     const list = res.list || []
     employeeOptions.value = list.map((e: any) => ({ label: `${e.name}（${e.empNo}）`, value: String(e.id) }))
     const map: Record<string, string> = {}
@@ -661,6 +725,7 @@ async function openArchive(record?: any, changeMode = false) {
   archiveDrawer.value = true
 }
 const saving = ref(false)
+const submitting = ref(false)
 /** submitAfter=true：保存后立即提交审批；变更模式固定走审批 */
 async function saveArchive(submitAfter = false) {
   if (!archiveForm.employeeId) { message.warning('请选择员工'); return }
@@ -961,9 +1026,12 @@ const pagination = computed(() => ({
   showSizeChanger: true, showTotal: (t: number) => `共 ${t} 条`
 }))
 const payrollColumns = [
-  { title: '单号', key: 'no', width: 170 }, { title: '核算月份', key: 'period', width: 110 },
-  { title: '标题', key: 'title' }, { title: '人数', key: 'headCount', width: 70 },
-  { title: '应发合计', key: 'totalGross', width: 120 }, { title: '实发合计', key: 'totalNet', width: 120 },
+  { title: '单号', dataIndex: 'no', key: 'no', width: 170 },
+  { title: '核算月份', dataIndex: 'period', key: 'period', width: 110 },
+  { title: '标题', dataIndex: 'title', key: 'title' },
+  { title: '人数', dataIndex: 'headCount', key: 'headCount', width: 70 },
+  { title: '应发合计', dataIndex: 'totalGross', key: 'totalGross', width: 120 },
+  { title: '实发合计', dataIndex: 'totalNet', key: 'totalNet', width: 120 },
   { title: '状态', key: 'status', width: 120 }, { title: '财务', key: 'finance', width: 100 },
   { title: '操作', key: 'action', width: 300 }
 ]
@@ -994,26 +1062,30 @@ const previousPeriod = computed(() => {
 })
 const form = reactive<any>({ id: '', period: '', title: '', items: [] })
 const formDrawer = ref(false)
+const archiveFilling = ref(false)
+const C = { align: 'center' as const }
 const itemColumns = [
   { title: '员工', key: 'employee', width: 160 },
-  { title: '基本', key: 'base', width: 92 }, { title: '岗位', key: 'position', width: 92 },
-  { title: '补贴', key: 'allowance', width: 92 }, { title: '绩效', key: 'performance', width: 92 },
-  { title: '工龄', key: 'seniority', width: 92 },
-  { title: '奖金/补发', key: 'bonus', width: 100 }, { title: '调整', key: 'adjustment', width: 90 },
+  { title: '基本', key: 'base', width: 92, ...C }, { title: '岗位', key: 'position', width: 92, ...C },
+  { title: '补贴', key: 'allowance', width: 92, ...C }, { title: '绩效', key: 'performance', width: 92, ...C },
+  { title: '工龄', key: 'seniority', width: 92, ...C },
+  { title: '奖金/补发', key: 'bonus', width: 100, ...C }, { title: '调整', key: 'adjustment', width: 90, ...C },
   { title: '异动事由', key: 'changeRemark', width: 160 },
-  { title: '实出勤/应出勤 · 缺勤分钟', key: 'attendance', width: 190 },
-  { title: '考勤扣款', key: 'attendanceDeduct', width: 110 },
-  { title: '应发', key: 'gross', width: 100 },
-  { title: '社保', key: 'social', width: 92 }, { title: '个税', key: 'tax', width: 92 },
-  { title: '社保分项', key: 'socialDetail', width: 160 },
-  { title: '其他扣款', key: 'otherDeduct', width: 100 }, { title: '实发', key: 'net', width: 100 },
-  { title: '操作', key: 'action', width: 100, fixed: 'right' }
+  { title: '实出勤/应出勤 · 缺勤分钟', key: 'attendance', width: 190, ...C },
+  { title: '考勤扣款', key: 'attendanceDeduct', width: 110, ...C },
+  { title: '应发', key: 'gross', width: 100, ...C },
+  { title: '养老', key: 'pension', width: 96, ...C }, { title: '医疗', key: 'medical', width: 96, ...C },
+  { title: '失业', key: 'unemployment', width: 96, ...C }, { title: '工伤', key: 'injury', width: 96, ...C },
+  { title: '生育', key: 'maternity', width: 96, ...C }, { title: '公积金', key: 'housing', width: 96, ...C },
+  { title: '社保合计', key: 'social', width: 100, ...C }, { title: '个税', key: 'tax', width: 92, ...C },
+  { title: '其他扣款', key: 'otherDeduct', width: 100, ...C }, { title: '实发', key: 'net', width: 100, ...C },
+  { title: '操作', key: 'action', width: 100, fixed: 'right', ...C }
 ]
 function blankItem(): any {
   return { rowKey: String(Date.now()) + Math.random(), employeeId: undefined, empNo: '', name: '',
     base: 0, position: 0, allowance: 0, performance: 0, seniority: 0,
-    bonus: null, adjustment: null, changeRemark: '',
-    social: null, socialDetail: '', tax: null, otherDeduct: 0, attendanceDeduct: 0,
+    bonus: 0, adjustment: 0, changeRemark: '',
+    social: 0, socialDetail: '', tax: 0, otherDeduct: 0, attendanceDeduct: 0,
     shouldDays: 0, actualDays: 0, leaveDays: 0, absentDays: 0, absentMinutes: 0,
     lateMinutes: 0, overtimeHours: 0, attendanceConfirmed: 0, gross: 0, net: 0 }
 }
@@ -1033,9 +1105,21 @@ async function openPayroll(record?: any) {
 async function fillFromArchive() {
   if (!form.period || !/^\d{4}-\d{2}$/.test(form.period)) { message.warning('请先填写核算月份 yyyy-MM'); return }
   if (!periodOperable(form.period)) { message.warning('仅支持次月 10 号及之后生成上个月核算单'); return }
+  archiveFilling.value = true
   try {
     const draft = await apiAttendanceDraft(form.period)
     form.title = draft?.title || form.title
+    // 档案带入的员工可能不在员工下拉前 500 条里，导致 a-select 回退显示原始 id；
+    // 用 draft 自带的姓名/工号补全选项，确保员工列始终显示「姓名（工号）」。
+    const extra = new Map<string, string>()
+    ;(draft?.items || []).forEach((it: any) => {
+      const id = String(it.employeeId || '')
+      if (id && it.name && !employeeOptions.value.some(o => o.value === id)) {
+        extra.set(id, `${it.name}（${it.empNo || ''}）`)
+      }
+    })
+    if (extra.size) employeeOptions.value = employeeOptions.value.concat(
+      Array.from(extra, ([value, label]) => ({ value, label })))
     form.items = (draft?.items || []).map((it: any, i: number) => ({
       ...it, rowKey: String(it.employeeId || i), id: undefined
     }))
@@ -1043,20 +1127,14 @@ async function fillFromArchive() {
     else message.success(`已带入 ${form.items.length} 人完整核算数据`)
   } catch (e: any) {
     message.error(e?.message || '带入失败，请检查当月考勤与薪资档案')
+  } finally {
+    archiveFilling.value = false
   }
 }
 function removeItem(index: number) { form.items.splice(index, 1) }
 function onItemEmployee(record: any) {
   const opt = employeeOptions.value.find(o => o.value === record.employeeId)
   if (opt) { const m = String(opt.label).match(/^(.*)（(.*)）$/); if (m) { record.name = m[1]; record.empNo = m[2] } }
-}
-function recalc(record: any) {
-  const gross = Number(record.base||0) + Number(record.position||0) + Number(record.allowance||0)
-    + Number(record.performance||0) + Number(record.seniority||0)
-    + Number(record.bonus||0) + Number(record.adjustment||0)
-  record.gross = Number(gross.toFixed(2))
-  record.net = Number((gross - (Number(record.social||0) + Number(record.tax||0)
-    + Number(record.otherDeduct||0) + Number(record.attendanceDeduct||0))).toFixed(2))
 }
 const totals = computed(() => form.items.reduce((acc: any, it: any) => {
   acc.gross += Number(it.gross||0)
@@ -1065,28 +1143,69 @@ const totals = computed(() => form.items.reduce((acc: any, it: any) => {
   return acc
 }, { gross: 0, deduct: 0, net: 0 }))
 
+/** 明细必填数值字段：不允许空、不允许负数（可为 0） */
+const ITEM_NUM_FIELDS: Array<[string, string]> = [
+  ['base', '基本工资'], ['position', '岗位工资'], ['allowance', '补贴'],
+  ['performance', '绩效'], ['seniority', '工龄'], ['bonus', '奖金/补发'],
+  ['adjustment', '调整'], ['social', '社保合计'], ['tax', '个税'],
+  ['otherDeduct', '其他扣款'], ['attendanceDeduct', '考勤扣款']
+]
+/** 提交/保存前统一校验：核算月份、标题必填；明细每个数值字段非空且>=0 */
+function validatePayrollForm(): boolean {
+  if (!form.period || !/^\d{4}-\d{2}$/.test(form.period)) { message.warning('请填写核算月份（yyyy-MM）'); return false }
+  if (!periodOperable(form.period)) { message.warning('仅支持次月 10 号及之后保存上个月核算单'); return false }
+  if (!form.title || !String(form.title).trim()) { message.warning('请填写标题'); return false }
+  if (!form.items.length) { message.warning('请至少添加一条薪资明细'); return false }
+  for (let idx = 0; idx < form.items.length; idx++) {
+    const it = form.items[idx]
+    const row = `第 ${idx + 1} 行`
+    if (!it.employeeId) { message.warning(`${row}请选择员工`); return false }
+    for (const [key, label] of ITEM_NUM_FIELDS) {
+      const raw = it[key]
+      if (raw === null || raw === undefined || raw === '' || Number.isNaN(Number(raw))) {
+        message.warning(`${row}${label}不能为空（可填 0）`); return false
+      }
+      if (Number(raw) < 0) { message.warning(`${row}${label}不能小于 0`); return false }
+    }
+  }
+  return true
+}
+function buildPayrollPayload() {
+  return {
+    id: form.id || undefined, period: form.period, title: form.title,
+    items: form.items.map((i: any) => ({
+      id: i.id || undefined, employeeId: i.employeeId, empNo: i.empNo, name: i.name, orgCode: i.orgCode,
+      base: Number(i.base || 0), position: Number(i.position || 0), allowance: Number(i.allowance || 0),
+      performance: Number(i.performance || 0), seniority: Number(i.seniority || 0),
+      bonus: Number(i.bonus || 0), adjustment: Number(i.adjustment || 0), changeRemark: i.changeRemark,
+      gross: i.gross, social: Number(i.social || 0), socialDetail: i.socialDetail, tax: Number(i.tax || 0),
+      otherDeduct: Number(i.otherDeduct || 0), attendanceDeduct: Number(i.attendanceDeduct || 0),
+      shouldDays: i.shouldDays, actualDays: i.actualDays, leaveDays: i.leaveDays,
+      absentDays: i.absentDays, absentMinutes: i.absentMinutes, lateMinutes: i.lateMinutes,
+      overtimeHours: i.overtimeHours, attendanceConfirmed: i.attendanceConfirmed,
+      net: i.net, bankAccount: i.bankAccount, bankName: i.bankName
+    }))
+  }
+}
 async function savePayroll() {
-  if (!form.period || !/^\d{4}-\d{2}$/.test(form.period)) { message.warning('请填写核算月份 yyyy-MM'); return }
-  if (!periodOperable(form.period)) { message.warning('仅支持次月 10 号及之后保存上个月核算单'); return }
-  if (!form.items.length || form.items.some((i: any) => !i.employeeId)) { message.warning('请为每行选择员工'); return }
+  if (!validatePayrollForm()) return
   saving.value = true
   try {
-    await apiSavePayroll({
-      id: form.id || undefined, period: form.period, title: form.title,
-      items: form.items.map((i: any) => ({
-        id: i.id || undefined, employeeId: i.employeeId, empNo: i.empNo, name: i.name, orgCode: i.orgCode,
-        base: i.base, position: i.position, allowance: i.allowance, performance: i.performance, seniority: i.seniority,
-        bonus: i.bonus, adjustment: i.adjustment, changeRemark: i.changeRemark,
-        gross: i.gross, social: i.social, socialDetail: i.socialDetail, tax: i.tax,
-        otherDeduct: i.otherDeduct, attendanceDeduct: i.attendanceDeduct,
-        shouldDays: i.shouldDays, actualDays: i.actualDays, leaveDays: i.leaveDays,
-        absentDays: i.absentDays, absentMinutes: i.absentMinutes, lateMinutes: i.lateMinutes,
-        overtimeHours: i.overtimeHours, attendanceConfirmed: i.attendanceConfirmed,
-        net: i.net, bankAccount: i.bankAccount, bankName: i.bankName
-      }))
-    })
+    await apiSavePayroll(buildPayrollPayload())
     message.success('已保存'); formDrawer.value = false; reload()
   } finally { saving.value = false }
+}
+/** 提交：先保存拿到单据 id，再直接提交审批 */
+async function submitFromDrawer() {
+  if (!validatePayrollForm()) return
+  submitting.value = true
+  try {
+    const saved = await apiSavePayroll(buildPayrollPayload())
+    const id = saved?.id || form.id
+    if (!id) { message.error('保存成功但未获取到单据编号，请稍后重试'); return }
+    await apiSubmit(id)
+    message.success('已保存并提交审批'); formDrawer.value = false; reload()
+  } finally { submitting.value = false }
 }
 async function submit(record: Payroll) {
   if (!periodOperable(record.period)) { message.warning('仅支持次月 10 号及之后提交上个月核算单'); return }
@@ -1102,14 +1221,35 @@ async function retry(record: Payroll) { await apiRetry(record.id); message.succe
 
 const detailDrawer = ref(false), detailLoading = ref(false), detail = ref<Payroll | null>(null)
 const detailItemColumns = [
-  { title: '工号', key: 'empNo', width: 90 }, { title: '姓名', key: 'name', width: 90 },
-  { title: '奖金/补发', key: 'bonus', width: 100 }, { title: '调整', key: 'adjustment', width: 90 },
-  { title: '异动事由', key: 'changeRemark', width: 180 },
-  { title: '考勤扣款', key: 'attendanceDeduct', width: 110 },
-  { title: '应发', key: 'gross', width: 110 }, { title: '社保', key: 'social', width: 90 },
-  { title: '个税', key: 'tax', width: 90 }, { title: '其他', key: 'otherDeduct', width: 90 },
-  { title: '实发', key: 'net', width: 110 }, { title: '发放状态', key: 'paymentStatus', width: 100 }
+  { title: '工号', dataIndex: 'empNo', key: 'empNo', width: 90 },
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 90 },
+  { title: '基本', dataIndex: 'base', key: 'base', width: 92, ...C },
+  { title: '岗位', dataIndex: 'position', key: 'position', width: 92, ...C },
+  { title: '补贴', dataIndex: 'allowance', key: 'allowance', width: 92, ...C },
+  { title: '绩效', dataIndex: 'performance', key: 'performance', width: 92, ...C },
+  { title: '工龄', dataIndex: 'seniority', key: 'seniority', width: 92, ...C },
+  { title: '奖金/补发', dataIndex: 'bonus', key: 'bonus', width: 100, ...C },
+  { title: '调整', dataIndex: 'adjustment', key: 'adjustment', width: 90, ...C },
+  { title: '异动事由', dataIndex: 'changeRemark', key: 'changeRemark', width: 160 },
+  { title: '实出勤/应出勤 · 缺勤分钟', key: 'attendance', width: 190, ...C },
+  { title: '考勤扣款', dataIndex: 'attendanceDeduct', key: 'attendanceDeduct', width: 110, ...C },
+  { title: '应发', dataIndex: 'gross', key: 'gross', width: 100, ...C },
+  { title: '养老', key: 'pension', width: 96, ...C },
+  { title: '医疗', key: 'medical', width: 96, ...C },
+  { title: '失业', key: 'unemployment', width: 96, ...C },
+  { title: '工伤', key: 'injury', width: 96, ...C },
+  { title: '生育', key: 'maternity', width: 96, ...C },
+  { title: '公积金', key: 'housing', width: 96, ...C },
+  { title: '社保合计', dataIndex: 'social', key: 'social', width: 100, ...C },
+  { title: '个税', dataIndex: 'tax', key: 'tax', width: 92, ...C },
+  { title: '其他扣款', dataIndex: 'otherDeduct', key: 'otherDeduct', width: 100, ...C },
+  { title: '实发', dataIndex: 'net', key: 'net', width: 100, ...C },
+  { title: '发放状态', dataIndex: 'paymentStatus', key: 'paymentStatus', width: 100, ...C }
 ]
+function paymentStatusName(s: string) {
+  const map: Record<string, string> = { NONE: '未发放', PAID: '已发放', SUCCESS: '已发放', FAILED: '发放失败', PENDING: '待发放' }
+  return map[s] || s || '—'
+}
 async function openDetail(record: Payroll) {
   detailDrawer.value = true; detailLoading.value = true
   try { detail.value = await payrollDetail(record.id) } finally { detailLoading.value = false }
@@ -1166,9 +1306,87 @@ onMounted(() => {
 .items-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; font-weight: 600; }
 .totals { display: flex; gap: 24px; margin-top: 12px; padding: 10px; background: #f5f5f5; border-radius: 4px; }
 .sec-title { margin: 16px 0 8px; font-size: 14px; }
+/* 档案查看抽屉三个描述块：固定布局 + 统一 label 宽度，让 label / 值各列上下对齐 */
+.archive-detail-desc :deep(.ant-descriptions-view table) { table-layout: fixed; width: 100%; }
+.archive-detail-desc :deep(.ant-descriptions-row > .ant-descriptions-item-label) {
+  width: 92px;
+  min-width: 92px;
+  white-space: nowrap;
+}
+.archive-detail-desc :deep(.ant-descriptions-row > .ant-descriptions-item-content) {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
 .err-box { color: #ff4d4f; background: #fff2f0; padding: 8px 12px; border-radius: 4px; margin-top: 12px; }
 .tip-box { color: #666; background: #f5f5f5; padding: 8px 12px; border-radius: 4px; font-size: 12px; }
 .cell-ellipsis { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .muted { color: #999; font-size: 12px; }
 .org-picker-tree { max-height: 360px; overflow: auto; border: 1px solid #f0f0f0; border-radius: 4px; padding: 8px; }
+
+/* ===== 四个页签表格：与「人员管理」一致的方案 =====
+   面板自身不滚动，wrapper→spin→table 链撑满并允许收缩，由 .ant-table-container 充当
+   唯一滚动容器；分页条是滚动区之外的 flex 尾项，因此滚动条止于分页条上边缘，
+   分页条与表格行物理分离——不再出现行文字透过分页条的「穿模」。 */
+.pt-body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* 覆盖 global.css 的 .panel-body{overflow:auto} */
+}
+.pt-body :deep(.ant-table-wrapper),
+.pt-body :deep(.ant-table-wrapper .ant-spin-nested-loading),
+.pt-body :deep(.ant-table-wrapper .ant-spin-container),
+.pt-body :deep(.ant-table-wrapper .ant-table) {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* 唯一滚动容器：滚动条只出现在数据区（表头 sticky 固定在顶部） */
+.pt-body :deep(.ant-table-wrapper .ant-table-container) {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: auto;
+}
+/* 分页条在滚动区之外，随 flex 链落到面板底部；取消 global.css 的 sticky/bottom */
+.pt-body :deep(.ant-table-wrapper .ant-table-pagination) {
+  flex: 0 0 auto;
+  position: static;
+  margin: 12px 0 0;
+  z-index: auto;
+}
+/* 空数据（total=0 时 antd 不渲染分页）：占位行撑满数据区，「暂无数据」居中铺满面板 */
+.pt-body :deep(.ant-table-wrapper.is-empty .ant-table-container table) { min-height: 100%; }
+.pt-body :deep(.ant-table-wrapper.is-empty .ant-table-placeholder > td) { vertical-align: middle; }
+/* 空数据时的替身分页条，与真实分页一样位于面板底部 */
+.pt-empty-pagination {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: var(--panel-bg, #fff);
+  border-top: 1px solid var(--panel-border, #eee);
+}
+.pt-empty-pagination .ant-pagination-total-text { margin-right: auto; }
+/* 表头贴在滚动区顶部；层级高于 sticky 操作列，数据行不会从表头/分页下方透出 */
+.pt-body :deep(.ant-table-container .ant-table-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--table-header-bg, var(--panel-bg));
+}
+.pt-body :deep(.ant-table-container .ant-table-thead > tr > th:last-child) { z-index: 5; }
+
+/* 新建核算单抽屉：底部按钮靠左；明细表固定表体高度使横向滚动条固定在表格底部 */
+.form-drawer-footer { text-align: left; width: 100%; }
+:deep(.ant-drawer .ant-drawer-footer) { text-align: left; }
+.item-table :deep(.ant-table-body) {
+  overflow: auto !important;
+  max-height: 460px !important;
+}
+.item-table :deep(.ant-table-header) {
+  background: var(--table-header-bg, #fafafa);
+}
 </style>

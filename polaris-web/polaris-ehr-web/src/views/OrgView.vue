@@ -84,7 +84,7 @@
             </a-tooltip>
           </span>
         </div>
-        <div class="panel-body table-body org-scroll ft-table" v-top-scrollbar style="--ft-min-width: 1640px">
+        <div class="panel-body table-body org-scroll ft-table" v-top-scrollbar style="--ft-min-width: 1740px">
           <a-spin :spinning="loading">
             <a-empty v-if="!listRows.length && !loading" description="还没有组织节点">
               <a-button v-if="canManage" type="primary" @click="openCreate(null)">
@@ -302,16 +302,35 @@
         </a-row>
         <a-row :gutter="12">
           <a-col :span="12">
+            <a-form-item label="所在城市" :required="cityCanEdit">
+              <a-select
+                v-if="cityCanEdit"
+                v-model:value="form.city"
+                :options="cityOptions"
+                placeholder="选择所在城市"
+                style="width: 100%"
+              />
+              <a-input v-else :value="form.city || '—'" disabled placeholder="自动带出上级城市" />
+              <div class="muted hint-line">
+                {{ cityCanEdit
+                  ? '二级单位在此设置城市，创建后不可修改。'
+                  : '城市由所属二级单位决定，自动带出上级城市，不可修改。' }}
+              </div>
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
             <a-form-item label="办公地点">
               <a-input v-model:value="form.address" :maxlength="255" placeholder="如：西安市高新区 3 号楼 5 层" />
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+        </a-row>
+        <a-row :gutter="12">
+          <a-col :span="12">
             <a-form-item label="编制人数">
               <a-input-number v-model:value="form.headcount" :min="0" :max="99999" style="width: 100%" placeholder="编制" />
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+          <a-col :span="12">
             <a-form-item label="同级排序">
               <a-input-number v-model:value="form.sort" :min="0" :max="9999" style="width: 100%" />
             </a-form-item>
@@ -405,6 +424,7 @@
         <a-descriptions-item label="直属在职">{{ viewNode.employeeCount ?? 0 }} 人</a-descriptions-item>
         <a-descriptions-item label="含下级人数">{{ viewNode.totalEmployeeCount ?? 0 }} 人</a-descriptions-item>
         <a-descriptions-item label="编制人数">{{ viewNode.headcount ?? '—' }}</a-descriptions-item>
+        <a-descriptions-item label="所在城市">{{ viewNode.city || '—' }}</a-descriptions-item>
         <a-descriptions-item label="办公地点">{{ viewNode.address || '—' }}</a-descriptions-item>
         <a-descriptions-item label="成本中心">{{ viewNode.costCenter || '—' }}</a-descriptions-item>
         <a-descriptions-item label="成立日期">{{ viewNode.establishDate || '—' }}</a-descriptions-item>
@@ -536,12 +556,14 @@ import {
 import {
   createOrg,
   deleteOrg,
+  dictOptions,
   orgLeaderChanges,
   orgTree,
   pageEmployees,
   setOrgLeader,
   setOrgStatus,
   updateOrg,
+  type DictOption,
   type EmployeeItem,
   type LeaderChange,
   type OrgNode,
@@ -765,6 +787,8 @@ const columns: any[] = [
   { title: '直属在职', key: 'employeeCount', width: 100, align: 'right' },
   { title: '含下级人数', key: 'total', width: 110, align: 'right' },
   { title: '编制人数', key: 'headcount', width: 100, align: 'right' },
+  // 所在城市：二级单位配置、下级按父链继承，前端只读展示（VO 已解析继承值）
+  { title: '所在城市', dataIndex: 'city', key: 'city', width: 100, ellipsis: true },
   { title: '办公地点', dataIndex: 'address', key: 'address', width: 180, ellipsis: true },
   { title: '成立日期', dataIndex: 'establishDate', key: 'establishDate', width: 110 },
   { title: '状态', key: 'status', width: 90 },
@@ -790,6 +814,7 @@ const form = reactive<{
   shortName: string
   code: string
   email: string
+  city: string
   address: string
   headcount: number | null
   costCenter: string
@@ -804,6 +829,7 @@ const form = reactive<{
   shortName: '',
   code: '',
   email: '',
+  city: '',
   address: '',
   headcount: null,
   costCenter: '',
@@ -811,6 +837,24 @@ const form = reactive<{
   phone: '',
   sort: 0,
   remark: ''
+})
+
+/* ---------- 所在城市字典（ehr.job_city）：二级单位新增时可选 ---------- */
+const cityDict = ref<DictOption[]>([])
+const cityOptions = computed(() => cityDict.value.map((d) => ({ label: d.label || d.value, value: d.value })))
+async function loadCityDict() {
+  cityDict.value = await dictOptions('ehr.job_city').catch(() => [])
+}
+
+/**
+ * 城市是否可编辑：仅「新建二级单位」时可选。
+ * 二级单位 = 上级是集团根节点（depth=1），新建节点 depth=2，后端才允许落 city。
+ * 其余情况：新建下级自动带出上级 city；编辑一律只读（后端 update 也只认 depth=2）。
+ */
+const cityCanEdit = computed(() => {
+  if (modalMode.value !== 'create') return false
+  const p = parentNode.value
+  return !!p && p.depth === 1
 })
 
 /* ---------- 负责人候选（只能选直接挂在当前部门的人，且仅试用期/在职） ---------- */
@@ -873,6 +917,7 @@ function resetForm() {
   form.shortName = ''
   form.code = ''
   form.email = ''
+  form.city = ''
   form.address = ''
   form.headcount = null
   form.costCenter = ''
@@ -890,6 +935,9 @@ function openCreate(parent: OrgNode | null) {
   form.parentId = parent ? parent.id : null
   form.type = parent?.allowedChildTypes?.[0]?.code || 'GROUP'
   form.sort = parent ? (parent.children?.length || 0) + 1 : 0
+  // 新建下级自动带出上级城市（VO 已是继承后的值）；新建集团（parent=null）留空。
+  // 只有新建二级单位时可改（cityCanEdit），其余只读。
+  form.city = parent?.city || ''
   modalOpen.value = true
 }
 
@@ -904,6 +952,7 @@ function openEdit(node: OrgNode) {
   form.shortName = node.shortName || ''
   form.code = node.code || ''
   form.email = node.email || ''
+  form.city = node.city || ''
   form.address = node.address || ''
   form.headcount = node.headcount == null ? null : node.headcount
   form.costCenter = node.costCenter || ''
@@ -924,6 +973,7 @@ async function submit() {
     name: form.name.trim(),
     shortName: form.shortName,
     email: form.email,
+    city: form.city,
     address: form.address,
     headcount: form.headcount,
     costCenter: form.costCenter,
@@ -1128,6 +1178,7 @@ async function doRemove(node: OrgNode) {
 
 onMounted(() => {
   load(false)
+  loadCityDict()
 })
 </script>
 

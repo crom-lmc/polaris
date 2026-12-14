@@ -51,9 +51,12 @@ const statusOptions = [
   { label: '待付款', value: 'PENDING' }, { label: '已支付', value: 'PAID' }, { label: '已取消', value: 'CANCELLED' }
 ]
 const columns = [
-  { title: '薪资单号', key: 'sourceDocNo', width: 180 }, { title: '付款单号', key: 'no', width: 180 },
-  { title: '付款抬头', key: 'party', width: 160 }, { title: '金额', key: 'amount', width: 130 },
-  { title: '付款事由', key: 'summary' }, { title: '状态', key: 'status', width: 100 },
+  { title: '薪资单号', dataIndex: 'sourceDocNo', key: 'sourceDocNo', width: 180, ellipsis: true },
+  { title: '付款单号', dataIndex: 'no', key: 'no', width: 180, ellipsis: true },
+  { title: '付款抬头', dataIndex: 'party', key: 'party', width: 160, ellipsis: true },
+  { title: '金额', dataIndex: 'amount', key: 'amount', width: 130, align: 'right' },
+  { title: '付款事由', dataIndex: 'summary', key: 'summary', ellipsis: true },
+  { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
   { title: '操作', key: 'action', width: 200 }
 ]
 

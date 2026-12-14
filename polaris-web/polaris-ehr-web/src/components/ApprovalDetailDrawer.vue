@@ -50,37 +50,6 @@
           </template>
         </section>
 
-        <!-- 提交人 / 提交时间 / 审批方案 -->
-        <section class="card">
-          <div class="card-title">提交信息 · 审批方案</div>
-          <a-descriptions :column="3" size="small" :colon="false" bordered class="desc">
-            <a-descriptions-item label="提交人">{{ detail.applicantName || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="提交时间">{{ fmtTime(detail.createdAt) || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="业务类型">{{ detail.bizName || detail.bizType || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="单据编号">{{ detail.bizNo || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="审批方案">
-              {{ detail.templateCode || '默认方案' }} · v{{ detail.templateVersion ?? 1 }}
-            </a-descriptions-item>
-            <a-descriptions-item label="流程规模">
-              {{ detail.totalStep || 0 }} 步 · {{ branchCount }} 条分支路径
-            </a-descriptions-item>
-          </a-descriptions>
-        </section>
-
-        <!-- 流转信息：主干步骤条 -->
-        <section class="card">
-          <div class="card-title">流转信息 · 主干</div>
-          <a-steps :current="currentStepIndex" size="small" label-placement="vertical" class="steps">
-            <a-step
-              v-for="s in flowMainSteps"
-              :key="s.key"
-              :title="s.name"
-              :status="stepStatus(s.state)"
-              :description="s.description"
-            />
-          </a-steps>
-        </section>
-
         <!-- 每个步骤的审批人 -->
         <section v-for="grp in taskGroups" :key="grp.key" class="card"
                  :class="{ 'branch-card': grp.depth > 0 }"
@@ -166,16 +135,35 @@ const applicantLabel = computed(() => {
   )
 })
 
+/** 标题模板变量：实例内置字段 + 表单快照字段（如薪资档案的 {name}） */
+function titleVar(key: string): string {
+  const inst = detail.value
+  const k = key.trim()
+  const builtIn: Record<string, string> = {
+    bizName: inst?.bizName || '',
+    applicantName: inst?.applicantName || '',
+    bizNo: inst?.bizNo || '',
+    title: inst?.title || ''
+  }
+  if (k in builtIn) return builtIn[k]
+  const v = values.value?.[k]
+  return v === undefined || v === null ? '' : String(v)
+}
+
 const title = computed(() => {
   const tpl = ctx.value?.page?.titleTpl
   const inst = detail.value
   if (!inst) return '审批详情'
   if (tpl) {
+    // 通用渲染 {xxx}：除内置字段外，从表单快照取值。薪资档案等配置用了 {name}，
+    // 之前只替换四个内置占位符，导致标题里直接显示「{name}」。
     return tpl
-      .replace('{bizName}', inst.bizName || '')
-      .replace('{applicantName}', inst.applicantName || '')
-      .replace('{bizNo}', inst.bizNo || '')
-      .replace('{title}', inst.title || '')
+      .replace(/\{([^{}]+)\}/g, (raw, key: string) => {
+        const v = titleVar(key)
+        return v === '' ? raw : v
+      })
+      .replace(/[·\-–、,，]\s*$/, '')
+      .trim()
   }
   // 默认标题：「张三发起的请假审批」；业务侧自定义了 title 且已含「发起」则原样用
   if (inst.title?.includes('发起')) return inst.title
@@ -226,26 +214,6 @@ const sections = computed<ApprovalPageSection[]>(() => {
 })
 
 const steps = computed(() => detail.value?.steps || [])
-/** 主干步骤条只画 depth=0 的步骤；分支子链在下方审批人卡片里按 depth 缩进展示 */
-const mainSteps = computed(() => steps.value.filter((s) => !s.depth))
-/** 主干流转条从「发起申请」开始：后端 steps 只含审批节点，发起人节点由前端补 */
-const flowMainSteps = computed(() => [
-  { key: '__applicant__', seq: 0, name: '发起申请', state: 'DONE' as const, description: '' },
-  ...mainSteps.value.map((s) => ({
-    ...s,
-    key: String(s.seq),
-    description: s.state === 'SKIPPED' ? '条件不满足，已跳过' : ''
-  }))
-])
-const branchCount = computed(() =>
-  new Set(steps.value.map((s) => s.branchPath || '').filter((p) => !!p)).size
-)
-/** 前置了发起人节点，索引整体右移一位；发起人恒为已完成 */
-const currentStepIndex = computed(() => {
-  const idx = flowMainSteps.value.findIndex((s) => s.state === 'CURRENT')
-  if (idx >= 0) return idx
-  return detail.value?.status === 1 ? flowMainSteps.value.length : 1
-})
 
 interface TaskGroup {
   key: string
@@ -431,9 +399,6 @@ function taskText(s?: number) {
 function taskColor(s?: number) {
   return ({ 0: 'processing', 1: 'green', 2: 'red', 3: 'default', 4: 'default', 9: 'blue' } as Record<number, string>)[s ?? -1] || 'default'
 }
-function stepStatus(state: string) {
-  return ({ DONE: 'finish', CURRENT: 'process', TODO: 'wait', SKIPPED: 'wait' } as Record<string, 'finish' | 'process' | 'wait'>)[state] || 'wait'
-}
 function modeText(mode?: string) {
   return ({ ANY: '或签（一人通过即可）', ALL: '会签（全部通过）', SEQ: '依次审批' } as Record<string, string>)[mode || ''] || ''
 }
@@ -548,10 +513,6 @@ watch(() => [props.open, props.instanceId], ([o, id]) => {
   font-weight: 600;
   margin-bottom: 10px;
 }
-.steps {
-  padding-top: 4px;
-}
-
 .branch-tag {
   font-size: 11px; line-height: 18px; margin: 0;
   background: rgba(99, 102, 241, .12); border-color: transparent; color: #6366f1;

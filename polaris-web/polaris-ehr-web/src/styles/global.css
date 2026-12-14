@@ -153,6 +153,14 @@ body {
   padding-right: 14px !important;
 }
 
+/* 抽屉内薪资明细表：表头与表体文字一律单行不堆叠；已有横向滚动条，超宽交给滚动，不要换行撑高行 */
+.item-table .ant-table-thead > tr > th,
+.detail-item-table .ant-table-thead > tr > th,
+.item-table .ant-table-tbody > tr > td,
+.detail-item-table .ant-table-tbody > tr > td {
+  white-space: nowrap;
+}
+
 .muted {
   color: var(--muted);
   font-size: 12px;

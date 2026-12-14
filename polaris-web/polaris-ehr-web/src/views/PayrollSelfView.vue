@@ -32,7 +32,7 @@
     <a-drawer v-model:open="detailDrawer" title="我的薪资明细" :width="620" @close="detailDrawer = false">
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
-          <a-descriptions :column="2" bordered size="small">
+          <a-descriptions class="detail-desc" :column="2" bordered size="small">
             <a-descriptions-item label="核算月份">{{ detail.period }}</a-descriptions-item>
             <a-descriptions-item label="薪资单号">{{ detail.no }}</a-descriptions-item>
             <a-descriptions-item label="发放时间">{{ detail.paidAt || '—' }}</a-descriptions-item>
@@ -48,7 +48,7 @@
             <a-button type="primary" :loading="confirming" @click="confirmCurrent">确认该月薪资</a-button>
           </div>
           <h4 class="sec-title">收入项</h4>
-          <a-descriptions :column="2" bordered size="small">
+          <a-descriptions class="detail-desc" :column="2" bordered size="small">
             <a-descriptions-item label="基本工资">{{ money(detail.base) }}</a-descriptions-item>
             <a-descriptions-item label="岗位工资">{{ money(detail.position) }}</a-descriptions-item>
             <a-descriptions-item label="补贴">{{ money(detail.allowance) }}</a-descriptions-item>
@@ -63,10 +63,17 @@
             <a-descriptions-item label="确认备注">{{ detail.confirmRemark }}</a-descriptions-item>
           </a-descriptions>
           <h4 class="sec-title">扣款项</h4>
-          <a-descriptions :column="2" bordered size="small">
+          <a-descriptions class="detail-desc" :column="2" bordered size="small">
             <a-descriptions-item label="社保（个人）">{{ money(detail.social) }}</a-descriptions-item>
             <a-descriptions-item label="个税（累计预扣）">{{ money(detail.tax) }}</a-descriptions-item>
-            <a-descriptions-item label="社保分项" :span="2">{{ detail.socialDetail || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="社保分项" :span="2">
+              <span v-if="socialItems.length" class="social-detail">
+                <template v-for="it in socialItems" :key="it.name">
+                  <span class="social-detail-name">{{ it.name }}</span><span class="social-detail-amt">{{ money(it.amount) }}</span>
+                </template>
+              </span>
+              <span v-else>—</span>
+            </a-descriptions-item>
             <a-descriptions-item label="考勤扣款">
               {{ money(detail.attendanceDeduct) }}
               <span v-if="detail.absentMinutes" class="muted">（缺勤 {{ detail.absentMinutes }} 分钟）</span>
@@ -97,14 +104,30 @@ const rows = ref<any[]>([]), loading = ref(false)
 const page = ref(1), size = ref(20), total = ref(0)
 const pagination = computed(() => ({ current: page.value, pageSize: size.value, total: total.value, showTotal: (t: number) => `共 ${t} 条` }))
 const columns = [
-  { title: '核算月份', key: 'period', width: 140 }, { title: '标题', key: 'title' },
-  { title: '薪资单号', key: 'no', width: 200 }, { title: '发放时间', key: 'paidAt', width: 190 },
-  { title: '确认状态', key: 'confirm', width: 110 }, { title: '操作', key: 'action', width: 150 }
+  { title: '核算月份', dataIndex: 'period', key: 'period', width: 140 },
+  { title: '标题', dataIndex: 'title', key: 'title' },
+  { title: '薪资单号', dataIndex: 'no', key: 'no', width: 200 },
+  { title: '发放时间', dataIndex: 'paidAt', key: 'paidAt', width: 190 },
+  { title: '确认状态', dataIndex: 'confirmStatus', key: 'confirm', width: 110 },
+  { title: '操作', key: 'action', width: 150 }
 ]
 
 function money(v: unknown) {
   return Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
+/** 社保分项是 JSON 字符串（如 {"养老":877.9,"医疗":192.47,"失业":42.17}），
+ *  解析成 {name, amount} 数组按两列对齐展示；兼容已是对象的场景，解析失败返回空。 */
+const socialItems = computed(() => {
+  const raw: any = detail.value?.socialDetail
+  if (!raw) return [] as { name: string; amount: number }[]
+  try {
+    const obj = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (!obj || typeof obj !== 'object') return []
+    return Object.keys(obj).map((name) => ({ name, amount: Number(obj[name]) || 0 }))
+  } catch {
+    return []
+  }
+})
 async function reload() {
   loading.value = true
   try {
@@ -164,4 +187,24 @@ onMounted(() => { reload(); openFromLink() })
 /* 无数据时让空状态占位行铺满内容区，避免「暂无数据」贴表头、下方大片留白 */
 .table-empty :deep(.ant-table-placeholder td) { height: calc(100vh - 210px); vertical-align: middle; }
 .table-empty :deep(.ant-table-placeholder .ant-empty) { margin: 0 auto; }
+/* 明细里三个描述区块（基本信息/收入项/扣款项）都是 column=2，即每行 4 格：
+   label / 值 / label / 值。默认 table 按内容自适应列宽，三个区块之间同一列会错位。
+   统一固定布局 + 固定 label 宽度，让 4 列上下严格对齐。 */
+.detail-desc :deep(.ant-descriptions-view table) { table-layout: fixed; width: 100%; }
+.detail-desc :deep(.ant-descriptions-row > .ant-descriptions-item-label) {
+  width: 92px;
+  min-width: 92px;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.detail-desc :deep(.ant-descriptions-row > .ant-descriptions-item-content) {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+/* 社保分项：险种名与金额两列上下对齐 */
+.social-detail { display: inline-grid; grid-template-columns: auto auto; column-gap: 24px; row-gap: 4px; }
+.social-detail-name { color: #666; }
+.social-detail-amt { text-align: right; }
 </style>
