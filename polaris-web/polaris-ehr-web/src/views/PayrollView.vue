@@ -176,7 +176,12 @@
             row-key="id" size="middle" :pagination="socialPagination" @change="onSocialTable">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'city'">{{ record.city || '—' }}</template>
-              <template v-if="column.key === 'base'">{{ money(record.base) }}</template>
+              <template v-if="column.key === 'base'">
+                <a-tooltip v-if="hasSocialBases(record)" :title="socialBaseText(record)">
+                  <span>分项配置</span>
+                </a-tooltip>
+                <span v-else>{{ money(record.base) }}</span>
+              </template>
               <template v-if="column.key === 'scope'">
                 {{ record.orgCode ? `${record.orgName || record.orgCode}（${record.orgCode}）` : '所有' }}
               </template>
@@ -190,12 +195,12 @@
               </template>
               <template v-if="column.key === 'action'">
                 <a-space :size="8">
-                  <template v-if="!record.orgCode"><span class="muted">内置基础配置</span></template>
-                  <template v-else>
-                    <a @click="openSocial(record)">编辑</a>
+                  <a @click="openSocial(record)">编辑</a>
+                  <template v-if="record.orgCode">
                     <a @click="toggleSocialStatus(record)">{{ record.status === 'ACTIVE' ? '停用' : '启用' }}</a>
                     <a style="color:#ff4d4f" @click="removeSocial(record)">删除</a>
                   </template>
+                  <span v-else class="muted">基础配置</span>
                 </a-space>
               </template>
             </template>
@@ -340,7 +345,8 @@
         <a-row :gutter="12">
           <a-col :span="12"><a-form-item label="参保城市（必填）">
             <a-select v-model:value="socialForm.city" show-search :options="cityOptions"
-              :filter-option="filterOption" placeholder="选择参保城市" />
+              :filter-option="filterOption" placeholder="选择参保城市"
+              :disabled="!!socialForm.id && !socialForm.orgCode" />
           </a-form-item></a-col>
           <a-col :span="12"><a-form-item label="部门（可选，留空=所有）">
             <a-input :value="socialOrgLabel" readonly placeholder="留空表示所有" style="width:calc(100% - 76px)" />
@@ -348,15 +354,25 @@
             <a v-if="socialForm.orgCode" style="margin-left:8px" @click="clearSocialOrg">清除</a>
           </a-form-item></a-col>
         </a-row>
-        <a-form-item label="社保/公积金申报基数"><a-input-number v-model:value="socialForm.base" :min="0" :precision="2" style="width:100%" /></a-form-item>
-        <a-row :gutter="12">
-          <a-col :span="8"><a-form-item label="养老个人比例"><a-input-number v-model:value="socialForm.pensionRate" :min="0" :max="1" :step="0.005" :precision="4" style="width:100%" /></a-form-item></a-col>
-          <a-col :span="8"><a-form-item label="医疗个人比例"><a-input-number v-model:value="socialForm.medicalRate" :min="0" :max="1" :step="0.005" :precision="4" style="width:100%" /></a-form-item></a-col>
-          <a-col :span="8"><a-form-item label="失业个人比例"><a-input-number v-model:value="socialForm.unemploymentRate" :min="0" :max="1" :step="0.005" :precision="4" style="width:100%" /></a-form-item></a-col>
-          <a-col :span="8"><a-form-item label="工伤个人比例"><a-input-number v-model:value="socialForm.injuryRate" :min="0" :max="1" :step="0.005" :precision="4" style="width:100%" /></a-form-item></a-col>
-          <a-col :span="8"><a-form-item label="生育个人比例"><a-input-number v-model:value="socialForm.maternityRate" :min="0" :max="1" :step="0.005" :precision="4" style="width:100%" /></a-form-item></a-col>
-          <a-col :span="8"><a-form-item label="公积金个人比例"><a-input-number v-model:value="socialForm.housingRate" :min="0" :max="1" :step="0.005" :precision="4" style="width:100%" /></a-form-item></a-col>
-        </a-row>
+        <a-form-item label="通用申报基数">
+          <a-input-number v-model:value="socialForm.base" :min="0" :precision="2" style="width:100%" />
+          <div class="field-hint">各险种基数留空时自动继承此基数</div>
+        </a-form-item>
+        <a-form-item label="各险种申报基数 / 个人比例">
+          <table class="social-base-table">
+            <thead><tr><th>险种</th><th>申报基数（留空继承）</th><th>个人比例</th><th>月扣款</th></tr></thead>
+            <tbody>
+              <tr v-for="item in socialItems" :key="item.key">
+                <td>{{ item.label }}</td>
+                <td><a-input-number v-model:value="socialForm[item.baseKey]" :min="0" :precision="2"
+                  :placeholder="`继承 ${money(socialForm.base)}`" style="width:100%" /></td>
+                <td><a-input-number v-model:value="socialForm[item.rateKey]" :min="0" :max="1"
+                  :step="0.005" :precision="4" style="width:100%" /></td>
+                <td class="amount-cell">{{ money(socialItemAmount(item)) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </a-form-item>
         <a-form-item label="备注"><a-textarea v-model:value="socialForm.remark" :rows="2" placeholder="选填" /></a-form-item>
       </a-form>
       <template #footer>
@@ -800,11 +816,31 @@ async function reloadSocial() {
 function onSocialTable(p: any) { socialPage.value = p.current || 1; socialSize.value = p.pageSize || 20; reloadSocial() }
 const socialDrawer = ref(false)
 const socialForm = reactive<any>({})
+const socialItems = [
+  { key: 'pension', label: '养老', baseKey: 'pensionBase', rateKey: 'pensionRate' },
+  { key: 'medical', label: '医疗', baseKey: 'medicalBase', rateKey: 'medicalRate' },
+  { key: 'unemployment', label: '失业', baseKey: 'unemploymentBase', rateKey: 'unemploymentRate' },
+  { key: 'injury', label: '工伤', baseKey: 'injuryBase', rateKey: 'injuryRate' },
+  { key: 'maternity', label: '生育', baseKey: 'maternityBase', rateKey: 'maternityRate' },
+  { key: 'housing', label: '公积金', baseKey: 'housingBase', rateKey: 'housingRate' }
+]
+function socialItemAmount(item: typeof socialItems[number]) {
+  const base = Number(socialForm[item.baseKey] ?? socialForm.base ?? 0)
+  const rate = Number(socialForm[item.rateKey] ?? 0)
+  return Math.round(base * rate * 100) / 100
+}
+function hasSocialBases(record: any) {
+  return socialItems.some((i) => record[i.baseKey] !== null && record[i.baseKey] !== undefined)
+}
+function socialBaseText(record: any) {
+  return socialItems.map((i) => `${i.label}${money(record[i.baseKey] ?? record.base)}`).join(' / ')
+}
 function openSocial(record?: any) {
   socialForm.id = record?.id || ''
   socialForm.city = record?.city || ''
   socialForm.orgCode = record?.orgCode || undefined
   socialForm.base = record?.base ?? 0
+  socialItems.forEach((i) => { socialForm[i.baseKey] = record?.[i.baseKey] ?? undefined })
   socialForm.pensionRate = record?.pensionRate ?? 0
   socialForm.medicalRate = record?.medicalRate ?? 0
   socialForm.unemploymentRate = record?.unemploymentRate ?? 0
@@ -874,6 +910,9 @@ function clearSocialOrg() {
 async function saveSocial() {
   if (!socialForm.city || !String(socialForm.city).trim()) { message.warning('参保城市必填'); return }
   if (!socialForm.base || Number(socialForm.base) < 0) { message.warning('请填写社保基数'); return }
+  if (socialItems.some((i) => socialForm[i.baseKey] != null && Number(socialForm[i.baseKey]) < 0)) {
+    message.warning('险种基数不能小于 0'); return
+  }
   const org = orgOptions.value.find((o) => o.value === socialForm.orgCode)
   saving.value = true
   try {
@@ -1322,6 +1361,12 @@ onMounted(() => {
 .tip-box { color: #666; background: #f5f5f5; padding: 8px 12px; border-radius: 4px; font-size: 12px; }
 .cell-ellipsis { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .muted { color: #999; font-size: 12px; }
+.field-hint { color: #999; font-size: 12px; margin-top: 4px; }
+.social-base-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.social-base-table th, .social-base-table td { border: 1px solid #f0f0f0; padding: 6px 8px; text-align: left; }
+.social-base-table th { background: #fafafa; color: #555; font-weight: 500; }
+.social-base-table td:nth-child(2), .social-base-table td:nth-child(3) { width: 34%; }
+.social-base-table .amount-cell { text-align: right; white-space: nowrap; color: #333; }
 .org-picker-tree { max-height: 360px; overflow: auto; border: 1px solid #f0f0f0; border-radius: 4px; padding: 8px; }
 
 /* ===== 四个页签表格：与「人员管理」一致的方案 =====

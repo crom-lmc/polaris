@@ -214,8 +214,15 @@ export interface SocialConfig {
   city: string
   orgCode: string
   orgName: string
-  /** 社保/公积金申报基数 */
+  /** 通用申报基数（各险种基数留空时继承） */
   base: number
+  /** 各险种申报基数，null/空 = 继承通用 base */
+  pensionBase?: number | null
+  medicalBase?: number | null
+  unemploymentBase?: number | null
+  injuryBase?: number | null
+  maternityBase?: number | null
+  housingBase?: number | null
   /** 个人缴纳比例，0.08 = 8% */
   pensionRate: number
   medicalRate: number
