@@ -13,6 +13,8 @@ import java.util.List;
 @Data
 public class TemplateDetailVO {
 
+    /** 模板ID：雪花ID必须转字符串返回，否则19位精度丢失导致前端回传查不到模板 */
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
     private String code;
     private String name;
