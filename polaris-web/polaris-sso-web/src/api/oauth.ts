@@ -15,6 +15,8 @@ export interface OAuthAuthorizeParams {
   state?: string
   codeChallenge?: string
   codeChallengeMethod?: string
+  /** web / app；App 走 PKCE 登录时传 app，签发进 JWT ct 声明 */
+  clientType?: string
 }
 
 /** 静默签发授权码，返回 redirectTo（应用回跳地址，已带 code & state） */

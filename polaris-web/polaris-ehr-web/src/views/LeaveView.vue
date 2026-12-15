@@ -87,6 +87,11 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <div class="row-actions">
+                <a
+                  v-if="record.status === 9 && record.mine && canApply"
+                  class="act"
+                  @click="openEditDraft(record)"
+                >编辑草稿</a>
                 <a v-if="store.can('leave:detail')" class="act" @click="openDetail(record)">{{ store.permName('leave:detail', '详情') }}</a>
                 <a
                   v-if="store.can('leave:approval-detail') && latestBriefForRow(record)"
@@ -119,6 +124,7 @@
       v-model:open="applyOpen"
       title="申请请假"
       :confirm-loading="saving"
+      :ok-button-props="{ loading: saving }"
       ok-text="提交申请"
       cancel-text="取消"
       width="560px"
@@ -266,6 +272,10 @@
           <a-textarea v-model:value="applyForm.reason" :rows="3" :maxlength="500" show-count />
         </a-form-item>
       </a-form>
+      <template #footer>
+        <a-button :loading="saving" @click="saveDraftApply">保存草稿</a-button>
+        <a-button type="primary" :loading="saving" @click="submitApply">提交申请</a-button>
+      </template>
     </a-modal>
 
     <a-modal
@@ -454,6 +464,7 @@ const page = ref(1)
 const size = ref(10)
 
 const statusFilterOptions = [
+  { value: 9, label: '草稿' },
   { value: 0, label: '待审批' },
   { value: 1, label: '已通过' },
   { value: 2, label: '已驳回' },
@@ -518,7 +529,7 @@ function onTableChange(p: any) {
 }
 
 function statusColor(status: number) {
-  return status === 0 ? 'orange' : status === 1 ? 'green' : status === 2 ? 'red' : status === 4 ? 'purple' : 'default'
+  return status === 9 ? 'default' : status === 0 ? 'orange' : status === 1 ? 'green' : status === 2 ? 'red' : status === 4 ? 'purple' : 'default'
 }
 
 function periodText(p?: string | null) {
@@ -545,6 +556,8 @@ function daysLabel(d: number | null | undefined) {
 /* ---------- 申请 ---------- */
 const applyOpen = ref(false)
 const saving = ref(false)
+/** 非 null 表示从列表「编辑草稿」进入，提交时带 draftId 删旧建新 */
+const editingDraftId = ref<string | null>(null)
 const applyForm = reactive<{
   leaveType: string
   range: string[] | undefined
@@ -826,6 +839,21 @@ function openApply() {
   }
 }
 
+/** 编辑草稿：复用新建初始化，再回填草稿字段，提交时带 draftId 删旧建新 */
+function openEditDraft(record: LeaveItem) {
+  openApply()
+  editingDraftId.value = record.id
+  applyForm.leaveType = record.leaveType
+  applyForm.range = [record.startDate, record.endDate]
+  applyForm.startTime = record.startTime || '09:00'
+  applyForm.endTime = record.endTime || '18:00'
+  applyForm.dayMode = record.dayMode || 'WORKDAY'
+  applyForm.reason = record.reason === '（草稿）' ? '' : record.reason
+  applyForm.delegateAccountId = record.delegateAccountId || undefined
+  applyForm.attachmentId = record.attachmentId || undefined
+  applyForm.attachmentIds = record.attachments?.map((a) => a.attachmentId) || (record.attachmentId ? [record.attachmentId] : [])
+}
+
 /** 证明附件上传：支持多选，逐个直传后端并收集附件ID */
 function customUpload(options: any) {
   const file = options.file as File
@@ -852,6 +880,43 @@ function onAttachmentRemove(file: any) {
   applyForm.attachmentIds = applyForm.attachmentIds.filter((x) => x !== id)
   attachmentFiles.value = attachmentFiles.value.filter((f) => f.uid !== id)
   applyForm.attachmentId = applyForm.attachmentIds[0]
+}
+
+/** 保存草稿：只校验最基本字段（类型/日期），跳过额度/重叠/转办等占用校验 */
+async function saveDraftApply() {
+  if (!applyForm.leaveType) {
+    message.warning('请选择请假类型')
+    return
+  }
+  if (!applyForm.range || applyForm.range.length !== 2) {
+    message.warning('请选择请假日期')
+    return
+  }
+  saving.value = true
+  try {
+    await applyLeave({
+      leaveType: applyForm.leaveType,
+      startDate: applyForm.range[0],
+      endDate: applyForm.range[1],
+      startTime: applyForm.startTime,
+      endTime: applyForm.endTime,
+      dayMode: applyForm.dayMode,
+      reason: applyForm.reason.trim() || '（草稿）',
+      attachmentId: applyForm.attachmentIds[0],
+      attachmentIds: [...applyForm.attachmentIds],
+      delegateAccountId: applyForm.delegateAccountId,
+      draft: true,
+      draftId: editingDraftId.value || undefined
+    })
+    message.success('草稿已保存')
+    applyOpen.value = false
+    editingDraftId.value = null
+    reload()
+  } catch (e: any) {
+    message.error(e?.message || '保存草稿失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 async function submitApply() {
@@ -908,10 +973,12 @@ async function submitApply() {
       reason: applyForm.reason.trim(),
       attachmentId: applyForm.attachmentIds[0],
       attachmentIds: [...applyForm.attachmentIds],
-      delegateAccountId: applyForm.delegateAccountId
+      delegateAccountId: applyForm.delegateAccountId,
+      draftId: editingDraftId.value || undefined
     })
     message.success('已提交，等待审批')
     applyOpen.value = false
+    editingDraftId.value = null
     reload()
   } catch (e: any) {
     message.error(e?.message || '提交失败')

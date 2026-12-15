@@ -56,7 +56,9 @@ onMounted(async () => {
       scope: q('scope') || undefined,
       state: q('state') || undefined,
       codeChallenge: q('code_challenge') || undefined,
-      codeChallengeMethod: q('code_challenge_method') || undefined
+      codeChallengeMethod: q('code_challenge_method') || undefined,
+      // App 通过 /authorize?client_type=app 声明来源，后端写入 JWT ct，审计可区分 web/app
+      clientType: q('client_type') || undefined
     })
     // replace：授权码一次性，不允许用户按返回键重放
     window.location.replace(res.data.redirectTo)

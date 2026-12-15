@@ -1057,6 +1057,10 @@ export function applyLeave(body: {
   attachmentIds?: string[]
   /** 审批转办人账户ID：部门负责人请假必填 */
   delegateAccountId?: string
+  /** true=只存草稿（不冻结额度、不发起审批） */
+  draft?: boolean
+  /** 草稿续提交时的原草稿单ID */
+  draftId?: string
 }) {
   return request.post<never, LeaveItem>('/api/ehr/leaves', body)
 }
@@ -1626,6 +1630,10 @@ export interface OvertimeBody {
   /** HH:mm，严格晚于 startTime */
   endTime: string
   reason?: string
+  /** true=只存草稿（不发起审批） */
+  draft?: boolean
+  /** 草稿续提交时的原草稿单ID */
+  draftId?: string
 }
 
 export const listOvertimes = (params: {

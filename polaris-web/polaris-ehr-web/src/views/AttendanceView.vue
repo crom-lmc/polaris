@@ -84,6 +84,11 @@
               </template>
               <template v-else-if="column.key === 'action'">
                 <div class="row-actions">
+                  <a
+                    v-if="record.status === 9 && record.mine && store.can('attendance:overtime:submit')"
+                    class="act"
+                    @click="openEditDraft(record)"
+                  >编辑草稿</a>
                   <a v-if="store.can('attendance:overtime:view')" class="act" @click="openOvertimeDetail(record)">{{ store.permName('attendance:overtime:view', '查看') }}</a>
                   <a v-if="store.can('attendance:overtime:approval-detail') && record.approvalInstanceId" class="act" @click="openApprovalDrawer(record.approvalInstanceId!)">{{ store.permName('attendance:overtime:approval-detail', '审批详情') }}</a>
                   <a-popconfirm
@@ -706,6 +711,10 @@
           <a-textarea v-model:value="form.reason" :rows="3" :maxlength="200" show-count />
         </a-form-item>
       </a-form>
+      <template #footer>
+        <a-button :loading="saving" @click="saveDraftApply">保存草稿</a-button>
+        <a-button type="primary" :loading="saving" @click="submitApply">提交审批</a-button>
+      </template>
     </a-modal>
 
     <!-- 加班审批详情抽屉 -->
@@ -1452,6 +1461,8 @@ watch(scope, (value) => {
 /* ---------- 提交加班 ---------- */
 const applyOpen = ref(false)
 const saving = ref(false)
+/** 非 null 表示从列表「编辑草稿」进入 */
+const editingDraftId = ref<string | null>(null)
 const form = reactive({
   workDate: dayjs().format('YYYY-MM-DD'),
   startTime: '',
@@ -1504,7 +1515,45 @@ function openApply() {
     reason: ''
   })
   preview.value = {}
+  editingDraftId.value = null
   applyOpen.value = true
+}
+
+/** 编辑草稿：回填字段，提交时带 draftId 删旧建新 */
+function openEditDraft(row: any) {
+  openApply()
+  editingDraftId.value = String(row.id)
+  form.workDate = row.workDate
+  form.startTime = row.startTime || ''
+  form.endTime = row.endTime || ''
+  form.reason = row.reason || ''
+}
+
+/** 保存草稿：只校验日期与时段格式，跳过 punch/重叠/有效时长校验 */
+async function saveDraftApply() {
+  if (!form.workDate) { message.warning('请选择加班日期'); return }
+  if (!form.startTime || !form.endTime) { message.warning('请选择开始与结束时间'); return }
+  saving.value = true
+  try {
+    await submitOvertime({
+      workDate: form.workDate,
+      startTime: form.startTime,
+      endTime: form.endTime,
+      reason: form.reason,
+      draft: true,
+      draftId: editingDraftId.value || undefined
+    })
+    message.success('草稿已保存')
+    applyOpen.value = false
+    editingDraftId.value = null
+    scope.value = isVisibleOvertimeScope('mine') ? 'mine' : visibleOvertimeScopes.value[0]?.value || ''
+    page.value = 1
+    await reload()
+  } catch (e: any) {
+    message.error(e?.message || '保存草稿失败')
+  } finally {
+    saving.value = false
+  }
 }
 
 async function submitApply() {
@@ -1519,10 +1568,12 @@ async function submitApply() {
       workDate: form.workDate,
       startTime: form.startTime,
       endTime: form.endTime,
-      reason: form.reason
+      reason: form.reason,
+      draftId: editingDraftId.value || undefined
     })
     message.success('加班审批已提交，请在审批中心跟进')
     applyOpen.value = false
+    editingDraftId.value = null
     scope.value = isVisibleOvertimeScope('mine') ? 'mine' : visibleOvertimeScopes.value[0]?.value || ''
     page.value = 1
     await reload()
@@ -2005,7 +2056,7 @@ function correctionTypeText(type?: string) {
 }
 
 function correctionStatusColor(status: number) {
-  return status === 0 ? 'orange' : status === 1 ? 'green' : status === 2 ? 'red' : 'default'
+  return status === 9 ? 'default' : status === 0 ? 'orange' : status === 1 ? 'green' : status === 2 ? 'red' : 'default'
 }
 
 async function loadCorrections() {
