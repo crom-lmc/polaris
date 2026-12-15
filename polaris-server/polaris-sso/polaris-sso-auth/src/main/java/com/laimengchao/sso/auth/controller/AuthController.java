@@ -158,6 +158,8 @@ public class AuthController {
                                             HttpServletResponse response) {
         Long accountId = accountClient.verifyEmail(req.getEmail(), "login", req.getCode());
         AuthUser user = accountClient.principal(accountId);
+        // 与账号密码登录一致：写入客户端类型，App 邮箱登录的令牌也带 ct=app
+        user.setClientType(req.getClientType());
         String sid = sessionService.create(user.getAccountId(), response);
         return R.ok(tokenService.issuePair(user, sid));
     }

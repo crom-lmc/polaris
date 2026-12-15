@@ -93,8 +93,12 @@ public class AttendanceServiceImpl implements AttendanceService {
             0, "待审批",
             1, "已通过",
             2, "已驳回",
-            3, "已撤销"
+            3, "已撤销",
+            9, "草稿"
     );
+
+    /** 草稿状态码：未发起审批，可编辑后续提交 */
+    private static final int STATUS_DRAFT = 9;
 
     private final OvertimeMapper overtimeMapper;
     private final AttendanceMonthMapper monthMapper;
@@ -125,6 +129,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     public OvertimeVO submit(OvertimeRequest req) {
         Employee emp = currentEmployee();
+        boolean draft = Boolean.TRUE.equals(req.getDraft());
         if (req.getWorkDate() == null) {
             throw new BizException(ErrorCode.PARAM_ERROR, "请选择加班日期");
         }
@@ -144,31 +149,46 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new BizException(ErrorCode.PARAM_ERROR, "加班时长不得少于 30 分钟");
         }
 
-        // 同一员工同一日期时段不可重叠（status ∈ 0/1 待审批或已通过都要拦）
-        checkOvertimeOverlap(emp.getId(), req.getWorkDate(), req.getStartTime(), req.getEndTime());
+        // 占用类校验（重叠 / punch / 有效时长）草稿跳过，提交才校验
+        if (!draft) {
+            // 同一员工同一日期时段不可重叠（status ∈ 0/1 待审批或已通过都要拦）
+            checkOvertimeOverlap(emp.getId(), req.getWorkDate(), req.getStartTime(), req.getEndTime());
+        }
 
         // 工作日历自动判定类型（要在 punch 校验之前，因为工作日与休息日 punch 规则不同）
         String dayType = calendarService.resolveDayType(req.getWorkDate());
 
-        // punch 校验：工作日 vs 休息日/节假日口径不同
-        validateOvertimePunch(emp.getId(), req.getWorkDate(), req.getStartTime(), req.getEndTime(), dayType);
+        if (!draft) {
+            // punch 校验：工作日 vs 休息日/节假日口径不同
+            validateOvertimePunch(emp.getId(), req.getWorkDate(), req.getStartTime(), req.getEndTime(), dayType);
+        }
 
         String type = "LEGAL_HOLIDAY".equals(dayType) ? "HOLIDAY"
                 : ("REST".equals(dayType) ? "RESTDAY" : "NORMAL");
 
         // 工作日：扣除当天正常工作时段 + 午休重叠分钟；休息日/节假日：全部算加班
         int overtimeMinutes = (overtimeMinutes(req.getStartTime(), req.getEndTime(), dayType, emp, req.getWorkDate()));
-        if (overtimeMinutes < 30) {
+        if (!draft && overtimeMinutes < 30) {
             throw new BizException(ErrorCode.PARAM_ERROR,
                     overtimeMinutes <= 0
                             ? "所选时段扣除工作时间后无有效加班分钟，请调整时段"
                             : "所选时段扣除工作时间后有效加班不足 30 分钟，无法计加班");
         }
         // 0.5 小时粒度向下取整：3.1h → 3.0h，3.9h → 3.5h，0.4h → 0（已被上面 <30 拦截）
-        BigDecimal hours = BigDecimal.valueOf((int) Math.floor(overtimeMinutes / 30.0) * 30)
+        // 草稿允许有效时长为负（未扣减工作时段），兜底 0
+        BigDecimal hours = BigDecimal.valueOf((int) Math.floor(Math.max(overtimeMinutes, 0) / 30.0) * 30)
                 .divide(new BigDecimal("60"), 1, RoundingMode.HALF_UP);
 
         SecurityUser user = currentUser();
+        // 草稿续提交：校验归属后删除旧草稿
+        if (req.getDraftId() != null) {
+            Overtime old = overtimeMapper.selectById(req.getDraftId());
+            if (old == null || !Integer.valueOf(STATUS_DRAFT).equals(old.getStatus())
+                    || !user.getAccountId().equals(old.getAccountId())) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "草稿不存在或无权提交");
+            }
+            overtimeMapper.deleteById(old.getId());
+        }
         Overtime o = new Overtime();
         o.setId(IdWorker.getId());
         o.setOvertimeNo(bizNoService.next("ehr_overtime"));
@@ -180,21 +200,24 @@ public class AttendanceServiceImpl implements AttendanceService {
         o.setHours(hours);
         o.setType(type);
         o.setReason(req.getReason() == null ? "" : req.getReason());
-        o.setStatus(0);
+        o.setStatus(draft ? STATUS_DRAFT : 0);
         o.setCreatedAt(LocalDateTime.now());
         overtimeMapper.insert(o);
 
-        BigDecimal monthTotal = approvedMonthHours(emp, o.getWorkDate()).add(o.getHours());
-        String bizType = monthTotal.compareTo(new BigDecimal("8")) > 0 || "HOLIDAY".equals(type)
-                ? BIZ_OVERTIME_HR : BIZ_OVERTIME;
-        approvalLauncher.launch(
-                () -> buildStart(o, emp, user, bizType, monthTotal),
-                instanceId -> { /* 实例号已退役：在途统一查审批中心 */ },
-                () -> overtimeMapper.update(null, new LambdaUpdateWrapper<Overtime>()
-                        .eq(Overtime::getId, o.getId())
-                        .eq(Overtime::getStatus, 0)
-                        .set(Overtime::getStatus, 3)
-                        .set(Overtime::getApproveNote, "发起审批失败，系统自动撤销")));
+        // 草稿不发起审批
+        if (!draft) {
+            BigDecimal monthTotal = approvedMonthHours(emp, o.getWorkDate()).add(o.getHours());
+            String bizType = monthTotal.compareTo(new BigDecimal("8")) > 0 || "HOLIDAY".equals(type)
+                    ? BIZ_OVERTIME_HR : BIZ_OVERTIME;
+            approvalLauncher.launch(
+                    () -> buildStart(o, emp, user, bizType, monthTotal),
+                    instanceId -> { /* 实例号已退役：在途统一查审批中心 */ },
+                    () -> overtimeMapper.update(null, new LambdaUpdateWrapper<Overtime>()
+                            .eq(Overtime::getId, o.getId())
+                            .eq(Overtime::getStatus, 0)
+                            .set(Overtime::getStatus, 3)
+                            .set(Overtime::getApproveNote, "发起审批失败，系统自动撤销")));
+        }
         Overtime fresh = overtimeMapper.selectById(o.getId());
         return toVO(fresh == null ? o : fresh, user, true);
     }
@@ -429,6 +452,22 @@ public class AttendanceServiceImpl implements AttendanceService {
                 .eq(Overtime::getId, id)
                 .eq(Overtime::getStatus, 0)
                 .set(Overtime::getStatus, 3));
+    }
+
+    @Override
+    public void deleteDraft(Long id) {
+        SecurityUser user = currentUser();
+        Overtime o = overtimeMapper.selectById(id);
+        if (o == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "加班申请不存在");
+        }
+        if (!user.getAccountId().equals(o.getAccountId())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能删除自己的加班草稿");
+        }
+        if (o.getStatus() == null || o.getStatus() != STATUS_DRAFT) {
+            throw new BizException(EhrErrorCode.LEAVE_STATE_INVALID, "只有草稿可以删除");
+        }
+        overtimeMapper.deleteById(id);
     }
 
     /** 我的 / 团队 / 全部列表；功能权限与数据范围同时生效，避免越权。 */

@@ -110,7 +110,11 @@ public class LeaveServiceImpl implements LeaveService {
             1, "已通过",
             2, "已驳回",
             3, "已撤销",
-            4, "已销假");
+            4, "已销假",
+            9, "草稿");
+
+    /** 草稿状态码：未冻结额度、未发起审批，可编辑后续提交 */
+    private static final int STATUS_DRAFT = 9;
 
     private final LeaveMapper leaveMapper;
     private final EmployeeMapper employeeMapper;
@@ -246,6 +250,7 @@ public class LeaveServiceImpl implements LeaveService {
     public LeaveVO apply(LeaveApplyRequest req) {
         SecurityUser user = currentUser();
         Employee emp = currentEmployee();
+        boolean draft = Boolean.TRUE.equals(req.getDraft());
         // 只有已正式入职（试用期 / 在职）且尚未进入离职流程的人能请假
         EmployeeStatus status = EmployeeStatus.of(emp.getStatus());
         if (status == null || !status.isWorking()) {
@@ -271,13 +276,13 @@ public class LeaveServiceImpl implements LeaveService {
                         (city == null || city.isBlank() ? "当前员工未配置所属城市" : "城市「" + city + "」")
                                 + "未配置" + typeName(type) + "天数，请联系 HR 在埋点配置中维护");
             }
-            // 产假仅女性、陪产假仅男性
-            if (LeaveCityPolicyServiceImpl.TYPE_MATERNITY.equals(type)
+            // 产假仅女性、陪产假仅男性（草稿跳过）
+            if (!draft && LeaveCityPolicyServiceImpl.TYPE_MATERNITY.equals(type)
                     && !Integer.valueOf(2).equals(emp.getGender())) {
                 throw new BizException(EhrErrorCode.LEAVE_RULE_INVALID,
                         emp.getGender() == null ? "员工档案性别未知，请先完善身份证信息" : "产假仅限女性员工申请");
             }
-            if (LeaveCityPolicyServiceImpl.TYPE_PATERNITY.equals(type)
+            if (!draft && LeaveCityPolicyServiceImpl.TYPE_PATERNITY.equals(type)
                     && !Integer.valueOf(1).equals(emp.getGender())) {
                 throw new BizException(EhrErrorCode.LEAVE_RULE_INVALID,
                         emp.getGender() == null ? "员工档案性别未知，请先完善身份证信息" : "陪产假仅限男性员工申请");
@@ -307,41 +312,45 @@ public class LeaveServiceImpl implements LeaveService {
                     start, startPeriod, startTime, end, endPeriod, endTime, dayMode);
             days = calc.days();
         }
-        if (days.compareTo(nvl(rule.getMinDays())) < 0) {
-            throw new BizException(EhrErrorCode.LEAVE_LEAVE_DAYS_INVALID,
-                    "该请假类型最少请 " + rule.getMinDays() + " 天（当前 " + days + " 天）");
+        if (!draft) {
+            if (days.compareTo(nvl(rule.getMinDays())) < 0) {
+                throw new BizException(EhrErrorCode.LEAVE_LEAVE_DAYS_INVALID,
+                        "该请假类型最少请 " + rule.getMinDays() + " 天（当前 " + days + " 天）");
+            }
+            if (rule.getMaxDaysPerRequest() != null && days.compareTo(rule.getMaxDaysPerRequest()) > 0) {
+                throw new BizException(EhrErrorCode.LEAVE_LEAVE_DAYS_INVALID,
+                        "该请假类型单次最多 " + rule.getMaxDaysPerRequest() + " 天（当前 " + days + " 天）");
+            }
+            // 补请与提前申请限制（草稿跳过）
+            LocalDate today = LocalDate.now();
+            int allowPast = rule.getAllowPastDays() == null ? 0 : rule.getAllowPastDays();
+            if (start.isBefore(today.minusDays(allowPast))) {
+                throw new BizException(EhrErrorCode.LEAVE_RULE_INVALID,
+                        allowPast <= 0 ? "不允许补请历史日期" : "最多允许补请 " + allowPast + " 天内的日期");
+            }
+            int notice = rule.getMinNoticeDays() == null ? 0 : rule.getMinNoticeDays();
+            if (notice > 0 && ChronoUnit.DAYS.between(today, start) < notice) {
+                throw new BizException(EhrErrorCode.LEAVE_RULE_INVALID,
+                        "该请假类型需提前 " + notice + " 天申请");
+            }
         }
-        if (rule.getMaxDaysPerRequest() != null && days.compareTo(rule.getMaxDaysPerRequest()) > 0) {
-            throw new BizException(EhrErrorCode.LEAVE_LEAVE_DAYS_INVALID,
-                    "该请假类型单次最多 " + rule.getMaxDaysPerRequest() + " 天（当前 " + days + " 天）");
-        }
-        // 补请与提前申请限制
-        LocalDate today = LocalDate.now();
-        int allowPast = rule.getAllowPastDays() == null ? 0 : rule.getAllowPastDays();
-        if (start.isBefore(today.minusDays(allowPast))) {
-            throw new BizException(EhrErrorCode.LEAVE_RULE_INVALID,
-                    allowPast <= 0 ? "不允许补请历史日期" : "最多允许补请 " + allowPast + " 天内的日期");
-        }
-        int notice = rule.getMinNoticeDays() == null ? 0 : rule.getMinNoticeDays();
-        if (notice > 0 && ChronoUnit.DAYS.between(today, start) < notice) {
-            throw new BizException(EhrErrorCode.LEAVE_RULE_INVALID,
-                    "该请假类型需提前 " + notice + " 天申请");
-        }
-        // 附件：规则要求必传；不要求时带了也要校验归属与业务类型
-        List<Attachment> attachments = resolveAttachments(req, rule, days, user.getAccountId());
-        // 部门负责人请假必须指定审批转办人；类型规则也支持强制转办
+        // 附件：规则要求必传；不要求时带了也要校验归属与业务类型（草稿跳过必传校验）
+        List<Attachment> attachments = resolveAttachments(req, rule, days, user.getAccountId(), draft);
+        // 部门负责人请假必须指定审批转办人；类型规则也支持强制转办（草稿跳过强制校验）
         Long delegateAccountId = resolveDelegate(req.getDelegateAccountId(), emp, user,
-                Integer.valueOf(1).equals(rule.getNeedDelegate()));
+                !draft && Integer.valueOf(1).equals(rule.getNeedDelegate()));
         String delegateName = "";
         if (delegateAccountId != null) {
             Employee delegate = employeeMapper.selectOne(new LambdaQueryWrapper<Employee>()
                     .eq(Employee::getAccountId, delegateAccountId).last("limit 1"));
             delegateName = nvl(delegate == null ? null : delegate.getName());
         }
-        // 同一员工同一时间段不可重叠（按精确到半小时的起止时间判断）
-        checkOverlap(user.getAccountId(), start, startPeriod, startTime, end, endPeriod, endTime);
-        // 婚假、产假/陪产假等一次性假期：已有在途 / 已通过 / 已销假单据时不可再次申请
-        if (Integer.valueOf(1).equals(rule.getOneTimeOnly())) {
+        // 同一员工同一时间段不可重叠（按精确到半小时的起止时间判断）；草稿不占用，跳过
+        if (!draft) {
+            checkOverlap(user.getAccountId(), start, startPeriod, startTime, end, endPeriod, endTime);
+        }
+        // 婚假、产假/陪产假等一次性假期：已有在途 / 已通过 / 已销假单据时不可再次申请；草稿跳过
+        if (!draft && Integer.valueOf(1).equals(rule.getOneTimeOnly())) {
             Long applied = leaveMapper.selectCount(new LambdaQueryWrapper<LeaveRequest>()
                     .eq(LeaveRequest::getAccountId, user.getAccountId())
                     .eq(LeaveRequest::getLeaveType, type)
@@ -372,9 +381,20 @@ public class LeaveServiceImpl implements LeaveService {
         leave.setAttachmentId(attachments.isEmpty() ? null : attachments.get(0).getId());
         leave.setDelegateAccountId(delegateAccountId);
         leave.setDelegateName(delegateName);
-        leave.setStatus(0);
+        leave.setStatus(draft ? STATUS_DRAFT : 0);
         // ① 本地写入独立提交（请假单 + 附件绑定 + 额度冻结同一事务，余额不足整单回滚）
         approvalLauncher.inTx(() -> {
+            // 草稿续提交：校验归属后删除旧草稿，再落正式单
+            if (req.getDraftId() != null) {
+                LeaveRequest old = leaveMapper.selectById(req.getDraftId());
+                if (old == null || old.getStatus() == null || old.getStatus() != STATUS_DRAFT
+                        || !user.getAccountId().equals(old.getAccountId())) {
+                    throw new BizException(EhrErrorCode.LEAVE_STATE_INVALID, "草稿不存在或无权提交");
+                }
+                attachmentMapper.delete(new LambdaQueryWrapper<LeaveAttachment>()
+                        .eq(LeaveAttachment::getLeaveId, old.getId()));
+                leaveMapper.deleteById(old.getId());
+            }
             leaveMapper.insert(leave);
             for (Attachment a : attachments) {
                 attachmentService.bind(a.getId(), "LEAVE", leave.getId());
@@ -384,23 +404,29 @@ public class LeaveServiceImpl implements LeaveService {
                 la.setFileName(a.getFileName() == null ? "" : a.getFileName());
                 attachmentMapper.insert(la);
             }
-            quotaService.freezeForLeave(leave, user.getAccountId());
+            // 草稿不冻结额度，提交才冻结
+            if (!draft) {
+                quotaService.freezeForLeave(leave, user.getAccountId());
+            }
         });
 
-        // ②③ 远程发起 + 条件回写（发起确认失败时会把这张单自动撤销）
-        approvalLauncher.launch(
-                () -> buildLeaveStart(leave, emp, user),
-                instanceId -> { /* 实例号已退役：在途判断统一查审批中心 */ },
-                () -> {
-                    int n = leaveMapper.update(null, new LambdaUpdateWrapper<LeaveRequest>()
-                            .eq(LeaveRequest::getId, leave.getId())
-                            .eq(LeaveRequest::getStatus, 0)
-                            .set(LeaveRequest::getStatus, 3));
-                    if (n > 0) {
-                        attachmentMapper.delete(new LambdaQueryWrapper<LeaveAttachment>()
-                                .eq(LeaveAttachment::getLeaveId, leave.getId()));
-                    }
-                });
+        // 草稿不发起审批
+        if (!draft) {
+            // ②③ 远程发起 + 条件回写（发起确认失败时会把这张单自动撤销）
+            approvalLauncher.launch(
+                    () -> buildLeaveStart(leave, emp, user),
+                    instanceId -> { /* 实例号已退役：在途判断统一查审批中心 */ },
+                    () -> {
+                        int n = leaveMapper.update(null, new LambdaUpdateWrapper<LeaveRequest>()
+                                .eq(LeaveRequest::getId, leave.getId())
+                                .eq(LeaveRequest::getStatus, 0)
+                                .set(LeaveRequest::getStatus, 3));
+                        if (n > 0) {
+                            attachmentMapper.delete(new LambdaQueryWrapper<LeaveAttachment>()
+                                    .eq(LeaveAttachment::getLeaveId, leave.getId()));
+                        }
+                    });
+        }
 
         // 实例可能在 start() 内当场终态并同步回调，重新读一次拿真实业务状态
         LeaveRequest fresh = leaveMapper.selectById(leave.getId());
@@ -541,12 +567,27 @@ public class LeaveServiceImpl implements LeaveService {
         return toVO(leave, user);
     }
 
+    @Override
+    public void deleteDraft(Long id) {
+        SecurityUser user = currentUser();
+        LeaveRequest leave = require(id);
+        if (!user.getAccountId().equals(leave.getAccountId())) {
+            throw new BizException(EhrErrorCode.LEAVE_NOT_APPLICANT, "只能删除自己的请假草稿");
+        }
+        if (leave.getStatus() == null || leave.getStatus() != STATUS_DRAFT) {
+            throw new BizException(EhrErrorCode.LEAVE_STATE_INVALID, "只有草稿可以删除");
+        }
+        leaveMapper.deleteById(id);
+        attachmentMapper.delete(new LambdaQueryWrapper<LeaveAttachment>()
+                .eq(LeaveAttachment::getLeaveId, id));
+    }
+
     /**
      * 解析证明材料：新旧字段合并去重；附件必须属于当前账号且业务类型为 LEAVE / TEMP。
      * 是否强制上传由「attachment_required=1 且请假小时数 ≥ proof_min_hours」决定。
      */
     private List<Attachment> resolveAttachments(LeaveApplyRequest req, LeaveTypeRule rule,
-                                                BigDecimal days, Long accountId) {
+                                                BigDecimal days, Long accountId, boolean skipRequired) {
         Set<Long> ids = new LinkedHashSet<>();
         if (req.getAttachmentIds() != null) {
             for (Long id : req.getAttachmentIds()) {
@@ -569,7 +610,7 @@ public class LeaveServiceImpl implements LeaveService {
         }
         BigDecimal minHours = rule.getProofMinHours() == null ? BigDecimal.ZERO : rule.getProofMinHours();
         BigDecimal hours = days.multiply(DEFAULT_WORK_HOURS);
-        if (Integer.valueOf(1).equals(rule.getAttachmentRequired())
+        if (!skipRequired && Integer.valueOf(1).equals(rule.getAttachmentRequired())
                 && hours.compareTo(minHours) >= 0 && attachments.isEmpty()) {
             throw new BizException(EhrErrorCode.LEAVE_ATTACHMENT_REQUIRED, "该请假类型需上传证明材料");
         }

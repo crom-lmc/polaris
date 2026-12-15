@@ -44,4 +44,10 @@ public class LeaveApplyRequest {
 
     /** 审批转办人账户ID：部门负责人请假必填，其他人可选 */
     private Long delegateAccountId;
+
+    /** true=只存草稿（不冻结额度、不发起审批），false/缺省=正式提交 */
+    private Boolean draft;
+
+    /** 草稿续提交时的原草稿单ID：校验通过后删除旧草稿再新建正式单 */
+    private Long draftId;
 }

@@ -12,6 +12,7 @@ import com.laimengchao.sso.ehr.module.leave.vo.LeaveVO;
 import com.laimengchao.sso.ehr.security.Permit;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,6 +53,14 @@ public class AdminLeaveController {
     @Permit(PermissionCodes.LEAVE_MINE_CANCEL)
     public R<LeaveVO> cancel(@PathVariable Long id) {
         return R.ok(leaveService.cancel(id));
+    }
+
+    /** 删除本人未提交的草稿（状态 9），复用申请权限码，不新增按钮权限 */
+    @DeleteMapping("/{id}")
+    @Permit(PermissionCodes.LEAVE_MINE_APPLY)
+    public R<Void> deleteDraft(@PathVariable Long id) {
+        leaveService.deleteDraft(id);
+        return R.ok();
     }
 
     /** 提前返岗销假：按实际返岗日期重算天数并退回额度 */

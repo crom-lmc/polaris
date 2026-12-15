@@ -9,6 +9,7 @@ import com.laimengchao.sso.ehr.module.attendance.vo.OvertimePreviewVO;
 import com.laimengchao.sso.ehr.module.attendance.vo.OvertimeVO;
 import com.laimengchao.sso.ehr.security.Permit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,6 +56,14 @@ public class AttendanceController {
     @Permit(PermissionCodes.ATTENDANCE_OVERTIME_CANCEL)
     public R<Void> cancel(@PathVariable Long id) {
         attendanceService.cancel(id);
+        return R.ok();
+    }
+
+    /** 删除本人未提交的加班草稿（状态 9），复用申请权限码 */
+    @DeleteMapping("/overtimes/{id}")
+    @Permit(PermissionCodes.ATTENDANCE_OVERTIME_SUBMIT)
+    public R<Void> deleteDraft(@PathVariable Long id) {
+        attendanceService.deleteDraft(id);
         return R.ok();
     }
 

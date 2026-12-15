@@ -19,6 +19,9 @@ public interface AttendanceService {
 
     void cancel(Long id);
 
+    /** 删除本人未提交的加班草稿（状态 9）：草稿未发起审批、未结算调休。 */
+    void deleteDraft(Long id);
+
     /** 我的 / 团队 / 全部列表；功能权限与数据范围同时生效，避免越权。 */
     R.Page<OvertimeVO> list(String scope, Long employeeId, String month, int page, int size);
 
