@@ -43,6 +43,14 @@ polaris-web/polaris-*/dist.old-*/
 # 设计稿宿主：仅本地预览，不入库
 polaris-web/polaris-design-web/
 
+# ============ App polaris-app (uni-app) ============
+# 工程内 .gitignore 已覆盖 node_modules / dist / unpackage；此处仅保留通用打包产物
+polaris-app/dist/
+polaris-app/unpackage/
+polaris-app/node_modules/
+*.jks
+*.keystore
+
 # ============ 通用 ============
 # 本地工作记忆（rules/skills 仍入库，memory 不入库）
 .workbuddy/memory/
