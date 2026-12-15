@@ -28,6 +28,8 @@ export interface AuditEvent {
   result?: string
   clientIp?: string
   userAgent?: string
+  /** 客户端来源：web / app（存量数据为 web） */
+  clientType?: 'web' | 'app' | string
   createdAt: string
 }
 
@@ -65,6 +67,7 @@ export function fetchAuditEvents(params: {
   operator?: string
   httpMethod?: string
   result?: string
+  clientType?: string
   startDate?: string
   endDate?: string
 }) {
@@ -79,6 +82,7 @@ export function exportAuditEvents(params: {
   operator?: string
   httpMethod?: string
   result?: string
+  clientType?: string
   startDate?: string
   endDate?: string
   purpose?: string

@@ -11,6 +11,7 @@
       <a-select v-model:value="app" style="width: 190px" :options="appOptions" @change="handleSearch" />
       <a-select v-model:value="category" style="width: 150px" :options="categoryOptions" @change="handleSearch" />
       <a-select v-model:value="result" style="width: 120px" :options="resultOptions" @change="handleSearch" />
+      <a-select v-model:value="clientType" style="width: 120px" :options="clientTypeOptions" @change="handleSearch" />
       <a-range-picker v-model:value="dateRange" style="width: 260px" @change="handleSearch" />
       <a-button v-if="store.can('audit:events:list:refresh')" @click="load">{{ store.permName('audit:events:list:refresh', '刷新') }}</a-button>
       <a-button v-if="canExport && exportEnabled" :loading="exporting" @click="openExport">{{ store.permName('audit:events:export', '导出') }}</a-button>
@@ -43,7 +44,7 @@
         :loading="loading"
         row-key="id"
         :pagination="pagination"
-      :scroll="{ x: 2020 }"
+      :scroll="{ x: 2100 }"
       @change="handleTableChange"
     >
         <template #expandedRowRender="{ record }">
@@ -64,6 +65,11 @@
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'app'">
             <span class="app-cell">{{ appLabel(record.app) }}</span>
+          </template>
+          <template v-else-if="column.key === 'clientType'">
+            <a-tag :color="record.clientType === 'app' ? 'geekblue' : 'default'">
+              {{ record.clientType === 'app' ? 'App' : 'Web' }}
+            </a-tag>
           </template>
           <template v-else-if="column.key === 'category'">
             <a-tag :color="categoryColor(record.eventCategory)">{{ categoryLabel(record.eventCategory) }}</a-tag>
@@ -145,7 +151,8 @@ const canExport = computed(() => store.can('audit:events:export'))
 const columns = [
   { title: '时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
   { title: '类别', key: 'category', width: 90 },
-  { title: '来源', dataIndex: 'app', key: 'app', width: 170 },
+  { title: '应用', dataIndex: 'app', key: 'app', width: 150 },
+  { title: '客户端', key: 'clientType', width: 88 },
   { title: '操作人', key: 'operator', width: 140 },
   { title: '动作', key: 'action', width: 200 },
   { title: '方法', dataIndex: 'httpMethod', key: 'httpMethod', width: 76 },
@@ -171,6 +178,11 @@ const resultOptions = [
   { label: '成功', value: 'success' },
   { label: '失败', value: 'fail' }
 ]
+const clientTypeOptions = [
+  { label: '全部来源', value: '' },
+  { label: 'Web', value: 'web' },
+  { label: 'App', value: 'app' }
+]
 
 const records = ref<AuditEvent[]>([])
 const appOptions = computed(() => [
@@ -183,6 +195,7 @@ const keyword = ref('')
 const app = ref('')
 const category = ref('')
 const result = ref('')
+const clientType = ref('')
 const dateRange = ref<[Dayjs, Dayjs] | null>([dayjs().subtract(6, 'day').startOf('day'), dayjs()])
 const total = ref(0)
 const current = ref(1)
@@ -226,6 +239,7 @@ function currentFilters() {
     app: app.value || undefined,
     eventCategory: category.value || undefined,
     result: result.value || undefined,
+    clientType: clientType.value || undefined,
     action: keyword.value || undefined,
     operator: keyword.value || undefined,
     startDate: dateRange.value?.[0]?.format('YYYY-MM-DD'),
@@ -284,6 +298,7 @@ async function load() {
       app: app.value || undefined,
       eventCategory: category.value || undefined,
       result: result.value || undefined,
+      clientType: clientType.value || undefined,
       action: keyword.value || undefined,
       operator: keyword.value || undefined,
       startDate: dateRange.value?.[0]?.format('YYYY-MM-DD'),
