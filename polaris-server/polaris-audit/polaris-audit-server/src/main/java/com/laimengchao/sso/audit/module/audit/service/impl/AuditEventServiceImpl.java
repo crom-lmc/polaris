@@ -13,6 +13,7 @@ import com.laimengchao.sso.audit.module.audit.entity.AuditEvent;
 import com.laimengchao.sso.audit.module.audit.mapper.AuditEventMapper;
 import com.laimengchao.sso.audit.module.audit.vo.LoginEventVO;
 import com.laimengchao.sso.common.PageResult;
+import com.laimengchao.sso.common.security.JwtClaims;
 import com.laimengchao.sso.utils.IdUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -156,6 +157,9 @@ public class AuditEventServiceImpl implements AuditEventService {
         e.setLoginType(trim(req.getLoginType(), 32));
         e.setResult(trim(req.getResult(), 16));
         e.setFailReason(trim(req.getFailReason(), 500));
+        // 来源：仅 app 记为 app，其余（空/旧数据/伪造值）统一 web，与网关口径一致
+        e.setClientType(JwtClaims.CLIENT_TYPE_APP.equalsIgnoreCase(req.getClientType())
+                ? JwtClaims.CLIENT_TYPE_APP : JwtClaims.CLIENT_TYPE_WEB);
         Long occurredAt = req.getOccurredAt();
         e.setCreatedAt(occurredAt == null ? java.time.LocalDateTime.now()
                 : java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(occurredAt),
@@ -166,9 +170,9 @@ public class AuditEventServiceImpl implements AuditEventService {
     /** 审计事件分页查询（管理端「审计事件」页）。 */
     public PageResult<AuditEvent> page(int page, int size, String app, String eventCategory,
                                        String action, String operator, String httpMethod,
-                                       String result, LocalDate startDate, LocalDate endDate) {
+                                       String result, String clientType, LocalDate startDate, LocalDate endDate) {
         IPage<AuditEvent> p = mapper.selectPage(new Page<>(page, size),
-                eventQuery(app, eventCategory, action, operator, httpMethod, result, startDate, endDate));
+                eventQuery(app, eventCategory, action, operator, httpMethod, result, clientType, startDate, endDate));
         return PageResult.of(p.getRecords(), p.getTotal(), page, size);
     }
 
@@ -177,13 +181,14 @@ public class AuditEventServiceImpl implements AuditEventService {
      * 返回条数不超过上限，防止拖库式导出；水印/确认由调用方按全局设置处理。
      */
     public List<AuditEvent> export(String app, String eventCategory, String action, String operator,
-                                   String httpMethod, String result, LocalDate startDate, LocalDate endDate) {
+                                   String httpMethod, String result, String clientType,
+                                   LocalDate startDate, LocalDate endDate) {
         int maxRows = settings.integer(AuditSettingServiceImpl.EXPORT_MAX_ROWS, 10000);
         if (maxRows < 1) {
             maxRows = 10000;
         }
         LambdaQueryWrapper<AuditEvent> w = eventQuery(app, eventCategory, action, operator,
-                httpMethod, result, startDate, endDate);
+                httpMethod, result, clientType, startDate, endDate);
         w.last("LIMIT " + maxRows);
         List<AuditEvent> rows = mapper.selectList(w);
         log.info("审计事件导出：rows={} maxRows={} app={} category={}",
@@ -194,7 +199,7 @@ public class AuditEventServiceImpl implements AuditEventService {
     /** 列表与导出共用的筛选条件，确保两边口径一致。 */
     private LambdaQueryWrapper<AuditEvent> eventQuery(String app, String eventCategory, String action,
                                                        String operator, String httpMethod, String result,
-                                                       LocalDate startDate, LocalDate endDate) {
+                                                       String clientType, LocalDate startDate, LocalDate endDate) {
         LambdaQueryWrapper<AuditEvent> w = new LambdaQueryWrapper<>();
         if (notBlank(app)) w.eq(AuditEvent::getApp, app.trim());
         if (notBlank(eventCategory)) w.eq(AuditEvent::getEventCategory, (eventCategory == null ? null : eventCategory.trim()));
@@ -202,6 +207,7 @@ public class AuditEventServiceImpl implements AuditEventService {
         if (notBlank(operator)) w.like(AuditEvent::getOperatorName, (operator == null ? null : operator.trim()));
         if (notBlank(httpMethod)) w.eq(AuditEvent::getHttpMethod, httpMethod.trim().toUpperCase());
         if (notBlank(result)) w.eq(AuditEvent::getResult, (result == null ? null : result.trim()).toLowerCase());
+        if (notBlank(clientType)) w.eq(AuditEvent::getClientType, clientType.trim().toLowerCase());
         if (startDate != null) w.ge(AuditEvent::getCreatedAt, startDate.atStartOfDay());
         if (endDate != null) w.lt(AuditEvent::getCreatedAt, endDate.plusDays(1).atStartOfDay());
         w.orderByDesc(AuditEvent::getCreatedAt).orderByDesc(AuditEvent::getId);

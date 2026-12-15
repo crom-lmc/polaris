@@ -30,6 +30,16 @@ public final class JwtClaims {
     public static final String PLATFORM_APP = "sso";
     /** 可访问的应用编码集合，逗号分隔字符串（应用级授权，与 perms 正交） */
     public static final String APPS = "apps";
+    /**
+     * 客户端类型：web / app。
+     * <p>
+     * 由服务端在<b>签发令牌时</b>依据登录入口写入，之后随 JWT 一起被签名，客户端无法在业务请求里篡改。
+     * 网关验签后把它注入可信头、审计据此区分请求来自 Web 还是移动 App。
+     * 存量令牌没有该声明，网关按 {@link #CLIENT_TYPE_WEB} 处理，保证平滑升级。
+     */
+    public static final String CLIENT_TYPE = "ct";
+    public static final String CLIENT_TYPE_WEB = "web";
+    public static final String CLIENT_TYPE_APP = "app";
     /** token 类型：access / refresh */
     public static final String TOKEN_TYPE = "typ";
     /** token 唯一 ID，用于吊销与刷新轮换 */
@@ -78,6 +88,8 @@ public final class JwtClaims {
         public static final String APPS = "X-Account-Apps";
         /** 请求目标应用编码：由调用方网关/反代写入，用于下游二次校验 apps 是否包含自己 */
         public static final String APP_CODE = "X-App-Code";
+        /** 客户端类型（web/app）：网关验签后从 JWT 的 ct 声明注入，客户端自带的一律剥离 */
+        public static final String CLIENT_TYPE = "X-Client-Type";
 
         /** 内部调用令牌：服务间直连（绕过网关）时必须携带，防止内网被随意调用 */
         public static final String INTERNAL_TOKEN = "X-Internal-Token";

@@ -63,7 +63,7 @@ public class InternalAuditController {
         LocalDate start = parseDate(q.getStartDate());
         LocalDate end = parseDate(q.getEndDate());
         PageResult<AuditEvent> p = auditEventService.page(page, size, q.getApp(), q.getEventCategory(),
-                q.getAction(), q.getOperator(), null, q.getResult(), start, end);
+                q.getAction(), q.getOperator(), null, q.getResult(), null, start, end);
         AuditQuery.ResultResponse out = new AuditQuery.ResultResponse();
         out.setPage(p.getPage());
         out.setSize(p.getSize());

@@ -53,6 +53,15 @@ public interface TokenService {
     /** 签发一对令牌；sid 非空即绑定中心会话，用于跨应用集体登出。 */
     TokenResponse issuePair(AuthUser user, String sid);
 
+    /**
+     * 静默换票：凭当前有效令牌 + 目标应用编码，签发目标应用作用域的令牌对。
+     * <p>
+     * 服务端验签当前令牌，校验账号对目标应用的真实授权，按目标应用重拉权限码签发，
+     * 继承原 ct（App 为 app）与 sid。全程无浏览器跳转、不落地 client_secret。
+     * 供移动 App 一次登录跨模块无感调用，目标应用无权则抛 FORBIDDEN。
+     */
+    TokenResponse scopeExchange(String accessToken, String targetApp);
+
     /** 会话是否已被作废；供授权码签发等入口在放行前自查 */
     boolean isSessionRevoked(String sid);
 

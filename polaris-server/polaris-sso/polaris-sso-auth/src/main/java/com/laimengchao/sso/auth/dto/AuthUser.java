@@ -27,4 +27,9 @@ public class AuthUser {
     private Map<String, String> permissionNames;
     /** 可访问的应用编码（超管为全部启用应用），写入 JWT 的 apps claim */
     private List<String> apps;
+    /**
+     * 客户端类型（web/app），签发时写入 JWT 的 ct 声明。
+     * 由登录入口设置：Web 端走 web，移动 App 的 OAuth 授权走 app；为空时签发端按 web 兜底。
+     */
+    private String clientType;
 }

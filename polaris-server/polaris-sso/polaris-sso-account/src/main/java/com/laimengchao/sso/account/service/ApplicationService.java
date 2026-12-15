@@ -12,6 +12,12 @@ public interface ApplicationService {
 
     List<ApplicationVO> listEnabled();
 
+    /**
+     * 启用且展示可见的应用（过滤 show_in_my_apps=0）。
+     * 供「我的应用」磁贴、分配下拉、归属下拉等展示场景；授权校验仍用 listEnabled/requireEnabled。
+     */
+    List<ApplicationVO> listEnabledVisible();
+
     ApplicationVO detail(Long id);
 
     /** 创建：服务端生成 appSecret，返回体带一次明文 */

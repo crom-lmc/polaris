@@ -109,4 +109,27 @@ public class AuthProperties {
 
     /** OAuth2 回跳是否严格限定在应用 baseUrl 的 origin（与 ticket 同一套安全策略） */
     private boolean oauthStrictRedirect = true;
+
+    // ---------------- 移动 App（公开客户端）----------------
+    /**
+     * OAuth2 公开客户端编码（逗号分隔），如 polaris-app。
+     * 这类客户端不落地 client_secret，也不进 sso_account_app 授权表/我的应用，
+     * 凭 PKCE + 登录态即可授权，回跳地址限定为 {@link #oauthPublicClientRedirect}。
+     */
+    private String oauthPublicClient = "polaris-app";
+    /** 公开客户端唯一允许的回跳地址（自定义 scheme），防止开放重定向 */
+    private String oauthPublicClientRedirect = "polaris://oauth/callback";
+
+    /** clientId 是否为公开客户端。 */
+    public boolean isPublicClient(String clientId) {
+        if (clientId == null || clientId.isBlank() || oauthPublicClient == null) {
+            return false;
+        }
+        for (String c : oauthPublicClient.split(",")) {
+            if (clientId.equalsIgnoreCase(c.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

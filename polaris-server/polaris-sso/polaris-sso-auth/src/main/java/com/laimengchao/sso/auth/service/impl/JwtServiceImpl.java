@@ -86,6 +86,8 @@ public class JwtServiceImpl implements JwtService {
                 .claim(JwtClaims.SUPER_ADMIN, user.isSuperAdmin())
                 // 作用域两种令牌都带：刷新时要靠它重新拉对应应用的权限，否则会串域
                 .claim(JwtClaims.APP, app)
+                // 客户端类型由服务端在签发时固定进令牌，业务请求里客户端无法篡改；存量按 web 兜底
+                .claim(JwtClaims.CLIENT_TYPE, clientType(user.getClientType()))
                 .claim(JwtClaims.TOKEN_TYPE, type);
         // 有中心会话就带上 sid：这是「一端登出、全部失效」的挂钩点
         if (sid != null && !sid.isBlank()) {
@@ -123,6 +125,8 @@ public class JwtServiceImpl implements JwtService {
                 .claim(JwtClaims.NICKNAME, appCode)
                 .claim(JwtClaims.SUPER_ADMIN, false)
                 .claim(JwtClaims.APP, app == null || app.isBlank() ? JwtClaims.PLATFORM_APP : app)
+                // 第三方机器令牌同样带来源声明，默认 web（开放平台调用归入 web 侧审计）
+                .claim(JwtClaims.CLIENT_TYPE, JwtClaims.CLIENT_TYPE_WEB)
                 .claim(JwtClaims.TOKEN_TYPE, JwtClaims.TYPE_ACCESS)
                 .claim(JwtClaims.PERMISSIONS, String.join(",", safePerms))
                 .claim(JwtClaims.CLIENT_APP_CODE, appCode)
@@ -130,6 +134,15 @@ public class JwtServiceImpl implements JwtService {
                 .signWith(privateKey, Jwts.SIG.RS256)
                 .compact();
         return new Issued(token, jti, props.getAccessTtlSeconds());
+    }
+
+    /**
+     * 客户端类型归一化：仅接受 app，其余（含空/旧值/伪造值）一律按 web。
+     * 这样即便上游误传，也不会把 Web 请求错误标成 App。
+     */
+    private String clientType(String raw) {
+        return JwtClaims.CLIENT_TYPE_APP.equalsIgnoreCase(raw)
+                ? JwtClaims.CLIENT_TYPE_APP : JwtClaims.CLIENT_TYPE_WEB;
     }
 
     /** 公钥（用于 /api/auth/public/jwks 与公钥分发，业务应用可脱离网关自校验令牌） */

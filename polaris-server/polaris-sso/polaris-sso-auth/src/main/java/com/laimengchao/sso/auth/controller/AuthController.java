@@ -72,6 +72,8 @@ public class AuthController {
             loginAttemptGuard.recordFailure(ip);
             throw e;
         }
+        // 客户端类型由登录入口写入令牌：App 传 app，Web 省略按 web；签发端会做白名单归一
+        user.setClientType(req.getClientType());
         // 先建会话再签发：令牌里要带 sid，否则这次登录不受「一处登出、处处失效」管辖
         String sid = sessionService.create(user.getAccountId(), response);
         return R.ok(tokenService.issuePair(user, sid));

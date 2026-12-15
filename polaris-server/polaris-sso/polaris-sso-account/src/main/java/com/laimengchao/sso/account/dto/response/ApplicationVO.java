@@ -28,6 +28,8 @@ public class ApplicationVO {
     private String remark;
     private Integer status;
     private Integer sort;
+    /** 是否在「我的应用」/分配下拉展示：1 显示（默认）/ 0 隐藏 */
+    private Integer showInMyApps;
     private LocalDateTime createdAt;
 
     /** 是否平台内置应用（统一账号中心）：前端据此隐藏全部操作按钮 */

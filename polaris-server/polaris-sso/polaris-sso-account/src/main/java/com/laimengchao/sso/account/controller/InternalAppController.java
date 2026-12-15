@@ -37,7 +37,7 @@ public class InternalAppController {
      */
     @GetMapping
     public R<List<AppBrief>> list() {
-        List<AppBrief> apps = applicationService.listEnabled().stream()
+        List<AppBrief> apps = applicationService.listEnabledVisible().stream()
                 .map(a -> new AppBrief(a.getId(), a.getCode(), a.getName()))
                 .toList();
         return R.ok(apps);
@@ -49,7 +49,7 @@ public class InternalAppController {
      */
     @GetMapping("/by-type")
     public R<List<AppBrief>> listByType(@RequestParam("appType") String appType) {
-        List<AppBrief> apps = applicationService.listEnabled().stream()
+        List<AppBrief> apps = applicationService.listEnabledVisible().stream()
                 .filter(a -> appType.equals(a.getAppType()))
                 .map(a -> new AppBrief(a.getId(), a.getCode(), a.getName()))
                 .toList();

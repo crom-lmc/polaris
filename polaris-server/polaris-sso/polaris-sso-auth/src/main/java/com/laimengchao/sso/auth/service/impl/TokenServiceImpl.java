@@ -107,10 +107,39 @@ public class TokenServiceImpl implements TokenService {
             log.error("刷新令牌时拉取账号权限失败：accountId={} app={} jti={}", accountId, app, claims.getId(), e);
             throw e;
         }
+        // 沿用原令牌的客户端类型：App 刷新后仍标 app，不能因为刷新把审计来源打回 web
+        user.setClientType(claims.get(JwtClaims.CLIENT_TYPE, String.class));
         revoke(claims.getId(), claims.getExpiration().toInstant());
         // 刷新换出来的一对令牌继续绑在同一个中心会话上，否则登出联动会断在这里
         TokenResponse response = issuePair(user, sid);
         log.info("令牌刷新成功：accountId={} app={} sid={}", accountId, app, sid);
+        return response;
+    }
+
+    /**
+     * 静默换票：验签当前令牌 → 校验目标应用授权 → 按目标应用重拉权限 → 签发令牌对。
+     * 继承原 ct 与 sid；不吊销原令牌（App 各模块令牌并存）。
+     */
+    public TokenResponse scopeExchange(String accessToken, String targetApp) {
+        Claims claims = parseAccess(accessToken);
+        if (targetApp == null || targetApp.isBlank()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "目标应用编码不能为空");
+        }
+        final String target = targetApp.trim();
+        Long accountId = Long.valueOf(claims.getSubject());
+        String sid = claims.get(JwtClaims.SESSION_ID, String.class);
+        // 授权校验：目标应用必须在账号真实授权清单内（超管的 apps 返回全部启用应用）
+        java.util.List<com.laimengchao.sso.auth.dto.AppBrief> apps = accountClient.apps(accountId);
+        boolean allowed = apps != null && apps.stream().anyMatch(a -> target.equals(a.getCode()));
+        if (!allowed) {
+            log.warn("静默换票被拒：账号无目标应用授权 accountId={} targetApp={}", accountId, target);
+            throw new BizException(ErrorCode.FORBIDDEN, "当前账号无权访问应用：" + target);
+        }
+        // 按目标应用拉权限，客户端类型继承原令牌（App 为 app），保证审计来源不丢
+        AuthUser user = accountClient.principal(accountId, target);
+        user.setClientType(claims.get(JwtClaims.CLIENT_TYPE, String.class));
+        TokenResponse response = issuePair(user, sid);
+        log.info("静默换票成功：accountId={} targetApp={} ct={}", accountId, target, user.getClientType());
         return response;
     }
 

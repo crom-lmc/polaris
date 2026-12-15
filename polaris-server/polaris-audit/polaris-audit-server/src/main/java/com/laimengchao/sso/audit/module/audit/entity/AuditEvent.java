@@ -68,6 +68,9 @@ public class AuditEvent {
 
     private String userAgent;
 
+    /** 客户端类型：web / app（存量数据为 web） */
+    private String clientType;
+
     /** 登录事件专有字段 */
     private String loginType;
 

@@ -142,6 +142,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                 .header(JwtClaims.Headers.APP_CODE, nvl(claims.get(JwtClaims.APP, String.class)))
                 .header(JwtClaims.Headers.PERMISSIONS, nvl(claims.get(JwtClaims.PERMISSIONS, String.class)))
                 .header(JwtClaims.Headers.APPS, nvl(claims.get(JwtClaims.APPS, String.class)))
+                // 客户端类型从 JWT 的 ct 声明注入，存量令牌无 ct 按 web 兜底；客户端自带的同名头已在入口剥离
+                .header(JwtClaims.Headers.CLIENT_TYPE, clientType(claims))
                 .build();
         Mono<Void> downstream = chain.filter(clean.mutate().request(enriched).build());
         String app = nvl(claims.get(JwtClaims.APP, String.class));
@@ -185,6 +187,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                     h.remove(JwtClaims.Headers.SUPER_ADMIN);
                     h.remove(JwtClaims.Headers.PERMISSIONS);
                     h.remove(JwtClaims.Headers.APPS);
+                    h.remove(JwtClaims.Headers.CLIENT_TYPE);
                     if (!keepAppCode) {
                         h.remove(JwtClaims.Headers.APP_CODE);
                     }
@@ -254,6 +257,12 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
     private String nvl(String s) {
         return s == null ? "" : s;
+    }
+
+    /** 客户端类型归一化：仅 app 视为 app，其余（含存量无 ct）一律 web。 */
+    private String clientType(Claims claims) {
+        return JwtClaims.CLIENT_TYPE_APP.equalsIgnoreCase(claims.get(JwtClaims.CLIENT_TYPE, String.class))
+                ? JwtClaims.CLIENT_TYPE_APP : JwtClaims.CLIENT_TYPE_WEB;
     }
 
     /** 必须早于路由过滤器执行 */

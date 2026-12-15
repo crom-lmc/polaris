@@ -28,7 +28,8 @@ public class RedisOAuthCodeStore implements OAuthCodeStore {
                 nvl(payload.redirectUri()),
                 nvl(payload.codeChallenge()),
                 nvl(payload.codeChallengeMethod()),
-                nvl(payload.sid()));
+                nvl(payload.sid()),
+                nvl(payload.clientType()));
         redis.opsForValue().set(PREFIX + code, value, Duration.ofSeconds(ttlSeconds));
     }
 
@@ -45,8 +46,10 @@ public class RedisOAuthCodeStore implements OAuthCodeStore {
         }
         try {
             String sid = parts.length >= 7 && !parts[6].isBlank() ? parts[6] : null;
+            // 第八段是客户端类型，旧码只有七段，缺了按 null（签发端 web 兜底）
+            String clientType = parts.length >= 8 && !parts[7].isBlank() ? parts[7] : null;
             return new CodePayload(Long.valueOf(parts[0]), parts[1], parts[2],
-                    parts[3], parts[4], parts[5], sid);
+                    parts[3], parts[4], parts[5], sid, clientType);
         } catch (NumberFormatException e) {
             return null;
         }

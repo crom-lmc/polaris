@@ -21,6 +21,9 @@ public interface OAuthService {
      */
     AuthorizeResult issue(Long accountId, String clientId, String redirectUri, String scope, String state, String codeChallenge, String codeChallengeMethod, List<AppBrief> myApps, String sid);
 
+    /** 签发授权码并携带客户端类型（web/app），换出的令牌据此写入审计来源声明。 */
+    AuthorizeResult issue(Long accountId, String clientId, String redirectUri, String scope, String state, String codeChallenge, String codeChallengeMethod, List<AppBrief> myApps, String sid, String clientType);
+
     /** 消费授权码（token 端点）：取走即删，一次性。 */
     OAuthCodeStore.CodePayload take(String code);
 

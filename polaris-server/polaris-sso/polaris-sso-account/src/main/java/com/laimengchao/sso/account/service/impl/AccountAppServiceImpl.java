@@ -48,6 +48,9 @@ public class AccountAppServiceImpl implements AccountAppService {
         LambdaQueryWrapper<SsoApplication> w = new LambdaQueryWrapper<>();
         w.in(SsoApplication::getId, ids)
                 .eq(SsoApplication::getStatus, 1)
+                // 隐藏应用不进「我的应用」磁贴（NULL 视为显示，兼容存量）
+                .and(q -> q.isNull(SsoApplication::getShowInMyApps)
+                        .or().ne(SsoApplication::getShowInMyApps, 0))
                 .orderByAsc(SsoApplication::getSort).orderByAsc(SsoApplication::getId);
         return applicationMapper.selectList(w).stream().map(this::toVO).collect(Collectors.toList());
     }
@@ -152,6 +155,7 @@ public class AccountAppServiceImpl implements AccountAppService {
         vo.setRemark(app.getRemark());
         vo.setStatus(app.getStatus());
         vo.setSort(app.getSort());
+        vo.setShowInMyApps(app.getShowInMyApps() == null ? 1 : app.getShowInMyApps());
         vo.setCreatedAt(app.getCreatedAt());
         return vo;
     }

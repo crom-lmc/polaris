@@ -46,11 +46,11 @@ public class ApplicationController {
         return R.ok(applicationService.list(keyword, status));
     }
 
-    /** 启用中的应用（给「分配应用」下拉与前端「我的应用」用） */
+    /** 启用且展示可见的应用（给「分配应用」下拉用）；隐藏的公开客户端（polaris-app）不出现 */
     @GetMapping("/enabled")
     @Permit(PermissionConstants.APP_LIST)
     public R<List<ApplicationVO>> enabled() {
-        return R.ok(applicationService.listEnabled());
+        return R.ok(applicationService.listEnabledVisible());
     }
 
     /**

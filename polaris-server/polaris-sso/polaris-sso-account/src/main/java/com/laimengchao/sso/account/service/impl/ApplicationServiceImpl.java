@@ -61,6 +61,17 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     @Override
+    public List<ApplicationVO> listEnabledVisible() {
+        LambdaQueryWrapper<SsoApplication> w = new LambdaQueryWrapper<>();
+        w.eq(SsoApplication::getStatus, ENABLED)
+                // NULL 视为显示（存量应用还没有该字段），只有显式 0 才隐藏
+                .and(q -> q.isNull(SsoApplication::getShowInMyApps)
+                        .or().ne(SsoApplication::getShowInMyApps, 0))
+                .orderByAsc(SsoApplication::getSort).orderByAsc(SsoApplication::getId);
+        return applicationMapper.selectList(w).stream().map(this::toVO).collect(Collectors.toList());
+    }
+
+    @Override
     public ApplicationVO detail(Long id) {
         return toVO(require(id));
     }
@@ -86,6 +97,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         app.setRemark(nvl(req.getRemark()));
         app.setStatus(req.getStatus() == null ? ENABLED : req.getStatus());
         app.setSort(req.getSort() == null ? 0 : req.getSort());
+        app.setShowInMyApps(req.getShowInMyApps() == null ? 1 : req.getShowInMyApps());
         app.setAppSecret(randomSecret(32));
         applicationMapper.insert(app);
 
@@ -129,6 +141,9 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
         if (req.getSort() != null) {
             app.setSort(req.getSort());
+        }
+        if (req.getShowInMyApps() != null) {
+            app.setShowInMyApps(req.getShowInMyApps());
         }
         applicationMapper.updateById(app);
         return toVO(app);
@@ -259,6 +274,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         vo.setRemark(app.getRemark());
         vo.setStatus(app.getStatus());
         vo.setSort(app.getSort());
+        vo.setShowInMyApps(app.getShowInMyApps() == null ? 1 : app.getShowInMyApps());
         vo.setCreatedAt(app.getCreatedAt());
         vo.setBuiltIn(BUILTIN_CODE.equals(app.getCode()));
         vo.setAppSecretMasked(maskSecret(app.getAppSecret()));

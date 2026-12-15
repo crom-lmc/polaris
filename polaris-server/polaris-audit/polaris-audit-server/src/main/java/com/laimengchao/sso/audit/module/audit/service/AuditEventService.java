@@ -17,14 +17,14 @@ public interface AuditEventService {
 
     void record(AuditEventRequest req);
 
-    /** 审计事件分页查询（管理端「审计事件」页）。 */
-    PageResult<AuditEvent> page(int page, int size, String app, String eventCategory, String action, String operator, String httpMethod, String result, LocalDate startDate, LocalDate endDate);
+    /** 审计事件分页查询（管理端「审计事件」页）。新增 clientType 按 web/app 筛来源。 */
+    PageResult<AuditEvent> page(int page, int size, String app, String eventCategory, String action, String operator, String httpMethod, String result, String clientType, LocalDate startDate, LocalDate endDate);
 
     /**
      * 审计事件导出：按与列表完全相同的筛选条件取数，条数受全局设置 export.maxRows 限制。
      * 返回条数不超过上限，防止拖库式导出；水印/确认由调用方按全局设置处理。
      */
-    List<AuditEvent> export(String app, String eventCategory, String action, String operator, String httpMethod, String result, LocalDate startDate, LocalDate endDate);
+    List<AuditEvent> export(String app, String eventCategory, String action, String operator, String httpMethod, String result, String clientType, LocalDate startDate, LocalDate endDate);
 
     /** 登录审计分页：仍按原 sso_login_log 的字段形状返回，前端不用改列。 */
     PageResult<LoginEventVO> loginPage(int page, int size, String keyword, String loginType);

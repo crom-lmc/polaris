@@ -122,5 +122,11 @@ public final class CommonRequests {
         private String codeChallenge;
         @JsonAlias("code_challenge_method")
         private String codeChallengeMethod;
+        /**
+         * 客户端类型：web / app。App 的 OAuth 授权请求带 app，签发进令牌的 ct 声明；
+         * 省略按 web 处理，兼容既有 Web 端。
+         */
+        @JsonAlias("client_type")
+        private String clientType;
     }
 }

@@ -25,14 +25,21 @@ public interface OAuthCodeStore {
      * @param codeChallengeMethod PKCE 方法：S256 / plain（可空）
      * @param sid                 授权时所在的中心会话（可空）；换出的令牌继承它，
      *                            这样 SSO 一侧登出才能连带作废应用手里的令牌
+     * @param clientType          客户端类型 web/app（可空）；换出的令牌继承它，用于审计区分来源
      */
     record CodePayload(Long accountId, String clientId, String scope, String redirectUri,
-                       String codeChallenge, String codeChallengeMethod, String sid) {
+                       String codeChallenge, String codeChallengeMethod, String sid, String clientType) {
 
-        /** 兼容旧构造（无会话） */
+        /** 兼容旧构造（无会话、无客户端类型） */
         public CodePayload(Long accountId, String clientId, String scope, String redirectUri,
                            String codeChallenge, String codeChallengeMethod) {
-            this(accountId, clientId, scope, redirectUri, codeChallenge, codeChallengeMethod, null);
+            this(accountId, clientId, scope, redirectUri, codeChallenge, codeChallengeMethod, null, null);
+        }
+
+        /** 兼容七段构造（有会话、无客户端类型） */
+        public CodePayload(Long accountId, String clientId, String scope, String redirectUri,
+                           String codeChallenge, String codeChallengeMethod, String sid) {
+            this(accountId, clientId, scope, redirectUri, codeChallenge, codeChallengeMethod, sid, null);
         }
     }
 }

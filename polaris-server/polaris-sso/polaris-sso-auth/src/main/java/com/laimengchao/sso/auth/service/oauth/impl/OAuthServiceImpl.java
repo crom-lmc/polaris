@@ -63,22 +63,40 @@ public class OAuthServiceImpl implements OAuthService {
                                  String scope, String state,
                                  String codeChallenge, String codeChallengeMethod,
                                  List<AppBrief> myApps, String sid) {
+        return issue(accountId, clientId, redirectUri, scope, state,
+                codeChallenge, codeChallengeMethod, myApps, sid, null);
+    }
+
+    /** 签发授权码并携带客户端类型，换出的令牌继承 ct 声明用于审计区分 web/app。 */
+    public AuthorizeResult issue(Long accountId, String clientId, String redirectUri,
+                                 String scope, String state,
+                                 String codeChallenge, String codeChallengeMethod,
+                                 List<AppBrief> myApps, String sid, String clientType) {
         if (clientId == null || clientId.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "client_id 必填");
         }
         if (redirectUri == null || redirectUri.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "redirect_uri 必填");
         }
-        AppBrief app = myApps == null ? null : myApps.stream()
-                .filter(a -> clientId.equals(a.getCode()))
-                .findFirst().orElse(null);
-        if (app == null) {
-            // 应用不存在与无权访问同话术返回，不帮外部探测应用列表
-            throw new BizException(ErrorCode.FORBIDDEN, "无效的 client_id 或当前账号无权访问");
-        }
-        if (!isAllowedRedirect(redirectUri.trim(), app.getBaseUrl())) {
-            log.warn("拒绝不合法的 OAuth2 回跳地址：{}（期望 origin 属于 {}）", redirectUri, app.getBaseUrl());
-            throw new BizException(ErrorCode.PARAM_ERROR, "redirect_uri 与应用注册的访问地址不同源");
+        // 公开客户端（移动 App）：不进授权表/我的应用，凭登录态 + PKCE 授权，回跳地址严格锁定
+        boolean publicClient = props.isPublicClient(clientId);
+        if (publicClient) {
+            if (!props.getOauthPublicClientRedirect().equals(redirectUri == null ? "" : redirectUri.trim())) {
+                log.warn("公开客户端 OAuth2 回跳地址不合法：{}", redirectUri);
+                throw new BizException(ErrorCode.PARAM_ERROR, "redirect_uri 与公开客户端注册地址不一致");
+            }
+        } else {
+            AppBrief app = myApps == null ? null : myApps.stream()
+                    .filter(a -> clientId.equals(a.getCode()))
+                    .findFirst().orElse(null);
+            if (app == null) {
+                // 应用不存在与无权访问同话术返回，不帮外部探测应用列表
+                throw new BizException(ErrorCode.FORBIDDEN, "无效的 client_id 或当前账号无权访问");
+            }
+            if (!isAllowedRedirect(redirectUri.trim(), app.getBaseUrl())) {
+                log.warn("拒绝不合法的 OAuth2 回跳地址：{}（期望 origin 属于 {}）", redirectUri, app.getBaseUrl());
+                throw new BizException(ErrorCode.PARAM_ERROR, "redirect_uri 与应用注册的访问地址不同源");
+            }
         }
         if (codeChallengeMethod != null && !codeChallengeMethod.isBlank()
                 && !"S256".equalsIgnoreCase(codeChallengeMethod)
@@ -93,7 +111,8 @@ public class OAuthServiceImpl implements OAuthService {
                         redirectUri.trim(),
                         codeChallenge == null ? "" : codeChallenge.trim(),
                         codeChallengeMethod == null ? "" : codeChallengeMethod.trim(),
-                        sid),
+                        sid,
+                        clientType == null ? "" : clientType.trim()),
                 props.getOauthCodeTtlSeconds());
 
         String target = buildRedirect(redirectUri.trim(), code, state);

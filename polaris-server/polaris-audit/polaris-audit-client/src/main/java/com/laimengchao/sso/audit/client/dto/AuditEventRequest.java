@@ -75,4 +75,7 @@ public class AuditEventRequest {
 
     /** 事件发生时间（epoch 毫秒），为空由服务端取当前时间 */
     private Long occurredAt;
+
+    /** 客户端类型：web / app，由网关从令牌 ct 声明透传；为空默认 web */
+    private String clientType;
 }

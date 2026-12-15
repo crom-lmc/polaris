@@ -94,10 +94,11 @@ public class AuditAdminController {
             @RequestParam(required = false) String operator,
             @RequestParam(required = false) String httpMethod,
             @RequestParam(required = false) String result,
+            @RequestParam(required = false) String clientType,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
         return R.ok(auditEventService.page(page, size, app, eventCategory, action, operator,
-                httpMethod, result, startDate, endDate));
+                httpMethod, result, clientType, startDate, endDate));
     }
 
     /**
@@ -114,6 +115,7 @@ public class AuditAdminController {
                              @RequestParam(required = false) String operator,
                              @RequestParam(required = false) String httpMethod,
                              @RequestParam(required = false) String result,
+                             @RequestParam(required = false) String clientType,
                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
                              @RequestParam(required = false) String purpose,
@@ -125,7 +127,7 @@ public class AuditAdminController {
             return;
         }
         List<AuditEvent> rows = auditEventService.export(app, eventCategory, action, operator,
-                httpMethod, result, startDate, endDate);
+                httpMethod, result, clientType, startDate, endDate);
 
         String operatorName = nvl(AccountContext.getUsername());
         String today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
@@ -140,13 +142,14 @@ public class AuditAdminController {
         if (!watermark.isBlank()) {
             sb.append('#').append(csv(watermark)).append('\n');
         }
-        sb.append("id,时间,应用,类别,动作,方法,路径,操作人,操作人ID,目标类型,目标ID,")
+        sb.append("id,时间,应用,类别,来源,动作,方法,路径,操作人,操作人ID,目标类型,目标ID,")
                 .append("详情,请求参数,HTTP状态,业务码,响应摘要,耗时ms,结果,客户端IP,User-Agent\n");
         for (AuditEvent e : rows) {
             sb.append(csv(e.getId())).append(',')
                     .append(csv(fmt(e.getCreatedAt()))).append(',')
                     .append(csv(e.getApp())).append(',')
                     .append(csv(e.getEventCategory())).append(',')
+                    .append(csv(nvl(e.getClientType()))).append(',')
                     .append(csv(e.getAction())).append(',')
                     .append(csv(e.getHttpMethod())).append(',')
                     .append(csv(e.getRequestPath())).append(',')

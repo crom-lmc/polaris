@@ -22,4 +22,6 @@ public class ApplicationRequest {
     /** 1 启用 / 2 停用 */
     private Integer status;
     private Integer sort;
+    /** 是否在「我的应用」/分配下拉展示：1 显示（默认）/ 0 隐藏 */
+    private Integer showInMyApps;
 }

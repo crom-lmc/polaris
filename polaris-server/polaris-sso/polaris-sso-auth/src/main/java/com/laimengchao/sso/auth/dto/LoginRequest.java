@@ -19,4 +19,10 @@ public class LoginRequest {
      * 这样签发的令牌里 {@code perms} 只会包含该应用的按钮码，不会夹带平台权限。
      */
     private String appCode;
+
+    /**
+     * 客户端类型：web / app。省略按 web 处理，保证既有 Web 端零改动。
+     * 该值由服务端签发进 JWT 的 ct 声明，客户端无法在后续业务请求里篡改。
+     */
+    private String clientType;
 }

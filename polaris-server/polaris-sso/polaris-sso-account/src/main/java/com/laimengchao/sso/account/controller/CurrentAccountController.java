@@ -47,7 +47,7 @@ public class CurrentAccountController {
     public R<List<ApplicationVO>> myApps() {
         Long id = currentId();
         if (AccountContext.isSuperAdmin()) {
-            return R.ok(applicationService.listEnabled());
+            return R.ok(applicationService.listEnabledVisible());
         }
         return R.ok(accountAppService.appsOf(id));
     }

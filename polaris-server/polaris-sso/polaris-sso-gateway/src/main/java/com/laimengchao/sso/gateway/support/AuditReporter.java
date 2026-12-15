@@ -119,6 +119,7 @@ public class AuditReporter {
             event.put("clientIp", clientIp(exchange));
             String ua = exchange.getRequest().getHeaders().getFirst("User-Agent");
             event.put("userAgent", ua == null ? "" : ua);
+            event.put("clientType", clientType(claims));
             event.put("occurredAt", System.currentTimeMillis());
             send(event, path);
         } catch (Exception e) {
@@ -182,8 +183,16 @@ public class AuditReporter {
         event.put("clientIp", clientIp(exchange));
         String ua = exchange.getRequest().getHeaders().getFirst("User-Agent");
         event.put("userAgent", ua == null ? "" : ua);
+        event.put("clientType", clientType(claims));
         event.put("occurredAt", System.currentTimeMillis());
         return event;
+    }
+
+    /** 审计来源：仅 app 视为 app，其余（含存量无 ct 的令牌）一律 web，保证平滑升级。 */
+    private String clientType(Claims claims) {
+        return claims != null
+                && JwtClaims.CLIENT_TYPE_APP.equalsIgnoreCase(claims.get(JwtClaims.CLIENT_TYPE, String.class))
+                ? JwtClaims.CLIENT_TYPE_APP : JwtClaims.CLIENT_TYPE_WEB;
     }
 
     /**

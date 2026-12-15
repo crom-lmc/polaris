@@ -39,4 +39,10 @@ public class SsoApplication extends BaseEntity {
     /** 1 启用 / 2 停用；停用后不再签发该应用的 ticket */
     private Integer status;
     private Integer sort;
+    /**
+     * 是否在「我的应用」磁贴与管理端分配下拉里展示：1 显示（默认）/ 0 隐藏。
+     * 隐藏仅影响展示与授权入口，不影响 OAuth 授权码校验——移动 App 这类公开客户端
+     * 通过公开客户端白名单放行，既不在磁贴里出现，也能完成授权。
+     */
+    private Integer showInMyApps;
 }

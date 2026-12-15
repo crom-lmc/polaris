@@ -1,5 +1,6 @@
 package com.laimengchao.sso.auth.controller;
 
+import com.laimengchao.sso.auth.config.AuthProperties;
 import com.laimengchao.sso.auth.dto.AppBrief;
 import com.laimengchao.sso.auth.dto.AuthUser;
 import com.laimengchao.sso.auth.dto.TokenResponse;
@@ -55,6 +56,7 @@ public class OAuthController {
     private final SessionService sessionService;
     private final AccountClient accountClient;
     private final TokenService tokenService;
+    private final AuthProperties props;
 
     // ---------------- authorize ----------------
 
@@ -101,7 +103,8 @@ public class OAuthController {
                 req.getCodeChallenge(),
                 req.getCodeChallengeMethod(),
                 apps,
-                sid);
+                sid,
+                req.getClientType());
         return R.ok(Map.of(
                 "code", result.code(),
                 "redirectTo", result.redirectTo(),
@@ -158,8 +161,10 @@ public class OAuthController {
         if (cid == null || cid.isBlank()) {
             return error(400, "invalid_request", "client_id 必填");
         }
-        // 客户端准入：secret 错 / 应用停用一律 invalid_client，不区分细节
-        if (!accountClient.verifyApp(cid, csec == null ? "" : csec)) {
+        // 客户端准入：公开客户端（移动 App）不落地 secret，凭 PKCE 准入；
+        // 其余客户端 secret 错 / 应用停用一律 invalid_client，不区分细节
+        boolean publicClient = props.isPublicClient(cid);
+        if (!publicClient && !accountClient.verifyApp(cid, csec == null ? "" : csec)) {
             return error(401, "invalid_client", "客户端凭据无效");
         }
 
@@ -193,13 +198,43 @@ public class OAuthController {
         if (!oauthService.verifyPkce(payload, verifier)) {
             return error(400, "invalid_grant", "PKCE 校验失败");
         }
-        // 授权可能已被回收：签发前再确认一次
-        List<AppBrief> apps = accountClient.apps(payload.accountId());
-        boolean allowed = apps != null && apps.stream().anyMatch(a -> clientId.equals(a.getCode()));
-        if (!allowed) {
-            return error(403, "access_denied", "该账号已无权访问此应用");
+        // 授权可能已被回收：签发前再确认一次。公开客户端（App）不进授权表，凭登录态+PKCE放行
+        if (!props.isPublicClient(clientId)) {
+            List<AppBrief> apps = accountClient.apps(payload.accountId());
+            boolean allowed = apps != null && apps.stream().anyMatch(a -> clientId.equals(a.getCode()));
+            if (!allowed) {
+                return error(403, "access_denied", "该账号已无权访问此应用");
+            }
         }
-        return ok(issueFor(payload.accountId(), clientId, payload.scope(), payload.sid()));
+        return ok(issueFor(payload.accountId(), clientId, payload.scope(), payload.sid(),
+                payload.clientType()));
+    }
+
+    /**
+     * 静默换票（App 专属，但归入认证域，非业务接口复制）：
+     * 凭当前有效 access token + 目标应用编码，服务端校验授权并按目标应用重签令牌，
+     * 用户无浏览器跳转、无感。响应为裸 OAuth2 JSON，与 /token 一致便于 App 统一处理。
+     */
+    @PostMapping("/scope-exchange")
+    public ResponseEntity<Map<String, Object>> scopeExchange(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestBody(required = false) com.laimengchao.sso.auth.dto.ScopeExchangeRequest req) {
+        if (req == null || req.getTargetApp() == null || req.getTargetApp().isBlank()) {
+            return error(400, "invalid_request", "target_app 必填");
+        }
+        String token = accessToken(authorization);
+        if (token == null) {
+            return error(401, "invalid_token", "缺少有效的访问令牌");
+        }
+        try {
+            TokenResponse pair = tokenService.scopeExchange(token, req.getTargetApp());
+            return ok(pair);
+        } catch (BizException e) {
+            if (e.getCode() == ErrorCode.FORBIDDEN.getCode()) {
+                return error(403, "access_denied", e.getMessage());
+            }
+            return error(401, "invalid_grant", e.getMessage());
+        }
     }
 
     private ResponseEntity<Map<String, Object>> tokenByRefresh(String refreshToken, String clientId) {
@@ -218,8 +253,20 @@ public class OAuthController {
         }
     }
 
-    private TokenResponse issueFor(Long accountId, String clientId, String scope, String sid) {
-        AuthUser principal = accountClient.principal(accountId, clientId);
+    private TokenResponse issueFor(Long accountId, String clientId, String scope, String sid,
+                                   String clientType) {
+        AuthUser principal;
+        if (props.isPublicClient(clientId)) {
+            // 公开客户端（App）不进授权表，取基础身份即可；令牌 app 标成该客户端编码供审计，
+            // 但不含任何业务权限码——App 调业务接口走 scope-exchange 静默换对应 app 的令牌。
+            principal = accountClient.principal(accountId);
+            principal.setAppCode(clientId);
+            principal.setPermissions(java.util.List.of());
+        } else {
+            principal = accountClient.principal(accountId, clientId);
+        }
+        // 继承授权时的客户端类型：App 的授权码换出的令牌带 ct=app，审计据此区分来源
+        principal.setClientType(clientType);
         // 继承授权时的中心会话：SSO 侧登出后，这里换出去的应用令牌一并失效
         return tokenService.issuePair(principal, sid);
     }
@@ -262,15 +309,24 @@ public class OAuthController {
     }
 
     private Claims accessClaims(String authorization) {
-        if (authorization == null || authorization.isBlank()) {
+        String token = accessToken(authorization);
+        if (token == null) {
             return null;
         }
-        String v = authorization.trim();
-        String token = v.regionMatches(true, 0, "Bearer ", 0, 7) ? v.substring(7).trim() : v;
         try {
             return tokenService.parseAccess(token);
         } catch (JwtException | IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /** 从 Authorization 头取 Bearer token（兼容直接裸 token）。 */
+    private String accessToken(String authorization) {
+        if (authorization == null || authorization.isBlank()) {
+            return null;
+        }
+        String v = authorization.trim();
+        String token = v.regionMatches(true, 0, "Bearer ", 0, 7) ? v.substring(7).trim() : v;
+        return token.isBlank() ? null : token;
     }
 }
