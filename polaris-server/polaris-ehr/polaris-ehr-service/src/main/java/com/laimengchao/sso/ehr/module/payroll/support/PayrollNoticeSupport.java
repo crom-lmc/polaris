@@ -1,5 +1,8 @@
 package com.laimengchao.sso.ehr.module.payroll.support;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.laimengchao.sso.ehr.module.employee.entity.Employee;
+import com.laimengchao.sso.ehr.module.employee.mapper.EmployeeMapper;
 import com.laimengchao.sso.settings.client.api.NoticeApi;
 import com.laimengchao.sso.settings.client.dto.NoticeBizHandledRequest;
 import com.laimengchao.sso.settings.client.dto.NoticeSendRequest;
@@ -13,7 +16,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 发薪业务待办与消息：单据保存后发制单人待办，审批终审置读，删除随单移除；
@@ -32,8 +38,12 @@ public class PayrollNoticeSupport {
     /** 员工薪资确认待办：bizId = employeeId|period，逐人精确置读 */
     public static final String BIZ_CONFIRM = "ehr.payroll.confirm";
     public static final String RULE_CONFIRM = "ehr.payroll.confirm";
+    /** 全员薪资发放提醒：channel=2 站内消息，bizType 与结果消息区分，不参与置读 */
+    public static final String RULE_PAID_ALL = "ehr.payroll.paid.all";
+    public static final String BIZ_PAID_ALL = "ehr.payroll.paid.all";
 
     private final NoticeApi noticeApi;
+    private final EmployeeMapper employeeMapper;
 
     @Value("${ehr.web-base-url:http://localhost:5195}")
     private String webBaseUrl;
@@ -115,6 +125,49 @@ public class PayrollNoticeSupport {
         String prefix = RULE_PAID.equals(ruleCode) ? "发薪完成：" : "发薪失败：";
         afterCommit(() -> send(ruleCode, accountId, bizType, String.valueOf(id), no, title, "",
                 prefix + nvl(no), content, link, vars));
+    }
+
+    /**
+     * 发薪成功后给全员发「XX月薪资已发放，请查收」站内消息。
+     * 接收人：在职(30 试用期/40 在职) 且已开户(account_id 非空) 的员工，去重。
+     * 群发失败只记日志，不影响发薪主流程。
+     */
+    public void paidAll(String period, String no) {
+        try {
+            List<Long> accountIds = new ArrayList<>();
+            for (Employee e : employeeMapper.selectList(new LambdaQueryWrapper<Employee>()
+                    .in(Employee::getStatus, 30, 40)
+                    .isNotNull(Employee::getAccountId))) {
+                accountIds.add(e.getAccountId());
+            }
+            accountIds.removeIf(Objects::isNull);
+            accountIds = accountIds.stream().distinct().toList();
+            if (accountIds.isEmpty()) {
+                log.warn("全员薪资发放提醒接收人为空 period={} no={}", period, no);
+                return;
+            }
+            String safePeriod = nvl(period);
+            String link = link("/payroll-self");
+            Map<String, String> vars = Map.of("period", safePeriod, "bizNo", nvl(no), "link", link);
+            NoticeSendRequest dto = new NoticeSendRequest();
+            dto.setRuleCode(RULE_PAID_ALL);
+            dto.setAccountIds(accountIds);
+            dto.setChannel(2); // 站内消息，绝不生成待办
+            dto.setBizType(BIZ_PAID_ALL);
+            dto.setBizId(nvl(no));
+            dto.setBizNo(nvl(no));
+            dto.setModule("薪资中心");
+            dto.setApplicantName("");
+            dto.setTitle(safePeriod + " 薪资已发放");
+            dto.setContent(safePeriod + " 薪资已发放，请查收！详情：" + link);
+            dto.setLink(link);
+            dto.setVars(vars);
+            var res = noticeApi.sendBatch(dto);
+            log.info("全员薪资发放提醒已提交 period={} no={} receivers={} resp={}",
+                    period, no, accountIds.size(), res == null ? null : res.getData());
+        } catch (Exception e) {
+            log.warn("全员薪资发放提醒失败（不影响主流程）period={} no={}：{}", period, no, e.getMessage());
+        }
     }
 
     private void send(String ruleCode, Long accountId, String bizType, String bizId, String no,

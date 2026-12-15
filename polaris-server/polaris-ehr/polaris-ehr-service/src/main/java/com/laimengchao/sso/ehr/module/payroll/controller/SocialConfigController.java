@@ -45,7 +45,16 @@ public class SocialConfigController {
         var c = service.resolve(employeeId);
         if (c == null) return R.ok(Map.of("matched", false, "social", 0, "detail", ""));
         return R.ok(Map.of("matched", true, "city", c.getCity(), "orgCode", c.getOrgCode() == null ? "" : c.getOrgCode(),
-                "base", c.getBase(), "social", service.socialAmount(c), "detail", service.socialDetail(c)));
+                "base", c.getBase(), "social", service.socialAmount(c), "detail", service.socialDetail(c),
+                "bases", Map.of(
+                        "pension", socialBase(c, c.getPensionBase()), "medical", socialBase(c, c.getMedicalBase()),
+                        "unemployment", socialBase(c, c.getUnemploymentBase()), "injury", socialBase(c, c.getInjuryBase()),
+                        "maternity", socialBase(c, c.getMaternityBase()), "housing", socialBase(c, c.getHousingBase()))));
+    }
+
+    private static java.math.BigDecimal socialBase(
+            com.laimengchao.sso.ehr.module.payroll.entity.SocialConfig c, java.math.BigDecimal specific) {
+        return specific != null ? specific : (c.getBase() == null ? java.math.BigDecimal.ZERO : c.getBase());
     }
 
     @PostMapping

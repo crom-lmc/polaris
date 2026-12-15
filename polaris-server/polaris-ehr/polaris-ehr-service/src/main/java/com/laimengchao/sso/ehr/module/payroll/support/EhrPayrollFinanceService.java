@@ -131,6 +131,10 @@ public class EhrPayrollFinanceService {
         noticeSupport.result(PayrollNoticeSupport.RULE_PAID, BIZ_RESULT,
                 fresh.getApplicantId(), fresh.getId(), no, fresh.getTitle(),
                 "薪资核算单「" + nvl(fresh.getTitle()) + "」（" + no + "）已完成发放，应付/付款/凭证已生成。", null);
+        // 兜底置读该单的「薪资核算单待办」：审批回调可能因时序/ bizId 口径未置读，发薪完成时再关一次
+        noticeSupport.handled(String.valueOf(fresh.getId()));
+        // 全员消息：XX月薪资已发放，请查收
+        noticeSupport.paidAll(fresh.getPeriod(), no);
         log.info("发薪财务闭环成功 id={} no={} payable={} payment={} wageVoucher={} ssVoucher={}",
                 fresh.getId(), no, payableNo, paymentNo, wageNo, ssNo);
         return true;

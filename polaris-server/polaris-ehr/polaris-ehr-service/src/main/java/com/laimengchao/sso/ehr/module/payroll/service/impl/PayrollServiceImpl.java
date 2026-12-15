@@ -696,17 +696,27 @@ public class PayrollServiceImpl implements PayrollService {
             BigDecimal fixed = base.add(position).add(allowance).add(performance).add(seniority);
             BigDecimal attendanceDeduct = attendanceDeduct(fixed, ir.getShouldDays(), ir.getAbsentMinutes());
             item.setAttendanceDeduct(attendanceDeduct);
-            // 社保：未手工填写时按员工参保城市+部门配置自动计算（城市必填、部门可选）
+            // 社保：命中员工参保城市+部门配置时，合计与分项一律按配置重算（逐项基数 × 本项费率）。
+            // 前端透传值不再作为准——保证社保配置是唯一数据源、分项与合计严格勾稽；
+            // 未命中配置时才保留前端填写值兜底（例如员工未设参保城市的特殊情况）。
             var socialCfg = socialConfigService.resolve(ir.getEmployeeId());
-            BigDecimal social = ir.getSocial() != null ? ir.getSocial() : socialConfigService.socialAmount(socialCfg);
-            String socialDetail = ir.getSocial() != null ? "" : socialConfigService.socialDetail(socialCfg);
-            // 个税：考勤缺勤扣款属于工资薪金扣减，按扣减后收入计算累计预扣税额
+            BigDecimal social;
+            String socialDetail;
+            if (socialCfg != null) {
+                social = socialConfigService.socialAmount(socialCfg);
+                socialDetail = socialConfigService.socialDetail(socialCfg);
+            } else {
+                social = ir.getSocial() == null ? BigDecimal.ZERO : ir.getSocial();
+                socialDetail = firstNotBlank(ir.getSocialDetail(), "");
+            }
+            // 个税：社保金额变更后按新社保重算，避免沿用前端基于旧社保的税额导致数据不自洽；
+            // 考勤缺勤扣款属于工资薪金扣减，按扣减后收入计算累计预扣税额
             BigDecimal taxableGross = gross.subtract(attendanceDeduct);
-            BigDecimal tax = ir.getTax() != null ? ir.getTax()
-                    : payrollTaxService.calculate(ir.getEmployeeId(), p.getPeriod(), taxableGross, social, p.getId());
+            BigDecimal tax = payrollTaxService.calculate(ir.getEmployeeId(), p.getPeriod(), taxableGross, social, p.getId());
             BigDecimal other = nvl(ir.getOtherDeduct());
             BigDecimal deduct = social.add(tax).add(other).add(attendanceDeduct);
-            BigDecimal net = ir.getNet() != null ? ir.getNet() : gross.subtract(deduct);
+            // 实发：按重算后的扣款计算，保证应发-扣款-实发勾稽
+            BigDecimal net = gross.subtract(deduct);
             item.setGross(gross); item.setSocial(social); item.setSocialDetail(socialDetail);
             item.setTax(tax); item.setOtherDeduct(other);
             item.setNet(net);
@@ -1010,12 +1020,13 @@ public class PayrollServiceImpl implements PayrollService {
         m.put("financeError", p.getFinanceError());
         m.put("financeRetryCount", p.getFinanceRetryCount());
         m.put("financeProcessedAt", p.getFinanceProcessedAt() == null ? null : p.getFinanceProcessedAt().toString());
-        // 实例号已退役：本地字段只作历史兼容；在途审批统一按 (bizType, bizId) 反查审批中心，
-        // 避免提交时审批中心已建单但本地未回写导致「审批中」看不到「查看审批」。
+        // 实例号已退役：本地字段只作历史兼容；统一按 (bizType, bizId) 反查审批中心。
+        // 不限状态：已发放/已驳回的单据实例已是终态，但「查看审批」仍需可点；
+        // 只查在途会导致本地实例号为空的历史单（如走完闭环的新单）看不到审批详情。
         String instanceId = p.getApprovalInstanceId();
-        if ((instanceId == null || instanceId.isBlank()) && S_APPROVING.equals(p.getStatus())) {
-            Long runningId = approvalLauncher.latestRunningId(BIZ_PAYROLL, String.valueOf(p.getId()));
-            if (runningId != null) instanceId = String.valueOf(runningId);
+        if (instanceId == null || instanceId.isBlank()) {
+            Long latestId = approvalLauncher.latestAnyId(BIZ_PAYROLL, String.valueOf(p.getId()));
+            if (latestId != null) instanceId = String.valueOf(latestId);
         }
         m.put("approvalInstanceId", instanceId);
         boolean applicant = user != null && p.getApplicantId() != null && p.getApplicantId().equals(user.getAccountId());

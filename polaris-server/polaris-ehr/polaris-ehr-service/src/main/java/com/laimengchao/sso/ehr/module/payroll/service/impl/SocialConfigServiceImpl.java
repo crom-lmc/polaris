@@ -57,9 +57,10 @@ public class SocialConfigServiceImpl implements SocialConfigService {
             throw new BizException(ErrorCode.PARAM_ERROR, "社保基数必须大于等于 0");
         }
         SocialConfig c = req.getId() == null ? null : mapper.selectById(req.getId());
-        // 城市基础配置（org_code 为空的城市通用配置）不允许编辑，保证兜底口径不被改动
-        if (c != null && (c.getOrgCode() == null || c.getOrgCode().isBlank())) {
-            throw new BizException(ErrorCode.PARAM_ERROR, "城市基础配置不允许编辑，如需调整请新增部门级配置");
+        // 城市基础配置（org_code 为空）允许编辑基数/比例，但匹配键（城市/部门）保持不可变，避免破坏兜底匹配
+        if (c != null && (c.getOrgCode() == null || c.getOrgCode().isBlank())
+                && !city.equals(c.getCity())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "城市基础配置的参保城市不允许修改");
         }
         boolean create = c == null;
         if (create) c = new SocialConfig();
@@ -69,6 +70,13 @@ public class SocialConfigServiceImpl implements SocialConfigService {
         c.setOrgCode(orgCode.isEmpty() ? null : orgCode);
         c.setOrgName(nvl(req.getOrgName()));
         c.setBase(base);
+        // 逐项基数：留空（null）表示继承通用 base；传 0 视为显式配置（该项扣款为 0）
+        c.setPensionBase(req.getPensionBase());
+        c.setMedicalBase(req.getMedicalBase());
+        c.setUnemploymentBase(req.getUnemploymentBase());
+        c.setInjuryBase(req.getInjuryBase());
+        c.setMaternityBase(req.getMaternityBase());
+        c.setHousingBase(req.getHousingBase());
         c.setPensionRate(nvl(req.getPensionRate()));
         c.setMedicalRate(nvl(req.getMedicalRate()));
         c.setUnemploymentRate(nvl(req.getUnemploymentRate()));
@@ -142,35 +150,58 @@ public class SocialConfigServiceImpl implements SocialConfigService {
     @Override
     public BigDecimal socialAmount(SocialConfig c) {
         if (c == null) return BigDecimal.ZERO;
-        BigDecimal base = c.getBase() == null ? BigDecimal.ZERO : c.getBase();
-        return base.multiply(nvl(c.getPensionRate())
-                .add(nvl(c.getMedicalRate()))
-                .add(nvl(c.getUnemploymentRate()))
-                .add(nvl(c.getInjuryRate()))
-                .add(nvl(c.getMaternityRate()))
-                .add(nvl(c.getHousingRate())))
-                .setScale(2, java.math.RoundingMode.HALF_UP);
+        // 逐项累加：每项先用自身基数计算并保留 2 位，保证与 socialDetail 分项展示严格勾稽
+        return partAmount(c, "pension").add(partAmount(c, "medical"))
+                .add(partAmount(c, "unemployment")).add(partAmount(c, "injury"))
+                .add(partAmount(c, "maternity")).add(partAmount(c, "housing"));
     }
 
     @Override
     public String socialDetail(SocialConfig c) {
         if (c == null) return "";
-        BigDecimal base = c.getBase() == null ? BigDecimal.ZERO : c.getBase();
         StringBuilder sb = new StringBuilder();
-        appendPart(sb, "养老", base, c.getPensionRate());
-        appendPart(sb, "医疗", base, c.getMedicalRate());
-        appendPart(sb, "失业", base, c.getUnemploymentRate());
-        appendPart(sb, "工伤", base, c.getInjuryRate());
-        appendPart(sb, "生育", base, c.getMaternityRate());
-        appendPart(sb, "公积金", base, c.getHousingRate());
+        appendPart(sb, "养老", partAmount(c, "pension"));
+        appendPart(sb, "医疗", partAmount(c, "medical"));
+        appendPart(sb, "失业", partAmount(c, "unemployment"));
+        appendPart(sb, "工伤", partAmount(c, "injury"));
+        appendPart(sb, "生育", partAmount(c, "maternity"));
+        appendPart(sb, "公积金", partAmount(c, "housing"));
         return sb.toString();
     }
 
-    private static void appendPart(StringBuilder sb, String name, BigDecimal base, BigDecimal rate) {
-        BigDecimal v = base.multiply(nvl(rate)).setScale(2, java.math.RoundingMode.HALF_UP);
-        if (v.compareTo(BigDecimal.ZERO) == 0) return;
+    /** 单项金额 = 本项基数（为空继承通用 base） × 本项费率，四舍五入到分 */
+    private static BigDecimal partAmount(SocialConfig c, String item) {
+        BigDecimal base = effectiveBase(c, item);
+        BigDecimal rate = switch (item) {
+            case "pension" -> c.getPensionRate();
+            case "medical" -> c.getMedicalRate();
+            case "unemployment" -> c.getUnemploymentRate();
+            case "injury" -> c.getInjuryRate();
+            case "maternity" -> c.getMaternityRate();
+            case "housing" -> c.getHousingRate();
+            default -> BigDecimal.ZERO;
+        };
+        return base.multiply(nvl(rate)).setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
+    /** 本项配置基数为空时继承通用 base；通用 base 也为空时按 0 处理 */
+    private static BigDecimal effectiveBase(SocialConfig c, String item) {
+        BigDecimal specific = switch (item) {
+            case "pension" -> c.getPensionBase();
+            case "medical" -> c.getMedicalBase();
+            case "unemployment" -> c.getUnemploymentBase();
+            case "injury" -> c.getInjuryBase();
+            case "maternity" -> c.getMaternityBase();
+            case "housing" -> c.getHousingBase();
+            default -> null;
+        };
+        return specific != null ? specific : (c.getBase() == null ? BigDecimal.ZERO : c.getBase());
+    }
+
+    private static void appendPart(StringBuilder sb, String name, BigDecimal amount) {
+        if (amount.compareTo(BigDecimal.ZERO) == 0) return;
         if (sb.length() > 0) sb.append("+");
-        sb.append(name).append(v.toPlainString());
+        sb.append(name).append(amount.toPlainString());
     }
 
     private Map<String, Object> vo(SocialConfig c) {
@@ -180,6 +211,13 @@ public class SocialConfigServiceImpl implements SocialConfigService {
         m.put("orgCode", c.getOrgCode());
         m.put("orgName", c.getOrgName());
         m.put("base", c.getBase());
+        // 逐项基数原值：null 表示继承通用 base；前端编辑时据此显示「留空继承」
+        m.put("pensionBase", c.getPensionBase());
+        m.put("medicalBase", c.getMedicalBase());
+        m.put("unemploymentBase", c.getUnemploymentBase());
+        m.put("injuryBase", c.getInjuryBase());
+        m.put("maternityBase", c.getMaternityBase());
+        m.put("housingBase", c.getHousingBase());
         m.put("pensionRate", c.getPensionRate());
         m.put("medicalRate", c.getMedicalRate());
         m.put("unemploymentRate", c.getUnemploymentRate());

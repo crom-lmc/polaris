@@ -24,8 +24,20 @@ public class SocialConfig extends BaseEntity {
     private String orgCode;
     /** 部门名称快照，便于列表展示 */
     private String orgName;
-    /** 社保/公积金申报基数 */
+    /** 通用申报基数；各险种基数为空时继承此值 */
     private BigDecimal base;
+    /** 养老申报基数，为空继承 base */
+    private BigDecimal pensionBase;
+    /** 医疗申报基数，为空继承 base */
+    private BigDecimal medicalBase;
+    /** 失业申报基数，为空继承 base */
+    private BigDecimal unemploymentBase;
+    /** 工伤申报基数，为空继承 base */
+    private BigDecimal injuryBase;
+    /** 生育申报基数，为空继承 base */
+    private BigDecimal maternityBase;
+    /** 公积金申报基数，为空继承 base */
+    private BigDecimal housingBase;
     /** 养老个人比例 */
     private BigDecimal pensionRate;
     /** 医疗个人比例 */

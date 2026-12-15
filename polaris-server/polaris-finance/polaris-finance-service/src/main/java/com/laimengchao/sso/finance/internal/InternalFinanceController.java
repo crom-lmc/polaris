@@ -110,21 +110,24 @@ public class InternalFinanceController {
         return R.ok(paymentService.bySourceDocNo(sourceDocNo));
     }
 
-    /** client 契约：按合同付款申请登记应付/付款单 */
+    /** client 契约：按合同付款申请登记应付单（payables/create 必须建应付单，不能建成付款单） */
     @PostMapping("/payables/create")
-    public R<FinanceVOs.PaymentVO> createPayableByContract(@RequestBody FinanceRequests.InternalPayableCreateRequest body) {
-        // 发薪应付登记（contractNo=薪资单号 PAY-…）：按单号幂等，避免财务处理重试时重复建单
+    public R<FinanceVOs.ArApVO> createPayableByContract(@RequestBody FinanceRequests.InternalPayableCreateRequest body) {
+        // 发薪应付登记（contractNo=薪资单号 PAY-…）：按应付表幂等，避免财务处理重试时重复建单。
+        // 历史缺陷：此处曾调用 paymentService.create()，把应付单写进付款表(fin_payment/FK 号段)，
+        // 导致一张发薪单在「发放付款」页出现 2 行；现改为查应付表 + arApService.create() 建真正的应付单。
         String payrollNo = body == null ? null : body.getContractNo();
         if (payrollNo != null && payrollNo.startsWith("PAY-")) {
-            FinanceVOs.PaymentVO exist = paymentService.byContractNo(payrollNo);
-            if (exist != null) return R.ok(exist);
+            java.util.List<FinanceVOs.ArApVO> exist = arApService.payablesByContract(payrollNo);
+            if (exist != null && !exist.isEmpty()) return R.ok(exist.get(0));
         }
-        FinanceRequests.PaymentSaveRequest req = new FinanceRequests.PaymentSaveRequest();
+        FinanceRequests.ArApSaveRequest req = new FinanceRequests.ArApSaveRequest();
+        req.setType("AP");
         req.setContractNo(body == null ? null : body.getContractNo());
         req.setParty(body == null ? null : body.getParty());
         req.setAmount(body == null ? null : body.getAmount());
         req.setDate(parseDate(body == null ? null : body.getDueDate()));
         req.setOrgCode(body == null ? null : body.getOrgCode());
-        return R.ok(paymentService.create(req));
+        return R.ok(arApService.create(req));
     }
 }

@@ -160,6 +160,23 @@ public class ApprovalLauncher {
     }
 
     /**
+     * 「查看审批」用：按 (bizType, bizId) 找回最新审批单 ID，不限状态。
+     * 已发放/已驳回的单据审批实例已是终态，但用户仍需要查看详情；
+     * 业务表实例号已退役，只能反查审批中心 latest（该接口按 id 倒序返回最新一张，含终态）。
+     */
+    public Long latestAnyId(String bizType, String bizId) {
+        try {
+            R<ApprovalInstanceResponse> r = approvalApi.latest(bizType, bizId);
+            if (r != null && r.ok() && r.getData() != null && r.getData().getId() != null) {
+                return r.getData().getId();
+            }
+        } catch (Exception e) {
+            log.warn("查询审批单失败 bizType={} bizId={}：{}", bizType, bizId, e.getMessage());
+        }
+        return null;
+    }
+
+    /**
      * start 抛异常 / 被拒时，先查 latest 兜底：settings 可能已经建单只是响应丢了。
      * 确实没有在途实例，才让业务侧补偿（撤销刚落库的单 / 还原状态）。
      */
