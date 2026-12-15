@@ -96,6 +96,7 @@
               row-key="id"
               size="small"
               :pagination="false"
+              :scroll="{ x: 610 }"
             >
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'value'">
@@ -571,11 +572,11 @@ const itemLoading = ref(false)
 const includeDisabled = ref(false)
 
 const itemColumns = [
-  { title: '取值', key: 'value', width: 150 },
-  { title: '显示名', dataIndex: 'label', key: 'label', width: 130, ellipsis: true },
-  { title: '排序', dataIndex: 'sort', key: 'sort', width: 70 },
-  { title: '状态', key: 'status', width: 80 },
-  { title: '备注', key: 'remark' },
+  { title: '取值', key: 'value', width: 130 },
+  { title: '显示名', dataIndex: 'label', key: 'label', width: 100, ellipsis: true },
+  { title: '排序', dataIndex: 'sort', key: 'sort', width: 60 },
+  { title: '状态', key: 'status', width: 70 },
+  { title: '备注', key: 'remark', width: 130, ellipsis: true },
   { title: '操作', key: 'action', width: 120 }
 ]
 
@@ -817,7 +818,7 @@ const allItemColumns = [
   { title: '显示名', dataIndex: 'label', key: 'label', width: 150, ellipsis: true },
   { title: '排序', dataIndex: 'sort', key: 'sort', width: 70 },
   { title: '状态', key: 'status', width: 110 },
-  { title: '备注', key: 'remark' },
+  { title: '备注', key: 'remark', ellipsis: true },
   { title: '操作', key: 'action', width: 120, fixed: 'right' }
 ]
 
@@ -1050,13 +1051,13 @@ onMounted(loadTypes)
   font-size: 12px;
 }
 
+/* 宽度跟随所在列：分栏窄列与全部字典项宽列共用，避免文案溢出压到相邻的操作列。 */
 .remark-cell {
-  display: inline-block;
-  max-width: 280px;
+  display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: bottom;
 }
 
 .dict-split {
