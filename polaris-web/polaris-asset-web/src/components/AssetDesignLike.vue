@@ -546,6 +546,29 @@ async function confirmTransfer(row: any) {
     transferConfirming.value = null
   }
 }
+/** 调拨人本人撤回待接收调拨单：撤回后单据 CANCELLED，资产恢复原保管人。 */
+async function withdrawTransfer(row: any) {
+  transferWithdrawing.value = String(row.id)
+  try {
+    await post(`/api/asset/transfers/${row.id}/withdraw`)
+    message.success('已撤回，资产已恢复原状')
+    await afterTransferDone()
+  } catch (e: any) {
+    message.error(e?.message || '撤回失败')
+  } finally {
+    transferWithdrawing.value = null
+  }
+}
+const transferWithdrawing = ref<string | null>(null)
+/** 撤回/确认后刷新列表，并同步刷新已打开的详情抽屉，避免停留在过期状态。 */
+async function afterTransferDone() {
+  await refreshCurrentSection()
+  if (transferDetailOpen.value && transferDetailRow.value) {
+    const fresh = transferList.rows.find((r: any) => String(r.id) === String(transferDetailRow.value?.id))
+    if (fresh) transferDetailRow.value = fresh
+    else transferDetailOpen.value = false
+  }
+}
 /** 调拨单详情：列表行已带全量字段，抽屉直接展示，不额外请求避免翻页后丢失上下文。 */
 const transferDetailOpen = ref(false)
 const transferDetailRow = ref<any>(null)
@@ -559,6 +582,13 @@ function canConfirmTransfer(row: any): boolean {
   const receiver = String(row.toCustodian || '')
   const me = [userStore.displayName, userStore.username].filter(Boolean).map(String)
   return !!receiver && me.includes(receiver)
+}
+/** 只有调拨人（原保管人）本人、且单据处于待接收状态，才显示「撤回」入口。 */
+function canWithdrawTransfer(row: any): boolean {
+  if (row.status !== '待接收') return false
+  const from = String(row.fromCustodian || '')
+  const me = [userStore.displayName, userStore.username, userStore.me?.name].filter(Boolean).map(String)
+  return !!from && me.includes(from)
 }
 async function submitTransfer() {
   const missing: string[] = []
@@ -1587,6 +1617,7 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
               <a-space :size="8">
                 <a v-if="userStore.can('asset:transfer:list:view')" @click="openTransferDetail(record)">{{ userStore.permName('asset:transfer:list:view', '查看') }}</a>
                 <a v-if="userStore.can('asset:transfer:list:confirm-receive') && canConfirmTransfer(record)" @click="confirmTransfer(record)">{{ transferConfirming === String(record.id) ? '确认中…' : userStore.permName('asset:transfer:list:confirm-receive', '确认接收') }}</a>
+                <a v-if="userStore.can('asset:transfer:withdraw') && canWithdrawTransfer(record)" @click="withdrawTransfer(record)">{{ transferWithdrawing === String(record.id) ? '撤回中…' : userStore.permName('asset:transfer:withdraw', '撤回') }}</a>
               </a-space>
             </template>
           </template>
@@ -2134,8 +2165,17 @@ function exportCsv(filename: string, rows: any[], columns: Array<{ title: string
       </template>
     </a-drawer>
 
-    <!-- 调拨单详情：列表操作列「查看」进入，展示单据全量字段 -->
-    <a-drawer :width="isMobile ? '100%' : 720" v-model:open="transferDetailOpen" title="调拨单详情" placement="right" :footer="null" destroy-on-close>
+    <!-- 调拨单详情：列表操作列「查看」进入，展示单据全量字段；待接收时原保管人可撤回、接收人可确认 -->
+    <a-drawer :width="isMobile ? '100%' : 720" v-model:open="transferDetailOpen" title="调拨单详情" placement="right" destroy-on-close>
+      <template #footer>
+        <a-space :size="8">
+          <a-button @click="transferDetailOpen = false">关闭</a-button>
+          <a-button v-if="userStore.can('asset:transfer:withdraw') && canWithdrawTransfer(transferDetailRow)" danger
+                    :loading="transferWithdrawing === String(transferDetailRow?.id)" @click="withdrawTransfer(transferDetailRow)">撤回</a-button>
+          <a-button v-if="userStore.can('asset:transfer:list:confirm-receive') && canConfirmTransfer(transferDetailRow)" type="primary"
+                    :loading="transferConfirming === String(transferDetailRow?.id)" @click="confirmTransfer(transferDetailRow)">确认接收</a-button>
+        </a-space>
+      </template>
       <template v-if="transferDetailRow">
         <a-descriptions :column="2" size="small" bordered>
           <a-descriptions-item label="调拨单号"><span class="ad-mono">{{ transferDetailRow.transferNo || '—' }}</span></a-descriptions-item>

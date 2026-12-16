@@ -2276,6 +2276,54 @@ export const toggleAttendanceRule = (id: string) =>
 export const deleteAttendanceRule = (id: string) =>
   request.delete<never, void>(`/api/ehr/attendance/rules/${id}`)
 
+/* ---------- 移动打卡地点配置（按部门/城市） ---------- */
+
+export interface AttendanceLocationItem {
+  id: string
+  city: string
+  /** 部门组织节点；空=城市默认点 */
+  orgId?: string | null
+  orgName?: string | null
+  /** 内置默认点：不可删除，可编辑坐标/范围 */
+  builtin?: boolean
+  locationName: string
+  address?: string | null
+  longitude: number | string
+  latitude: number | string
+  radiusMeters: number
+  allowFieldwork: boolean
+  enabled: boolean
+  remark?: string | null
+}
+
+export interface AttendanceLocationBody {
+  id?: string
+  city: string
+  orgId?: string | null
+  locationName: string
+  address?: string
+  longitude: number | string
+  latitude: number | string
+  radiusMeters: number
+  allowFieldwork: boolean
+  enabled: boolean
+  remark?: string
+}
+
+export const pageAttendanceLocations = (params: {
+  city?: string
+  keyword?: string
+  orgId?: string
+  page?: number
+  size?: number
+}) => request.get<never, PageData<AttendanceLocationItem>>('/api/ehr/attendance/locations', { params })
+
+export const saveAttendanceLocation = (body: AttendanceLocationBody) =>
+  request.post<never, AttendanceLocationItem>('/api/ehr/attendance/locations', body)
+
+export const deleteAttendanceLocation = (id: string) =>
+  request.delete<never, void>(`/api/ehr/attendance/locations/${id}`)
+
 export const listWorkCalendar = (month: string) =>
   request.get<never, WorkCalendarDay[]>('/api/ehr/attendance/calendar', { params: { month } })
 

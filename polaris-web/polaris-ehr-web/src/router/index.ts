@@ -79,7 +79,8 @@ const router = createRouter({
               'attendance:corrections',
               'attendance:rules',
               'attendance:calendar',
-              'attendance:annual'
+              'attendance:annual',
+              'attendance:locations'
             ]
           }
         },

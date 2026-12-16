@@ -638,6 +638,11 @@
       </section>
     </template>
 
+    <!-- ================= 打卡配置 ================= -->
+    <template v-else-if="tab === 'locations' && canLocations">
+      <AttendanceLocationConfig />
+    </template>
+
     <!-- ================= 原有：提交加班 ================= -->
     <a-modal
       v-model:open="applyOpen"
@@ -1154,6 +1159,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+import AttendanceLocationConfig from '@/components/AttendanceLocationConfig.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { DownloadOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
@@ -1220,7 +1226,8 @@ const attendanceTabs = [
   { key: 'corrections', label: '补卡审批', permission: 'attendance:corrections' },
   { key: 'rules', label: '考勤规则', permission: 'attendance:rules' },
   { key: 'calendar', label: '工作日历', permission: 'attendance:calendar' },
-  { key: 'annual', label: '年假策略', permission: 'attendance:annual' }
+  { key: 'annual', label: '年假策略', permission: 'attendance:annual' },
+  { key: 'locations', label: '打卡配置', permission: 'attendance:locations' }
 ] as const
 type AttendanceTab = (typeof attendanceTabs)[number]['key']
 
@@ -1256,6 +1263,7 @@ const canCorrections = computed(() => store.can('attendance:corrections'))
 const canRules = computed(() => store.can('attendance:rules'))
 const canCalendar = computed(() => store.can('attendance:calendar'))
 const canAnnual = computed(() => store.can('attendance:annual'))
+const canLocations = computed(() => store.can('attendance:locations'))
 const canOvertimePreview = computed(() => store.can('attendance:overtime:preview'))
 const canOvertimeSubmit = computed(() => store.can('attendance:overtime:submit'))
 const canOvertimeCancel = computed(() => store.can('attendance:overtime:cancel'))
