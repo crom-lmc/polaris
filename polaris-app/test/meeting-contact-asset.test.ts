@@ -13,7 +13,8 @@ vi.mock('@/core/network/api-client', () => ({
 }))
 
 import {
-  APP_CODE, fetchContacts, fetchMyAssets, fetchInfoRows, ASSET_STATUS_NAMES,
+  APP_CODE, fetchContacts, fetchMyAssets, fetchInfoRows, fetchOrgTree, ASSET_STATUS_NAMES,
+  fetchMyEmployeeProfile,
 } from '@/services/business-api'
 import {
   bookingEndDateTime, selectedMinutes, pickRange, createBooking, fetchSchedule,
@@ -55,6 +56,61 @@ describe('通讯录接真实 EHR 员工接口', () => {
   })
 })
 
+describe('领用单自动带出领用人部门', () => {
+  it('当前登录人部门从 EHR 本人档案反查，取所属节点名', async () => {
+    nextResults.push({
+      name: '王浩然', orgName: '研发中心', orgPathName: '晨星科技集团 / 研发中心',
+    })
+    const profile = await fetchMyEmployeeProfile()
+    expect(calls[0]).toMatchObject({ appCode: 'ehr', url: '/api/ehr/employees/me' })
+    expect(profile).toMatchObject({ name: '王浩然', orgName: '研发中心' })
+  })
+
+  it('账号没有员工档案时返回 null，表单保留空值不报错', async () => {
+    nextResults.push(null)
+    expect(await fetchMyEmployeeProfile()).toBeNull()
+  })
+})
+
+describe('通讯录组织树下拉筛选', () => {
+  it('组织树走免权限目录接口，雪花 ID 字符串化并递归子节点', async () => {
+    nextResults.push([{
+      id: '7100000000000000001', name: '晨星科技集团', typeName: '集团', employeeCount: 3,
+      children: [{
+        id: '7100000000000000002', parentId: '7100000000000000001', name: '研发中心',
+        children: [{ id: '7100000000000000003', parentId: '7100000000000000002', name: '研发部', children: [] }],
+      }],
+    }])
+    const tree = await fetchOrgTree()
+    expect(calls[0].appCode).toBe('ehr')
+    expect(calls[0].url).toBe('/api/ehr/orgs/directory-tree')
+    expect(tree[0].id).toBe('7100000000000000001')
+    expect(tree[0].children?.[0].id).toBe('7100000000000000002')
+    expect(tree[0].children?.[0].children?.[0].name).toBe('研发部')
+  })
+
+  it('组织树接口返回空/异常结构时降级为空数组，不抛错', async () => {
+    nextResults.push(null)
+    expect(await fetchOrgTree()).toEqual([])
+  })
+
+  it('选中组织后 orgId 下推员工接口，fetchInfoRows 透传', async () => {
+    nextResults.push({ list: [], total: 0 })
+    await fetchContacts(page(), '7100000000000000002')
+    expect(calls[0].data).toMatchObject({ orgId: '7100000000000000002', status: 40, reveal: true })
+
+    nextResults.push({ list: [], total: 0 })
+    await fetchInfoRows('contacts', page(), '7100000000000000003')
+    expect(calls[1].data).toMatchObject({ orgId: '7100000000000000003' })
+  })
+
+  it('未选组织时不带 orgId（回到全部组织）', async () => {
+    nextResults.push({ list: [], total: 0 })
+    await fetchContacts(page())
+    expect(calls[0].data).not.toHaveProperty('orgId')
+  })
+})
+
 describe('我的资产接真实资产中心接口', () => {
   it('状态中文映射为后端编码，原值格式化，雪花ID字符串', async () => {
     nextResults.push({
@@ -68,7 +124,7 @@ describe('我的资产接真实资产中心接口', () => {
     const rows = await fetchMyAssets(page({ type: '在用' }))
     expect(calls[0].appCode).toBe('asset')
     expect(calls[0].url).toBe('/api/asset/cards')
-    expect(calls[0].data).toMatchObject({ current: 1, size: 10, status: 'IN_USE' })
+    expect(calls[0].data).toMatchObject({ current: 1, size: 10, status: 'IN_USE', scope: 'mine' })
     expect(rows.list[0]).toMatchObject({
       id: '7200000000000000001', title: 'ThinkPad L14', badge: '在用', category: 'IN_USE',
     })

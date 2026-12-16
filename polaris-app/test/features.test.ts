@@ -7,6 +7,7 @@ import {
   getAttendanceSnapshot,
   clockOut,
 } from '@/services/demo-features'
+import { iconUri, iconCodes } from '@/services/icons'
 import type { PageParams } from '@/shared/use-paged-list'
 
 function page(over: Partial<PageParams> = {}): PageParams {
@@ -19,9 +20,27 @@ describe('移动端功能注册表', () => {
     expect(new Set(codes).size).toBe(codes.length)
     expect(groupFeatures().map((g) => g.name)).toEqual([
       '北极星宿·人事中心', '北极星账·财务中心', '北极星会·会议管理',
-      '北极星仓·资产中心', '北极星驿·服务台', '常用工具',
+      '北极星仓·资产中心', '北极星驿·服务台',
     ])
     expect(groupFeatures().every((g) => g.apps.length > 0)).toBe(true)
+  })
+
+  it('通讯录与扫一扫不在工作台展示，但仍可从注册表按编码找到', () => {
+    expect(groupFeatures().some((g) => g.apps.some((f) => f.code === 'contacts'))).toBe(false)
+    expect(groupFeatures().some((g) => g.apps.some((f) => f.code === 'scan'))).toBe(false)
+    expect(groupFeatures().some((g) => g.name === '常用工具')).toBe(false)
+    expect(findFeature('contacts')?.name).toBe('通讯录')
+    expect(findFeature('scan')?.name).toBe('扫一扫')
+  })
+
+  it('每个功能编码都有矢量图标，未知编码回退默认图标', () => {
+    const codes = iconCodes()
+    for (const f of features) expect(codes).toContain(f.code)
+    for (const key of ['profile', 'cache', 'about', 'logout']) expect(codes).toContain(key)
+    const uri = iconUri('leave')
+    expect(uri).toContain('data:image/svg+xml')
+    expect(uri).toContain('%3Csvg') // <svg 已编码进 data URI
+    expect(iconUri('unknown_a')).toBe(iconUri('unknown_b')) // 未知编码统一回退默认图标
   })
 
   it('表单类功能的必填字段均有类型，select 均有选项', () => {
@@ -50,11 +69,55 @@ describe('移动端功能注册表', () => {
     for (const f of features.filter((x) => x.mode === 'info')) expect(f.infoKind).toBeTruthy()
     const attendance = findFeature('attendance')
     expect(attendance?.mode).toBe('attendance')
+    expect(attendance?.name).toBe('考勤记录')
     expect(attendance?.fields).toEqual([])
     expect(findFeature('not-exist')).toBeUndefined()
     const scan = findFeature('scan')
     expect(scan?.mode).toBe('coming')
     expect(scan?.fields).toEqual([])
+  })
+
+  it('资产领用归还与调拨管理作为独立真实功能接入工作台', () => {
+    const use = findFeature('asset-use')
+    const transfer = findFeature('asset-transfer')
+    expect(use?.name).toBe('领用归还')
+    expect(use?.mode).toBe('asset-use')
+    expect(use?.api).toBe(true)
+    expect(transfer?.name).toBe('调拨管理')
+    expect(transfer?.mode).toBe('asset-transfer')
+    expect(transfer?.api).toBe(true)
+    const asset = groupFeatures().find((g) => g.name === '北极星仓·资产中心')
+    expect(asset?.apps.map((f) => f.code)).toEqual(expect.arrayContaining(['asset', 'asset-use', 'asset-transfer']))
+    // 三个资产菜单与请假等保持同一蓝色系（不再是橙黄/青绿/橙红）
+    const blue = /^#(2f54eb|1d39c4|0958d9)$/i
+    for (const code of ['asset', 'asset-use', 'asset-transfer']) {
+      expect(blue.test(findFeature(code)?.color || '')).toBe(true)
+    }
+    // 领用单接入标准审批：带状态过滤器供「我的记录」列表使用
+    expect(use?.filters.some((f) => f.value === 'APPROVING')).toBe(true)
+  })
+
+  it('服务台 FAQ 作为独立真实功能接入工作台', () => {
+    const faq = findFeature('faq')
+    expect(faq?.name).toBe('FAQ 知识')
+    expect(faq?.mode).toBe('faq')
+    expect(faq?.api).toBe(true)
+    expect(faq?.fields).toEqual([])
+    expect(faq?.searchHint).toContain('关键词')
+    const service = groupFeatures().find((g) => g.name === '北极星驿·服务台')
+    expect(service?.apps.map((f) => f.code)).toContain('faq')
+  })
+
+  it('打卡是独立功能，不与考勤记录混在一起', () => {
+    const punch = findFeature('punch')
+    expect(punch?.name).toBe('打卡')
+    expect(punch?.mode).toBe('punch')
+    expect(punch?.api).toBe(true)
+    expect(punch?.fields).toEqual([])
+    expect(punch?.filters).toEqual([])
+    expect(findFeature('attendance')?.mode).toBe('attendance')
+    const hr = groupFeatures().find((g) => g.name === '北极星宿·人事中心')
+    expect(hr?.apps.map((f) => f.code)).toContain('punch')
   })
 })
 
@@ -104,7 +167,7 @@ describe('演示数据服务', () => {
     expect(asset.list[0].fields.some((f) => f.label === '资产编号')).toBe(true)
   })
 
-  it('考勤打卡从下班未打卡切换到已打卡', () => {
+  it('考勤记录从下班未打卡切换到已打卡', () => {
     const before = getAttendanceSnapshot()
     expect(before.clockedOut).toBe(false)
     expect(before.week).toHaveLength(5)

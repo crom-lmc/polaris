@@ -3,13 +3,13 @@
  *
  * - 首页「应用」tab 的一级/二级菜单由本表派生，不再在页面里另写一份清单。
  * - 单个功能页 `pages/feature/index?code=xxx` 通过 mode 选择渲染组件：
- *   form（发起申请 + 我的记录）/ info（信息查询 + 详情）/ attendance（打卡 + 周记录）。
+ *   form（发起申请 + 我的记录）/ info（信息查询 + 详情）/ attendance（考勤记录）/ punch（定位打卡）。
  * - `api:true` 的功能走 services/business-api.ts 真实后端；未标记的功能仍用 demo 数据演示。
  * - 表单字段名与 PC 端后端 DTO 一致（LeaveApplyRequest / OvertimeRequest /
  *   ExpenseSave / TicketSaveRequest）；字典 value 用编码（ANNUAL/TRAVEL/IT-01…）。
  * - `dynamic` / `dynamicFilters` 标记的选项在组件挂载时由后端字典覆盖，静态表仅作兜底。
  */
-export type FeatureMode = 'form' | 'info' | 'attendance' | 'booking' | 'coming'
+export type FeatureMode = 'form' | 'info' | 'attendance' | 'punch' | 'booking' | 'faq' | 'asset-use' | 'asset-transfer' | 'coming'
 export type InfoKind = 'payslip' | 'contacts' | 'asset'
 export type FieldType = 'text' | 'textarea' | 'number' | 'date' | 'time' | 'select'
 /** 动态字典来源标识，组件据此调用 business-api 加载真实选项 */
@@ -30,6 +30,8 @@ export interface FormField {
   defaultValue?: string
   /** 需要后端字典覆盖时标记来源 */
   dynamic?: DynamicKey
+  /** 与后续同组字段并排展示（如日期 + 时刻合并为「开始时间」一行） */
+  group?: string
 }
 
 export interface FeatureFilter {
@@ -54,6 +56,8 @@ export interface FeatureDef {
   api?: boolean
   /** 过滤器选项由后端字典覆盖 */
   dynamicFilters?: DynamicKey | 'overtimeTypes'
+  /** 不在工作台展示（仅从「我的」等其它入口进入），findFeature 仍可找到 */
+  hiddenFromWorkbench?: boolean
 }
 
 const ALL: FeatureFilter = { value: '', label: '全部' }
@@ -92,15 +96,15 @@ export const features: FeatureDef[] = [
           { label: '病假', value: 'SICK' }, { label: '婚假', value: 'MARRIAGE' },
         ],
       },
-      { key: 'startDate', label: '开始日期', type: 'date', required: true },
-      { key: 'endDate', label: '结束日期', type: 'date', required: true },
+      { key: 'startDate', label: '开始日期', type: 'date', required: true, group: 'start' },
       {
-        key: 'startTime', label: '开始时间（可选）', type: 'time',
-        placeholder: 'HH:mm，如 09:00',
+        key: 'startTime', label: '开始时刻', type: 'time', group: 'start',
+        placeholder: 'HH:mm',
       },
+      { key: 'endDate', label: '结束日期', type: 'date', required: true, group: 'end' },
       {
-        key: 'endTime', label: '结束时间（可选）', type: 'time',
-        placeholder: 'HH:mm，如 18:00',
+        key: 'endTime', label: '结束时刻', type: 'time', group: 'end',
+        placeholder: 'HH:mm',
       },
       { key: 'reason', label: '请假事由', type: 'textarea', required: true, placeholder: '请填写请假事由' },
     ],
@@ -134,14 +138,26 @@ export const features: FeatureDef[] = [
     ],
   },
   {
+    code: 'punch',
+    name: '打卡',
+    group: '北极星宿·人事中心',
+    mark: '打',
+    color: '#2f54eb',
+    mode: 'punch',
+    api: true,
+    formTitle: '定位打卡',
+    fields: [],
+    filters: [],
+  },
+  {
     code: 'attendance',
-    name: '考勤打卡',
+    name: '考勤记录',
     group: '北极星宿·人事中心',
     mark: '勤',
     color: '#13a8a8',
     mode: 'attendance',
     api: true,
-    formTitle: '考勤打卡',
+    formTitle: '考勤记录',
     fields: [],
     filters: [],
   },
@@ -168,6 +184,7 @@ export const features: FeatureDef[] = [
     mode: 'info',
     api: true,
     infoKind: 'contacts',
+    hiddenFromWorkbench: true,
     searchHint: '搜索姓名、部门或岗位',
     formTitle: '组织通讯录',
     fields: [],
@@ -225,7 +242,7 @@ export const features: FeatureDef[] = [
     name: '我的资产',
     group: '北极星仓·资产中心',
     mark: '资',
-    color: '#d48806',
+    color: '#2f54eb',
     mode: 'info',
     api: true,
     infoKind: 'asset',
@@ -233,6 +250,32 @@ export const features: FeatureDef[] = [
     formTitle: '我的资产',
     fields: [],
     filters: [ALL, { value: '在用', label: '在用' }, { value: '闲置', label: '闲置' }, { value: '维修中', label: '维修中' }],
+  },
+  {
+    code: 'asset-use',
+    name: '领用归还',
+    group: '北极星仓·资产中心',
+    mark: '领',
+    color: '#1d39c4',
+    mode: 'asset-use',
+    api: true,
+    formTitle: '资产领用归还',
+    searchHint: '搜索领用单号、资产名称或编号',
+    fields: [],
+    filters: [ALL, { value: 'IN_USE', label: '已领用' }, { value: 'APPROVING', label: '审批中' }, { value: 'RETURNED', label: '已归还' }],
+  },
+  {
+    code: 'asset-transfer',
+    name: '调拨管理',
+    group: '北极星仓·资产中心',
+    mark: '调',
+    color: '#0958d9',
+    mode: 'asset-transfer',
+    api: true,
+    formTitle: '资产调拨管理',
+    searchHint: '搜索调拨单号、资产名称或编号',
+    fields: [],
+    filters: [],
   },
   {
     code: 'ticket',
@@ -270,8 +313,22 @@ export const features: FeatureDef[] = [
     ],
   },
   {
+    code: 'faq',
+    name: 'FAQ 知识',
+    group: '北极星驿·服务台',
+    mark: '识',
+    color: '#096dd9',
+    mode: 'faq',
+    api: true,
+    formTitle: 'FAQ 知识',
+    searchHint: '搜索问题关键词，如 VPN、报销、门禁',
+    fields: [],
+    filters: [],
+  },
+  {
     code: 'scan',
     name: '扫一扫',
+    hiddenFromWorkbench: true,
     group: '常用工具',
     mark: '扫',
     color: '#2f54eb',
@@ -291,12 +348,30 @@ export function findFeature(code: string | undefined): FeatureDef | undefined {
 export function groupFeatures(): Array<{ name: string; apps: FeatureDef[] }> {
   return FEATURE_GROUPS.map((name) => ({
     name,
-    apps: features.filter((f) => f.group === name),
+    apps: features.filter((f) => f.group === name && !f.hiddenFromWorkbench),
   })).filter((g) => g.apps.length > 0)
 }
 
 export function optionsOf(field: FormField): SelectOption[] {
   return field.options ?? []
+}
+
+/** 同一 group 的连续字段并排成一行；无 group 的字段单独一行。 */
+export function fieldRows(fields: FormField[]): FormField[][] {
+  const rows: FormField[][] = []
+  for (const field of fields) {
+    const last = rows[rows.length - 1]
+    if (field.group && last && last[0].group === field.group) last.push(field)
+    else rows.push([field])
+  }
+  return rows
+}
+
+/** 并排字段行的统一标题（如「开始日期 + 开始时刻」显示为「开始时间」）。 */
+export function rowLabel(row: FormField[]): string {
+  if (row.length === 1) return row[0].label
+  const labels: Record<string, string> = { start: '开始时间', end: '结束时间' }
+  return labels[row[0].group || ''] || row[0].label
 }
 
 export function initialForm(feature: FeatureDef): Record<string, string> {

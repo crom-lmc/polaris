@@ -24,9 +24,10 @@ import {
   isAppVisible,
   setAppVisibility,
 } from '@/core/authz/app-access'
-import { fetchWorkList, workFilters } from '@/services/worklist'
+import { fetchWorkList, feedToWorkItem, messageToWorkItem, markMessageRead, workFilters } from '@/services/worklist'
 import type { PageParams } from '@/shared/use-paged-list'
 import { config, parseCertPins } from '@/config'
+import { getAboutDoc, ABOUT_DOC_TYPES } from '@/services/about-docs'
 
 function jwt(payload: Record<string, unknown>): string {
   const encode = (value: string) =>
@@ -325,5 +326,83 @@ describe('通用分页列表数据服务（消息/待办/审批）', () => {
         expect(res.list.every((r) => r.category === type)).toBe(true)
       }
     }
+  })
+
+  it('消息中心待办 feed 映射：module 作分类、未读按 readAt、详情链接不混入摘要', () => {
+    const row = feedToWorkItem({
+      id: '2132668986852704257', kind: 1,
+      title: '待办：薪资核算单 PAY-202611-9632',
+      content: '薪资核算单已保存，申请人：wanghaoran。请及时处理好。详情：https://polaris-ehr.laimengchao.site/payroll?no=PAY-202611-9632',
+      bizType: 'ehr.todo.payroll', bizNo: 'PAY-202611-9632', applicantName: 'wanghaoran',
+      module: '人事中心', createdAt: '2026-12-15T10:48:04', readAt: null,
+    })
+    expect(row).toMatchObject({
+      id: '2132668986852704257', kind: 'todo', category: '人事中心', categoryName: '人事中心',
+      status: '待处理', unread: true, time: '2026-12-15 10:48',
+    })
+    expect(row.summary).not.toContain('https://')
+    expect(row.summary).toContain('薪资核算单已保存')
+    const read = feedToWorkItem({ id: '2', kind: 1, module: '合同平台', readAt: '2026-12-13T01:44:25', createdAt: '2026-12-13T01:42:48', title: '待办：合同' })
+    expect(read).toMatchObject({ category: '合同平台', status: '已读', unread: false })
+  })
+
+  it('消息中心消息 feed 映射：按业务归一分类、未读按 readAt、摘要去详情链接', () => {
+    const alarm = messageToWorkItem({
+      id: '2132741291658248193', kind: 2,
+      title: '调度任务报警：吊销名单同步',
+      content: '任务「吊销名单同步」触发报警。', module: '调度中心',
+      createdAt: '2026-12-15T15:35:23', readAt: '2026-12-16T09:44:49',
+    })
+    expect(alarm).toMatchObject({
+      kind: 'message', category: 'system', categoryName: '调度中心',
+      status: '已读', unread: false, time: '2026-12-15 15:35',
+    })
+
+    const approval = messageToWorkItem({
+      id: '2', kind: 2, title: '审批结果通知', content: '您的请假已通过。详情：https://example.com/a',
+      module: '审批中心', createdAt: '2026-12-14T10:20:00',
+    })
+    expect(approval).toMatchObject({ category: 'approval', categoryName: '审批中心', unread: true, status: '未读' })
+    expect(approval.summary).not.toContain('https://')
+    expect(approval.summary).toContain('您的请假已通过')
+
+    const payroll = messageToWorkItem({ id: '3', kind: 2, title: '发薪完成：PAY-1', module: '人事中心' })
+    expect(payroll.category).toBe('expense')
+  })
+
+  it('消息标记已读后列表即时反映：未读消失、状态改为已读', async () => {
+    const before = await fetchWorkList('message', q())
+    const target = before.list.find((r) => r.unread)
+    expect(target).toBeDefined()
+    markMessageRead(target!.id)
+    const after = await fetchWorkList('message', q())
+    const updated = after.list.find((r) => r.id === target!.id)
+    expect(updated?.unread).toBe(false)
+    expect(updated?.status).toBe('已读')
+    // 再次标记幂等，不影响其他消息
+    markMessageRead(target!.id)
+    const again = await fetchWorkList('message', q())
+    expect(again.list.find((r) => r.id === target!.id)?.unread).toBe(false)
+  })
+})
+
+describe('关于页文档内容', () => {
+  it('四类文档均有标题且长文本按段落拆分', () => {
+    expect(ABOUT_DOC_TYPES).toEqual(['release', 'terms', 'privacy', 'copyright'])
+    for (const type of ABOUT_DOC_TYPES) {
+      const doc = getAboutDoc(type, '1.0.0')
+      expect(doc).not.toBeNull()
+      expect(doc!.title).toBeTruthy()
+      // 服务协议 / 隐私政策属于长文本，必须拆成多段
+      expect(doc!.paragraphs.length).toBeGreaterThanOrEqual(5)
+      expect(doc!.paragraphs.some((p) => !!p.heading)).toBe(true)
+      expect(doc!.paragraphs.some((p) => !!p.text)).toBe(true)
+    }
+  })
+
+  it('版本说明注入运行时版本号，未知类型返回 null', () => {
+    const release = getAboutDoc('release', '2.3.4')!
+    expect(release.paragraphs.some((p) => (p.heading || '').includes('2.3.4'))).toBe(true)
+    expect(getAboutDoc('unknown', '1.0.0')).toBeNull()
   })
 })

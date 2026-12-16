@@ -34,15 +34,16 @@
           </view>
           <text class="title">{{ item.title }}</text>
           <text class="summary">{{ item.summary }}</text>
+          <text v-if="item.no" class="bill-no">{{ item.no }}</text>
           <view class="item-bottom">
             <text class="status">{{ item.status }}</text>
             <view v-if="feature.api" class="actions" @tap.stop>
               <text v-if="item.approvalInstanceId" class="action" @tap.stop="onApproval(item)">查看审批</text>
-              <text v-if="canWithdraw(item)" class="action" @tap.stop="onWithdraw(item)">撤回</text>
+              <text v-if="canWithdraw(item)" class="action" @tap.stop="onWithdraw(item)">撤回审批</text>
               <text v-if="item.draft" class="action danger" @tap.stop="onDelete(item)">删除</text>
-              <text class="detail-tip" @tap.stop="onOpen(item)">查看详情 ›</text>
+              <text class="detail-tip" @tap.stop="onOpen(item)">查看 ›</text>
             </view>
-            <text v-else class="detail-tip">查看详情 ›</text>
+            <text v-else class="detail-tip" @tap.stop="onOpen(item)">查看 ›</text>
           </view>
         </view>
         <view class="list-foot">
@@ -58,37 +59,22 @@
       </view>
       <view v-if="error" class="state error">{{ error }} · <text class="retry" @tap="reload">重试</text></view>
     </view>
-
-    <DetailModal
-      :visible="!!detail"
-      :title="detail?.title || ''"
-      :rows="detailRows"
-      @close="detail = null"
-    />
-    <ApprovalDetailModal
-      :visible="approvalVisible"
-      :instance-id="approvalItem?.approvalInstanceId || ''"
-      :can-withdraw="approvalItem ? canWithdraw(approvalItem) : false"
-      @close="approvalVisible = false"
-      @withdraw="approvalItem && onWithdraw(approvalItem)"
-    />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, type Ref } from 'vue'
-import ApprovalDetailModal from '@/components/ApprovalDetailModal.vue'
-import DetailModal, { type DetailRow } from '@/components/DetailModal.vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { invalidateCache } from '@/core/network/api-client'
+import { putRecord } from '@/services/record-store'
+import { on, EV_APPROVAL_CHANGED } from '@/shared/bus'
 import { usePagedList, type PageData, type PageParams } from '@/shared/use-paged-list'
 import { fetchFeatureRecords as fetchDemo, type FeatureRecord } from '@/services/demo-features'
 import {
   deleteFeatureRecord,
-  displayStatus,
   fetchFeatureRecords as fetchApi,
   withdrawApproval,
 } from '@/services/business-api'
-import { optionsOf, type FeatureDef } from '@/services/features'
+import type { FeatureDef } from '@/services/features'
 
 const props = defineProps<{ feature: FeatureDef; stickyTop?: string }>()
 
@@ -108,28 +94,10 @@ const keywordModel = computed({
   set: (v: string) => setKeyword(v),
 })
 
-const detail: Ref<FeatureRecord | null> = ref(null) as Ref<FeatureRecord | null>
-const detailRows = computed<DetailRow[]>(() => {
-  if (!detail.value) return []
-  const rows: DetailRow[] = [
-    { label: '单号', value: detail.value.id },
-    { label: '类型', value: detail.value.categoryName },
-    { label: '状态', value: displayStatus(props.feature.code, detail.value.status) },
-    { label: '提交时间', value: detail.value.time },
-  ]
-  for (const field of props.feature.fields) {
-    const raw = detail.value.values[field.key] || ''
-    // select 字段存的是编码，详情按选项映射成中文 label
-    const label = field.type === 'select'
-      ? (optionsOf(field).find((o) => o.value === raw)?.label || raw)
-      : raw
-    rows.push({ label: field.label, value: label })
-  }
-  return rows
-})
-
+/** 详情改全屏页：先把记录（含原始编码值）存入缓存，URL 只传 id。 */
 function onOpen(item: FeatureRecord) {
-  detail.value = item
+  putRecord({ ...item, featureCode: props.feature.code }, props.feature.code)
+  uni.navigateTo({ url: `/pages/record-detail/index?id=${encodeURIComponent(item.id)}` })
 }
 
 /** 审批实例状态 0 = 审批中，只有发起人能看到自己的单据，撤回由审批中心再校验一次。 */
@@ -137,13 +105,14 @@ function canWithdraw(item: FeatureRecord): boolean {
   return !!item.approvalInstanceId && item.approvalStatus === 0
 }
 
-const approvalVisible = ref(false)
-const approvalItem: Ref<FeatureRecord | null> = ref(null) as Ref<FeatureRecord | null>
 const acting = ref(false)
 
+/** 审批详情改为全屏页面打开，字段展示与 PC 端审批抽屉一致。 */
 function onApproval(item: FeatureRecord) {
-  approvalItem.value = item
-  approvalVisible.value = true
+  if (!item.approvalInstanceId) return
+  uni.navigateTo({
+    url: `/pages/approval-detail/index?id=${encodeURIComponent(item.approvalInstanceId)}`,
+  })
 }
 
 function toast(message: string) {
@@ -159,7 +128,6 @@ function onWithdraw(item: FeatureRecord) {
       if (!res.confirm) return
       void runAction(item, async () => {
         await withdrawApproval(item.approvalInstanceId as string)
-        approvalVisible.value = false
         toast('已撤回')
       })
     },
@@ -175,7 +143,6 @@ function onDelete(item: FeatureRecord) {
       if (!res.confirm) return
       void runAction(item, async () => {
         await deleteFeatureRecord(props.feature.code, item.id)
-        if (detail.value?.id === item.id) detail.value = null
         toast('已删除')
       })
     },
@@ -196,7 +163,14 @@ async function runAction(item: FeatureRecord, action: () => Promise<void>) {
   }
 }
 
+/** 详情页撤回后通知本组件刷新，避免返回时列表还显示旧的审批中状态。 */
+const offApprovalChanged = on(EV_APPROVAL_CHANGED, () => {
+  invalidateCache()
+  reload()
+})
+
 onMounted(() => { reload() })
+onUnmounted(() => { offApprovalChanged() })
 
 defineExpose({ loadMore, reload })
 </script>
@@ -239,6 +213,7 @@ defineExpose({ loadMore, reload })
 .time { font-size: 22rpx; color: #9ca3af; }
 .title { display: block; font-size: 28rpx; font-weight: 600; color: #111827; margin-top: 16rpx; }
 .summary { display: block; font-size: 24rpx; color: #6b7280; margin-top: 8rpx; line-height: 1.5; }
+.bill-no { display: block; font-size: 22rpx; color: #9ca3af; margin-top: 8rpx; }
 .item-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
 .status { font-size: 22rpx; color: #13a8a8; }
 .actions { display: flex; align-items: center; gap: 20rpx; }
@@ -247,8 +222,12 @@ defineExpose({ loadMore, reload })
 .detail-tip { font-size: 22rpx; color: #2f54eb; white-space: nowrap; }
 .list-foot { text-align: center; font-size: 22rpx; color: #9ca3af; padding: 12rpx 0 0; }
 
-.state { text-align: center; padding: 100rpx 0; font-size: 26rpx; color: #9ca3af; }
-.empty { display: flex; flex-direction: column; align-items: center; }
+.state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 60vh; text-align: center; padding: 40rpx 0;
+  font-size: 26rpx; color: #9ca3af;
+}
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .empty-big {
   width: 112rpx; height: 112rpx; border-radius: 28rpx; background: #eef2ff;
   color: #2f54eb; font-size: 44rpx; font-weight: 700;

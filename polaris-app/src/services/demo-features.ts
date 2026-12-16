@@ -10,6 +10,8 @@ import { findFeature, type FeatureDef, type InfoKind } from './features'
 
 export interface FeatureRecord {
   id: string
+  /** 业务单号（请假 leaveNo / 加班 overtimeNo / 报销 no / 工单 no），无单号时为空 */
+  no?: string
   category: string
   categoryName: string
   title: string
@@ -25,6 +27,10 @@ export interface FeatureRecord {
   draft?: boolean
   /** 业务原始状态码，撤回/删除请求按此判定，不用中文文案反推 */
   rawStatus?: string | number
+  /** 详情/编辑跳转时携带的功能编码 */
+  featureCode?: string
+  /** 表单原始值（字典编码而非中文），供编辑草稿回填；缺省时回退到 values */
+  rawValues?: Record<string, string>
 }
 
 export interface InfoRow {
@@ -35,6 +41,9 @@ export interface InfoRow {
   time: string
   category: string
   fields: Array<{ label: string; value: string }>
+  /** 通讯录列表附带：工号 / 手机号（完整，不脱敏） */
+  empNo?: string
+  mobile?: string
 }
 
 export interface AttendanceDay {
@@ -117,8 +126,10 @@ function buildRecords(feature: FeatureDef): FeatureRecord[] {
     for (const field of feature.fields) values[field.key] = field.defaultValue ?? ''
     const categoryField = categoryKeyByCode[feature.code]
     if (categoryField) values[categoryField] = t.category
+    const prefix: Record<string, string> = { leave: 'QJ', overtime: 'JB', expense: 'BX', booking: 'HY', ticket: 'GD' }
     rows.push({
       id: `${feature.code}-${String(i + 1).padStart(3, '0')}`,
+      no: `${prefix[feature.code] || 'BD'}2026${String(i + 1).padStart(5, '0')}`,
       category: t.category,
       categoryName: categoryNameOf(feature, t.category),
       title: t.title,
@@ -177,8 +188,10 @@ export function submitFeatureRecord(code: string, values: Record<string, string>
 
   const summary = values[detailKey] || (dateKey ? `${values[dateKey]} · ${amountKey ? values[amountKey] : ''}` : '')
 
+  const prefix: Record<string, string> = { leave: 'QJ', overtime: 'JB', expense: 'BX', booking: 'HY', ticket: 'GD' }
   const record: FeatureRecord = {
     id: `${code}-new-${String(recordsOf(code).length + 1).padStart(3, '0')}`,
+    no: `${prefix[code] || 'BD'}2026${String(recordsOf(code).length + 1).padStart(5, '0')}`,
     category,
     categoryName: categoryNameOf(feature, category),
     title,

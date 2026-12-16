@@ -20,7 +20,9 @@
     <view class="card main-card">
       <view v-for="row in featureRows" :key="row.key" class="row" @tap="onAction(row.key)">
         <view class="row-left">
-          <text class="row-icon" :style="{ background: row.color }">{{ row.mark }}</text>
+          <view class="row-icon" :style="{ background: row.color }">
+            <image class="row-icon-img" :src="iconUri(row.key)" mode="aspectFit" />
+          </view>
           <text class="row-label">{{ row.label }}</text>
         </view>
         <text class="row-arrow">›</text>
@@ -30,20 +32,29 @@
     <view class="card logout-card">
       <view class="row" @tap="onAction('logout')">
         <view class="row-left">
-          <text class="row-icon" style="background:#cf1322">出</text>
+          <view class="row-icon" style="background:#cf1322">
+            <image class="row-icon-img" :src="iconUri('logout')" mode="aspectFit" />
+          </view>
           <text class="row-label danger">退出登录</text>
         </view>
         <text class="row-arrow">›</text>
       </view>
     </view>
+
+    <view v-if="cacheToastVisible" class="cache-toast">
+      <text class="cache-toast-check">✓</text>
+      <text class="cache-toast-text">缓存已清除</text>
+    </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getTokenClaims, logout } from '@/auth/auth'
 import { invalidateCache } from '@/core/network/api-client'
+import { fetchCurrentAccount } from '@/services/business-api'
+import { iconUri } from '@/services/icons'
 
 type ActionKey = 'profile' | 'scan' | 'contacts' | 'cache' | 'about' | 'logout'
 
@@ -64,19 +75,36 @@ const featureRows: FeatureRow[] = [
 
 /** 令牌声明：sub 为账号 ID，app 为应用编码，ct 为来源，均为服务端签发字段。 */
 const claims = ref<Record<string, unknown>>({})
-onShow(() => { claims.value = (getTokenClaims() as Record<string, unknown>) || {} })
+/** 账号中心返回的姓名 / 登录账号，失败时回退到令牌 sub */
+const profile = ref<{ name: string; username: string }>({ name: '', username: '' })
+
+/** 自绘缓存提示：避免部分真机 uni.showToast 不自动消失的问题 */
+const cacheToastVisible = ref(false)
+let cacheToastTimer: ReturnType<typeof setTimeout> | null = null
+
+onUnmounted(() => {
+  if (cacheToastTimer) clearTimeout(cacheToastTimer)
+})
+
+onShow(() => {
+  claims.value = (getTokenClaims() as Record<string, unknown>) || {}
+  void fetchCurrentAccount()
+    .then((me) => {
+      profile.value = {
+        name: me.nickname || '',
+        username: me.username || '',
+      }
+    })
+    .catch(() => { /* 账号信息拿不到时保留令牌兜底展示 */ })
+})
 
 const accountId = computed(() => {
   const sub = claims.value.sub
   return typeof sub === 'string' && sub ? sub : ''
 })
-const displayName = computed(() => accountId.value ? `用户 ${shortId(accountId.value)}` : '北极星用户')
-const accountText = computed(() => accountId.value ? `账号 ${accountId.value}` : '已登录')
-const avatarText = computed(() => accountId.value ? accountId.value.slice(-1).toUpperCase() : '北')
-const sourceText = computed(() => {
-  const ct = claims.value.ct
-  return ct === 'app' ? '来源 · App' : '来源 · Web'
-})
+const displayName = computed(() => profile.value.name || (accountId.value ? `用户 ${shortId(accountId.value)}` : '北极星用户'))
+const accountText = computed(() => profile.value.username || (accountId.value ? `账号 ${accountId.value}` : '已登录'))
+const avatarText = computed(() => (profile.value.name || accountId.value || '北').slice(-1).toUpperCase())
 
 function shortId(id: string): string {
   return id.length > 8 ? `${id.slice(0, 4)}…${id.slice(-4)}` : id
@@ -97,7 +125,13 @@ function onAction(key: ActionKey) {
   }
   if (key === 'cache') {
     invalidateCache()
-    uni.showToast({ title: '缓存已清除', icon: 'success' })
+    uni.hideToast()
+    cacheToastVisible.value = true
+    if (cacheToastTimer) clearTimeout(cacheToastTimer)
+    cacheToastTimer = setTimeout(() => {
+      cacheToastVisible.value = false
+      cacheToastTimer = null
+    }, 1500)
     return
   }
   if (key === 'scan' || key === 'contacts') {
@@ -105,19 +139,11 @@ function onAction(key: ActionKey) {
     return
   }
   if (key === 'profile') {
-    uni.showModal({
-      title: '个人信息',
-      content: `账号：${accountId.value || '-'}\n来源：${sourceText.value}`,
-      showCancel: false,
-    })
+    uni.navigateTo({ url: '/pages/profile/index' })
     return
   }
   if (key === 'about') {
-    uni.showModal({
-      title: '关于北极星',
-      content: '北极星移动版',
-      showCancel: false,
-    })
+    uni.navigateTo({ url: '/pages/about/index' })
   }
 }
 </script>
@@ -169,11 +195,22 @@ function onAction(key: ActionKey) {
 .row:last-child { border-bottom: none; }
 .row-left { display: flex; align-items: center; }
 .row-icon {
-  width: 56rpx; height: 56rpx; border-radius: 14rpx; color: #fff;
-  font-size: 26rpx; font-weight: 600;
+  width: 56rpx; height: 56rpx; border-radius: 14rpx;
   display: flex; align-items: center; justify-content: center;
 }
+.row-icon-img { width: 32rpx; height: 32rpx; }
 .row-label { font-size: 28rpx; color: #374151; margin-left: 20rpx; }
 .row-label.danger { color: #cf1322; }
 .row-arrow { font-size: 36rpx; color: #c0c4cc; }
+
+.cache-toast {
+  position: fixed; left: 50%; top: 44%; z-index: 200;
+  transform: translate(-50%, -50%);
+  min-width: 220rpx; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 32rpx 36rpx; border-radius: 20rpx;
+  background: rgba(17, 24, 39, 0.88);
+}
+.cache-toast-check { color: #fff; font-size: 56rpx; line-height: 56rpx; font-weight: 600; }
+.cache-toast-text { color: #fff; font-size: 28rpx; margin-top: 16rpx; }
 </style>

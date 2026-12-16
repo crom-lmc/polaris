@@ -54,13 +54,31 @@
       </view>
       <view v-if="error" class="state error">{{ error }} · <text class="retry" @tap="reload">重试</text></view>
     </view>
+
+    <!-- 消息详情弹窗：点击消息即标记已读并展示正文 -->
+    <view v-if="messageDetail" class="mask" @tap="messageDetail = null">
+      <view class="dialog" @tap.stop>
+        <view class="dialog-head">
+          <text class="badge" :class="'badge-' + messageDetail.category">{{ messageDetail.categoryName }}</text>
+          <text class="dialog-time">{{ messageDetail.time }}</text>
+        </view>
+        <text class="dialog-title">{{ messageDetail.title }}</text>
+        <text class="dialog-body">{{ messageDetail.summary }}</text>
+        <view class="dialog-foot">
+          <text class="dialog-status">{{ messageDetail.status }}</text>
+          <view class="dialog-ok" @tap.stop="messageDetail = null">知道了</view>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePagedList } from '@/shared/use-paged-list'
-import { fetchWorkList, workFilters, type WorkKind, type WorkItem } from '@/services/worklist'
+import { on, EV_APPROVAL_CHANGED } from '@/shared/bus'
+import { fetchWorkList, markMessageRead, workFilters, type WorkKind, type WorkItem } from '@/services/worklist'
+import { isMobileApprovalBiz } from '@/services/business-api'
 
 const props = defineProps<{ kind: WorkKind; mark: string; stickyTop?: string }>()
 
@@ -94,11 +112,43 @@ const keywordModel = computed({
   set: (v: string) => setKeyword(v),
 })
 
+/** 当前展示的消息详情；有值时展示弹窗 */
+const messageDetail = ref<WorkItem | null>(null)
+
 function onOpen(item: WorkItem) {
+  // 消息：标记已读并弹窗展示正文（消息均为演示数据，不涉及单据详情）
+  if (item.kind === 'message') {
+    markMessageRead(item.id)
+    item.unread = false
+    item.status = '已读'
+    messageDetail.value = item
+    return
+  }
+  // 审批 tab 的真实单据：统一走审批详情全屏页（按 PC 版式渲染，可审批）
+  if (item.kind === 'approval' && item.instanceId) {
+    uni.navigateTo({
+      url: `/pages/approval-detail/index?id=${encodeURIComponent(item.instanceId)}`,
+    })
+    return
+  }
+  // 待办 tab：已接入移动端的审批业务（请假/加班/报销/服务台）跳对应单据详情，
+  // 未接入的（系统通知/提醒/调岗/会议室等）继续提示「即将接入」
+  if (item.kind === 'todo' && item.instanceId && isMobileApprovalBiz(item.bizType)) {
+    uni.navigateTo({
+      url: `/pages/approval-detail/index?id=${encodeURIComponent(item.instanceId)}`,
+    })
+    return
+  }
   uni.showToast({ title: `${item.title} · 即将接入`, icon: 'none' })
 }
 
+/** 审批详情里通过/驳回/撤回后通知列表刷新（审批 tab 走真实接口） */
+const offApprovalChanged = on(EV_APPROVAL_CHANGED, () => {
+  if (props.kind === 'approval') reload()
+})
+
 onMounted(() => { reload() })
+onUnmounted(() => { offApprovalChanged() })
 // kind 切换（页面双 tab）时重置筛选并重新加载
 watch(() => props.kind, () => {
   keyword.value = ''
@@ -156,8 +206,12 @@ defineExpose({ loadMore, reload })
 .unread { font-size: 20rpx; color: #cf1322; background: #fef2f2; padding: 4rpx 12rpx; border-radius: 16rpx; }
 .list-foot { text-align: center; font-size: 22rpx; color: #9ca3af; padding: 12rpx 0 0; }
 
-.state { text-align: center; padding: 100rpx 0; font-size: 26rpx; color: #9ca3af; }
-.empty { display: flex; flex-direction: column; align-items: center; }
+.state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 60vh; text-align: center; padding: 40rpx 0;
+  font-size: 26rpx; color: #9ca3af;
+}
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .empty-big {
   width: 112rpx; height: 112rpx; border-radius: 28rpx; background: #eef2ff;
   color: #2f54eb; font-size: 44rpx; font-weight: 700;
@@ -167,4 +221,31 @@ defineExpose({ loadMore, reload })
 .empty-sub { margin-top: 10rpx; font-size: 24rpx; color: #9ca3af; }
 .error { color: #cf1322; }
 .retry { text-decoration: underline; }
+
+/* 消息详情弹窗 */
+.mask {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 100;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 48rpx;
+}
+.dialog {
+  width: 100%; max-width: 640rpx; background: #fff; border-radius: 20rpx;
+  padding: 36rpx 32rpx 28rpx; box-shadow: 0 12rpx 48rpx rgba(0,0,0,0.16);
+}
+.dialog-head { display: flex; align-items: center; justify-content: space-between; }
+.dialog-time { font-size: 22rpx; color: #9ca3af; }
+.dialog-title { display: block; font-size: 32rpx; font-weight: 600; color: #111827; margin-top: 24rpx; }
+.dialog-body {
+  display: block; font-size: 27rpx; color: #4b5563; line-height: 1.7;
+  margin-top: 20rpx; padding: 20rpx; background: #f5f6f8; border-radius: 12rpx;
+}
+.dialog-foot {
+  display: flex; align-items: center; justify-content: space-between; margin-top: 32rpx;
+}
+.dialog-status { font-size: 22rpx; color: #9ca3af; }
+.dialog-ok {
+  min-width: 160rpx; text-align: center; padding: 16rpx 0;
+  font-size: 26rpx; color: #fff; background: #2f54eb; border-radius: 40rpx;
+}
 </style>

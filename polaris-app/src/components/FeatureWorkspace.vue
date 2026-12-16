@@ -12,62 +12,65 @@
 
     <view v-if="tab === 'form'" class="form-card">
       <view class="form-title">{{ feature.formTitle }}</view>
-      <view v-for="field in localFeature.fields" :key="field.key" class="field">
-        <text class="label">{{ field.label }}<text v-if="field.required" class="req"> *</text></text>
+      <view v-for="(row, ri) in rows" :key="ri" class="field">
+        <text class="label">{{ rowLabel(row) }}<text v-if="row.some((f) => f.required)" class="req"> *</text></text>
+        <view class="field-row">
+          <view v-for="field in row" :key="field.key" class="field-cell">
+            <picker
+              v-if="field.type === 'select'"
+              mode="selector"
+              :range="optionLabels(field)"
+              :value="optionIndex(field)"
+              @change="onSelect(field, $event)"
+            >
+              <view class="control picker-control">
+                <text :class="form[field.key] ? '' : 'ph'">{{ optionLabelOf(field) || `请选择${field.label}` }}</text>
+                <text class="arrow">▾</text>
+              </view>
+            </picker>
 
-        <picker
-          v-if="field.type === 'select'"
-          mode="selector"
-          :range="optionLabels(field)"
-          :value="optionIndex(field)"
-          @change="onSelect(field, $event)"
-        >
-          <view class="control picker-control">
-            <text :class="form[field.key] ? '' : 'ph'">{{ optionLabelOf(field) || `请选择${field.label}` }}</text>
-            <text class="arrow">▾</text>
+            <picker
+              v-else-if="field.type === 'date'"
+              mode="date"
+              :value="form[field.key]"
+              @change="onDate(field, $event)"
+            >
+              <view class="control picker-control">
+                <text :class="form[field.key] ? '' : 'ph'">{{ form[field.key] || `请选择${field.label}` }}</text>
+                <text class="arrow">▾</text>
+              </view>
+            </picker>
+
+            <picker
+              v-else-if="field.type === 'time'"
+              mode="time"
+              :value="form[field.key]"
+              @change="onDate(field, $event)"
+            >
+              <view class="control picker-control">
+                <text :class="form[field.key] ? '' : 'ph'">{{ form[field.key] || (field.placeholder || `请选择${field.label}`) }}</text>
+                <text class="arrow">▾</text>
+              </view>
+            </picker>
+
+            <textarea
+              v-else-if="field.type === 'textarea'"
+              class="control textarea"
+              v-model="form[field.key]"
+              :placeholder="field.placeholder || `请输入${field.label}`"
+              placeholder-class="ph"
+            />
+
+            <input
+              v-else
+              class="control"
+              :type="field.type === 'number' ? 'number' : 'text'"
+              v-model="form[field.key]"
+              :placeholder="field.placeholder || `请输入${field.label}`"
+              placeholder-class="ph"
+            />
           </view>
-        </picker>
-
-        <picker
-          v-else-if="field.type === 'date'"
-          mode="date"
-          :value="form[field.key]"
-          @change="onDate(field, $event)"
-        >
-          <view class="control picker-control">
-            <text :class="form[field.key] ? '' : 'ph'">{{ form[field.key] || `请选择${field.label}` }}</text>
-            <text class="arrow">▾</text>
-          </view>
-        </picker>
-
-        <picker
-          v-else-if="field.type === 'time'"
-          mode="time"
-          :value="form[field.key]"
-          @change="onDate(field, $event)"
-        >
-          <view class="control picker-control">
-            <text :class="form[field.key] ? '' : 'ph'">{{ form[field.key] || (field.placeholder || `请选择${field.label}`) }}</text>
-            <text class="arrow">▾</text>
-          </view>
-        </picker>
-
-        <textarea
-          v-else-if="field.type === 'textarea'"
-          class="control textarea"
-          v-model="form[field.key]"
-          :placeholder="field.placeholder || `请输入${field.label}`"
-          placeholder-class="ph"
-        />
-
-        <input
-          v-else
-          class="control"
-          :type="field.type === 'number' ? 'number' : 'text'"
-          v-model="form[field.key]"
-          :placeholder="field.placeholder || `请输入${field.label}`"
-          placeholder-class="ph"
-        />
+        </view>
       </view>
 
       <view v-if="ctx.error.value && feature.api" class="form-warn">{{ ctx.error.value }}</view>
@@ -76,14 +79,14 @@
     <view v-if="tab === 'form'" class="form-footer">
       <view v-if="feature.api" class="actions">
         <view class="btn-draft" :class="{ disabled: submitting }" @tap="onSaveDraft">
-          {{ saving ? '保存中…' : '保存草稿' }}
+          {{ saving ? '保存中…' : '保存' }}
         </view>
         <view class="submit" :class="{ disabled: submitting }" @tap="onSubmit">
-          {{ submitting ? '提交中…' : '提交申请' }}
+          {{ submitting ? '提交中…' : '提交' }}
         </view>
       </view>
       <view v-else class="submit" :class="{ disabled: submitting }" @tap="onSubmit">
-        {{ submitting ? '提交中…' : '提交申请' }}
+        {{ submitting ? '提交中…' : '提交' }}
       </view>
     </view>
 
@@ -97,7 +100,7 @@ import FeatureRecordList from '@/components/FeatureRecordList.vue'
 import { submitFeatureRecord, saveDraftFeatureRecord } from '@/services/business-api'
 import { submitFeatureRecord as submitDemo } from '@/services/demo-features'
 import { loadFeatureContext, useFeatureContext, type FeatureContext } from '@/services/feature-context'
-import { initialForm, optionsOf, type FeatureDef, type FormField } from '@/services/features'
+import { fieldRows, initialForm, optionsOf, rowLabel, type FeatureDef, type FormField } from '@/services/features'
 
 const props = defineProps<{ feature: FeatureDef }>()
 
@@ -111,6 +114,7 @@ const tabs = [
 ] as const
 const tab = ref<'form' | 'records'>('form')
 const form = ref<Record<string, string>>(initialForm(props.feature))
+const rows = computed(() => fieldRows(localFeature.fields))
 const recordList = ref<{ reload: () => void; loadMore: () => void } | null>(null)
 const submitting = ref(false)
 const saving = ref(false)
@@ -223,8 +227,8 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f6f8; padding-bottom: 28rpx; }
-.page-form { padding-bottom: 160rpx; }
+.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: 28rpx; }
+.page-form { padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
 .tabs {
   position: -webkit-sticky;
   position: sticky;
@@ -251,6 +255,8 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
 .field { margin-top: 28rpx; }
 .label { display: block; font-size: 26rpx; color: #4b5563; margin-bottom: 14rpx; }
 .req { color: #cf1322; }
+.field-row { display: flex; gap: 20rpx; }
+.field-cell { flex: 1; min-width: 0; }
 .control {
   width: 100%; min-height: 80rpx; box-sizing: border-box;
   background: #f8f9fb; border: 2rpx solid #eef0f4; border-radius: 12rpx;
@@ -271,7 +277,7 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
 }
 .actions { display: flex; gap: 20rpx; }
 .btn-draft {
-  flex: 0 0 34%; height: 88rpx; border-radius: 44rpx;
+  flex: 1; height: 88rpx; border-radius: 44rpx;
   background: #fff; color: #2f54eb; font-size: 30rpx; font-weight: 600;
   border: 2rpx solid #2f54eb; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;

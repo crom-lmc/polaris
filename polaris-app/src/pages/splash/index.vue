@@ -3,7 +3,7 @@
     <view class="glow glow-a"></view>
     <view class="glow glow-b"></view>
     <view class="brand">
-      <view class="logo">北</view>
+      <image class="logo" src="/static/logo.png" mode="aspectFit" />
       <text class="brand-name">北极星</text>
       <text class="brand-sub">一个账号，通行所有应用</text>
     </view>
@@ -57,11 +57,8 @@ onUnmounted(() => { if (timer) clearTimeout(timer) })
 }
 .brand { position: relative; display: flex; flex-direction: column; align-items: center; }
 .logo {
-  width: 160rpx; height: 160rpx; border-radius: 40rpx;
-  background: rgba(255, 255, 255, 0.16); border: 3rpx solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 0 0 12rpx rgba(255, 255, 255, 0.08);
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 76rpx; font-weight: 700;
+  width: 176rpx; height: 176rpx;
+  box-shadow: 0 0 0 12rpx rgba(255, 255, 255, 0.08), 0 20rpx 48rpx rgba(0, 0, 0, 0.18);
 }
 .brand-name { margin-top: 44rpx; color: #fff; font-size: 48rpx; font-weight: 600; letter-spacing: 4rpx; }
 .brand-sub { margin-top: 16rpx; color: rgba(255, 255, 255, 0.8); font-size: 26rpx; letter-spacing: 2rpx; }

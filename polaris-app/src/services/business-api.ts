@@ -10,6 +10,8 @@
  * - 字典/详情请求失败时向上抛错，由组件展示错误态；不静默塞演示数据。
  */
 import { apiRequest } from '@/core/network/api-client'
+import { withQuery } from '@/core/network/http'
+import { config } from '@/config'
 import type { PageData, PageParams } from '@/shared/use-paged-list'
 import type { AttendanceSnapshot, AttendanceDay, FeatureRecord, InfoRow } from './demo-features'
 
@@ -24,6 +26,8 @@ export const APP_CODE = {
   meeting: 'meeting',
   /** 资产中心 /api/asset/** */
   asset: 'asset',
+  /** 消息中心 /api/settings/notices/**（待办/消息统一 feed） */
+  settings: 'settings',
 } as const
 
 export interface DictOption {
@@ -42,6 +46,38 @@ function pageOf<T>(raw: RawPage<T> | null | undefined): PageData<T> {
   if (!raw) return { list: [], total: 0 }
   const rows = raw.list ?? raw.records ?? []
   return { list: rows, total: Number(raw.total || 0) }
+}
+
+// ---------------------------------------------------------------------------
+// 组织树：通讯录下拉选择用（后端 /api/ehr/orgs/directory-tree，登录即可访问）
+// ---------------------------------------------------------------------------
+
+export interface OrgTreeNode {
+  id: string
+  parentId?: string | null
+  name: string
+  typeName?: string
+  employeeCount?: number
+  children?: OrgTreeNode[]
+}
+
+/** 通讯录下拉树：拉取完整组织树，供按 orgId 过滤员工列表。 */
+export async function fetchOrgTree(): Promise<OrgTreeNode[]> {
+  const raw = await apiRequest<OrgTreeNode[] | null>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/orgs/directory-tree',
+  })
+  if (!Array.isArray(raw)) return []
+  const normalize = (nodes: OrgTreeNode[]): OrgTreeNode[] =>
+    nodes.map((n) => ({
+      id: String(n.id),
+      parentId: n.parentId ? String(n.parentId) : null,
+      name: n.name,
+      typeName: n.typeName,
+      employeeCount: n.employeeCount,
+      children: Array.isArray(n.children) ? normalize(n.children) : [],
+    }))
+  return normalize(raw)
 }
 
 // ---------------------------------------------------------------------------
@@ -67,22 +103,40 @@ export interface ApprovalInstance {
   bizName?: string
   bizId: string
   bizNo?: string
+  /** 审批单自己的单号（SP-...），与业务单据号 bizNo 区分 */
+  apprNo?: string
   title: string
   applicantName?: string
   status: number
   statusName?: string
   currentStep?: number
   totalStep?: number
+  /** 当前登录人在该单上的待办任务 ID；有值时可审批 */
+  myTaskId?: string | null
   createdAt?: string
   finishedAt?: string
   formData?: Record<string, unknown>
-  steps?: Array<{ seq: number; name: string; state: string; conditionDesc?: string }>
+  steps?: Array<{
+    seq: number
+    name: string
+    state: string
+    conditionDesc?: string
+    branchPath?: string
+    branchName?: string
+    depth?: number
+    waitingJoin?: boolean
+  }>
   tasks?: Array<{
     id: string
     stepSeq: number
     stepName: string
     approverName: string
+    approverSource?: string
     delegateOwnerName?: string
+    branchPath?: string
+    branchName?: string
+    depth?: number
+    approveMode?: string
     status: number
     statusName?: string
     opinion?: string
@@ -90,13 +144,66 @@ export interface ApprovalInstance {
   }>
 }
 
-/** 审批渲染上下文：字段值已由服务端翻译，前端只负责展示 */
+/** 审批页面配置里的一个字段（与 PC 端 ApprovalPageField 一致） */
+export interface ApprovalPageField {
+  key: string
+  label: string
+  source?: string
+  format?: string
+  span?: number
+  tableColumns?: Array<{ key: string; label: string; code?: string }>
+}
+
+/** 审批页面配置里的一个分组 */
+export interface ApprovalPageSection {
+  key: string
+  title?: string
+  columns?: number
+  emphasis?: boolean
+  fields: ApprovalPageField[]
+}
+
+/** 审批页面版式配置；未配置时前端走默认版式（与 PC 端一致） */
+export interface ApprovalPageConfig {
+  renderMode?: string
+  titleTpl?: string
+  sections?: ApprovalPageSection[]
+  actions?: string[]
+}
+
+/** 附件签名链接：key 为表单字段名 */
+export interface ApprovalAttachmentLink {
+  fileId: string
+  name?: string
+  url?: string | null
+}
+
+/**
+ * 审批渲染上下文：与 PC 端 ApprovalContextVO 同源。
+ * 服务端算好值与中文标签，前端只按 page 版式铺开，口径与 PC 一致。
+ */
 export interface ApprovalContext {
   instanceId: string
+  bizType?: string
+  bizName?: string
+  title?: string
+  applicantName?: string
   status: number
   statusName?: string
+  /** 字段 key → 展示值（字典/主数据已由服务端翻译好放 labels，不覆盖 values） */
   values?: Record<string, unknown>
+  /** 字段 key → 中文展示名（翻译编码，取不到回退 key） */
   labels?: Record<string, string>
+  /** 表格 key → 行下标 → 列 key → 中文展示名 */
+  rowLabels?: Record<string, Array<Record<string, string>>>
+  /** 字段 key → 附件链接列表 */
+  attachmentUrls?: Record<string, ApprovalAttachmentLink[]>
+  /** 表名 → MAIN_ROW / BIZ_ROW / FK_LIST，决定「表名.列名」缺值能否取首行 */
+  tableModes?: Record<string, string>
+  page?: ApprovalPageConfig | null
+  renderMode?: string
+  actions?: string[]
+  myTaskId?: string | null
 }
 
 /** 与 Web 同源的 bizType；同一业务可能走普通/高级两条模板，都要反查 */
@@ -105,6 +212,40 @@ const APPROVAL_BIZ_TYPES: Record<string, string[]> = {
   overtime: ['ehr.overtime', 'ehr.overtime.hr'],
   expense: ['finance.expense', 'finance.expense.senior'],
   ticket: ['service.ticket.approve', 'service.ticket.approve.senior'],
+  'asset-use': ['asset.use.approve', 'asset.use.approve.senior'],
+}
+
+/**
+ * 该审批业务是否已接入移动端单据详情（请假/加班/报销/服务台）。
+ * 待办点击分流用：命中的跳审批详情全屏页（可查看+审批），未命中继续提示「即将接入」。
+ */
+export function isMobileApprovalBiz(bizType?: string): boolean {
+  if (!bizType) return false
+  return Object.values(APPROVAL_BIZ_TYPES).some((types) => types.includes(bizType))
+}
+
+/** 当前登录账号信息：与后端 AccountVO 对齐，用于「我的」页与个人信息页展示。 */
+export interface CurrentAccount {
+  id?: string
+  username?: string
+  nickname?: string
+  email?: string
+  phone?: string
+  status?: number
+  statusDesc?: string
+  source?: string
+  pwdResetRequired?: number
+  lastLoginAt?: string
+  createdAt?: string
+  roles?: string[]
+  dataScopeOrgCode?: string
+}
+export async function fetchCurrentAccount(): Promise<CurrentAccount> {
+  return apiRequest<CurrentAccount>({
+    appCode: APP_CODE.account,
+    url: '/api/accounts/me',
+    offline: false,
+  })
 }
 
 /** 一次请求反查当前页所有单据的审批实例；失败不阻塞业务列表，只隐藏操作按钮。 */
@@ -142,6 +283,21 @@ function isDraftStatus(code: string, rawStatus: string | number | undefined): bo
   return String(rawStatus).toUpperCase() === 'DRAFT'
 }
 
+/**
+ * 单据是否可重新编辑：草稿态，或已撤销（请假/加班 status=3）。
+ * 已撤销单据编辑后按新单提交（后端草稿续提交只认 status=9，不能带 draftId）。
+ */
+export function isEditableRecord(
+  code: string,
+  rawStatus: string | number | undefined,
+  draft: boolean | undefined,
+): boolean {
+  if (draft) return true
+  if (rawStatus === undefined) return false
+  if (code === 'leave' || code === 'overtime') return Number(rawStatus) === 3
+  return false
+}
+
 /** 把审批实例号/状态/草稿标记附加到当前页数据，供列表操作区判定展示。 */
 async function withApprovalRefs(
   code: string,
@@ -162,19 +318,78 @@ async function withApprovalRefs(
   })
 }
 
+/** 业务单据查看页的附件项：名称来自服务端原始文件名，不展示 file_id。 */
+export interface RecordAttachment {
+  fileId: string
+  name: string
+  url?: string | null
+}
+
+/**
+ * 业务单据附件（供「记录详情」页展示，与「查看审批」同口径）：
+ * - 已发起审批：读审批上下文的 attachmentUrls，带中文原始文件名；
+ * - 草稿/未发起：按业务详情接口兜底（报销详情带签名链接）。
+ * 任一来源失败不影响单据主体展示，统一降级为空数组。
+ */
+export async function fetchRecordAttachments(
+  code: string,
+  id: string,
+  approvalInstanceId?: string | null,
+): Promise<RecordAttachment[]> {
+  if (approvalInstanceId) {
+    try {
+      const ctx = await fetchApprovalContext(approvalInstanceId)
+      const out: RecordAttachment[] = []
+      const seen = new Set<string>()
+      for (const links of Object.values(ctx?.attachmentUrls || {})) {
+        for (const link of links || []) {
+          if (!link?.url) continue
+          const key = link.fileId || link.url
+          if (seen.has(key)) continue
+          seen.add(key)
+          out.push({ fileId: link.fileId || '', name: link.name || '附件', url: link.url })
+        }
+      }
+      if (out.length) return out
+    } catch { /* 审批上下文不可用则走业务详情兜底 */ }
+  }
+
+  // 草稿/未发起审批：报销详情接口带 fileIds + attachmentUrls（顺序一致）
+  if (code !== 'expense' || !id) return []
+  try {
+    const d = await apiRequest<{ fileIds?: string[]; attachmentUrls?: string[] }>({
+      appCode: APP_CODE.finance,
+      url: `/api/finance/expenses/${id}`,
+      offline: false,
+    })
+    const urls = d?.attachmentUrls || []
+    const ids = d?.fileIds || []
+    return urls.map((url, i) => ({
+      fileId: ids[i] || '',
+      name: `报销凭证 ${i + 1}`,
+      url,
+    })).filter((a) => !!a.url)
+  } catch {
+    return []
+  }
+}
+
 /** 审批详情 + 渲染上下文，两个接口都走统一账号中心代理。 */
 export async function fetchApprovalDetail(instanceId: string): Promise<ApprovalInstance> {
   return apiRequest<ApprovalInstance>({
     appCode: APP_CODE.account,
     url: `/api/accounts/approvals/${instanceId}`,
+    // 审批详情必须实时：快照修复 / 撤回 / 通过后会变，不能吃 5 分钟 GET 缓存
+    offline: false,
   })
 }
 
 export async function fetchApprovalContext(instanceId: string): Promise<ApprovalContext> {
   return apiRequest<ApprovalContext>({
     appCode: APP_CODE.account,
-    url: `/api/accounts/approvals/${instanceId}/context`,
-    data: { view: 'APPROVAL' },
+    // view 明确拼到 query：与 PC 端 request.get(params) 完全同口径，避免 GET data 的序列化差异
+    url: withQuery(`/api/accounts/approvals/${instanceId}/context`, { view: 'APPROVAL' }),
+    offline: false,
   })
 }
 
@@ -185,6 +400,123 @@ export async function withdrawApproval(instanceId: string): Promise<void> {
     url: `/api/accounts/approvals/${instanceId}/withdraw`,
     method: 'POST',
     data: { note: '移动端撤回' },
+    offline: false,
+  })
+}
+
+/** 审批视图：待我审批 / 已审批 / 我发起的（与 PC 端 scope 一致） */
+export type ApprovalScope = 'pending' | 'approved' | 'mine'
+
+/** 审批列表项：后端 ApprovalInstanceVO 的展示字段，雪花 ID 一律字符串 */
+export interface ApprovalListItem {
+  id: string
+  bizType: string
+  bizName?: string
+  bizId?: string
+  bizNo?: string
+  apprNo?: string
+  title?: string
+  applicantName?: string
+  status: number
+  statusName?: string
+  currentStep?: number
+  totalStep?: number
+  myTaskId?: string | null
+  myApprovalStatus?: number
+  createdAt?: string
+}
+
+/** 审批列表：走账号中心代理，scope 决定数据范围；分页/关键字下推后端 */
+export async function fetchApprovalList(
+  scope: ApprovalScope,
+  params: { page: number; size: number; keyword?: string },
+): Promise<{ list: ApprovalListItem[]; total: number }> {
+  const raw = await apiRequest<
+    ApprovalListItem[] | { records?: ApprovalListItem[]; list?: ApprovalListItem[]; total?: number }
+  >({
+    appCode: APP_CODE.account,
+    url: '/api/accounts/approvals',
+    data: { scope, page: params.page, size: params.size, keyword: params.keyword || undefined },
+    offline: false,
+  })
+  // 后端返回分页对象 {records,total}；某些代理会直接透传数组，两种都兼容
+  const paged = raw && !Array.isArray(raw) ? raw : null
+  const rows = Array.isArray(raw) ? raw : (paged?.records || paged?.list || [])
+  const list = rows.map((r) => ({ ...r, id: String(r.id), myTaskId: r.myTaskId ? String(r.myTaskId) : null }))
+  return { list, total: Number(paged?.total || list.length) }
+}
+
+/** 消息中心统一 feed 行：站内待办/消息与审批合成项共用结构（与 PC NoticeFeedItem 一致） */
+export interface NoticeFeedItem {
+  id: string
+  kind: number
+  title?: string
+  content?: string
+  bizType?: string
+  bizId?: string
+  bizNo?: string
+  applicantName?: string
+  link?: string
+  module?: string
+  todoType?: string
+  groupApp?: string
+  groupName?: string
+  readAt?: string | null
+  createdAt?: string
+  attachments?: unknown[]
+}
+
+/**
+ * 消息中心待办/消息统一 feed（与 PC「待办信息」同口径）：
+ * kind=1 待办（站内待办 + 审批待我审批合并去重），kind=2 消息。
+ * 四列筛选（主题/应用/业务编码/发起人）下推服务端，真分页。
+ */
+export async function fetchNoticeFeed(params: {
+  kind: number
+  subject?: string
+  app?: string
+  bizNo?: string
+  applicant?: string
+  page: number
+  size: number
+}): Promise<{ list: NoticeFeedItem[]; total: number }> {
+  const data = await apiRequest<{ records?: NoticeFeedItem[]; list?: NoticeFeedItem[]; total?: number }>({
+    appCode: APP_CODE.settings,
+    url: '/api/settings/notices/my/feed',
+    data: {
+      kind: params.kind,
+      subject: params.subject || undefined,
+      app: params.app || undefined,
+      bizNo: params.bizNo || undefined,
+      applicant: params.applicant || undefined,
+      current: params.page,
+      size: params.size,
+    },
+    offline: false,
+  })
+  const rows = data?.records || data?.list || []
+  return { list: rows.map((r) => ({ ...r, id: String(r.id) })), total: Number(data?.total || rows.length) }
+}
+
+/** 消息标已读：与 PC「消息中心」同口径，后端按当前账号校验归属 */
+export async function markNoticesRead(ids: string[]): Promise<void> {
+  if (!ids.length) return
+  await apiRequest({
+    appCode: APP_CODE.settings,
+    url: '/api/settings/notices/my/read',
+    method: 'POST',
+    data: { ids },
+    offline: false,
+  })
+}
+
+/** 审批通过 / 驳回：当前登录人必须是任务分派的审批人（后端按任务归属校验） */
+export async function approveApprovalTask(taskId: string, pass: boolean, note?: string): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.account,
+    url: `/api/accounts/approvals/tasks/${taskId}/approve`,
+    method: 'POST',
+    data: { pass, note },
     offline: false,
   })
 }
@@ -244,6 +576,48 @@ export async function loadServiceCatalog(): Promise<ServiceCatalog> {
   return { categories: raw?.categories || [], items: raw?.items || [] }
 }
 
+// ---------------------------------------------------------------------------
+// 服务台 FAQ 知识：/api/service/faqs，与 PC 端共用后端，只展示启用条目
+// ---------------------------------------------------------------------------
+
+/** 单条知识：字段对齐后端 ServiceResponses.FaqResponse */
+export interface FaqVO {
+  id: string
+  question: string
+  answer: string
+  /** 关联服务事项编码，仅用于匹配目录名称，不在界面展示编码 */
+  itemCode?: string
+  helpCount?: number
+  /** 1=常见问题，0=长尾问题 */
+  featured?: number
+}
+
+/**
+ * FAQ 列表：默认展示常见问题，搜索时覆盖全部条目。
+ * PageParams.type 用 'featured' 表示只看常见问题，空串表示全部。
+ */
+export async function fetchFaqs(params: PageParams): Promise<PageData<FaqVO>> {
+  const raw = await apiRequest<RawPage<FaqVO>>({
+    appCode: APP_CODE.service,
+    url: withQuery('/api/service/faqs', {
+      keyword: params.keyword,
+      featured: params.type === 'featured' ? '1' : undefined,
+      current: String(params.page),
+      size: String(params.size),
+    }),
+  })
+  return pageOf(raw)
+}
+
+/** 标记知识「有帮助」：后端按 SQL 自增 help_count，避免并发覆盖 */
+export async function markFaqHelp(id: string): Promise<void> {
+  await apiRequest<void>({
+    appCode: APP_CODE.service,
+    url: `/api/service/faqs/${id}/help`,
+    method: 'POST',
+  })
+}
+
 /** 报销申请人/归属部门：服务端按 EHR 反查，避免雪花 ID 精度丢失 */
 export interface ExpenseProfile {
   applicant: string
@@ -263,6 +637,7 @@ export async function loadExpenseProfile(): Promise<ExpenseProfile> {
 
 interface LeaveVO {
   id: string
+  leaveNo?: string
   leaveType: string
   leaveTypeName?: string
   startDate: string
@@ -279,6 +654,7 @@ interface LeaveVO {
 
 interface OvertimeVO {
   id: string
+  overtimeNo?: string
   workDate: string
   startTime?: string
   endTime?: string
@@ -312,16 +688,118 @@ interface TicketVO {
   category?: string
   itemCode?: string
   itemName?: string
+  kind?: string
   urgency?: string
   description?: string
-  status: string
+  fileIds?: string
+  applicantName?: string
   deptName?: string
+  handlerName?: string
+  status: string
+  slaText?: string
+  expectDate?: string
   createdAt?: string
+  updatedAt?: string
+  rating?: TicketRatingVO
   sourceNo?: string
+}
+
+/**
+ * 工单对话分边：与 PC ServiceConversationCard 同口径。
+ * - 只有 role=SYSTEM 居中为系统留痕；创建/提交/完成/关闭等带人名的操作同样进对话分左右，不再被当成系统消息。
+ * - operatorName 命中当前用户名（不区分大小写/首尾空格）即为自己 → 靠右，否则别人 → 靠左。
+ */
+export function ticketChatSide(
+  log: Pick<TicketLogVO, 'role' | 'operatorName'> | null | undefined,
+  myNames: string[] = [],
+): { system: boolean; self: boolean } {
+  const system = String(log?.role || '').toUpperCase() === 'SYSTEM'
+  if (system) return { system: true, self: false }
+  const role = String(log?.role || '').toUpperCase()
+  // App 是「我的工单」视角，拿不到账号名时用 role=APPLICANT 兜底判自己
+  if (!myNames.length) return { system: false, self: role === 'APPLICANT' }
+  const who = String(log?.operatorName || '').trim().toLowerCase()
+  const self = myNames.some((n) => String(n || '').trim().toLowerCase() === who)
+  return { system: false, self }
+}
+
+/** 工单评价摘要（后端随工单详情/列表带出，仅本单一条） */
+export interface TicketRatingVO {
+  score?: number
+  comment?: string
+  tags?: string[]
+  raterName?: string
+  createdAt?: string
+}
+
+/** 工单处理记录（对话）：NOTE 为用户消息，其余为系统流转留痕 */
+export interface TicketLogVO {
+  id: string
+  action?: string
+  operatorName?: string
+  /** APPLICANT / AGENT / SYSTEM */
+  role?: string
+  note?: string
+  createdAt?: string
+}
+
+/** 工单详情：字段口径对齐 PC 的 TicketResponse */
+export interface TicketDetailVO extends TicketVO {
+  orgCode?: string
+  applicantId?: string
+  slaOverdue?: boolean
 }
 
 function timeText(value?: string): string {
   return value || ''
+}
+
+/**
+ * 富文本转纯文本：App 端无 DOMParser，用轻量规则去标签、还原常见实体与换行。
+ * 用于工单列表摘要、对话气泡正文，避免把 <p>…</p> 原样显示给用户。
+ */
+export function plainTextOf(value?: string | null): string {
+  const raw = String(value || '')
+  if (!raw) return ''
+  return raw
+    .replace(/<br\s*\/?\s*>/gi, '\n')
+    .replace(/<\/(p|div|li|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/\n{2,}/g, '\n')
+    .trim()
+}
+
+/**
+ * 对话正文 rich-text：保留安全图片与换行，其余标签降级为文本节点。
+ * 只放行 http(s) 图片源，避免富文本注入；供 uni-app <rich-text> 渲染。
+ */
+export function chatHtmlOf(value?: string | null): string {
+  const raw = String(value || '')
+  if (!raw) return ''
+  const imgs: string[] = []
+  let text = raw
+    .replace(/<img\b[^>]*src=["']([^"']+)["'][^>]*\/?>/gi, (_m, src: string) => {
+      if (/^https?:\/\//i.test(src)) imgs.push(`<img src="${src}" style="max-width:100%;"/>`)
+      return ''
+    })
+    .replace(/<br\s*\/?\s*>/gi, '\n')
+    .replace(/<\/(p|div|li|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&amp;/gi, '&')
+  // 重新转义文本里的尖括号/&，再拼回图片节点，避免 rich-text 把正文当标签解析
+  const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return `${safe.replace(/\n/g, '<br/>')}${imgs.join('')}`
 }
 
 /** 请假列表：scope=mine 分页，status 下推（类型过滤映射为后端 leaveType 不在 page 参数内，按 type 本地归类展示） */
@@ -338,6 +816,7 @@ export async function fetchLeaveRecords(params: PageParams): Promise<PageData<Fe
   return {
     list: await withApprovalRefs('leave', rows.map((r) => ({
       id: String(r.id),
+      no: r.leaveNo || '',
       category: r.leaveType,
       categoryName: r.leaveTypeName || r.leaveType,
       title: `${r.leaveTypeName || '请假'} · ${r.startDate} 至 ${r.endDate}`,
@@ -351,6 +830,15 @@ export async function fetchLeaveRecords(params: PageParams): Promise<PageData<Fe
         startTime: timeText(r.startTime),
         endTime: timeText(r.endTime),
         days: String(r.days ?? ''),
+        reason: r.reason || '',
+      },
+      // 编辑回填用原始编码值；values 里的 leaveType 是中文，不能直接回填下拉
+      rawValues: {
+        leaveType: r.leaveType || '',
+        startDate: r.startDate || '',
+        endDate: r.endDate || '',
+        startTime: timeText(r.startTime),
+        endTime: timeText(r.endTime),
         reason: r.reason || '',
       },
     })), rows.map((r) => r.status)),
@@ -401,6 +889,7 @@ export async function fetchOvertimeRecords(params: PageParams): Promise<PageData
   return {
     list: await withApprovalRefs('overtime', rows.map((r) => ({
       id: String(r.id),
+      no: r.overtimeNo || '',
       category: r.type || '',
       categoryName: r.typeName || '加班',
       title: `${r.workDate} 加班 ${r.hours ?? ''} 小时`,
@@ -414,6 +903,12 @@ export async function fetchOvertimeRecords(params: PageParams): Promise<PageData
         hours: String(r.hours ?? ''),
         reason: r.reason || '',
       },
+      rawValues: {
+        workDate: r.workDate || '',
+        startTime: timeText(r.startTime),
+        endTime: timeText(r.endTime),
+        reason: r.reason || '',
+      },
     })), rows.map((r) => r.status)),
     total: params.type || kw ? rows.length : pageOf(raw).total,
   }
@@ -424,13 +919,14 @@ export async function fetchExpenseRecords(params: PageParams): Promise<PageData<
   const raw = await apiRequest<RawPage<ExpenseVO>>({
     appCode: APP_CODE.finance,
     url: '/api/finance/expenses',
-    data: { page: params.page, size: params.size, keyword: params.keyword || undefined },
+    data: { page: params.page, size: params.size, keyword: params.keyword || undefined, scope: 'mine' },
   })
   let rows = pageOf(raw).list
   if (params.type) rows = rows.filter((r) => r.expenseType === params.type)
   return {
     list: await withApprovalRefs('expense', rows.map((r) => ({
       id: String(r.id),
+      no: r.no || '',
       category: r.expenseType,
       categoryName: r.expenseTypeName || r.expenseType,
       title: `${r.expenseTypeName || '报销'} · ¥${r.amount}`,
@@ -443,6 +939,12 @@ export async function fetchExpenseRecords(params: PageParams): Promise<PageData<
         date: r.date,
         reason: r.reason || '',
         no: r.no || '',
+      },
+      rawValues: {
+        expenseType: r.expenseType || '',
+        amount: String(r.amount ?? ''),
+        date: r.date || '',
+        reason: r.reason || '',
       },
     })), rows.map((r) => r.status)),
     total: params.type ? rows.length : pageOf(raw).total,
@@ -466,10 +968,11 @@ export async function fetchTicketRecords(params: PageParams): Promise<PageData<F
   return {
     list: await withApprovalRefs('ticket', page.list.map((r) => ({
       id: String(r.id),
+      no: r.no || '',
       category: r.category || '',
       categoryName: r.itemName || r.itemCode || '工单',
       title: r.title,
-      summary: r.description || '',
+      summary: plainTextOf(r.description),
       time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
       status: displayStatus('ticket', r.status),
       values: {
@@ -481,8 +984,65 @@ export async function fetchTicketRecords(params: PageParams): Promise<PageData<F
         deptName: r.deptName || '',
         no: r.no || '',
       },
+      rawValues: {
+        title: r.title || '',
+        itemCode: r.itemCode || '',
+        itemName: r.itemName || '',
+        urgency: r.urgency || '',
+        description: r.description || '',
+      },
     })), page.list.map((r) => r.status)),
     total: page.total,
+  }
+}
+
+/**
+ * 资产领用单：映射成标准审批记录，使「我的领用」可复用 FeatureRecordList 的
+ * 「查看审批 / 撤回审批 / 查看」按钮与记录详情全屏页，与请假/加班体验一致。
+ * 后端 createUse 已走审批并发起 asset.use.approve 实例。
+ */
+export async function fetchAssetUseRecords(params: PageParams): Promise<PageData<FeatureRecord>> {
+  const raw = await fetchAssetUses(params, 'mine')
+  let rows = raw.list
+  if (params.type) rows = rows.filter((r) => r.status === params.type)
+  const kw = params.keyword.trim().toLowerCase()
+  if (kw) {
+    rows = rows.filter((r) => [r.no, r.assetName, r.cardNo, r.purpose]
+      .some((v) => (v || '').toLowerCase().includes(kw)))
+  }
+  return {
+    list: await withApprovalRefs('asset-use', rows.map((r) => ({
+      id: String(r.id),
+      no: r.no || '',
+      category: r.kind || '领用',
+      categoryName: r.kind || '领用',
+      title: `${r.assetName || '资产领用'} · ${r.kind || '领用'}`,
+      summary: [r.purpose, r.remark].filter(Boolean).join(' · '),
+      time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
+      status: ASSET_USE_STATUS_NAMES[r.status || ''] || r.status || '—',
+      values: {
+        领用单号: r.no || '',
+        资产名称: r.assetName || '',
+        资产编号: r.cardNo || '',
+        领用人: r.applicantName || '',
+        使用部门: r.deptName || '',
+        领用日期: r.useDate || '',
+        领用类型: r.kind || '',
+        预计归还: r.expectReturnDate || '',
+        用途: r.purpose || '',
+        备注: r.remark || '',
+        状态: ASSET_USE_STATUS_NAMES[r.status || ''] || r.status || '',
+      },
+      rawValues: {
+        cardNo: r.cardNo || '',
+        useDate: r.useDate || '',
+        kind: r.kind || '',
+        expectReturnDate: r.expectReturnDate || '',
+        purpose: r.purpose || '',
+        remark: r.remark || '',
+      },
+    })), rows.map((r) => r.status)),
+    total: params.type || kw ? rows.length : raw.total,
   }
 }
 
@@ -493,6 +1053,7 @@ export function fetchFeatureRecords(code: string, params: PageParams): Promise<P
     case 'overtime': return fetchOvertimeRecords(params)
     case 'expense': return fetchExpenseRecords(params)
     case 'ticket': return fetchTicketRecords(params)
+    case 'asset-use': return fetchAssetUseRecords(params)
     default: return Promise.resolve({ list: [], total: 0 })
   }
 }
@@ -501,8 +1062,9 @@ export function fetchFeatureRecords(code: string, params: PageParams): Promise<P
 // 提交：表单值 -> 后端 DTO（字段名与 PC 完全一致）
 // ---------------------------------------------------------------------------
 
-/** 请假：天数由服务端算，不传 days；时段/附件为可选。draft=true 只存草稿不发起审批。 */
-export async function submitLeave(values: Record<string, string>, draft = false): Promise<void> {
+/** 请假：天数由服务端算，不传 days；时段/附件为可选。draft=true 只存草稿不发起审批。
+ *  draftId 非空表示编辑草稿：后端校验归属后删旧建新。 */
+export async function submitLeave(values: Record<string, string>, draft = false, draftId?: string): Promise<void> {
   const body: Record<string, unknown> = {
     leaveType: values.leaveType,
     startDate: values.startDate,
@@ -512,11 +1074,12 @@ export async function submitLeave(values: Record<string, string>, draft = false)
   if (values.startTime) body.startTime = values.startTime
   if (values.endTime) body.endTime = values.endTime
   if (draft) body.draft = true
+  if (draftId) body.draftId = draftId
   await apiRequest({ appCode: APP_CODE.ehr, url: '/api/ehr/leaves', method: 'POST', data: body })
 }
 
 /** 加班：startTime/endTime 为 HH:mm，type/hours 由服务端判定，不传。draft=true 只存草稿不发起审批。 */
-export async function submitOvertime(values: Record<string, string>, draft = false): Promise<void> {
+export async function submitOvertime(values: Record<string, string>, draft = false, draftId?: string): Promise<void> {
   await apiRequest({
     appCode: APP_CODE.ehr,
     url: '/api/ehr/attendance/overtimes',
@@ -527,38 +1090,45 @@ export async function submitOvertime(values: Record<string, string>, draft = fal
       endTime: values.endTime,
       reason: values.reason || undefined,
       ...(draft ? { draft: true } : {}),
+      ...(draftId ? { draftId } : {}),
     },
   })
 }
 
-/** 报销：建单落 DRAFT，draft=false 再调 submit 提交审批（与 PC 端一致）。 */
-export async function submitExpense(values: Record<string, string>, profile: ExpenseProfile, draft = false): Promise<void> {
-  const created = await apiRequest<{ id: string }>({
-    appCode: APP_CODE.finance,
-    url: '/api/finance/expenses',
-    method: 'POST',
-    data: {
-      applicant: profile.applicant,
-      dept: profile.dept,
-      expenseType: values.expenseType,
-      reason: values.reason,
-      amount: Number(values.amount),
-      date: values.date,
-      fileIds: [],
-    },
-  })
-  if (!draft) {
+/** 报销：建单落 DRAFT，draft=false 再调 submit 提交审批（与 PC 端一致）。
+ *  draftId 非空表示编辑草稿：走 PUT 更新原单，不再新建。 */
+export async function submitExpense(values: Record<string, string>, profile: ExpenseProfile, draft = false, draftId?: string): Promise<void> {
+  const body = {
+    applicant: profile.applicant,
+    dept: profile.dept,
+    expenseType: values.expenseType,
+    reason: values.reason,
+    amount: Number(values.amount),
+    date: values.date,
+    fileIds: [],
+  }
+  let id = draftId
+  if (draftId) {
+    await apiRequest({ appCode: APP_CODE.finance, url: `/api/finance/expenses/${draftId}`, method: 'PUT', data: body })
+  } else {
+    const created = await apiRequest<{ id: string }>({
+      appCode: APP_CODE.finance, url: '/api/finance/expenses', method: 'POST', data: body,
+    })
+    id = created.id
+  }
+  if (!draft && id) {
     await apiRequest({
       appCode: APP_CODE.finance,
-      url: `/api/finance/expenses/${created.id}/submit`,
+      url: `/api/finance/expenses/${id}/submit`,
       method: 'POST',
       data: {},
     })
   }
 }
 
-/** 服务工单：建单落 DRAFT，draft=false 再调 submit（与 PC 端一致）。 */
-export async function submitTicket(values: Record<string, string>, catalog: ServiceCatalog, draft = false): Promise<void> {
+/** 服务工单：建单落 DRAFT，draft=false 再调 submit（与 PC 端一致）。
+ *  draftId 非空表示编辑草稿：走 PUT 更新原单，不再新建。 */
+export async function submitTicket(values: Record<string, string>, catalog: ServiceCatalog, draft = false, draftId?: string): Promise<void> {
   const item = catalog.items.find((i) => i.value === values.itemCode)
   let kind = 'service'
   // category 用事项编码（IT/AD/HR），与 PC 端 CATEGORY_CODE 一致；remark 里的中文 category 仅展示用
@@ -569,27 +1139,126 @@ export async function submitTicket(values: Record<string, string>, catalog: Serv
       if (meta.kind) kind = meta.kind
     } catch { /* 容错：remark 非 JSON 时用默认值 */ }
   }
-  const created = await apiRequest<{ id: string }>({
-    appCode: APP_CODE.service,
-    url: '/api/service/tickets',
-    method: 'POST',
-    data: {
-      title: values.title,
-      category,
-      itemCode: values.itemCode,
-      itemName: item?.label || values.itemCode,
-      kind,
-      urgency: values.urgency || 'NORMAL',
-      description: values.description,
-    },
-  })
-  if (!draft) {
+  const body = {
+    title: values.title,
+    category,
+    itemCode: values.itemCode,
+    itemName: item?.label || values.itemCode,
+    kind,
+    urgency: values.urgency || 'NORMAL',
+    description: values.description,
+  }
+  let id = draftId
+  if (draftId) {
+    await apiRequest({ appCode: APP_CODE.service, url: `/api/service/tickets/${draftId}`, method: 'PUT', data: body })
+  } else {
+    const created = await apiRequest<{ id: string }>({
+      appCode: APP_CODE.service, url: '/api/service/tickets', method: 'POST', data: body,
+    })
+    id = created.id
+  }
+  if (!draft && id) {
     await apiRequest({
       appCode: APP_CODE.service,
-      url: `/api/service/tickets/${created.id}/submit`,
+      url: `/api/service/tickets/${id}/submit`,
       method: 'POST',
       data: {},
     })
+  }
+}
+
+/* ---------------- 服务台工单详情 / 处理记录 / 对话 / 评价 ---------------- */
+
+/** 工单详情：字段口径对齐 PC TicketResponse */
+export function fetchTicketDetail(id: string): Promise<TicketDetailVO> {
+  return apiRequest<TicketDetailVO>({
+    appCode: APP_CODE.service,
+    url: `/api/service/tickets/${id}`,
+    offline: false,
+  })
+}
+
+/** 工单处理记录（对话）：NOTE 为用户消息，其余为系统留痕 */
+export async function fetchTicketLogs(id: string): Promise<TicketLogVO[]> {
+  const data = await apiRequest<TicketLogVO[] | { list?: TicketLogVO[] }>({
+    appCode: APP_CODE.service,
+    url: `/api/service/tickets/${id}/logs`,
+    offline: false,
+  })
+  return Array.isArray(data) ? data : (data?.list || [])
+}
+
+/** 发送处理记录消息：与 PC 同一 notes 接口，正文允许富文本 HTML */
+export async function addTicketNote(id: string, note: string): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.service,
+    url: `/api/service/tickets/${id}/notes`,
+    method: 'POST',
+    data: { note },
+    offline: false,
+  })
+}
+
+/** 申请人关单：与 PC「确认完成」同一 close 接口 */
+export async function closeTicket(id: string, note = '申请人确认完成'): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.service,
+    url: `/api/service/tickets/${id}/close`,
+    method: 'POST',
+    data: { note },
+    offline: false,
+  })
+}
+
+/** 提交满意度评价：与 PC 同一 satisfactions 接口 */
+export async function submitTicketRating(input: {
+  ticketId: string
+  score: number
+  comment?: string
+  tags?: string[]
+}): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.service,
+    url: '/api/service/satisfactions',
+    method: 'POST',
+    data: {
+      ticketId: input.ticketId,
+      score: input.score,
+      comment: input.comment || '',
+      tags: input.tags || [],
+    },
+    offline: false,
+  })
+}
+
+/**
+ * 对话附件上传：走 files/inline-upload（放行建单/编辑/对话发言权限），返回长期可读的稳定直链。
+ * 后端接收 base64；App 端把本地图片读成 base64；H5 走 FileReader。
+ * 注意：files/upload 仅放行建单/编辑，申请人发消息场景会被拒，故不用它。
+ */
+export async function uploadTicketAttachment(file: {
+  name: string
+  type: string
+  base64: string
+}): Promise<{ fileId: string; name: string; url?: string }> {
+  const data = await apiRequest<{ fileId?: string; name?: string; url?: string }>({
+    appCode: APP_CODE.service,
+    url: '/api/service/files/inline-upload',
+    method: 'POST',
+    data: {
+      originalName: file.name,
+      contentType: file.type || 'application/octet-stream',
+      content: file.base64,
+    },
+    offline: false,
+  })
+  const url = data?.url
+    ? (/^https?:\/\//i.test(data.url) ? data.url : `${config.apiBase}${data.url.startsWith('/') ? '' : '/'}${data.url}`)
+    : undefined
+  return {
+    fileId: String(data?.fileId || ''),
+    name: data?.name || file.name,
+    url,
   }
 }
 
@@ -598,35 +1267,37 @@ export async function submitFeatureRecord(
   code: string,
   values: Record<string, string>,
   context?: { expenseProfile?: ExpenseProfile; serviceCatalog?: ServiceCatalog },
+  draftId?: string,
 ): Promise<boolean> {
   switch (code) {
-    case 'leave': await submitLeave(values); return true
-    case 'overtime': await submitOvertime(values); return true
+    case 'leave': await submitLeave(values, false, draftId); return true
+    case 'overtime': await submitOvertime(values, false, draftId); return true
     case 'expense':
       if (!context?.expenseProfile) return false
-      await submitExpense(values, context.expenseProfile); return true
+      await submitExpense(values, context.expenseProfile, false, draftId); return true
     case 'ticket':
       if (!context?.serviceCatalog) return false
-      await submitTicket(values, context.serviceCatalog); return true
+      await submitTicket(values, context.serviceCatalog, false, draftId); return true
     default: return false
   }
 }
 
-/** 统一保存草稿分发：只落草稿态，不发起审批/不进工单池。 */
+/** 统一保存草稿分发：只落草稿态，不发起审批/不进工单池。draftId 非空表示编辑已有草稿。 */
 export async function saveDraftFeatureRecord(
   code: string,
   values: Record<string, string>,
   context?: { expenseProfile?: ExpenseProfile; serviceCatalog?: ServiceCatalog },
+  draftId?: string,
 ): Promise<boolean> {
   switch (code) {
-    case 'leave': await submitLeave(values, true); return true
-    case 'overtime': await submitOvertime(values, true); return true
+    case 'leave': await submitLeave(values, true, draftId); return true
+    case 'overtime': await submitOvertime(values, true, draftId); return true
     case 'expense':
       if (!context?.expenseProfile) return false
-      await submitExpense(values, context.expenseProfile, true); return true
+      await submitExpense(values, context.expenseProfile, true, draftId); return true
     case 'ticket':
       if (!context?.serviceCatalog) return false
-      await submitTicket(values, context.serviceCatalog, true); return true
+      await submitTicket(values, context.serviceCatalog, true, draftId); return true
     default: return false
   }
 }
@@ -735,12 +1406,33 @@ interface EmployeeVO {
   statusName?: string
 }
 
+/** 当前登录人的员工档案（无档案时后端返回 null），给表单回填姓名/所属部门。 */
+export interface CurrentEmployeeProfile {
+  name?: string
+  orgName?: string
+  orgPathName?: string
+}
+
+/** 当前登录人所属部门：服务端按账号 ID 反查 EHR 档案，不靠前端雪花 ID 匹配。 */
+export async function fetchMyEmployeeProfile(): Promise<CurrentEmployeeProfile | null> {
+  return apiRequest<CurrentEmployeeProfile | null>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/employees/me',
+    offline: false,
+  })
+}
+
 /** 通讯录列表：关键字/组织筛选下推后端，真分页；敏感手机号后端已按权限掩码。 */
-export async function fetchContacts(params: PageParams): Promise<PageData<InfoRow>> {
+export async function fetchContacts(params: PageParams, orgId?: string | null): Promise<PageData<InfoRow>> {
   const raw = await apiRequest<RawPage<EmployeeVO>>({
     appCode: APP_CODE.ehr,
     url: '/api/ehr/employees',
-    data: { page: params.page, size: params.size, keyword: params.keyword || undefined, status: 40 },
+    data: {
+      page: params.page, size: params.size,
+      keyword: params.keyword || undefined,
+      ...(orgId ? { orgId } : {}),
+      status: 40, reveal: true,
+    },
   })
   return {
     list: pageOf(raw).list.map((r) => {
@@ -753,6 +1445,8 @@ export async function fetchContacts(params: PageParams): Promise<PageData<InfoRo
         badge: r.orgName || '员工',
         time: r.mobile || '',
         category: r.orgName || '',
+        empNo: r.empNo || '',
+        mobile: r.mobile || '',
         fields: [
           { label: '姓名', value: r.name },
           { label: '部门', value: r.orgPathName || r.orgName || '—' },
@@ -771,17 +1465,31 @@ export async function fetchContacts(params: PageParams): Promise<PageData<InfoRo
 // 我的资产：资产中心卡片分页（appCode=asset，/api/asset/cards）
 // ---------------------------------------------------------------------------
 
-interface AssetCardVO {
+export interface AssetCardVO {
   id: string
   assetNo?: string
   name: string
   category?: string
   spec?: string
+  unit?: string
   originalValue?: string | number
   deptName?: string
+  costCenter?: string
   custodian?: string
   status?: string
   createdAt?: string
+}
+
+/** 资产卡片名称对齐（PC 资产中心口径）。 */
+export const ASSET_CATEGORY_NAMES: Record<string, string> = {
+  IT_EQUIPMENT: '电子设备', IT设备: '电子设备', 电子设备: '电子设备',
+  OFFICE: '办公设备', 办公设备: '办公设备', FURNITURE: '办公设备',
+  NETWORK: '网络设备', NETWORK_EQUIPMENT: '网络设备', 网络设备: '网络设备',
+  SPECIAL: '专用设备', 专用设备: '专用设备', CONTRACT: '电子设备',
+}
+
+export function assetCategoryName(code?: string): string {
+  return (code && ASSET_CATEGORY_NAMES[code]) || code || '资产'
 }
 
 export const ASSET_STATUS_NAMES: Record<string, string> = {
@@ -798,6 +1506,7 @@ export async function fetchMyAssets(params: PageParams): Promise<PageData<InfoRo
       current: params.page, size: params.size,
       keyword: params.keyword || undefined,
       status,
+      scope: 'mine',
     },
   })
   return {
@@ -827,9 +1536,201 @@ const ASSET_STATUS_CODE: Record<string, string> = {
   在库: 'IDLE', 闲置: 'IDLE', 在用: 'IN_USE', 使用中: 'IN_USE', 维修中: 'REPAIR', 已报废: 'DISPOSED',
 }
 
-export function fetchInfoRows(kind: string, params: PageParams): Promise<PageData<InfoRow>> {
+// ---------------------------------------------------------------------------
+// 领用归还 / 调拨管理：与 PC 资产中心共用 /api/asset/**，移动端只查本人相关单据
+// ---------------------------------------------------------------------------
+
+/** 可领用资产：在库卡片，供领用单选择资产编号。 */
+export async function fetchAvailableAssets(keyword: string, page = 1, size = 20): Promise<PageData<AssetCardVO>> {
+  const raw = await apiRequest<RawPage<AssetCardVO>>({
+    appCode: APP_CODE.asset,
+    url: '/api/asset/cards',
+    data: { current: page, size, keyword: keyword || undefined, status: 'IDLE' },
+  })
+  return pageOf(raw)
+}
+
+/** 我的资产卡片：调拨发起时从本人保管资产中多选。 */
+export async function fetchMyAssetCards(keyword: string, status: string, page = 1, size = 20): Promise<PageData<AssetCardVO>> {
+  const raw = await apiRequest<RawPage<AssetCardVO>>({
+    appCode: APP_CODE.asset,
+    url: '/api/asset/cards',
+    data: {
+      current: page, size, keyword: keyword || undefined,
+      status: status || undefined, scope: 'mine',
+    },
+  })
+  return pageOf(raw)
+}
+
+/** 领用单字段对齐后端 UseResponse。 */
+export interface AssetUseVO {
+  id: string
+  no?: string
+  cardNo?: string
+  assetName?: string
+  applicantName?: string
+  deptName?: string
+  useDate?: string
+  kind?: string
+  expectReturnDate?: string
+  purpose?: string
+  remark?: string
+  returnDate?: string
+  /** IN_USE=已领用，RETURNED=已归还，APPROVING=审批中 */
+  status?: string
+  approvalInstanceId?: string
+  createdAt?: string
+}
+
+export const ASSET_USE_STATUS_NAMES: Record<string, string> = {
+  IN_USE: '已领用', RETURNED: '已归还', APPROVING: '审批中',
+  REJECTED: '已驳回', CANCELLED: '已取消', DONE: '完成',
+}
+
+/** 我的领用单：scope=mine 下推后端，只返回当前登录人申请的记录。 */
+export async function fetchAssetUses(params: PageParams, scope = 'mine'): Promise<PageData<AssetUseVO>> {
+  const raw = await apiRequest<RawPage<AssetUseVO>>({
+    appCode: APP_CODE.asset,
+    url: '/api/asset/uses',
+    data: {
+      current: params.page, size: params.size,
+      keyword: params.keyword || undefined,
+      status: params.type || undefined,
+      scope,
+    },
+  })
+  return pageOf(raw)
+}
+
+/** 新建领用单：字段与后端 UseSaveRequest 一致，申请人留空时服务端按登录人补齐。 */
+export async function createAssetUse(input: {
+  cardNo: string
+  applicantName?: string
+  deptName?: string
+  useDate: string
+  kind: string
+  expectReturnDate?: string
+  purpose: string
+  remark?: string
+}): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.asset,
+    url: '/api/asset/uses',
+    method: 'POST',
+    data: {
+      cardNo: input.cardNo,
+      applicantName: input.applicantName || undefined,
+      deptName: input.deptName || undefined,
+      useDate: input.useDate,
+      kind: input.kind,
+      expectReturnDate: input.expectReturnDate || undefined,
+      purpose: input.purpose,
+      remark: input.remark || undefined,
+    },
+  })
+}
+
+/** 领用人本人归还：服务端再次校验申请人身份。 */
+export async function returnAssetUse(id: string): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.asset,
+    url: `/api/asset/uses/${id}/return`,
+    method: 'POST',
+  })
+}
+
+/** 调拨单字段对齐后端 TransferResponse。 */
+export interface AssetTransferVO {
+  id: string
+  no?: string
+  cardNo?: string
+  assetName?: string
+  fromCustodian?: string
+  transferDate?: string
+  fromDept?: string
+  fromCostCenter?: string
+  toDept?: string
+  custodian?: string
+  toCostCenter?: string
+  orgName?: string
+  /** WAITING=待接收，CONFIRMED=已接收，CANCELLED=已撤回 */
+  status?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export const ASSET_TRANSFER_STATUS_NAMES: Record<string, string> = {
+  WAITING: '待接收', CONFIRMED: '已接收', DONE: '完成', CANCELLED: '已撤回',
+}
+
+/**
+ * 调拨列表：scope=out 我调出的（全部状态），scope=in 待我接收（只看 WAITING），scope=mine 两者都要。
+ * 待我接收必须在服务端同时按接收人和 WAITING 过滤，否则会混入已接收的历史单。
+ */
+export async function fetchAssetTransfers(params: PageParams, scope: 'out' | 'in' | 'mine' = 'mine'): Promise<PageData<AssetTransferVO>> {
+  const status = params.type || (scope === 'in' ? 'WAITING' : '')
+  const raw = await apiRequest<RawPage<AssetTransferVO>>({
+    appCode: APP_CODE.asset,
+    url: '/api/asset/transfers',
+    data: {
+      current: params.page, size: params.size,
+      keyword: params.keyword || undefined,
+      ...(status ? { status } : {}),
+      scope,
+    },
+  })
+  return pageOf(raw)
+}
+
+/** 批量调拨：从我的资产中多选，一个事务生成多张待接收调拨单。 */
+export async function createAssetTransferBatch(input: {
+  cardNos: string[]
+  fromCustodian?: string
+  toCustodian: string
+  toDept?: string
+  toCostCenter?: string
+  transferDate: string
+  orgName?: string
+}): Promise<number> {
+  const raw = await apiRequest<AssetTransferVO[] | null>({
+    appCode: APP_CODE.asset,
+    url: '/api/asset/transfers/batch',
+    method: 'POST',
+    data: {
+      cardNos: input.cardNos,
+      fromCustodian: input.fromCustodian || undefined,
+      toCustodian: input.toCustodian,
+      toDept: input.toDept || undefined,
+      toCostCenter: input.toCostCenter || undefined,
+      transferDate: input.transferDate,
+      orgName: input.orgName || undefined,
+    },
+  })
+  return Array.isArray(raw) ? raw.length : input.cardNos.length
+}
+
+/** 接收人本人确认调拨：确认后卡片归属才变更。 */
+export async function confirmAssetTransfer(id: string): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.asset,
+    url: `/api/asset/transfers/${id}/confirm`,
+    method: 'POST',
+  })
+}
+
+/** 调拨人本人撤回待接收的调拨单：撤回后单据 CANCELLED，资产恢复调拨前状态。 */
+export async function withdrawAssetTransfer(id: string): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.asset,
+    url: `/api/asset/transfers/${id}/withdraw`,
+    method: 'POST',
+  })
+}
+
+export function fetchInfoRows(kind: string, params: PageParams, orgId?: string | null): Promise<PageData<InfoRow>> {
   if (kind === 'payslip') return fetchPayslips(params)
-  if (kind === 'contacts') return fetchContacts(params)
+  if (kind === 'contacts') return fetchContacts(params, orgId)
   if (kind === 'asset') return fetchMyAssets(params)
   return Promise.resolve({ list: [], total: 0 })
 }
@@ -855,49 +1756,192 @@ function hhmm(value?: string | null): string {
   return value.slice(0, 5)
 }
 
-function monthNow(): string {
-  const d = new Date()
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  return `${y}-${m}`
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
 }
 
-/** 我的月考勤：本周记录由后端日结果映射，异常数按 statusName/迟到早退统计。 */
-export async function fetchAttendanceSnapshot(): Promise<AttendanceSnapshot> {
-  const month = monthNow()
+function dateNow(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}
+
+function monthNow(): string {
+  return dateNow().slice(0, 7)
+}
+
+/** 当前月，供 App 月份选择器初始化。 */
+export function currentMonth(): string {
+  return monthNow()
+}
+
+function daysInMonth(month: string): number {
+  const [year, mm] = month.split('-').map(Number)
+  return new Date(year, mm, 0).getDate()
+}
+
+function isWeekend(date: string): boolean {
+  const [year, mm, dd] = date.split('-').map(Number)
+  const day = new Date(year, mm - 1, dd).getDay()
+  return day === 0 || day === 6
+}
+
+function isExceptionRow(row: AttendanceDailyVO): boolean {
+  const status = String(row.status || '').toUpperCase()
+  if (status === 'REST' || status === 'NORMAL') return (row.lateMinutes || 0) > 0 || (row.earlyMinutes || 0) > 0
+  if (status === 'LEAVE') return false
+  return true
+}
+
+/**
+ * 后端只返回已有日结果（当前月可能尚未生成到今天），这里按月份补齐完整日历：
+ * 当前月展示 1 号至今天，历史月展示整月；无记录的周末标记「休息」，工作日标记「缺卡」；倒序输出。
+ */
+function toAttendanceDays(rows: AttendanceDailyVO[], month: string): AttendanceDay[] {
+  const endDay = month === monthNow() ? Number(dateNow().slice(8, 10)) : daysInMonth(month)
+  const byDate = new Map<string, AttendanceDailyVO>()
+  for (const row of rows || []) {
+    const date = String(row.workDate || '').slice(0, 10)
+    if (date) byDate.set(date, row)
+  }
+  const days: AttendanceDay[] = []
+  for (let day = 1; day <= endDay; day++) {
+    const date = `${month}-${pad2(day)}`
+    const row = byDate.get(date)
+    const status = row
+      ? (row.statusName || row.status || '正常')
+      : (isWeekend(date) ? '休息' : '缺卡')
+    days.push({
+      day: date.slice(5),
+      date,
+      clockIn: hhmm(row?.firstIn),
+      clockOut: hhmm(row?.lastOut),
+      hours: row?.workMinutes ? (Number(row.workMinutes) / 60).toFixed(1) : '--',
+      status,
+    })
+  }
+  return days.reverse()
+}
+
+/** 指定月份的打卡记录（倒序、含休息日）；本月只到今天，历史月为整月。 */
+export async function fetchAttendanceRecords(month: string): Promise<AttendanceDay[]> {
   const rows = await apiRequest<AttendanceDailyVO[]>({
     appCode: APP_CODE.ehr,
     url: '/api/ehr/attendance/my',
     data: { month },
+    offline: false,
+  })
+  return toAttendanceDays(rows || [], month)
+}
+
+/** 今日考勤卡片 + 当前月记录：顶部日期固定为今天，不受记录区选中月份影响。 */
+export async function fetchAttendanceSnapshot(): Promise<AttendanceSnapshot> {
+  const month = monthNow()
+  const today = dateNow()
+  const rows = await apiRequest<AttendanceDailyVO[]>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/attendance/my',
+    data: { month },
+    offline: false,
   })
   const list = rows || []
-  const week: AttendanceDay[] = list.slice(-7).map((r) => {
-    const date = r.workDate || ''
-    const status = r.statusName || r.status || ''
-    return {
-      day: date ? date.slice(5) : '',
-      date: date,
-      clockIn: hhmm(r.firstIn),
-      clockOut: hhmm(r.lastOut),
-      hours: r.workMinutes ? (Number(r.workMinutes) / 60).toFixed(1) : '--',
-      status: status || '正常',
-    }
-  })
-  const exceptionCount = list.filter(
-    (r) => (r.lateMinutes || 0) > 0 || (r.earlyMinutes || 0) > 0 || !r.firstIn,
-  ).length
-  const today = list[list.length - 1]
+  const todayRow = list.find((r) => String(r.workDate || '').slice(0, 10) === today)
+  const monthStart = `${month}-01`
+  const exceptionCount = list.filter((r) => {
+    const date = String(r.workDate || '').slice(0, 10)
+    return date >= monthStart && date <= today && isExceptionRow(r)
+  }).length
   return {
-    date: month,
-    clockIn: hhmm(today?.firstIn),
-    clockOut: hhmm(today?.lastOut),
-    clockedOut: !!today?.lastOut,
+    date: today,
+    clockIn: hhmm(todayRow?.firstIn),
+    clockOut: hhmm(todayRow?.lastOut),
+    clockedOut: !!todayRow?.lastOut,
     exceptionCount,
-    week,
+    week: toAttendanceDays(list, month),
   }
 }
 
-/** 下班打卡：服务端补卡，punchType=OUT，employeeId 由服务端按登录人推导。 */
+/** 当前登录人的移动打卡配置与定位判定：部门（含祖先）优先，未配置回退城市默认点。 */
+export interface AttendancePunchConfig {
+  city: string
+  /** 命中的部门组织节点；空=城市默认点 */
+  orgId?: string | null
+  orgName?: string | null
+  /** DEPT=部门配置 / CITY=城市默认点 */
+  source?: string | null
+  configured: boolean
+  allowFieldwork: boolean
+  withinRange: boolean
+  distanceMeters: number
+  locationName?: string | null
+  address?: string | null
+  longitude?: number | string | null
+  latitude?: number | string | null
+  radiusMeters?: number | null
+}
+
+export interface PunchCoordinate {
+  longitude: number
+  latitude: number
+}
+
+export interface PunchAction {
+  label: string
+  type: 'IN' | 'OUT'
+  disabled: boolean
+  reason: string
+}
+
+/** 打卡配置：传定位后由后端判定是否在范围内。 */
+export function fetchAttendancePunchConfig(coord?: PunchCoordinate): Promise<AttendancePunchConfig> {
+  return apiRequest<AttendancePunchConfig>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/attendance/locations/current',
+    data: coord ? { longitude: coord.longitude, latitude: coord.latitude } : {},
+    offline: false,
+  })
+}
+
+/**
+ * 打卡按钮文案与可用性：
+ * - 未配置部门或城市打卡点 / 定位失败 / 范围外且未开外勤 → 置灰；
+ * - 范围内且 12 点前未打上班卡 → 上班打卡，其余为下班打卡；
+ * - 外勤开启时范围外统一显示「外勤打卡」，实际 IN/OUT 由服务端按 12 点规则判定。
+ */
+export function resolvePunchAction(
+  config: AttendancePunchConfig | null,
+  clockIn: string | null | undefined,
+  now: Date = new Date(),
+): PunchAction {
+  const fieldworkMode = !!config && config.configured && !config.withinRange && config.allowFieldwork
+  const beforeNoon = now.getHours() < 12
+  const needIn = beforeNoon && !clockIn
+  const type: 'IN' | 'OUT' = needIn ? 'IN' : 'OUT'
+  if (!config || !config.configured) {
+    return { label: '打卡', type, disabled: true, reason: '当前部门或城市未配置打卡地点' }
+  }
+  if (config.distanceMeters < 0) {
+    return { label: fieldworkMode ? '外勤打卡' : '打卡', type, disabled: true, reason: '请先获取定位' }
+  }
+  if (!config.withinRange && !config.allowFieldwork) {
+    return { label: '外勤打卡', type, disabled: true, reason: '不在打卡范围内，且未开启外勤打卡' }
+  }
+  if (fieldworkMode) return { label: '外勤打卡', type, disabled: false, reason: '' }
+  return { label: needIn ? '上班打卡' : '下班打卡', type, disabled: false, reason: '' }
+}
+
+/** App 定位打卡：服务端落流水、判定上下班与外勤，并刷新当日结果。 */
+export async function submitAttendancePunch(coord: PunchCoordinate, remark = ''): Promise<AttendanceSnapshot> {
+  await apiRequest({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/attendance/punches/self',
+    method: 'POST',
+    data: { longitude: coord.longitude, latitude: coord.latitude, remark },
+    offline: false,
+  })
+  return fetchAttendanceSnapshot()
+}
+
+/** 兼容旧调用：原下班补卡接口保留，App 打卡统一走 submitAttendancePunch。 */
 export async function clockOut(): Promise<AttendanceSnapshot> {
   const now = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')

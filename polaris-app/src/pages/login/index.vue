@@ -2,7 +2,7 @@
   <view class="page">
     <!-- 品牌区 -->
     <view class="brand">
-      <view class="logo">北</view>
+      <image class="logo" src="/static/logo.png" mode="aspectFit" />
       <text class="brand-name">北极星</text>
       <text class="brand-sub">一个账号，通行所有应用</text>
     </view>
@@ -237,16 +237,8 @@ function errorGuard(invalid: boolean, msg: string): boolean {
 }
 
 .logo {
-  width: 112rpx;
-  height: 112rpx;
-  border-radius: 28rpx;
-  background: #2f54eb;
-  color: #fff;
-  font-size: 48rpx;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 128rpx;
+  height: 128rpx;
   box-shadow: 0 12rpx 32rpx rgba(47, 84, 235, 0.28);
 }
 

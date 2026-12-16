@@ -15,7 +15,9 @@
             class="app-item"
             @tap="onOpen(app)"
           >
-            <view class="app-icon" :style="{ background: app.color }">{{ app.mark }}</view>
+            <view class="app-icon" :style="{ background: app.color }">
+              <image class="icon-img" :src="iconUri(app.code)" mode="aspectFit" />
+            </view>
             <text class="app-name">{{ app.name }}</text>
           </view>
         </view>
@@ -29,6 +31,7 @@ import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
 import { groupFeatures, type FeatureDef } from '@/services/features'
+import { iconUri } from '@/services/icons'
 
 /** 一级/二级菜单统一由功能注册表派生，新增功能只改 services/features.ts。 */
 const groups = groupFeatures()
@@ -85,12 +88,10 @@ function onOpen(app: FeatureDef) {
   width: 96rpx;
   height: 96rpx;
   border-radius: 26rpx;
-  color: #fff;
-  font-size: 36rpx;
-  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+.icon-img { width: 52rpx; height: 52rpx; }
 .app-name { font-size: 24rpx; color: #374151; margin-top: 14rpx; }
 </style>

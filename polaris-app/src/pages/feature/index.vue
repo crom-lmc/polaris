@@ -12,8 +12,12 @@
       :feature="feature"
       ref="browser"
     />
+    <AttendancePunchPanel v-else-if="feature && feature.mode === 'punch'" />
     <AttendancePanel v-else-if="feature && feature.mode === 'attendance'" />
     <BookingWorkspace v-else-if="feature && feature.mode === 'booking'" />
+    <FaqPanel v-else-if="feature && feature.mode === 'faq'" ref="faqPanel" />
+    <AssetUsePanel v-else-if="feature && feature.mode === 'asset-use'" :feature="feature" ref="assetUsePanel" />
+    <AssetTransferPanel v-else-if="feature && feature.mode === 'asset-transfer'" ref="assetTransferPanel" />
     <ComingSoonPanel v-else-if="feature && feature.mode === 'coming'" :feature="feature" />
     <view v-else class="missing">
       <text class="missing-icon">?</text>
@@ -26,11 +30,15 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad, onReachBottom } from '@dcloudio/uni-app'
+import { onLoad, onReady, onReachBottom } from '@dcloudio/uni-app'
 import FeatureWorkspace from '@/components/FeatureWorkspace.vue'
 import InfoBrowser from '@/components/InfoBrowser.vue'
+import AttendancePunchPanel from '@/components/AttendancePunchPanel.vue'
 import AttendancePanel from '@/components/AttendancePanel.vue'
 import BookingWorkspace from '@/components/BookingWorkspace.vue'
+import FaqPanel from '@/components/FaqPanel.vue'
+import AssetUsePanel from '@/components/AssetUsePanel.vue'
+import AssetTransferPanel from '@/components/AssetTransferPanel.vue'
 import ComingSoonPanel from '@/components/ComingSoonPanel.vue'
 import { findFeature } from '@/services/features'
 
@@ -38,15 +46,29 @@ const code = ref('')
 const feature = computed(() => findFeature(code.value))
 const workspace = ref<{ loadMore: () => void } | null>(null)
 const browser = ref<{ loadMore: () => void } | null>(null)
+const faqPanel = ref<{ loadMore: () => void } | null>(null)
+const assetUsePanel = ref<{ loadMore: () => void } | null>(null)
+const assetTransferPanel = ref<{ loadMore: () => void } | null>(null)
 
 onLoad((options?: Record<string, string | undefined>) => {
   code.value = String(options?.code ?? '')
-  if (feature.value) uni.setNavigationBarTitle({ title: feature.value.name })
+  applyTitle()
 })
+
+// App 真机原生导航栏在 onReady 才就绪：onLoad 里 setNavigationBarTitle 常被默认值覆盖，
+// 因此在 onReady 再设一次，确保标题显示功能名（如「考勤记录」）而非 pages.json 的「业务功能」。
+onReady(() => { applyTitle() })
+
+function applyTitle() {
+  if (feature.value) uni.setNavigationBarTitle({ title: feature.value.name })
+}
 
 onReachBottom(() => {
   if (feature.value?.mode === 'form') workspace.value?.loadMore()
   else if (feature.value?.mode === 'info') browser.value?.loadMore()
+  else if (feature.value?.mode === 'faq') faqPanel.value?.loadMore()
+  else if (feature.value?.mode === 'asset-use') assetUsePanel.value?.loadMore()
+  else if (feature.value?.mode === 'asset-transfer') assetTransferPanel.value?.loadMore()
 })
 
 function back() {

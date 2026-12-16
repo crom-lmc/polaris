@@ -1,10 +1,11 @@
 /**
- * 消息 / 待办演示数据服务（本期无真实业务接口）。
- * 统一返回分页结构，签名与后续真实 API 一致——接入真实接口时只需替换
- * fetchWorkList 内部实现，页面与 usePagedList 无需改动。
- * 数据为本地确定性生成，不依赖 Date / URL / 随机 Web API，App 端可稳定运行。
+ * 消息 / 待办 / 审批统一列表服务：消息与待办走消息中心 feed 真实接口，
+ * 审批走审批中心真实接口；未登录或接口异常时降级为本地演示数据。
+ * 统一返回分页结构，页面与 usePagedList 无需感知数据源差异。
  */
 import type { PageData, PageParams } from '@/shared/use-paged-list'
+import { fetchApprovalList, fetchNoticeFeed, markNoticesRead, type ApprovalScope, type NoticeFeedItem } from './business-api'
+import { isLoggedIn } from '@/auth/auth'
 
 export type WorkKind = 'message' | 'todo' | 'approval'
 
@@ -18,6 +19,12 @@ export interface WorkItem {
   time: string
   status: string
   unread: boolean
+  /** 审批 tab 的真实实例 ID；有值时点开走审批详情页面 */
+  instanceId?: string
+  /** 当前登录人在该单上的待办任务 ID；有值时详情页显示通过/驳回 */
+  myTaskId?: string | null
+  /** 真实审批单业务类型（ehr.leave / finance.expense …），判断是否已接入移动端详情 */
+  bizType?: string
 }
 
 export interface WorkFilter {
@@ -122,8 +129,182 @@ const datasets: Record<WorkKind, WorkItem[]> = {
   approval: buildDataset('approval'),
 }
 
-/** 统一分页查询：类型过滤 + 关键字（标题/摘要）匹配 + 分页。 */
-export async function fetchWorkList(kind: WorkKind, params: PageParams): Promise<PageData<WorkItem>> {
+/**
+ * 消息已读状态：内存 Set + 本地持久化。
+ * 演示数据没有后端，点击「查看」后记为本机已读；测试环境无 uni 时安全降级。
+ */
+const READ_STORAGE_KEY = 'polaris.message.read.ids'
+const readIds = new Set<string>()
+
+function loadReadIds(): void {
+  try {
+    const g = globalThis as unknown as { uni?: { getStorageSync?: (k: string) => unknown } }
+    const raw = g.uni?.getStorageSync?.(READ_STORAGE_KEY)
+    if (Array.isArray(raw)) {
+      raw.forEach((id) => { if (typeof id === 'string') readIds.add(id) })
+    }
+  } catch { /* 无本地存储能力时忽略 */ }
+}
+loadReadIds()
+
+function persistReadIds(): void {
+  try {
+    const g = globalThis as unknown as { uni?: { setStorageSync?: (k: string, v: unknown) => void } }
+    g.uni?.setStorageSync?.(READ_STORAGE_KEY, Array.from(readIds))
+  } catch { /* 无本地存储能力时忽略 */ }
+}
+
+/** 标记消息为已读：内存 + 本地持久化即时反映；真实消息（数字 ID）同步后端置读 */
+export function markMessageRead(id: string): void {
+  if (!readIds.has(id)) {
+    readIds.add(id)
+    persistReadIds()
+  }
+  // 演示数据 ID 形如 message-001，真实消息中心 ID 为数字；未登录时不发请求
+  if (isLoggedIn() && /^\d+$/.test(id) && Number(id) > 0) {
+    void markNoticesRead([id]).catch(() => { /* 置读失败不影响本地即时反馈 */ })
+  }
+}
+
+function applyReadState(row: WorkItem): WorkItem {
+  return readIds.has(row.id) ? { ...row, unread: false, status: '已读' } : row
+}
+
+/**
+ * 审批 tab 的真实数据源：待我审批 / 已处理(=已审批) / 我发起的 三视图。
+ * 与 PC 审批中心同口径，返回体映射成 WorkItem，带 instanceId 供详情跳转。
+ */
+const APPROVAL_SCOPE: Record<string, ApprovalScope> = {
+  pending: 'pending', done: 'approved', mine: 'mine',
+}
+const APPROVAL_STATUS_NAMES: Record<number, string> = {
+  0: '审批中', 1: '已通过', 2: '已驳回', 3: '已撤回', 4: '已终止',
+}
+
+/** 真实 bizType → 列表过滤类别（对齐演示过滤器：leave/overtime/expense/other） */
+function bizTypeCategory(bizType?: string): string {
+  if (!bizType) return 'other'
+  if (bizType === 'ehr.leave') return 'leave'
+  if (bizType.startsWith('ehr.overtime')) return 'overtime'
+  if (bizType.startsWith('finance.expense')) return 'expense'
+  return 'other'
+}
+
+/** 真实审批单 → 列表项：审批 tab 与待办 tab 共用同一映射口径 */
+function approvalToWorkItem(r: import('./business-api').ApprovalListItem, kind: WorkKind): WorkItem {
+  return {
+    id: r.id,
+    kind,
+    category: kind === 'todo' ? bizTypeCategory(r.bizType) : r.bizType,
+    categoryName: r.bizName || r.bizType || '审批',
+    title: r.title || r.bizName || '未命名单据',
+    summary: `${r.applicantName || '—'} 发起${r.apprNo ? ` · ${r.apprNo}` : ''}`,
+    time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
+    status: r.statusName || APPROVAL_STATUS_NAMES[r.status] || '审批中',
+    unread: false,
+    instanceId: r.id,
+    myTaskId: r.myTaskId,
+    bizType: r.bizType,
+  }
+}
+
+async function fetchApprovalWorkItems(params: PageParams): Promise<PageData<WorkItem>> {
+  const scope = APPROVAL_SCOPE[params.type] || 'pending'
+  const { list, total } = await fetchApprovalList(scope, {
+    page: params.page, size: params.size, keyword: params.keyword || undefined,
+  })
+  return { list: list.map((r) => approvalToWorkItem(r, 'approval')), total }
+}
+
+/**
+ * 消息中心待办 → 列表项（与 PC「待办信息」同口径）。
+ * 待办含站内待办 + 审批待我审批，来自不同业务模块（人事/合同/招聘…），
+ * 统一按 module 展示为分类标签；有审批实例且已接入移动端时带 instanceId 供详情跳转。
+ */
+export function feedToWorkItem(r: NoticeFeedItem): WorkItem {
+  const category = r.module || r.todoType || 'other'
+  return {
+    id: r.id,
+    kind: 'todo',
+    category,
+    categoryName: r.module || r.todoType || r.groupName || '待办',
+    title: r.title || r.bizNo || '待办事项',
+    summary: (r.content || '').replace(/\s*详情：\s*https?:\/\/\S+/g, '').trim() || (r.applicantName ? `${r.applicantName} 发起` : ''),
+    time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
+    status: r.readAt ? '已读' : '待处理',
+    unread: !r.readAt,
+    instanceId: r.bizType?.startsWith('ehr.leave') || r.bizType?.startsWith('ehr.overtime') || r.bizType?.startsWith('finance.expense') ? r.bizId : undefined,
+    bizType: r.bizType,
+  }
+}
+
+/**
+ * 消息中心消息（kind=2）→ 列表项（与 PC「消息中心」同口径）。
+ * module 为中文业务名，归一到现有过滤器 value，保证「系统通知/审批结果/提醒…」筛选可用。
+ */
+export function messageToWorkItem(r: NoticeFeedItem): WorkItem {
+  const moduleName = r.module || r.todoType || r.groupName || ''
+  const text = `${moduleName} ${r.title || ''} ${r.bizType || ''}`
+  let category = 'other'
+  if (/系统|调度|报警|维护|登录|账号|system/i.test(text)) category = 'system'
+  else if (/审批|已通过|已驳回|通过|驳回|approval/i.test(text)) category = 'approval'
+  else if (/提醒|待处理|remind/i.test(text)) category = 'remind'
+  else if (/请假|年假|病假|leave/i.test(text)) category = 'leave'
+  else if (/加班|overtime/i.test(text)) category = 'overtime'
+  else if (/报销|薪资|发薪|付款|费用|expense|finance|payroll/i.test(text)) category = 'expense'
+  return {
+    id: r.id,
+    kind: 'message',
+    category,
+    categoryName: moduleName || categoryNames[category] || '消息',
+    title: r.title || r.bizNo || '消息',
+    summary: (r.content || '').replace(/\s*详情：\s*https?:\/\/\S+/g, '').trim() || (r.applicantName ? `发起人：${r.applicantName}` : ''),
+    time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
+    status: r.readAt ? '已读' : '未读',
+    unread: !r.readAt,
+  }
+}
+
+/**
+ * 待办 tab 的真实数据源：消息中心统一 feed（kind=1），与 PC「待办信息」完全一致。
+ * 站外待办（合同/招聘/薪资等）带 link 指向 PC；移动端已接入的审批业务走详情。
+ * 未登录或接口异常时降级演示数据，保证离线/测试环境仍可用。
+ */
+async function fetchTodoApprovalItems(params: PageParams): Promise<PageData<WorkItem>> {
+  const { list, total } = await fetchNoticeFeed({
+    kind: 1,
+    page: params.page, size: params.size,
+    subject: params.keyword || undefined,
+  })
+  let rows = list.map(feedToWorkItem)
+  // feed 的 module 是中文业务名（人事中心/合同平台…），与演示过滤器 value 不同；
+  // 按分类标签本地筛：兼容「全部」及点击某个 module 标签的场景。
+  if (params.type) rows = rows.filter((r) => r.category === params.type || workTypeFilterLabel(params.type) === r.category)
+  return { list: rows, total: params.type ? rows.length : total }
+}
+
+/** 过滤器 value → 中文标签（用于按 module 标签匹配真实 feed 分类） */
+function workTypeFilterLabel(value: string): string {
+  return categoryNames[value] || ''
+}
+
+/**
+ * 消息 tab 的真实数据源：消息中心统一 feed（kind=2），与 PC「消息中心」完全一致。
+ * 主题关键字下推服务端；已读判读 readAt；分类按 module/标题归一到本地过滤器 value。
+ */
+async function fetchMessageFeedItems(params: PageParams): Promise<PageData<WorkItem>> {
+  const { list, total } = await fetchNoticeFeed({
+    kind: 2,
+    subject: params.keyword || undefined,
+    page: params.page, size: params.size,
+  })
+  let rows = list.map(messageToWorkItem).map(applyReadState)
+  if (params.type) rows = rows.filter((r) => r.category === params.type)
+  return { list: rows, total: params.type ? rows.length : total }
+}
+
+/** 本地演示数据的分页 + 类型/关键字过滤（离线兜底） */
+function demoPage(kind: WorkKind, params: PageParams): PageData<WorkItem> {
   let rows = datasets[kind]
   if (params.type) rows = rows.filter((r) => r.category === params.type)
   const kw = params.keyword.trim().toLowerCase()
@@ -133,5 +314,30 @@ export async function fetchWorkList(kind: WorkKind, params: PageParams): Promise
     )
   }
   const start = (params.page - 1) * params.size
-  return { list: rows.slice(start, start + params.size), total: rows.length }
+  const page = rows.slice(start, start + params.size)
+  return {
+    list: kind === 'message' ? page.map(applyReadState) : page,
+    total: rows.length,
+  }
+}
+
+/**
+ * 统一分页查询：审批 / 待办 / 消息均走真实接口（待办与消息同源于消息中心 feed）。
+ * 真实接口失败（未登录/弱网）时自动降级演示数据，不阻塞列表。
+ */
+export async function fetchWorkList(kind: WorkKind, params: PageParams): Promise<PageData<WorkItem>> {
+  if (kind === 'approval') return fetchApprovalWorkItems(params)
+  if (kind === 'todo' || kind === 'message') {
+    if (isLoggedIn()) {
+      try {
+        return kind === 'todo'
+          ? await fetchTodoApprovalItems(params)
+          : await fetchMessageFeedItems(params)
+      } catch {
+        return demoPage(kind, params)
+      }
+    }
+    return demoPage(kind, params)
+  }
+  return demoPage(kind, params)
 }

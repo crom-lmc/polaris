@@ -11,7 +11,14 @@
           confirm-type="search"
         />
       </view>
-      <scroll-view class="filters" scroll-x>
+      <!-- 通讯录：下拉选择组织树；其它信息类保留横向过滤器 -->
+      <OrgTreePicker
+        v-if="kind === 'contacts'"
+        :nodes="orgTree"
+        :model-value="selectedOrgId"
+        @update:model-value="onOrgChange"
+      />
+      <scroll-view v-else class="filters" scroll-x>
         <view class="filter-row">
           <view
             v-for="f in feature.filters"
@@ -33,9 +40,12 @@
             <text class="badge">{{ row.badge }}</text>
           </view>
           <text class="subtitle">{{ row.subtitle }}</text>
+          <text v-if="kind === 'contacts' && (row.empNo || row.mobile)" class="contact-line">
+            工号 {{ row.empNo || '—' }}　手机 {{ row.mobile || '—' }}
+          </text>
           <view class="item-bottom">
             <text class="time">{{ row.time }}</text>
-            <text class="detail-tip">查看详情 ›</text>
+            <text class="detail-tip">查看 ›</text>
           </view>
         </view>
         <view class="list-foot">
@@ -52,29 +62,28 @@
       <view v-if="error" class="state error">{{ error }} · <text class="retry" @tap="reload">重试</text></view>
     </view>
 
-    <DetailModal
-      :visible="!!detail"
-      :title="detail?.title || ''"
-      :rows="detailRows"
-      @close="detail = null"
-    />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, type Ref } from 'vue'
-import DetailModal, { type DetailRow } from '@/components/DetailModal.vue'
+import { computed, onMounted, ref } from 'vue'
 import { usePagedList, type PageData, type PageParams } from '@/shared/use-paged-list'
 import { fetchInfoRows as fetchDemo, findInfoRow, type InfoRow } from '@/services/demo-features'
-import { fetchInfoRows as fetchApi, fetchPayslipDetail } from '@/services/business-api'
+import { fetchInfoRows as fetchApi, fetchOrgTree, fetchPayslipDetail, type OrgTreeNode } from '@/services/business-api'
+import OrgTreePicker from '@/components/OrgTreePicker.vue'
+import { putInfoDetail } from '@/services/info-store'
 import type { FeatureDef } from '@/services/features'
 
 const props = defineProps<{ feature: FeatureDef }>()
 const kind = props.feature.infoKind ?? 'payslip'
 
+/** 通讯录组织树筛选：选中节点（含子树）按 orgId 下推后端 */
+const orgTree = ref<OrgTreeNode[]>([])
+const selectedOrgId = ref('')
+
 function fetchRows(params: PageParams): Promise<PageData<InfoRow>> {
   return props.feature.api
-    ? fetchApi(kind, params)
+    ? fetchApi(kind, params, selectedOrgId.value || undefined)
     : fetchDemo(kind, params)
 }
 
@@ -87,32 +96,42 @@ const keywordModel = computed({
   get: () => keyword.value,
   set: (v: string) => setKeyword(v),
 })
-const detail: Ref<InfoRow | null> = ref(null) as Ref<InfoRow | null>
-const detailRows: Ref<DetailRow[]> = ref([]) as Ref<DetailRow[]>
-
 async function onOpen(row: InfoRow) {
-  detail.value = row
+  let rows: Array<{ label: string; value: string }> = []
   // 真实工资条：列表不带金额，点击时按 id 拉明细；其余信息类沿用列表内嵌 fields
   if (props.feature.api && kind === 'payslip') {
-    detailRows.value = []
     try {
-      detailRows.value = await fetchPayslipDetail(row.id)
+      rows = await fetchPayslipDetail(row.id)
     } catch (e) {
       uni.showToast({ title: (e as Error)?.message || '详情加载失败', icon: 'none' })
+      return
     }
   } else {
     const full = props.feature.api ? row : findInfoRow(kind, row.id) || row
-    detailRows.value = full.fields || []
+    rows = full.fields || []
   }
+  // 详情改全屏页：明细存入内存，URL 只传 id
+  putInfoDetail({ id: row.id, title: row.title, rows })
+  uni.navigateTo({ url: `/pages/info-detail/index?id=${encodeURIComponent(row.id)}` })
 }
 
-onMounted(() => { reload() })
+function onOrgChange(orgId: string) {
+  selectedOrgId.value = orgId
+  reload()
+}
+
+onMounted(() => {
+  reload()
+  if (kind === 'contacts' && props.feature.api) {
+    fetchOrgTree().then((tree) => { orgTree.value = tree }).catch(() => { /* 树不可用时下拉显示空态 */ })
+  }
+})
 
 defineExpose({ loadMore, reload })
 </script>
 
 <style scoped>
-.panel { background: #f5f6f8; }
+.panel { background: #f5f6f8; padding-bottom: 28rpx; }
 .toolbar {
   position: -webkit-sticky;
   position: sticky;
@@ -148,14 +167,19 @@ defineExpose({ loadMore, reload })
   font-size: 20rpx; padding: 6rpx 16rpx; border-radius: 20rpx;
   color: #13a8a8; background: #e8fbf8;
 }
-.subtitle { display: block; font-size: 24rpx; color: #6b7280; margin-top: 10rpx; }
+.subtitle { display: block; font-size: 24rpx; color: #6b7280; margin-top: 10rpx; line-height: 1.5; }
+.contact-line { display: block; font-size: 23rpx; color: #6b7280; margin-top: 8rpx; }
 .item-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
 .time { font-size: 22rpx; color: #9ca3af; }
 .detail-tip { font-size: 22rpx; color: #2f54eb; }
 .list-foot { text-align: center; font-size: 22rpx; color: #9ca3af; padding: 12rpx 0 0; }
 
-.state { text-align: center; padding: 100rpx 0; font-size: 26rpx; color: #9ca3af; }
-.empty { display: flex; flex-direction: column; align-items: center; }
+.state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 60vh; text-align: center; padding: 40rpx 0;
+  font-size: 26rpx; color: #9ca3af;
+}
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .empty-big {
   width: 112rpx; height: 112rpx; border-radius: 28rpx; background: #eef2ff;
   color: #2f54eb; font-size: 44rpx; font-weight: 700;

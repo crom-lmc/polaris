@@ -33,3 +33,7 @@ export function clearLatest(event: string): void {
 
 export const EV_OAUTH_CALLBACK = 'oauth-callback'
 export const EV_DEEPLINK = 'deeplink'
+/** 审批撤回/处理后通知业务列表刷新（载荷为审批实例 ID） */
+export const EV_APPROVAL_CHANGED = 'approval-changed'
+/** 会议室预定成功后通知档期列表刷新（载荷为会议室 ID） */
+export const EV_BOOKING_CHANGED = 'booking-changed'
