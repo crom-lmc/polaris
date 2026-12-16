@@ -15,6 +15,9 @@ public class LeaveVO {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
+    /** 请假单号：由配置中心单号规则生成，供移动端展示 */
+    private String leaveNo;
+
     @JsonSerialize(using = ToStringSerializer.class)
     private Long employeeId;
 

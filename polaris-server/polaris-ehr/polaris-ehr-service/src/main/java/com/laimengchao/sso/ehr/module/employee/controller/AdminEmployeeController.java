@@ -60,8 +60,9 @@ public class AdminEmployeeController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long orgId,
-            @RequestParam(required = false) Integer status) {
-        return R.ok(employeeService.page(keyword, orgId, status, page, size));
+            @RequestParam(required = false) Integer status,
+            @RequestParam(defaultValue = "false") boolean reveal) {
+        return R.ok(employeeService.page(keyword, orgId, status, page, size, reveal));
     }
 
     /** 当前登录人的员工档案（可能为空：账号存在但没有档案） */

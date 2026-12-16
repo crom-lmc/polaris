@@ -96,7 +96,15 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     public R.Page<FinanceVOs.ExpenseVO> page(String status, String keyword, String dept,
                                               LocalDate from, LocalDate to, int page, int size) {
-        LambdaQueryWrapper<FinExpense> w = query(status, keyword, dept, from, to);
+        return page(status, keyword, dept, from, to, page, size, null);
+    }
+
+    /** scope=mine 时强制只看当前登录人（移动端自助口径，超管亦不例外）；不传则沿用角色口径。 */
+    @Override
+    public R.Page<FinanceVOs.ExpenseVO> page(String status, String keyword, String dept,
+                                              LocalDate from, LocalDate to, int page, int size, String scope) {
+        LambdaQueryWrapper<FinExpense> w = query(status, keyword, dept, from, to, scope);
+
         w.orderByDesc(FinExpense::getDate).orderByDesc(FinExpense::getId);
         var p = expenseMapper.selectPage(
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(Math.max(page, 1), Math.max(size, 1)), w);
@@ -205,10 +213,17 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     private LambdaQueryWrapper<FinExpense> query(String status, String keyword, String dept,
                                                   LocalDate from, LocalDate to) {
+        return query(status, keyword, dept, from, to, null);
+    }
+
+    /** scope=mine 时强制只看本人（移动端自助口径，超管亦不例外）。 */
+    private LambdaQueryWrapper<FinExpense> query(String status, String keyword, String dept,
+                                                  LocalDate from, LocalDate to, String scope) {
         LambdaQueryWrapper<FinExpense> w = new LambdaQueryWrapper<>();
+        boolean forceMine = "mine".equalsIgnoreCase(scope == null ? null : scope.trim());
         dataScopeService.applyOrgScope(w, FinExpense::getOrgCode);
-        // 普通员工强制只看自己：按 EHR 反查的姓名匹配 applicant 文本列；查不到姓名则空集 fail-closed
-        if (!canViewAllExpenses()) {
+        // 普通员工强制只看自己；scope=mine 时超管也只看自己：按 EHR 反查的姓名匹配 applicant 文本列；查不到姓名则空集 fail-closed
+        if (forceMine || !canViewAllExpenses()) {
             String name = currentApplicantName();
             w.eq(FinExpense::getApplicant, StringUtils.hasText(name) ? name : "__NO_ACCESS__");
         }

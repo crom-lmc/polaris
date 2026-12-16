@@ -16,9 +16,15 @@ public interface AssetService {
     /** custodian 精确过滤用于调拨「按原保管人列出名下在用资产」，其余场景传 null。 */
     PageResult<AssetCard> listCards(String keyword, String status, String category, String custodian, long current, long size);
 
+    /** scope=mine 时强制只看当前登录人保管的资产（移动端自助口径，超管亦不例外）。 */
+    PageResult<AssetCard> listCards(String keyword, String status, String category, String custodian, long current, long size, String scope);
+
     PageResult<AssetInbound> listInbounds(String keyword, String status, long current, long size);
 
     PageResult<AssetUse> listUses(String keyword, String status, boolean overdue, long current, long size);
+
+    /** scope=mine 时只返回当前登录人作为申请人的领用单（移动端自助口径）。 */
+    PageResult<AssetUse> listUses(String keyword, String status, boolean overdue, long current, long size, String scope);
 
     PageResult<AssetConsumable> listConsumables(String keyword, long current, long size);
 

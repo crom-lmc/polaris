@@ -37,8 +37,9 @@ public class ExpenseController {
             @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(value = "page", defaultValue = "1") int page,
-            @RequestParam(value = "size", defaultValue = "20") int size) {
-        return R.ok(expenseService.page(status, keyword, dept, from, to, page, size));
+            @RequestParam(value = "size", defaultValue = "20") int size,
+            @RequestParam(value = "scope", required = false) String scope) {
+        return R.ok(expenseService.page(status, keyword, dept, from, to, page, size, scope));
     }
 
     /** 发起报销的默认申请人/归属部门：服务端从 EHR 反查，避免前端雪花 ID 精度丢失 */

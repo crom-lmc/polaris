@@ -192,6 +192,10 @@ public final class PermissionCodes {
     public static final String ATTENDANCE_RULES = "attendance:rules";
     public static final String ATTENDANCE_CALENDAR = "attendance:calendar";
     public static final String ATTENDANCE_ANNUAL = "attendance:annual";
+    /** 考勤：打卡地点配置 */
+    public static final String ATTENDANCE_LOCATIONS = "attendance:locations";
+    public static final String ATTENDANCE_LOCATIONS_SAVE = "attendance:locations:save";
+    public static final String ATTENDANCE_LOCATIONS_DELETE = "attendance:locations:delete";
     /* 考勤：加班按钮 */
     public static final String ATTENDANCE_OVERTIME_PREVIEW = "attendance:overtime:preview";
     public static final String ATTENDANCE_OVERTIME_SUBMIT = "attendance:overtime:submit";
@@ -785,6 +789,8 @@ public final class PermissionCodes {
     public static final String ASSET_USE_EDIT = "asset:use:edit";
     public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";
     public static final String ASSET_TRANSFER_EDIT = "asset:transfer:edit";
+    /** 调拨人本人撤回待接收的调拨单（PC/App 共用） */
+    public static final String ASSET_TRANSFER_WITHDRAW = "asset:transfer:withdraw";
     public static final String ASSET_CHECK_EDIT = "asset:check:edit";
     public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
     public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";

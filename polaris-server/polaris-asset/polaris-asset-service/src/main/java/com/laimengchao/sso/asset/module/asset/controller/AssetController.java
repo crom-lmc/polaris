@@ -39,8 +39,9 @@ public class AssetController {
             @RequestParam(value = "category", required = false) String category,
             @RequestParam(value = "custodian", required = false) String custodian,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
-            @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(assetService.listCards(keyword, status, category, custodian, current, size),
+            @RequestParam(value = "size", required = false, defaultValue = "20") long size,
+            @RequestParam(value = "scope", required = false) String scope) {
+        return R.ok(AssetResponses.page(assetService.listCards(keyword, status, category, custodian, current, size, scope),
                 AssetResponses.CardResponse::from));
     }
 
@@ -96,8 +97,9 @@ public class AssetController {
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "overdue", required = false, defaultValue = "false") boolean overdue,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
-            @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(assetService.listUses(keyword, status, overdue, current, size),
+            @RequestParam(value = "size", required = false, defaultValue = "20") long size,
+            @RequestParam(value = "scope", required = false) String scope) {
+        return R.ok(AssetResponses.page(assetService.listUses(keyword, status, overdue, current, size, scope),
                 AssetResponses.UseResponse::from));
     }
 

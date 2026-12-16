@@ -41,20 +41,34 @@ public class AssetTransferServiceImpl implements AssetTransferService {
 
     @Override
     public PageResult<AssetTransfer> list(String keyword, String status, long current, long size) {
+        return list(keyword, status, current, size, null);
+    }
+
+    @Override
+    public PageResult<AssetTransfer> list(String keyword, String status, long current, long size, String scope) {
         String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
         String st = status == null || status.isBlank() ? null : status.trim();
         LambdaQueryWrapper<AssetTransfer> w = new LambdaQueryWrapper<>();
-        // 可见范围 = 组织数据范围 ∪ 本人相关的调拨单（接收人/原保管人，不限状态）。
         // 调拨单 org_code 记的是建单人的组织，接收人常在别的组织；只按组织过滤会让接收人看不到单据。
-        // 不限状态：确认后单据由 WAITING 变 CONFIRMED，接收人仍需能查到已确认的调拨记录。
+        // 移动端按本人相关口径过滤：out=我调出的，in=我接收的，mine=两者任一，超管亦不例外。
         List<String> me = currentUserNames();
-        w.and(visible -> {
-            visible.and(scope -> dataScopeService.applyOrgScope(scope, AssetTransfer::getOrgCode));
-            if (!me.isEmpty()) {
-                visible.or(own -> own.in(AssetTransfer::getCustodian, me)
-                        .or().in(AssetTransfer::getFromCustodian, me));
-            }
-        });
+        String ownScope = scope == null ? "" : scope.trim().toLowerCase();
+        if ("out".equals(ownScope) || "in".equals(ownScope) || "mine".equals(ownScope)) {
+            if (me.isEmpty()) w.eq(AssetTransfer::getNo, "__NO_ACCESS__");
+            else if ("out".equals(ownScope)) w.in(AssetTransfer::getFromCustodian, me);
+            else if ("in".equals(ownScope)) w.in(AssetTransfer::getCustodian, me);
+            else w.and(own -> own.in(AssetTransfer::getCustodian, me)
+                    .or().in(AssetTransfer::getFromCustodian, me));
+        } else {
+            // PC 口径：可见范围 = 组织数据范围 ∪ 本人相关的调拨单（不限状态）。
+            w.and(visible -> {
+                visible.and(scopeNode -> dataScopeService.applyOrgScope(scopeNode, AssetTransfer::getOrgCode));
+                if (!me.isEmpty()) {
+                    visible.or(own -> own.in(AssetTransfer::getCustodian, me)
+                            .or().in(AssetTransfer::getFromCustodian, me));
+                }
+            });
+        }
         if (kw != null) {
             w.and(i -> i.like(AssetTransfer::getNo, kw)
                     .or().like(AssetTransfer::getCardNo, kw)
@@ -159,6 +173,42 @@ public class AssetTransferServiceImpl implements AssetTransferService {
         mapper.updateById(e);
         applyCard(e);
         return e;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AssetTransfer withdraw(String id) {
+        AssetTransfer e = support.require(mapper, id);
+        if (!"WAITING".equals(e.getStatus())) {
+            throw new BizException(AssetErrorCode.CARD_STATUS_INVALID, "只有待接收的调拨单可以撤回");
+        }
+        // 只能由调拨人（原保管人）本人撤回：fromCustodian 存的是姓名，按姓名/登录名双口径比对。
+        String from = e.getFromCustodian();
+        if (from == null || from.isBlank() || !currentUserNames().contains(from.trim())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "只能由调拨人本人撤回");
+        }
+        // 建单时并未改动卡片归属（WAITING 只生成单据，confirm 才 applyCard），
+        // 所以资产本来就还在原保管人名下。这里做防御性回写，确保卡片与原保管人/原部门一致，
+        // 覆盖「历史脏单曾被提前改卡」的边界情况，撤回后资产即恢复调拨前状态。
+        restoreCard(e, from.trim());
+        e.setStatus("CANCELLED");
+        mapper.updateById(e);
+        return e;
+    }
+
+    /** 撤回防御性回写：资产卡片恢复到调拨前的保管人/部门，仅当卡片当前确实指向接收人才改。 */
+    private void restoreCard(AssetTransfer e, String fromCustodian) {
+        AssetCard card = findCard(e.getCardNo());
+        if (card == null) return;
+        String receiver = e.getCustodian();
+        boolean pointsToReceiver = receiver != null && !receiver.isBlank() && receiver.trim().equals(card.getCustodian());
+        boolean pointsToNewDept = e.getToDept() != null && !e.getToDept().isBlank() && e.getToDept().trim().equals(card.getDeptName());
+        if (!pointsToReceiver && !pointsToNewDept) return;
+        card.setCustodian(fromCustodian);
+        if (e.getFromDept() != null && !e.getFromDept().isBlank()) {
+            card.setDeptName(e.getFromDept());
+        }
+        cardMapper.updateById(card);
     }
 
     /** 当前登录人的姓名/登录名双口径，用于「待我确认」的接收人身份比对。 */

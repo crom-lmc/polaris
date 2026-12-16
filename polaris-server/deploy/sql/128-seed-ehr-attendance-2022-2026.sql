@@ -719,7 +719,15 @@ FROM tmp128_leave l
 JOIN ehr.ehr_employee e ON e.id = l.employee_id
 ORDER BY l.start_date, l.id;
 
-UPDATE tmp128_inst SET appr_no = CONCAT('SP-', DATE_FORMAT(created_at, '%Y%m'), '-', LPAD(CAST(id AS CHAR), 19, '0'));
+-- 审批单号按后端规则生成规范格式 SP-YYYYMMDD-6位流水（MySQL 5.7 用会话变量递增，不用雪花ID当流水）
+SET @rn128 = 900000;
+UPDATE tmp128_inst i
+JOIN (
+  SELECT x.id,
+         CONCAT('SP-', DATE_FORMAT(x.created_at, '%Y%m%d'), '-', LPAD(@rn128 := @rn128 + 1, 6, '0')) AS new_no
+  FROM (SELECT id, created_at FROM tmp128_inst ORDER BY created_at, id) x
+) m ON i.id = m.id
+SET i.appr_no = m.new_no;
 UPDATE tmp128_overtime o JOIN tmp128_inst i ON i.biz_num = o.id SET o.inst_id = i.id;
 UPDATE tmp128_leave l JOIN tmp128_inst i ON i.biz_num = l.id SET l.approval_instance_id = i.id;
 

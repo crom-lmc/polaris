@@ -15,6 +15,8 @@ public class OvertimeVO {
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
+    /** 加班单号：由配置中心单号规则生成，供移动端展示 */
+    private String overtimeNo;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long employeeId;
     private String employeeName;

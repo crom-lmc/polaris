@@ -1076,6 +1076,7 @@ public class LeaveServiceImpl implements LeaveService {
     private LeaveVO toVO(LeaveRequest r, SecurityUser user, boolean withAttachments) {
         LeaveVO vo = new LeaveVO();
         vo.setId(r.getId());
+        vo.setLeaveNo(r.getLeaveNo());
         vo.setEmployeeId(r.getEmployeeId());
         vo.setAccountId(r.getAccountId());
         vo.setApplicantName(r.getApplicantName());

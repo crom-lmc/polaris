@@ -718,6 +718,8 @@ public final class PermissionConstants {
     public static final String ASSET_USE_EDIT = "asset:use:edit";
     public static final String ASSET_CONSUMABLE_EDIT = "asset:consumable:edit";
     public static final String ASSET_TRANSFER_EDIT = "asset:transfer:edit";
+    /** 调拨人本人撤回待接收的调拨单（PC/App 共用） */
+    public static final String ASSET_TRANSFER_WITHDRAW = "asset:transfer:withdraw";
     public static final String ASSET_CHECK_EDIT = "asset:check:edit";
     public static final String ASSET_DEPRECIATION_EDIT = "asset:depreciation:edit";
     public static final String ASSET_DISPOSE_EDIT = "asset:dispose:edit";
@@ -756,6 +758,7 @@ public final class PermissionConstants {
             new PermDef("维护领用单", ASSET_USE_EDIT, PermissionType.BUTTON, ASSET_USE_LIST, 1),
             new PermDef("维护低值易耗品", ASSET_CONSUMABLE_EDIT, PermissionType.BUTTON, ASSET_CONSUMABLE_LIST, 1),
             new PermDef("维护调拨单", ASSET_TRANSFER_EDIT, PermissionType.BUTTON, ASSET_TRANSFER_LIST, 1),
+            new PermDef("撤回调拨单", ASSET_TRANSFER_WITHDRAW, PermissionType.BUTTON, ASSET_TRANSFER_LIST, 2),
             new PermDef("维护盘点单", ASSET_CHECK_EDIT, PermissionType.BUTTON, ASSET_CHECK_LIST, 1),
             new PermDef("维护折旧单", ASSET_DEPRECIATION_EDIT, PermissionType.BUTTON, ASSET_DEPRECIATION_LIST, 1),
             new PermDef("维护报废单", ASSET_DISPOSE_EDIT, PermissionType.BUTTON, ASSET_DISPOSE_LIST, 1),

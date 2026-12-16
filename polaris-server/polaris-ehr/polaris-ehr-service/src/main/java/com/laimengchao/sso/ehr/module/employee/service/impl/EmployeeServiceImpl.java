@@ -136,10 +136,15 @@ public class EmployeeServiceImpl implements EmployeeService {
     /* ---------------- 查询 ---------------- */
 
     public R.Page<EmployeeVO> page(String keyword, Long orgId, Integer status, int page, int size) {
+        return page(keyword, orgId, status, page, size, false);
+    }
+
+    @Override
+    public R.Page<EmployeeVO> page(String keyword, Long orgId, Integer status, int page, int size, boolean reveal) {
         LambdaQueryWrapper<Employee> w = listWrapper(keyword, orgId, status);
         w.orderByAsc(Employee::getOrgId).orderByAsc(Employee::getEmpNo);
         IPage<Employee> ip = employeeMapper.selectPage(new Page<>(page, size), w);
-        List<EmployeeVO> rows = toVOs(ip.getRecords());
+        List<EmployeeVO> rows = toVOs(ip.getRecords(), !reveal);
         return R.Page.of(rows, ip.getTotal());
     }
 

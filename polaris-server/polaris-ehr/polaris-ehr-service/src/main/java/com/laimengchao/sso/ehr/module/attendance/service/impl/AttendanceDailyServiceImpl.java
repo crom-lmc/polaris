@@ -2,6 +2,7 @@ package com.laimengchao.sso.ehr.module.attendance.service.impl;
 
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDailyService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceCalendarService;
+import com.laimengchao.sso.ehr.module.attendance.service.AttendanceLocationService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceRuleService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -17,6 +18,7 @@ import com.laimengchao.sso.common.security.SecurityUser;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.ehr.common.EhrErrorCode;
 import com.laimengchao.sso.ehr.module.attendance.dto.AttendancePunchRequest;
+import com.laimengchao.sso.ehr.module.attendance.dto.AttendanceSelfPunchRequest;
 import com.laimengchao.sso.ehr.module.attendance.entity.AttendanceCorrection;
 import com.laimengchao.sso.ehr.module.attendance.entity.AttendanceDaily;
 import com.laimengchao.sso.ehr.module.attendance.entity.AttendanceMonth;
@@ -30,6 +32,7 @@ import com.laimengchao.sso.ehr.module.attendance.mapper.AttendanceMonthMapper;
 import com.laimengchao.sso.ehr.module.attendance.mapper.AttendancePunchMapper;
 import com.laimengchao.sso.ehr.module.attendance.mapper.OvertimeMapper;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendanceDailyVO;
+import com.laimengchao.sso.ehr.module.attendance.vo.AttendancePunchConfigVO;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendancePunchVO;
 import com.laimengchao.sso.ehr.module.employee.constant.EmployeeStatus;
 import com.laimengchao.sso.ehr.module.employee.entity.Employee;
@@ -102,6 +105,7 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
     private final ReminderMapper reminderMapper;
     private final ApproverResolver approverResolver;
     private final ObjectMapper objectMapper;
+    private final AttendanceLocationService locationService;
 
     /** 生成指定日期的全员日结果，并刷新当月汇总。 */
     @Transactional(rollbackFor = Exception.class)
@@ -317,6 +321,51 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         punch.setRemark(req.getRemark() == null ? "" : req.getRemark());
         punchMapper.insert(punch);
         generate(req.getPunchTime().toLocalDate());
+        return punch;
+    }
+
+    @Override
+    public AttendancePunchConfigVO punchConfig(BigDecimal longitude, BigDecimal latitude) {
+        return locationService.current(longitude, latitude);
+    }
+
+    /**
+     * App 定位打卡：12 点前记上班卡，12 点及之后一律记下班卡（即使当天没有上班卡）。
+     * 不在办公范围内且城市未开启外勤打卡时拒绝写入，服务端以服务器时间为准。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AttendancePunch selfPunch(AttendanceSelfPunchRequest req) {
+        if (req == null || req.getLongitude() == null || req.getLatitude() == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请先获取定位再打卡");
+        }
+        AttendancePunchConfigVO config = locationService.current(req.getLongitude(), req.getLatitude());
+        if (!config.isConfigured()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "当前城市未配置打卡地点，请联系人事管理员");
+        }
+        if (!config.isWithinRange() && !config.isAllowFieldwork()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "当前位置不在打卡范围内，且未开启外勤打卡");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        boolean morning = now.toLocalTime().isBefore(java.time.LocalTime.NOON);
+        String punchType = morning ? "IN" : "OUT";
+        boolean fieldwork = !config.isWithinRange();
+        Employee emp = currentEmployee();
+        AttendancePunch punch = new AttendancePunch();
+        punch.setId(IdWorker.getId());
+        punch.setEmployeeId(emp.getId());
+        punch.setPunchTime(now);
+        punch.setPunchType(punchType);
+        punch.setSource(fieldwork ? "FIELDWORK" : "APP");
+        punch.setDeviceNo("");
+        punch.setLocation(fieldwork
+                ? "外勤打卡（" + req.getLatitude().toPlainString() + "," + req.getLongitude().toPlainString() + "）"
+                : (config.getLocationName() == null ? "定位打卡" : config.getLocationName()));
+        punch.setRemark(req.getRemark() == null || req.getRemark().isBlank()
+                ? (morning ? "移动端上班打卡" : "移动端下班打卡") : req.getRemark().trim());
+        punchMapper.insert(punch);
+        generate(now.toLocalDate());
         return punch;
     }
 

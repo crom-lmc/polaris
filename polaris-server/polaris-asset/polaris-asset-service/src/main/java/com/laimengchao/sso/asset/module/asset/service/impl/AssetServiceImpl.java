@@ -70,17 +70,32 @@ public class AssetServiceImpl implements AssetService {
 
     @Override
     public PageResult<AssetCard> listCards(String keyword, String status, String category, String custodian, long current, long size) {
+        return listCards(keyword, status, category, custodian, current, size, null);
+    }
+
+    @Override
+    public PageResult<AssetCard> listCards(String keyword, String status, String category, String custodian, long current, long size, String scope) {
         LambdaQueryWrapper<AssetCard> q = new LambdaQueryWrapper<>();
-        // 可见范围 = 组织数据范围 ∪ 本人保管的卡片。
-        // 调拨确认后卡片 custodian 改为接收人，但 org_code 仍是建单人组织（接收人常跨组织），
-        // 只按组织过滤会让接收人看不到已划到自己名下的资产。
         List<String> me = currentUserNames();
-        q.and(visible -> {
-            visible.and(scope -> dataScopeService.applyOrgScope(scope, AssetCard::getOrgCode));
-            if (!me.isEmpty()) {
-                visible.or(own -> own.in(AssetCard::getCustodian, me));
+        boolean forceMine = "mine".equalsIgnoreCase(scope == null ? null : scope.trim());
+        if (forceMine) {
+            // 移动端自助口径：只看当前登录人保管的卡片，超管亦不例外；查不到姓名则空集 fail-closed
+            if (me.isEmpty()) {
+                q.eq(AssetCard::getCustodian, "__NO_ACCESS__");
+            } else {
+                q.in(AssetCard::getCustodian, me);
             }
-        });
+        } else {
+            // 可见范围 = 组织数据范围 ∪ 本人保管的卡片。
+            // 调拨确认后卡片 custodian 改为接收人，但 org_code 仍是建单人组织（接收人常跨组织），
+            // 只按组织过滤会让接收人看不到已划到自己名下的资产。
+            q.and(visible -> {
+                visible.and(dataScope -> dataScopeService.applyOrgScope(dataScope, AssetCard::getOrgCode));
+                if (!me.isEmpty()) {
+                    visible.or(own -> own.in(AssetCard::getCustodian, me));
+                }
+            });
+        }
         if (keyword != null && !keyword.isBlank()) {
             String kw = keyword.trim();
             q.and(w -> w.like(AssetCard::getAssetNo, kw).or().like(AssetCard::getName, kw)
@@ -155,8 +170,21 @@ public class AssetServiceImpl implements AssetService {
 
     @Override
     public PageResult<AssetUse> listUses(String keyword, String status, boolean overdue, long current, long size) {
+        return listUses(keyword, status, overdue, current, size, null);
+    }
+
+    @Override
+    public PageResult<AssetUse> listUses(String keyword, String status, boolean overdue, long current, long size, String scope) {
         LambdaQueryWrapper<AssetUse> q = new LambdaQueryWrapper<>();
-        dataScopeService.applyOrgScope(q, AssetUse::getOrgCode);
+        boolean forceMine = "mine".equalsIgnoreCase(scope == null ? null : scope.trim());
+        List<String> me = currentUserNames();
+        if (forceMine) {
+            // 移动端自助口径：只看当前登录人作为申请人的领用单，超管亦不例外。
+            if (me.isEmpty()) q.eq(AssetUse::getApplicantName, "__NO_ACCESS__");
+            else q.in(AssetUse::getApplicantName, me);
+        } else {
+            dataScopeService.applyOrgScope(q, AssetUse::getOrgCode);
+        }
         if (keyword != null && !keyword.isBlank()) {
             String kw = keyword.trim();
             q.and(w -> w.like(AssetUse::getNo, kw).or().like(AssetUse::getCardNo, kw)

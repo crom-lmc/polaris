@@ -15,6 +15,9 @@ public interface EmployeeService {
 
     R.Page<EmployeeVO> page(String keyword, Long orgId, Integer status, int page, int size);
 
+    /** 通讯录用：reveal=true 时手机号等敏感字段返回明文（内部通讯场景，调用方需自行鉴权） */
+    R.Page<EmployeeVO> page(String keyword, Long orgId, Integer status, int page, int size, boolean reveal);
+
     /** 详情：先校验数据范围（越权 403），再按敏感权限决定明文/掩码，并记审计 */
     EmployeeVO detail(Long id);
 

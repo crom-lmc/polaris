@@ -33,8 +33,9 @@ public class AssetTransferController {
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "current", required = false, defaultValue = "1") long current,
-            @RequestParam(value = "size", required = false, defaultValue = "20") long size) {
-        return R.ok(AssetResponses.page(service.list(keyword, status, current, size), AssetResponses.TransferResponse::from));
+            @RequestParam(value = "size", required = false, defaultValue = "20") long size,
+            @RequestParam(value = "scope", required = false) String scope) {
+        return R.ok(AssetResponses.page(service.list(keyword, status, current, size, scope), AssetResponses.TransferResponse::from));
     }
 
     @PostMapping("/api/asset/transfers")
@@ -61,6 +62,13 @@ public class AssetTransferController {
     @Permit(PermissionCodes.ASSET_TRANSFER_EDIT)
     public R<AssetResponses.TransferResponse> confirm(@PathVariable("id") String id) {
         return R.ok(AssetResponses.TransferResponse.from(service.confirm(id)));
+    }
+
+    /** 调拨人本人撤回：仅待接收可调，撤回后单据 CANCELLED，资产恢复原保管人。 */
+    @PostMapping("/api/asset/transfers/{id}/withdraw")
+    @Permit(PermissionCodes.ASSET_TRANSFER_WITHDRAW)
+    public R<AssetResponses.TransferResponse> withdraw(@PathVariable("id") String id) {
+        return R.ok(AssetResponses.TransferResponse.from(service.withdraw(id)));
     }
 
     @DeleteMapping("/api/asset/transfers/{id}")

@@ -39,6 +39,15 @@ public class AdminOrgController {
         return R.ok(orgService.tree(keyword));
     }
 
+    /**
+     * 通讯录下拉选择用的组织树：只需登录，不额外要求 org:view。
+     * 不返回手机号等敏感字段（OrgNodeVO 本身只有组织信息），供移动端按 orgId 过滤通讯录。
+     */
+    @GetMapping("/directory-tree")
+    public R<List<OrgNodeVO>> directoryTree() {
+        return R.ok(orgService.tree(null));
+    }
+
     @GetMapping("/flatten")
     @Permit(PermissionCodes.ORG_VIEW)
     public R<List<OrgNodeVO>> flatten(@RequestParam(required = false) String keyword) {

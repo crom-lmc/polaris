@@ -9,6 +9,9 @@ public interface ExpenseService {
 
     R.Page<FinanceVOs.ExpenseVO> page(String status, String keyword, String dept, LocalDate from, LocalDate to, int page, int size);
 
+    /** scope=mine 时强制只看当前登录人（移动端自助口径，超管亦不例外）。 */
+    R.Page<FinanceVOs.ExpenseVO> page(String status, String keyword, String dept, LocalDate from, LocalDate to, int page, int size, String scope);
+
     /**
      * 发起报销的默认申请人/归属部门：服务端按当前账号从 EHR 反查。
      * 前端不再用 accountId 本地匹配员工，规避 19 位雪花 ID 在浏览器丢精度导致部门为空。

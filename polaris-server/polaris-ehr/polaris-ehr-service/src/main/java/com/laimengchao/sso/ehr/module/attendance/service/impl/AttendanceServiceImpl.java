@@ -970,6 +970,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private OvertimeVO toVO(Overtime o, SecurityUser user, boolean forceMine) {
         OvertimeVO vo = new OvertimeVO();
         vo.setId(o.getId());
+        vo.setOvertimeNo(o.getOvertimeNo());
         vo.setEmployeeId(o.getEmployeeId());
         Employee emp = employeeMapper.selectById(o.getEmployeeId());
         vo.setEmployeeName(emp == null ? "" : nvl(emp.getName()));

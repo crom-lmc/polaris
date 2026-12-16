@@ -3,9 +3,11 @@ package com.laimengchao.sso.ehr.module.attendance.controller;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.ehr.module.attendance.dto.AttendancePunchRequest;
+import com.laimengchao.sso.ehr.module.attendance.dto.AttendanceSelfPunchRequest;
 import com.laimengchao.sso.ehr.module.attendance.entity.AttendancePunch;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDailyService;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendanceDailyVO;
+import com.laimengchao.sso.ehr.module.attendance.vo.AttendancePunchConfigVO;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendancePunchVO;
 import com.laimengchao.sso.ehr.security.Permit;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -43,6 +46,21 @@ public class AttendanceDailyController {
     @Permit(PermissionCodes.ATTENDANCE_MY)
     public R<List<AttendanceDailyVO>> my(@RequestParam String month) {
         return R.ok(dailyService.my(month));
+    }
+
+    /** 当前登录人的打卡地点配置与定位判定（App 打卡前读取）。 */
+    @GetMapping("/punch-config")
+    @Permit(PermissionCodes.ATTENDANCE_MY)
+    public R<AttendancePunchConfigVO> punchConfig(@RequestParam(required = false) BigDecimal longitude,
+                                                   @RequestParam(required = false) BigDecimal latitude) {
+        return R.ok(dailyService.punchConfig(longitude, latitude));
+    }
+
+    /** App 定位打卡：位置/外勤开关与上下班类型由服务端判定。 */
+    @PostMapping("/punches/self")
+    @Permit(PermissionCodes.ATTENDANCE_PUNCHES_CREATE)
+    public R<AttendancePunch> selfPunch(@RequestBody AttendanceSelfPunchRequest req) {
+        return R.ok(dailyService.selfPunch(req));
     }
 
     /** 打卡记录 - 全部：沿用原打卡记录权限，授权给原来有权限的角色。 */

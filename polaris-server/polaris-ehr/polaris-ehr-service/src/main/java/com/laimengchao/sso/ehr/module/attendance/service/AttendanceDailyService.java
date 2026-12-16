@@ -2,8 +2,10 @@ package com.laimengchao.sso.ehr.module.attendance.service;
 
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.ehr.module.attendance.dto.AttendancePunchRequest;
+import com.laimengchao.sso.ehr.module.attendance.dto.AttendanceSelfPunchRequest;
 import com.laimengchao.sso.ehr.module.attendance.entity.AttendancePunch;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendanceDailyVO;
+import com.laimengchao.sso.ehr.module.attendance.vo.AttendancePunchConfigVO;
 import com.laimengchao.sso.ehr.module.attendance.vo.AttendancePunchVO;
 import com.laimengchao.sso.ehr.module.employee.entity.Employee;
 import java.time.LocalDate;
@@ -42,6 +44,12 @@ public interface AttendanceDailyService {
 
     /** HR 手工补录打卡：落 source=MANUAL，然后重算当天。 */
     AttendancePunch addPunch(AttendancePunchRequest req);
+
+    /** App 当前登录人打卡配置与定位判定。 */
+    AttendancePunchConfigVO punchConfig(java.math.BigDecimal longitude, java.math.BigDecimal latitude);
+
+    /** App 定位打卡：服务端按 12 点规则定上下班、按城市配置判定范围/外勤。 */
+    AttendancePunch selfPunch(AttendanceSelfPunchRequest req);
 
     void recalcMonth(Employee emp, YearMonth ym);
 }
