@@ -1,0 +1,242 @@
+<template>
+  <view class="page" :class="themeClass">
+    <AppNavbar title="设置" :show-back="true" />
+
+    <view class="card">
+      <view class="row" @tap="openThemePicker">
+        <view class="row-left">
+          <view class="row-icon" style="background:#4b5563">
+            <image class="row-icon-img" :src="iconUri('theme')" mode="aspectFit" />
+          </view>
+          <text class="row-label">主题模式</text>
+        </view>
+        <text class="row-value">{{ currentModeLabel }}</text>
+        <text class="row-arrow">›</text>
+      </view>
+      <view class="row" @tap="openLayoutPicker">
+        <view class="row-left">
+          <view class="row-icon" style="background:#2f54eb">
+            <image class="row-icon-img" :src="iconUri('layout')" mode="aspectFit" />
+          </view>
+          <text class="row-label">工作台布局</text>
+        </view>
+        <text class="row-value">{{ currentLayoutLabel }}</text>
+        <text class="row-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-head">常用应用</text>
+      <view class="app-card">
+        <view v-for="group in visibleGroups" :key="group.name" class="app-group">
+          <text class="group-title">{{ groupShort(group.name) }}</text>
+          <view class="app-grid">
+            <view
+              v-for="app in group.apps"
+              :key="app.code"
+              class="app-item"
+              :class="{ on: isSelected(app.code) }"
+              @tap="toggleApp(app.code)"
+            >
+              <view class="app-icon" :style="{ background: app.color }">
+                <image class="app-img" :src="iconUri(app.code)" mode="aspectFit" />
+              </view>
+              <text class="app-name">{{ app.name }}</text>
+              <view v-if="isSelected(app.code)" class="app-check">✓</view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <text class="section-tip">已选 {{ selectedCount }} 项 · 勾选后立即生效</text>
+    </view>
+
+    <!-- 主题模式选择：底部动作面板 -->
+    <view v-if="themePickerVisible" class="picker-mask" @tap="closeThemePicker">
+      <view class="picker-sheet" @tap.stop>
+        <view class="picker-head">
+          <text class="picker-title">主题模式</text>
+          <text class="picker-sub">选择应用的显示外观</text>
+        </view>
+        <view class="picker-options">
+          <view
+            v-for="opt in themeOptions"
+            :key="opt.value"
+            class="picker-option"
+            :class="{ active: themeMode === opt.value }"
+            @tap="onPickTheme(opt.value)"
+          >
+            <view class="picker-option-icon">{{ opt.mark }}</view>
+            <view class="picker-option-text">
+              <text class="picker-option-label">{{ opt.label }}</text>
+              <text class="picker-option-desc">{{ opt.desc }}</text>
+            </view>
+            <text v-if="themeMode === opt.value" class="picker-option-check">✓</text>
+          </view>
+        </view>
+        <view class="picker-cancel" @tap="closeThemePicker">取消</view>
+      </view>
+    </view>
+
+    <!-- 工作台布局选择 -->
+    <view v-if="layoutPickerVisible" class="picker-mask" @tap="closeLayoutPicker">
+      <view class="picker-sheet" @tap.stop>
+        <view class="picker-head">
+          <text class="picker-title">工作台布局</text>
+          <text class="picker-sub">选择你习惯的展示方式，只影响工作台</text>
+        </view>
+        <view class="picker-options">
+          <view
+            v-for="opt in layoutOptions"
+            :key="opt.code"
+            class="picker-option"
+            :class="{ active: currentLayout === opt.code }"
+            @tap="onPickLayout(opt.code)"
+          >
+            <view class="picker-option-icon layout-icon" :style="layoutMask(opt.code)"></view>
+            <view class="picker-option-text">
+              <text class="picker-option-label">
+                {{ opt.name }}
+                <text v-if="opt.badge" class="layout-badge">{{ opt.badge }}</text>
+              </text>
+              <text class="picker-option-desc">{{ opt.desc }}</text>
+            </view>
+            <text v-if="currentLayout === opt.code" class="picker-option-check">✓</text>
+          </view>
+        </view>
+        <view class="picker-cancel" @tap="closeLayoutPicker">取消</view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import {
+  themeMode, themeClass, setTheme, applyPageChrome, type ThemeMode,
+} from '@/services/theme'
+import {
+  layoutOptions, layoutName, readWorkbenchLayout, saveWorkbenchLayout,
+  type WorkbenchLayout,
+} from '@/services/workbench-layout'
+import { readCommonApps, saveCommonApps } from '@/services/home-prefs'
+import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
+import { groupFeatures } from '@/services/features'
+import { iconUri } from '@/services/icons'
+import AppNavbar from '@/components/AppNavbar.vue'
+
+type ThemeOption = { value: ThemeMode; label: string; mark: string; desc: string }
+const themeOptions: ThemeOption[] = [
+  { value: 'light', label: '浅色模式', mark: '☀', desc: '始终使用浅色外观' },
+  { value: 'dark', label: '深色模式', mark: '☾', desc: '始终使用深色外观' },
+  { value: 'system', label: '跟随系统', mark: '⚙', desc: '随系统设置自动切换' },
+]
+
+const GROUP_SHORT: Record<string, string> = {
+  '北极星宿·人事中心': '人事',
+  '北极星账·财务中心': '财务',
+  '北极星会·会议管理': '会议',
+  '北极星仓·资产中心': '资产',
+  '北极星驿·服务台': '服务',
+  '北极星卷·知识库': '知识',
+  '北极星空·员工社区': '社区',
+  '常用工具': '工具',
+}
+const groupShort = (name: string) => GROUP_SHORT[name] || name.replace(/^.*·/, '')
+
+const layoutMask = (code: string) => ({
+  '-webkit-mask-image': `url("${iconUri(code)}")`,
+  'mask-image': `url("${iconUri(code)}")`,
+})
+
+const groups = groupFeatures()
+const visibleGroups = ref(groups)
+const selected = ref<string[]>(readCommonApps())
+const selectedCount = computed(() => selected.value.length)
+const isSelected = (code: string) => selected.value.includes(code)
+const currentModeLabel = computed(() =>
+  themeOptions.find((o) => o.value === themeMode.value)?.label || '浅色模式')
+
+const themePickerVisible = ref(false)
+function openThemePicker() { themePickerVisible.value = true }
+function closeThemePicker() { themePickerVisible.value = false }
+function onPickTheme(value: ThemeMode) { setTheme(value); closeThemePicker() }
+
+const layoutPickerVisible = ref(false)
+const currentLayout = ref<WorkbenchLayout>(readWorkbenchLayout())
+const currentLayoutLabel = computed(() => layoutName(currentLayout.value))
+function openLayoutPicker() {
+  currentLayout.value = readWorkbenchLayout()
+  layoutPickerVisible.value = true
+}
+function closeLayoutPicker() { layoutPickerVisible.value = false }
+function onPickLayout(value: WorkbenchLayout) {
+  saveWorkbenchLayout(value)
+  currentLayout.value = value
+  closeLayoutPicker()
+}
+
+function toggleApp(code: string) {
+  selected.value = isSelected(code)
+    ? selected.value.filter((c) => c !== code)
+    : [...selected.value, code]
+  saveCommonApps(selected.value)
+}
+
+onShow(() => {
+  applyPageChrome()
+  initAppAccess()
+  visibleGroups.value = filterVisibleGroups(groups)
+  selected.value = readCommonApps()
+  currentLayout.value = readWorkbenchLayout()
+})
+</script>
+
+<style scoped>
+.page { box-sizing: border-box; min-height: 100vh; background: var(--bg-page); padding-bottom: 48rpx; }
+.card { margin: 24rpx 28rpx; background: var(--bg-card); border-radius: 20rpx; overflow: hidden; box-shadow: var(--card-shadow); }
+.row { display: flex; align-items: center; justify-content: space-between; padding: 22rpx 28rpx; border-bottom: 2rpx solid var(--line); }
+.row:last-child { border-bottom: none; }
+.row-left { display: flex; align-items: center; }
+.row-icon { width: 56rpx; height: 56rpx; border-radius: 14rpx; background: var(--bg-soft); display: flex; align-items: center; justify-content: center; }
+.row-icon-img { width: 32rpx; height: 32rpx; }
+.row-label { font-size: 28rpx; color: var(--text-2); margin-left: 20rpx; }
+.row-value { font-size: 26rpx; color: var(--text-5); margin-left: auto; margin-right: 12rpx; }
+.row-arrow { font-size: 36rpx; color: var(--text-6); }
+
+.section-head { display: block; font-size: 26rpx; color: var(--text-3); margin: 36rpx 32rpx 12rpx; }
+.app-card { margin: 0 28rpx; background: var(--bg-card); border-radius: 20rpx; padding: 8rpx 28rpx 24rpx; box-shadow: var(--card-shadow); }
+.app-group { padding: 20rpx 0 8rpx; }
+.app-group + .app-group { border-top: 2rpx solid var(--line); }
+.group-title { display: block; font-size: 24rpx; color: var(--text-5); margin-bottom: 16rpx; }
+.app-grid { display: flex; flex-wrap: wrap; }
+.app-item { width: calc(25% - 12rpx); margin: 0 6rpx 28rpx; display: flex; flex-direction: column; align-items: center; position: relative; }
+.app-icon { width: 88rpx; height: 88rpx; border-radius: 24rpx; display: flex; align-items: center; justify-content: center; opacity: 0.35; transition: opacity 160ms ease-out; }
+.app-item.on .app-icon { opacity: 1; }
+.app-img { width: 44rpx; height: 44rpx; }
+.app-name { font-size: 22rpx; color: var(--text-4); margin-top: 12rpx; text-align: center; }
+.app-item.on .app-name { color: var(--text-2); }
+.app-check { position: absolute; top: -8rpx; right: 10rpx; width: 32rpx; height: 32rpx; border-radius: 50%; background: var(--primary); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 20rpx; line-height: 1; }
+.section-tip { display: block; font-size: 22rpx; color: var(--text-5); text-align: center; margin-top: 24rpx; }
+
+.picker-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 300; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; }
+.picker-sheet { width: 100%; box-sizing: border-box; padding: 12rpx 24rpx calc(24rpx + env(safe-area-inset-bottom)); background: var(--bg-card); border-radius: 28rpx 28rpx 0 0; }
+.picker-head { padding: 20rpx 12rpx 24rpx; text-align: center; }
+.picker-title { display: block; font-size: 32rpx; font-weight: 600; color: var(--text-1); }
+.picker-sub { display: block; font-size: 22rpx; color: var(--text-5); margin-top: 8rpx; }
+.picker-options { background: var(--bg-soft); border-radius: 20rpx; overflow: hidden; }
+.picker-option { display: flex; align-items: center; padding: 24rpx; border-bottom: 2rpx solid var(--line); }
+.picker-option:last-child { border-bottom: none; }
+.picker-option.active { background: var(--tint-brand); }
+.picker-option-icon { width: 56rpx; height: 56rpx; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 34rpx; color: #fff; background: #6b7280; }
+.picker-option:nth-child(1) .picker-option-icon { background: #f5a623; }
+.picker-option:nth-child(2) .picker-option-icon { background: #2f54eb; }
+.picker-option:nth-child(3) .picker-option-icon { background: #13a8a8; }
+.picker-option-icon.layout-icon { background: var(--primary); }
+.picker-option-text { display: flex; flex-direction: column; margin-left: 20rpx; flex: 1; }
+.picker-option-label { font-size: 28rpx; color: var(--text-2); }
+.picker-option-desc { font-size: 22rpx; color: var(--text-5); margin-top: 6rpx; }
+.picker-option-check { font-size: 34rpx; color: #2f54eb; font-weight: 700; }
+.layout-badge { display: inline-block; margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 999rpx; background: var(--tint-brand); font-size: 20rpx; color: var(--primary); vertical-align: middle; }
+.picker-cancel { margin-top: 20rpx; padding: 26rpx 0; text-align: center; background: var(--bg-card); border-radius: 20rpx; font-size: 30rpx; color: var(--text-3); }
+</style>
