@@ -166,12 +166,14 @@ page, uni-page-body {
   --nav-fg: #000000;
 }
 
-/* App 端：根容器背景透明，露出由主题服务 applyWindowBackground 同步的原生
-   webview 背景色。否则内容不满一屏时，uni-page-body 会露出写死的浅色底
-   （深色模式下底部 tabBar 上方出现浅色带）。App 逻辑层无 document，只能用
-   CSS 条件编译处理；H5 无原生背景，沿用上面的变量背景。 */
+/* App 端底部白边修复：
+   1) 让每个页面根节点 .page 铺满 webview 可视区，直接盖住底部露出的白色原生底。
+      App 的 webview 高度已扣除原生 tabBar，铺满不会多出滚动条。
+      H5 的 tabBar 是文档流内的占位，撑满会多出 50px 滚动条，故仅 App 端生效。
+   2) 根容器透明作为兜底：即使个别页面未铺满，也露出已同步为当前主题的原生背景。 */
 /* #ifdef APP-PLUS */
 page, uni-page-body { background: transparent; }
+.page { min-height: 100vh; box-sizing: border-box; }
 /* #endif */
 
 /* 深色：背景由浅到深，文字由深到浅，品牌/状态色保持语义不反色 */
