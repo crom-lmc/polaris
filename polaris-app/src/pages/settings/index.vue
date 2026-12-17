@@ -28,14 +28,18 @@
     <view class="section">
       <text class="section-head">安全与存储</text>
       <view class="card">
-        <view v-if="biometricAvailable" class="row" @tap="onToggleBiometric">
+        <view
+          class="row"
+          :class="{ disabled: biometricChecked && !biometricAvailable }"
+          @tap="onToggleBiometric"
+        >
           <view class="row-left">
             <view class="row-icon" style="background:#0958d9">
               <image class="row-icon-img" :src="iconUri('biometric')" mode="aspectFit" />
             </view>
             <view class="row-text">
               <text class="row-label">生物锁</text>
-              <text class="row-desc">从后台返回时验证指纹或面容</text>
+              <text class="row-desc">{{ biometricChecked && !biometricAvailable ? '当前设备不支持生物识别' : '从后台返回时验证指纹或面容' }}</text>
             </view>
           </view>
           <view class="switch" :class="{ on: biometricEnabled }"><view class="switch-knob" /></view>
@@ -178,10 +182,15 @@ function openThemePicker() { themePickerVisible.value = true }
 function closeThemePicker() { themePickerVisible.value = false }
 function onPickTheme(value: ThemeMode) { setTheme(value); closeThemePicker() }
 
-/** 生物锁开关：仅在设备支持生物认证时显示，默认关闭跟随编译期配置 */
+/** 生物锁开关：始终显示；仅在设备支持生物认证时可切换，否则提示并不改动开关 */
 const biometricAvailable = ref(false)
+const biometricChecked = ref(false)
 const biometricEnabled = ref(readBiometricEnabled())
 function onToggleBiometric() {
+  if (biometricChecked.value && !biometricAvailable.value) {
+    showToast('当前设备不支持生物识别')
+    return
+  }
   const next = !biometricEnabled.value
   saveBiometricEnabled(next)
   biometricEnabled.value = next
@@ -225,7 +234,10 @@ onShow(() => {
   selectedCount.value = readCommonApps().length
   currentLayout.value = readWorkbenchLayout()
   biometricEnabled.value = readBiometricEnabled()
-  void isBiometricAvailable().then((ok) => { biometricAvailable.value = ok })
+  void isBiometricAvailable().then((ok) => {
+    biometricAvailable.value = ok
+    biometricChecked.value = true
+  })
 })
 </script>
 
@@ -234,6 +246,8 @@ onShow(() => {
 .card { margin: 24rpx 28rpx; background: var(--bg-card); border-radius: 20rpx; overflow: hidden; box-shadow: var(--card-shadow); }
 .row { display: flex; align-items: center; justify-content: space-between; padding: 22rpx 28rpx; border-bottom: 2rpx solid var(--line); }
 .row:last-child { border-bottom: none; }
+.row.disabled { opacity: 0.45; }
+.row.disabled .switch { background: var(--line); }
 .row-left { display: flex; align-items: center; }
 .row-icon { width: 56rpx; height: 56rpx; border-radius: 14rpx; background: var(--bg-soft); display: flex; align-items: center; justify-content: center; }
 .row-icon-img { width: 32rpx; height: 32rpx; }
