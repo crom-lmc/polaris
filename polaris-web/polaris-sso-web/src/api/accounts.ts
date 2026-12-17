@@ -61,6 +61,16 @@ export function resetAccountPassword(id: string, newPassword: string, forceChang
     { newPassword, forceChange })
 }
 
+/** 修改当前账号头像：'' 清除 / builtin:N 内置卡通 / 已上传的公开直链 */
+export function updateMyAvatar(avatarUrl: string) {
+  return request.put<never, { data: void }>('/api/accounts/me/avatar', { avatarUrl })
+}
+
+/** 上传头像图片（base64），返回稳定公开直链，前端拿到后再调 updateMyAvatar 保存 */
+export function uploadMyAvatar(file: { content: string; originalName: string; contentType: string }) {
+  return request.post<never, { data: string }>('/api/accounts/me/avatar/upload', file)
+}
+
 /** 当前登录者修改自己的密码（校验原密码） */
 export function changeMyPassword(oldPassword: string, newPassword: string) {
   return request.post<never, { data: void }>('/api/accounts/me/password',

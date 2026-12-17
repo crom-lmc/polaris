@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UserAvatar from '@shared/UserAvatar.vue'
+import { getAvatar } from '@/utils/token'
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -71,6 +73,7 @@ function onUserMenuClick({ key }: { key: string }) {
         </a-button>
         <a-dropdown :trigger="['hover']">
           <span class="who">
+            <UserAvatar class="who-avatar" name="用户" :avatar-url="getAvatar()" :size="26" />
             {{ user.displayName || user.accountName || '未登录' }}
             <down-outlined class="caret" />
           </span>
@@ -109,3 +112,8 @@ function onUserMenuClick({ key }: { key: string }) {
     </a-layout>
   </a-layout>
 </template>
+
+<style scoped>
+.who { display: inline-flex; align-items: center; gap: 6px; }
+.who-avatar { flex: 0 0 auto; }
+</style>

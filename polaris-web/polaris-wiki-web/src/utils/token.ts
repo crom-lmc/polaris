@@ -21,6 +21,11 @@ function readClaims(): Record<string, unknown> {
   }
 }
 
+/** 从 accessToken 的 JWT payload 读取头像（builtin:N 或直链），仅用于展示。 */
+export function getAvatar(): string {
+  return (readClaims().avatar as string) || ''
+}
+
 /** 从 accessToken 的 JWT payload 读取中文昵称（nick），仅用于顶栏展示，不参与鉴权。 */
 export function getNickname(): string {
   return (readClaims().nick as string) || ''

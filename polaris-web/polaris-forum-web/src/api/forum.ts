@@ -301,3 +301,20 @@ export function markAllNotificationsRead() {
 export function logoutSso(refreshToken?: string) {
   return post<void>('/api/auth/logout', { refreshToken })
 }
+
+// ---- 全端统一账号头像（账号中心 sso-account）----
+
+/** 设置账号头像：'' 清除 / builtin:N 内置卡通 / 已上传直链 */
+export function setAccountAvatar(avatarUrl: string) {
+  return put<void>('/api/accounts/me/avatar', { avatarUrl })
+}
+
+/** 上传账号头像（base64），返回稳定公开直链 */
+export function uploadAccountAvatar(file: { content: string; originalName: string; contentType: string }) {
+  return post<string>('/api/accounts/me/avatar/upload', file)
+}
+
+/** 刷新令牌，让新头像进 JWT avatar claim；返回新的令牌对 */
+export function refreshForumTokens(refreshToken: string) {
+  return post<{ accessToken: string; refreshToken: string }>('/api/auth/refresh', { refreshToken })
+}

@@ -24,6 +24,7 @@
         </a-button>
         <a-dropdown :trigger="['hover']">
           <span class="who">
+            <UserAvatar class="who-avatar" name="用户" :avatar-url="getAvatar()" :size="26" />
             {{ store.displayName || '未登录' }}
             <down-outlined class="caret" />
           </span>
@@ -70,6 +71,8 @@
 </template>
 
 <script setup lang="ts">
+import UserAvatar from '@shared/UserAvatar.vue'
+import { getAvatar } from '@/utils/token'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
@@ -234,4 +237,7 @@ function onUserMenuClick({ key }: { key: string }) {
   .right .theme-toggle { width: 28px; min-width: 28px; }
   .right .who { padding: 4px 2px; font-size: 12px; white-space: nowrap; }
 }
+
+.who { display: inline-flex; align-items: center; gap: 6px; }
+.who-avatar { flex: 0 0 auto; }
 </style>

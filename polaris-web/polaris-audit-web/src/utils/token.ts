@@ -29,3 +29,20 @@ export function clearTokens() {
   localStorage.removeItem(ACCESS_KEY)
   localStorage.removeItem(REFRESH_KEY)
 }
+
+
+/** 从 accessToken 的 JWT payload 读取头像（builtin:N 或直链），仅用于展示。 */
+export function getAvatar(): string {
+  const token = getAccessToken()
+  if (!token) return ''
+  try {
+    const part = token.split('.')[1]
+    if (!part) return ''
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64 + '='.repeat((4 - base64.length % 4) % 4)
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
+    return (JSON.parse(new TextDecoder().decode(bytes)).avatar as string) || ''
+  } catch {
+    return ''
+  }
+}

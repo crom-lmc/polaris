@@ -32,3 +32,9 @@ export function clearTokens() {
   localStorage.removeItem(ACCESS_KEY)
   localStorage.removeItem(REFRESH_KEY)
 }
+
+
+/** 从 accessToken 的 JWT payload 读取头像（builtin:N 或直链），仅用于展示。 */
+export function getAvatar(): string {
+  return (readClaims().avatar as string) || ''
+}

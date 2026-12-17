@@ -65,7 +65,7 @@ import { BellOutlined, BulbFilled, BulbOutlined, DownOutlined, EditOutlined, Hea
 import UserAvatar from '@/components/UserAvatar.vue'
 import AppCenterNav from '@shared/AppCenterNav.vue'
 import { fetchBoards } from '@/api/forum'
-import { currentUser, isLoggedIn, logout, refreshUnreadCount, requireLogin, unreadCount } from '@/auth'
+import { currentUser, getAccountAvatar, isLoggedIn, logout, refreshUnreadCount, requireLogin, unreadCount } from '@/auth'
 import { isDark, toggleTheme } from '@/theme'
 import type { Board } from '@/types'
 import { appName } from '@/utils/appTitle'
@@ -82,7 +82,7 @@ const openKey = ref('')
 const activeBoard = computed(() => String(route.query.board || ''))
 const activeTag = computed(() => String(route.query.q || ''))
 const displayName = computed(() => currentUser.value?.member?.displayName || currentUser.value?.member?.nickname || currentUser.value?.username || '')
-const headerAvatar = computed(() => currentUser.value?.member?.avatarUrl || (currentUser.value?.member?.avatarAttachmentId ? `/api/forum/public/attachments/${currentUser.value.member.avatarAttachmentId}` : ''))
+const headerAvatar = computed(() => getAccountAvatar() || currentUser.value?.member?.avatarUrl || (currentUser.value?.member?.avatarAttachmentId ? `/api/forum/public/attachments/${currentUser.value.member.avatarAttachmentId}` : ''))
 function search() {
   router.push({ path: '/', query: keyword.value ? { q: keyword.value } : {} })
 }

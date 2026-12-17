@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UserAvatar from '@shared/UserAvatar.vue'
+import { getAvatar } from '@/utils/token'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Modal } from 'ant-design-vue'
@@ -135,7 +137,8 @@ function onMenu({ key }: { key: string }) {
         </a-button>
         <template v-if="store.isLoggedIn">
           <a-dropdown :trigger="['hover']">
-            <span class="who">{{ store.displayName }}</span>
+            <span class="who">
+            <UserAvatar class="who-avatar" name="用户" :avatar-url="getAvatar()" :size="26" />{{ store.displayName }}</span>
             <template #overlay>
               <a-menu @click="onMenu">
                 <a-menu-item key="logout">退出登录</a-menu-item>
@@ -299,4 +302,7 @@ function onMenu({ key }: { key: string }) {
     display: none;
   }
 }
+
+.who { display: inline-flex; align-items: center; gap: 6px; }
+.who-avatar { flex: 0 0 auto; }
 </style>

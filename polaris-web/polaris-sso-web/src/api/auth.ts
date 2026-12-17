@@ -24,6 +24,12 @@ export function me() {
   return request.get<never, { data: AuthUser }>('/api/auth/me', { params: { app: 'sso' } })
 }
 
+/** 用 refresh token 换一对新令牌（改头像后刷新，让 JWT 里的 avatar claim 立即生效） */
+export function refreshTokens(refreshToken: string) {
+  return request.post<never, { data: import('@/types').TokenResponse }>('/api/auth/refresh',
+    { refreshToken })
+}
+
 /**
  * 登出：同时吊销令牌与销毁中心会话 cookie。
  * 不传 refreshToken 也能退（后端幂等），传上则把 refresh 一并拉黑。

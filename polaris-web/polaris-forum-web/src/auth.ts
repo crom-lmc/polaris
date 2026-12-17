@@ -16,6 +16,20 @@ export function setTokens(accessToken: string, refreshToken?: string) {
   if (refreshToken) localStorage.setItem('forum_refresh_token', refreshToken)
 }
 
+/** 从论坛令牌的 avatar claim 读取账号中心统一头像（builtin:N 或直链） */
+export function getAccountAvatar(): string {
+  try {
+    const part = getAccessToken().split('.')[1]
+    if (!part) return ''
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64 + '='.repeat((4 - base64.length % 4) % 4)
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
+    return (JSON.parse(new TextDecoder().decode(bytes)).avatar as string) || ''
+  } catch {
+    return ''
+  }
+}
+
 export function clearAuth() {
   localStorage.removeItem('forum_access_token')
   localStorage.removeItem('forum_refresh_token')

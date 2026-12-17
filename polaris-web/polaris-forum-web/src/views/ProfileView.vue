@@ -5,7 +5,7 @@
     <div v-else-if="error" class="panel page-state error-state"><p>{{ error }}</p><button class="secondary-button" @click="load">重新加载</button></div>
     <template v-else-if="profile">
       <section class="panel profile-summary-card">
-        <UserAvatar :name="displayName" :avatar-url="profile.avatarUrl" :size="76" />
+        <UserAvatar :name="displayName" :avatar-url="getAccountAvatar() || profile.avatarUrl" :size="76" />
         <div class="profile-summary-copy"><div><h2>{{ displayName }}</h2><span class="level-badge" :style="levelBadgeStyle">Lv.{{ profile.level || 1 }} · {{ profile.levelName || '社区成员' }}</span></div><p>{{ profile.bio || '完善个人简介，让社区成员更了解你。' }}</p><RouterLink :to="`/members/${profile.accountId}`">查看公开个人主页 <arrow-right-outlined /></RouterLink></div>
         <div class="profile-points"><span>当前积分</span><b>{{ profile.points }}</b><small>累计 {{ profile.totalPoints ?? profile.points }}</small></div>
       </section>
@@ -45,7 +45,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ArrowRightOutlined, BellOutlined, EditOutlined, GiftOutlined, HeartOutlined, IdcardOutlined, RightOutlined, SaveOutlined, TrophyOutlined, WalletOutlined } from '@ant-design/icons-vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { fetchProfile } from '@/api/forum'
-import { refreshUnreadCount, unreadCount } from '@/auth'
+import { getAccountAvatar, refreshUnreadCount, unreadCount } from '@/auth'
 import { featureFlags } from '@/composables/useFeatureSwitch'
 import type { Member } from '@/types'
 

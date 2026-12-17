@@ -61,7 +61,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { CalendarOutlined, CheckCircleOutlined, CrownOutlined, FireOutlined, GiftOutlined, TrophyOutlined, WalletOutlined } from '@ant-design/icons-vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { checkin, fetchBoards, fetchLevelRanking, fetchPointsRanking, fetchPointsSummary, type PointsSummary } from '@/api/forum'
-import { currentUser, isLoggedIn, refreshCurrentUser, requireLogin } from '@/auth'
+import { currentUser, getAccountAvatar, isLoggedIn, refreshCurrentUser, requireLogin } from '@/auth'
 import { featureFlags } from '@/composables/useFeatureSwitch'
 import type { Member } from '@/types'
 
@@ -82,7 +82,7 @@ const checkingIn = ref(false)
 const checkinMessage = ref('')
 const member = computed(() => summary.value?.member || currentUser.value?.member || null)
 const displayName = computed(() => member.value?.displayName || member.value?.nickname || currentUser.value?.username || 'P')
-const memberAvatar = computed(() => member.value?.avatarUrl || (member.value?.avatarAttachmentId ? `/api/forum/public/attachments/${member.value.avatarAttachmentId}` : ''))
+const memberAvatar = computed(() => getAccountAvatar() || member.value?.avatarUrl || (member.value?.avatarAttachmentId ? `/api/forum/public/attachments/${member.value.avatarAttachmentId}` : ''))
 
 watch(isLoggedIn, logged => {
   summary.value = null

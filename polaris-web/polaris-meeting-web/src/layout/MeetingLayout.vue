@@ -29,6 +29,7 @@ import { DownOutlined, LogoutOutlined, MenuOutlined, MoreOutlined } from '@ant-d
         </a-button>
         <a-dropdown :trigger="['hover']">
           <span class="who">
+            <UserAvatar class="who-avatar" name="用户" :avatar-url="getAvatar()" :size="26" />
             {{ store.displayName || '未登录' }}
             <down-outlined class="caret" />
           </span>
@@ -73,6 +74,8 @@ import { DownOutlined, LogoutOutlined, MenuOutlined, MoreOutlined } from '@ant-d
 </template>
 
 <script setup lang="ts">
+import UserAvatar from '@shared/UserAvatar.vue'
+import { getAvatar } from '@/utils/token'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
@@ -223,4 +226,7 @@ function onUserMenuClick({ key }: { key: string }) {
   .right .who { padding: 4px 2px; font-size: 12px; white-space: nowrap; }
   .right .caret { font-size: 10px; }
 }
+
+.who { display: inline-flex; align-items: center; gap: 6px; }
+.who-avatar { flex: 0 0 auto; }
 </style>

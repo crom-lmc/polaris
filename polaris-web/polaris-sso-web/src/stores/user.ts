@@ -54,6 +54,7 @@ export const useUserStore = defineStore('user', () => {
       accountId: s.accountId,
       username: s.username,
       nickname: s.nickname,
+      avatarUrl: s.avatarUrl,
       superAdmin: s.superAdmin,
       permissions: s.permissions || [],
       permissionNames: s.permissionNames || {},

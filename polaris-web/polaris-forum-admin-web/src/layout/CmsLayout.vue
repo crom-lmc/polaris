@@ -11,7 +11,8 @@
           <ThemeToggleIcon :mode="theme.mode" />
         </a-button>
         <a-dropdown :trigger="['hover']">
-          <span class="who">{{ store.displayName || '未登录' }}<down-outlined class="caret" /></span>
+          <span class="who">
+            <UserAvatar class="who-avatar" name="用户" :avatar-url="getAvatar()" :size="26" />{{ store.displayName || '未登录' }}<down-outlined class="caret" /></span>
                     <template #overlay>
             <a-menu @click="onUserMenuClick">
               <a-menu-item key="logout">
@@ -38,6 +39,8 @@
 </template>
 
 <script setup lang="ts">
+import UserAvatar from '@shared/UserAvatar.vue'
+import { getAvatar } from '@/utils/token'
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Modal } from 'ant-design-vue'
@@ -174,4 +177,7 @@ function onUserMenuClick({ key }: { key: string }) {
   .logo-text { font-size: 13px; }
   .right { padding-right: 8px; }
 }
+
+.who { display: inline-flex; align-items: center; gap: 6px; }
+.who-avatar { flex: 0 0 auto; }
 </style>

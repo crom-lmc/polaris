@@ -11,6 +11,8 @@ const props = withDefaults(defineProps<{
   modelValue: string
   /** 提单时的问题描述富文本（含插图），并入对话展示，不再单独占用下方卡片。 */
   description?: string
+  /** 提单附件：由后端按 file_id 实时签名，与 App 端一致展示在对话顶部。 */
+  attachments?: Array<{ fileId?: string; name?: string; url?: string }>
   title?: string
   extra?: string
   currentUserNames?: string[]
@@ -21,7 +23,7 @@ const props = withDefaults(defineProps<{
   tagOptions?: Array<{ value: string; label: string }>
   /** 发起人评价摘要：提交后固定展示在处理记录末尾，申请人/坐席都能看到。 */
   rating?: { by?: string; stars?: number; tags?: string[]; comment?: string; time?: string } | null
-}>(), { description: '', title: '处理记录（对话）', extra: '公开记录申请人可见', currentUserNames: () => [], readonly: false, canConfirm: false, canRate: false, rateSaving: false, tagOptions: () => [], rating: null })
+}>(), { description: '', attachments: () => [], title: '处理记录（对话）', extra: '公开记录申请人可见', currentUserNames: () => [], readonly: false, canConfirm: false, canRate: false, rateSaving: false, tagOptions: () => [], rating: null })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -113,13 +115,26 @@ function onChatClick(e: MouseEvent) {
           <div class="svc-chat-meta">发起人 · 问题描述</div>
           <div class="svc-chat-bubble" v-html="richTextDisplayHtml(String(props.description))" />
         </div>
+        <div v-if="item.kind === 'desc' && props.attachments?.length" class="svc-chat-row other">
+          <div class="svc-chat-meta">发起人 · 提单附件</div>
+          <div class="svc-chat-bubble">
+            <div class="svc-chat-attach">
+              <a v-for="f in props.attachments" :key="f.fileId || f.url" :href="f.url" target="_blank" rel="noopener noreferrer">📎 {{ f.name }}</a>
+            </div>
+          </div>
+        </div>
         <template v-else>
           <div v-if="item.log.role === 'SYSTEM'" class="svc-chat-system">
             {{ item.log.operatorName || '系统' }} · {{ timeOf(item.log.createdAt) }} · {{ item.log.note }}
           </div>
           <div v-else class="svc-chat-row" :class="isSelf(item.log) ? 'self' : 'other'">
             <div class="svc-chat-meta">{{ item.log.operatorName || '—' }} · {{ timeOf(item.log.createdAt) }}</div>
-            <div class="svc-chat-bubble" v-html="richTextDisplayHtml(String(item.log.note || ''))" />
+            <div class="svc-chat-bubble">
+              <div v-html="richTextDisplayHtml(String(item.log.note || ''))" />
+              <div v-if="item.log.attachments?.length" class="svc-chat-attach">
+                <a v-for="f in item.log.attachments" :key="f.fileId || f.url" :href="f.url" target="_blank" rel="noopener noreferrer">📎 {{ f.name }}</a>
+              </div>
+            </div>
           </div>
         </template>
       </template>
@@ -135,7 +150,7 @@ function onChatClick(e: MouseEvent) {
         <div v-if="props.rating.comment" class="svc-chat-rating-comment">{{ props.rating.comment }}</div>
         <div class="svc-chat-rating-meta">{{ props.rating.by || '发起人' }} · {{ props.rating.time || '' }}</div>
       </div>
-      <div v-if="!hasRichTextContent(props.description || '') && !props.logs.length && !props.rating" class="sd-cell-sub">暂无处理记录，可在下方与对方对话</div>
+      <div v-if="!hasRichTextContent(props.description || '') && !props.attachments?.length && !props.logs.length && !props.rating" class="sd-cell-sub">暂无处理记录，可在下方与对方对话</div>
     </div>
     <div v-if="props.readonly" class="svc-chat-finished">
       <div v-if="props.canRate" class="svc-inline-rate">
@@ -231,6 +246,10 @@ function onChatClick(e: MouseEvent) {
 .svc-chat-bubble :deep(p:last-child) { margin-bottom: 0; }
 .svc-chat-bubble :deep(ul),
 .svc-chat-bubble :deep(ol) { margin: 4px 0; padding-left: 20px; }
+/* 处理记录附件：由后端按 file_id 实时签名，PC 与 App 都展示同一组链接 */
+.svc-chat-attach { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.svc-chat-attach a { color: var(--primary, #2f54eb); font-size: 12px; text-decoration: none; }
+.svc-chat-attach a:hover { text-decoration: underline; }
 .svc-chat-editor { margin-top: 12px; }
 .svc-chat-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .svc-chat-finished { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--border-subtle, #eef0f4); border-radius: 6px; color: var(--muted, #8c8c8c); font-size: 13px; text-align: center; }

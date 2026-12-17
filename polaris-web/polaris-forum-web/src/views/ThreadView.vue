@@ -55,7 +55,7 @@
       <section class="panel comments-card">
         <div class="comments-heading"><h2>全部评论 <span>{{ thread.replies }}</span></h2><span>按时间倒序</span></div>
         <div class="comment-composer">
-          <UserAvatar :name="displayName" :avatar-url="currentUser?.member?.avatarUrl" :class="{ guest: !isLoggedIn }" />
+          <UserAvatar :name="displayName" :avatar-url="getAccountAvatar() || currentUser?.member?.avatarUrl" :class="{ guest: !isLoggedIn }" />
           <div class="composer-box">
             <RichTextEditor v-model="commentContent" class="comment-editor" compact :disabled="!isLoggedIn" :placeholder="isLoggedIn ? '分享你的观点，可插入图片，评论成功可获得 5 积分…' : '登录后参与讨论，分享你的观点…'" />
             <button class="primary-button" :disabled="commenting" @click="submitComment">{{ commenting ? '正在发布…' : isLoggedIn ? '发布评论' : '统一登录后评论' }}</button>
@@ -118,7 +118,7 @@ import RichTextView from '@/components/RichTextView.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { createComment, createReport, favoriteThread, fetchComments, fetchThread, fetchThreadsPage, toggleLike, unfavoriteThread, vote } from '@/api/forum'
 import { boards, formatTime } from '@/data/forum'
-import { currentUser, isLoggedIn, refreshCurrentUser, refreshUnreadCount, requireLogin } from '@/auth'
+import { currentUser, getAccountAvatar, isLoggedIn, refreshCurrentUser, refreshUnreadCount, requireLogin } from '@/auth'
 import { cleanLiteralEscapes, richTextToPlainText } from '@/utils/html'
 import type { ForumComment, ReportTargetType, Thread } from '@/types'
 

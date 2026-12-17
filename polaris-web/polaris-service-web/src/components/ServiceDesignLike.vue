@@ -666,13 +666,21 @@ const EMPTY_TICKET = {
 }
 // 详情/处理页工单按 ID 单独取（真分页下列表只含当前页，不能从全量数组里找）。
 const currentTicket = ref<any>({ ...EMPTY_TICKET })
+// 提单附件：后端按 file_id 实时签名；与 App 端一样并入对话顶部展示。
+const ticketAttachments = ref<Array<{ fileId?: string; name?: string; url?: string }>>([])
 async function loadCurrentTicket() {
   const id = String(currentTicketId.value || '')
-  if (!id) { currentTicket.value = { ...EMPTY_TICKET }; return }
+  if (!id) { currentTicket.value = { ...EMPTY_TICKET }; ticketAttachments.value = []; return }
   try {
     const row = await fetchTicketDetail(id)
     currentTicket.value = row || { ...EMPTY_TICKET }
   } catch { currentTicket.value = { ...EMPTY_TICKET } }
+  const rawId = ticketIdOf(currentTicket.value)
+  try {
+    ticketAttachments.value = rawId
+      ? await get<Array<{ fileId?: string; name?: string; url?: string }>>(`/api/service/tickets/${rawId}/attachments`) || []
+      : []
+  } catch { ticketAttachments.value = [] }
 }
 const ticketIdOf = (row: any) => String(row?.rawId || row?.id || '')
 // 待确认（RESOLVED→pending）时，申请人在工单详情页可直接确认完成/打回；确认后工单关闭，对话自动禁言。
@@ -972,7 +980,7 @@ function ticketPayload() {
     description: richTextForSave(submitForm.desc),
     deptName: submitForm.org,
     orgCode: '',
-    expectDate: submitForm.expect ? submitForm.expect.slice(0, 10) : undefined,
+    expectDate: submitForm.expect || undefined,
     sourceNo: ''
   }
 }
@@ -1545,6 +1553,7 @@ function confirmOrgTree() {
               v-model="noteForm.note"
               :logs="ticketLogs"
               :description="String(currentTicket.desc || '')"
+              :attachments="ticketAttachments"
               :rating="currentRating"
               :current-user-names="currentUserNames"
               :readonly="conversationReadonly"
@@ -1658,6 +1667,7 @@ function confirmOrgTree() {
               v-model="noteForm.note"
               :logs="ticketLogs"
               :description="String(currentTicket.desc || '')"
+              :attachments="ticketAttachments"
               :rating="currentRating"
               :current-user-names="currentUserNames"
               :readonly="conversationReadonly"

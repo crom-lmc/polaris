@@ -20,11 +20,16 @@
 
       <aside class="profile-image-column">
         <section class="panel profile-image-card">
-          <div class="member-section-heading"><h2>头像</h2><span>图片，最大 10MB</span></div>
-          <div class="profile-avatar-preview"><UserAvatar :name="form.nickname || username" :avatar-url="previews.avatar" :size="96" /></div>
-          <input ref="avatarInput" type="file" hidden accept="image/*" @change="event => selectFile(event, 'AVATAR')" />
-          <button type="button" class="secondary-button full-button" :disabled="uploading !== ''" @click="avatarInput?.click()"><upload-outlined />{{ uploading === 'AVATAR' ? '上传中…' : '上传新头像' }}</button>
-          <button v-if="previews.avatar || form.avatarAttachmentId" type="button" class="image-remove-button" @click="removeImage('AVATAR')">移除头像</button>
+          <div class="member-section-heading"><h2>头像</h2><span>全端通用，最大 5MB</span></div>
+          <div class="profile-avatar-preview"><UserAvatar :name="form.nickname || username" :avatar-url="accountAvatar" :size="96" /></div>
+          <div class="builtin-avatar-grid">
+            <button v-for="n in 8" :key="n" type="button" class="builtin-avatar-item" :class="{ active: accountAvatar === `builtin:${n}` }" :title="`卡通头像 ${n}`" @click="chooseBuiltin(n)">
+              <UserAvatar :name="`avatar-${n}`" :avatar-url="`builtin:${n}`" :size="44" />
+            </button>
+          </div>
+          <input ref="avatarInput" type="file" hidden accept="image/jpeg,image/png,image/gif,image/webp" @change="event => uploadAccount(event)" />
+          <button type="button" class="secondary-button full-button" :disabled="uploading !== ''" @click="avatarInput?.click()"><upload-outlined />{{ uploading === 'AVATAR' ? '上传中…' : '自行上传头像' }}</button>
+          <button v-if="accountAvatar" type="button" class="image-remove-button" @click="clearAccountAvatar">移除头像</button>
         </section>
         <section class="panel profile-image-card">
           <div class="member-section-heading"><h2>个人主页封面</h2><span>建议横图</span></div>
@@ -42,11 +47,12 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { CheckOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { fetchProfile, updateProfile, uploadAttachment, type ProfileInput } from '@/api/forum'
-import { refreshCurrentUser } from '@/auth'
+import { fetchProfile, updateProfile, uploadAttachment, setAccountAvatar, uploadAccountAvatar, refreshForumTokens, type ProfileInput } from '@/api/forum'
+import { getAccountAvatar, refreshCurrentUser, setTokens } from '@/auth'
 
 const form = reactive<ProfileInput>({ nickname: '', bio: '', location: '', website: '' })
 const previews = reactive({ avatar: '', cover: '' })
+const accountAvatar = ref(getAccountAvatar())
 const avatarInput = ref<HTMLInputElement>()
 const coverInput = ref<HTMLInputElement>()
 const loading = ref(true)
@@ -81,6 +87,76 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+/** 头像存账号中心后刷新论坛令牌，让 avatar claim 立即更新 */
+async function afterAccountAvatarSaved() {
+  try {
+    const refresh = localStorage.getItem('forum_refresh_token')
+    if (refresh) {
+      const tokens = await refreshForumTokens(refresh)
+      setTokens(tokens.accessToken, tokens.refreshToken)
+    }
+  } catch { /* 刷新失败不阻断：令牌自然过期重签后也会带上新头像 */ }
+  accountAvatar.value = getAccountAvatar()
+  await refreshCurrentUser()
+}
+
+async function chooseBuiltin(n: number) {
+  const value = `builtin:${n}`
+  if (value === accountAvatar.value) return
+  error.value = ''
+  message.value = ''
+  try {
+    await setAccountAvatar(value)
+    await afterAccountAvatarSaved()
+    message.value = '头像已更新，全端同步生效'
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : '头像设置失败'
+  }
+}
+
+async function clearAccountAvatar() {
+  error.value = ''
+  try {
+    await setAccountAvatar('')
+    await afterAccountAvatarSaved()
+    message.value = '已恢复默认头像'
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : '头像设置失败'
+  }
+}
+
+async function uploadAccount(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  error.value = ''
+  message.value = ''
+  if (!file.type.startsWith('image/')) { error.value = '头像只能上传图片'; return }
+  if (file.size > 5 * 1024 * 1024) { error.value = '头像不能超过 5MB'; return }
+  uploading.value = 'AVATAR'
+  try {
+    const base64 = await readAsBase64(file)
+    const url = await uploadAccountAvatar({ content: base64, originalName: file.name || 'avatar.png', contentType: file.type })
+    await setAccountAvatar(url)
+    await afterAccountAvatarSaved()
+    message.value = '头像已更新，全端同步生效'
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : '头像上传失败'
+  } finally {
+    uploading.value = ''
+  }
+}
+
+function readAsBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '')
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
 }
 
 function setPreview(kind: 'AVATAR' | 'PROFILE_COVER', url: string) {

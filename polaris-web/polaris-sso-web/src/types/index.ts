@@ -26,6 +26,8 @@ export interface AuthUser {
   accountId: number
   username: string
   nickname?: string
+  /** 头像：builtin:N（内置卡通）或公开直链 URL */
+  avatarUrl?: string
   superAdmin: boolean
   /** 按钮级权限码 */
   permissions: string[]
