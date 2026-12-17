@@ -39,6 +39,20 @@ export interface AuthUser {
   apps: string[]
 }
 
+/** PC 扫码登录会话 */
+export interface QrSessionVO {
+  token: string
+  qrValue: string
+  expiresIn: number
+}
+
+/** PC 轮询扫码状态；只有 CONFIRMED 带 tokens */
+export interface QrPollVO {
+  status: 'WAITING' | 'SCANNED' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
+  accountLabel?: string
+  tokens?: TokenResponse
+}
+
 /** 登录/刷新下发的一对令牌 */
 export interface TokenResponse {
   accessToken: string

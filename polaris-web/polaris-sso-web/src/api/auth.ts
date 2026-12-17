@@ -1,5 +1,5 @@
 import request from './request'
-import type { AuthUser, SessionInfo, TicketResponse, TokenResponse } from '@/types'
+import type { AuthUser, QrPollVO, QrSessionVO, SessionInfo, TicketResponse, TokenResponse } from '@/types'
 
 /**
  * 认证接口。
@@ -58,6 +58,16 @@ export function sessionToken(silent = false) {
     {},
     { skipAuthRedirect: silent }
   )
+}
+
+/** 扫码登录：创建一次性二维码会话（匿名） */
+export function createQrSession() {
+  return request.post<never, { data: QrSessionVO }>('/api/auth/qr/session', {})
+}
+
+/** 扫码登录：轮询状态；确认后本响应同时下发 SSO_SID cookie 与令牌对 */
+export function pollQrSession(token: string) {
+  return request.get<never, { data: QrPollVO }>('/api/auth/qr/poll', { params: { token } })
 }
 
 /** 申请一次性票据，用于跳转到另一个应用并免登录 */

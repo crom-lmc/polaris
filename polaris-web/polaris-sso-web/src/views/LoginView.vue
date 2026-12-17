@@ -34,6 +34,26 @@
         />
 
         <a-tabs v-model:active-key="tab">
+          <a-tab-pane key="qrcode" tab="扫码登录">
+            <div class="qr-panel">
+              <div v-if="qrLoading" class="qr-state"><a-spin /><span>正在生成二维码…</span></div>
+              <template v-else>
+                <div class="qr-frame">
+                  <a-qrcode
+                    :value="qrSession?.qrValue || ''"
+                    :size="180"
+                    type="svg"
+                    error-level="M"
+                    color="#1f2329"
+                    bg-color="#ffffff"
+                  />
+                </div>
+                <div class="qr-status" :class="{ done: qrStatus === 'CONFIRMED' }">{{ qrStatusText }}</div>
+                <a-button type="link" size="small" @click="refreshQrSession">刷新二维码</a-button>
+              </template>
+            </div>
+          </a-tab-pane>
+
           <a-tab-pane key="password" tab="账号密码">
             <a-form :model="pwdForm" layout="vertical" @finish="handlePasswordLogin">
               <a-form-item
@@ -111,13 +131,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { applyTicket, login, loginByEmail, sendEmailCode } from '@/api/auth'
+import { applyTicket, createQrSession, login, loginByEmail, pollQrSession, sendEmailCode } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import ThemeToggleIcon from '@/components/ThemeToggleIcon.vue'
-import type { TokenResponse } from '@/types'
+import type { QrSessionVO, TokenResponse } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -140,7 +160,7 @@ const safeInternalPath = computed(() => {
   return ''
 })
 
-const tab = ref<'password' | 'email'>('password')
+const tab = ref<'qrcode' | 'password' | 'email'>('qrcode')
 const checking = ref(true)
 const submitting = ref(false)
 const sending = ref(false)
@@ -148,6 +168,23 @@ const countdown = ref(0)
 const message = ref('')
 const appName = ref('')
 let timer: number | undefined
+
+/** 扫码登录状态 */
+const qrSession = ref<QrSessionVO | null>(null)
+const qrLoading = ref(false)
+const qrStatus = ref<'WAITING' | 'SCANNED' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | 'IDLE'>('IDLE')
+const qrAccountLabel = ref('')
+const qrStatusText = computed(() => {
+  switch (qrStatus.value) {
+    case 'WAITING': return '请使用北极星 App 扫一扫'
+    case 'SCANNED': return `已扫描${qrAccountLabel.value ? `（${qrAccountLabel.value}）` : ''}，请在手机确认`
+    case 'CONFIRMED': return '登录成功，正在跳转…'
+    case 'CANCELLED': return '已在手机取消登录，请刷新二维码'
+    case 'EXPIRED': return '二维码已过期，请点击刷新'
+    default: return '正在准备二维码…'
+  }
+})
+let qrPollTimer: number | undefined
 
 const pwdForm = reactive({ username: '', password: '' })
 const emailForm = reactive({ email: '', code: '' })
@@ -157,6 +194,7 @@ onMounted(async () => {
   if (route.query.gl === '1') {
     store.clear()
     checking.value = false
+    if (tab.value === 'qrcode') void refreshQrSession()
     return
   }
 
@@ -164,6 +202,7 @@ onMounted(async () => {
   const loggedIn = await store.bootstrap()
   if (!loggedIn) {
     checking.value = false
+    if (tab.value === 'qrcode') void refreshQrSession()
     return
   }
   if (appCode.value) {
@@ -175,6 +214,70 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
+  stopQrPolling()
+})
+
+/** 扫码登录：创建会话并开始轮询；切换标签或卸载时立即停止 */
+async function refreshQrSession() {
+  stopQrPolling()
+  qrLoading.value = true
+  qrStatus.value = 'IDLE'
+  qrAccountLabel.value = ''
+  try {
+    const res = await createQrSession()
+    qrSession.value = res.data
+    qrStatus.value = 'WAITING'
+    qrPollTimer = window.setInterval(() => { void pollQr() }, 1500)
+  } catch (e: any) {
+    qrSession.value = null
+    message.value = e?.message || '二维码生成失败，请稍后重试'
+  } finally {
+    qrLoading.value = false
+  }
+}
+
+function stopQrPolling() {
+  if (qrPollTimer) {
+    window.clearInterval(qrPollTimer)
+    qrPollTimer = undefined
+  }
+}
+
+async function pollQr() {
+  const token = qrSession.value?.token
+  if (!token || qrStatus.value === 'CONFIRMED') return
+  try {
+    const res = await pollQrSession(token)
+    const data = res.data
+    qrStatus.value = data.status
+    if (data.status === 'SCANNED') {
+      qrAccountLabel.value = data.accountLabel || ''
+      return
+    }
+    if (data.status === 'CONFIRMED' && data.tokens) {
+      stopQrPolling()
+      await afterLogin(data.tokens)
+      return
+    }
+    if (data.status === 'CANCELLED' || data.status === 'EXPIRED') {
+      stopQrPolling()
+    }
+  } catch {
+    // 轮询是后台探测：偶发网络失败不打断页面，下一次继续
+  }
+}
+
+watch(tab, (next) => {
+  if (checking.value) return
+  if (next === 'qrcode') {
+    if (!qrSession.value || qrStatus.value !== 'WAITING') {
+      void refreshQrSession()
+    } else if (!qrPollTimer) {
+      qrPollTimer = window.setInterval(() => { void pollQr() }, 1500)
+    }
+  } else {
+    stopQrPolling()
+  }
 })
 
 /** 申请票据并跳回应用（单点的最后一步） */
@@ -324,4 +427,35 @@ async function handleSendCode() {
   display: flex;
   gap: 8px;
 }
+
+.qr-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4px;
+}
+.qr-frame {
+  padding: 10px;
+  background: #fff;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  line-height: 0;
+}
+.qr-state {
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.qr-status {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+.qr-status.done { color: #2f54eb; }
 </style>
