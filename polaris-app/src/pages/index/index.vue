@@ -96,6 +96,7 @@ import {
 import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
 import { findFeature, groupFeatures, type FeatureDef } from '@/services/features'
 import { fetchAttendanceSnapshot } from '@/services/business-api'
+import { readCommonApps } from '@/services/home-prefs'
 
 type Snapshot = Awaited<ReturnType<typeof fetchAttendanceSnapshot>>
 
@@ -109,11 +110,10 @@ const GROUP_SHORT: Record<string, string> = {
   '北极星空·员工社区': '社区',
   '常用工具': '工具',
 }
-const COMMON_CODES = ['leave', 'overtime', 'correction', 'expense']
-
 /** 一级/二级菜单统一由功能注册表派生，新增功能只改 services/features.ts。 */
 const groups = groupFeatures()
 const visibleGroups = ref(groups)
+const commonCodes = ref<string[]>(readCommonApps())
 const layoutMode = ref<WorkbenchLayout>(readWorkbenchLayout())
 const category = ref('ALL')
 const keyword = ref('')
@@ -122,7 +122,7 @@ const snapshot = ref<Snapshot | null>(null)
 const groupShort = (name: string) => GROUP_SHORT[name] || name.replace(/^.*·/, '')
 
 const commonApps = computed(() =>
-  COMMON_CODES.map((code) => findFeature(code)).filter((a): a is FeatureDef => !!a),
+  commonCodes.value.map((code) => findFeature(code)).filter((a): a is FeatureDef => !!a),
 )
 const categories = computed(() => [
   { code: 'ALL', name: '全部' },
@@ -187,6 +187,7 @@ onShow(() => {
   initAppAccess()
   // 布局偏好在「我的」页修改，返回工作台时重新读取
   layoutMode.value = readWorkbenchLayout()
+  commonCodes.value = readCommonApps()
   visibleGroups.value = filterVisibleGroups(groups)
   void loadSnapshot()
 })
