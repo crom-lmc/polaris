@@ -100,6 +100,13 @@
                按合规要求此处只放占位符，请替换为你自己申请的 Key。
                Android 需填包名 com.laimengchao.polaris 与证书签名 MD5；iOS 需填 Bundle ID。 */
             "sdkConfigs" : {
+                "geolocation" : {
+                    "system" : {},
+                    "tencent" : {
+                        "apikey_android" : "2NFBZ-QAN6Q-NOT5P-4NIWM-CDIVQ-6MBEH",
+                        "apikey_ios" : "2NFBZ-QAN6Q-NOT5P-4NIWM-CDIVQ-6MBEH"
+                    }
+                },
                 "maps" : {
                     "tencent" : {
                         "key" : "2NFBZ-QAN6Q-NOT5P-4NIWM-CDIVQ-6MBEH"

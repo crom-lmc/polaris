@@ -19,7 +19,7 @@
 
       <view class="punch-bar">
         <view class="punch-info">
-          <text class="punch-hint">{{ punchAction.reason || statusText }}</text>
+          <text class="punch-hint">{{ locationError || punchAction.reason || statusText }}</text>
           <view v-if="config?.configured" class="location">
             <text class="location-name">{{ config.locationName || '当前办公点' }}</text>
             <text class="location-distance">{{ distanceText }}</text>
@@ -96,6 +96,7 @@ const mapFocus = ref<'office' | 'current'>('office')
 const mapScale = ref(15)
 const mapCenter = ref({ latitude: 34.3628546, longitude: 108.9285062 })
 const mapKeyReady = ref(false)
+const locationError = ref('')
 const TMAP_KEY_PLACEHOLDER = 'Please apply for your own key at Tencent LBS Open Platform and replace this placeholder'
 
 const officePoint = computed(() => {
@@ -203,14 +204,31 @@ const sourceText = computed(() => {
   return c.source === 'DEPT' && c.orgName ? `部门打卡点 · ${c.orgName}` : '城市默认打卡点'
 })
 
+/** 定位失败原因直接展示给用户，避免只提示“请先获取定位”却无法判断是否未授权/未开启定位/Key 不匹配。 */
+function locationFailMessage(err: any): string {
+  const raw = String(err?.errMsg || err?.message || '定位失败')
+  if (/auth|permission|denied|未授权|权限/i.test(raw)) return '定位权限未开启，请在系统设置中允许本应用使用位置'
+  if (/not.*open|disabled|未开启|关闭/i.test(raw)) return '手机定位服务未开启，请下拉通知栏打开 GPS/定位'
+  if (/timeout|超时/i.test(raw)) return '定位超时，请到室外或打开 WLAN 后点“重新定位”'
+  if (/key|config|1505605/i.test(raw)) return '定位 SDK Key 与包名/签名不匹配，请联系管理员'
+  return raw
+}
+
 function currentPosition(): Promise<PunchCoordinate> {
   return new Promise((resolve, reject) => {
+    // App 端 type=gcj02 走腾讯定位 SDK；不强制高精度，避免室内 GPS 久搜不到导致超时。
     uni.getLocation({
       type: 'gcj02',
-      isHighAccuracy: true,
-      highAccuracyExpireTime: 5000,
-      success: (res: any) => resolve({ longitude: Number(res.longitude), latitude: Number(res.latitude) }),
-      fail: (err: any) => reject(new Error(err?.errMsg || '定位失败')),
+      success: (res: any) => {
+        const latitude = Number(res.latitude)
+        const longitude = Number(res.longitude)
+        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+          resolve({ latitude, longitude })
+        } else {
+          reject(new Error('定位返回了无效坐标'))
+        }
+      },
+      fail: (err: any) => reject(new Error(locationFailMessage(err))),
     })
   })
 }
@@ -220,17 +238,20 @@ async function loadConfig() {
     const base = await fetchAttendancePunchConfig()
     config.value = base
     position.value = null
+    locationError.value = ''
     if (!base.configured) return
     try {
       const coord = await currentPosition()
       position.value = coord
       config.value = await fetchAttendancePunchConfig(coord)
-    } catch {
+    } catch (e) {
       position.value = null
+      locationError.value = e instanceof Error ? e.message : '定位失败'
     }
   } catch {
     config.value = null
     position.value = null
+    locationError.value = '打卡配置加载失败，请稍后重试'
   }
 }
 
@@ -244,13 +265,13 @@ async function load() {
 
 async function onPunch() {
   if (punchAction.value.disabled) {
-    uni.showToast({ title: punchAction.value.reason || '暂不能打卡', icon: 'none' })
+    uni.showToast({ title: locationError.value || punchAction.value.reason || '暂不能打卡', icon: 'none', duration: 3000 })
     return
   }
   if (!position.value) {
     await loadConfig()
     if (!position.value) {
-      uni.showToast({ title: '请先获取定位', icon: 'none' })
+      uni.showToast({ title: locationError.value || '请先获取定位', icon: 'none', duration: 3000 })
       return
     }
   }
