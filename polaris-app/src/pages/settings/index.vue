@@ -55,27 +55,21 @@
 
     <view class="section">
       <text class="section-head">常用应用</text>
-      <view class="app-card">
-        <view v-for="group in visibleGroups" :key="group.name" class="app-group">
-          <text class="group-title">{{ groupShort(group.name) }}</text>
-          <view class="app-grid">
-            <view
-              v-for="app in group.apps"
-              :key="app.code"
-              class="app-item"
-              :class="{ on: isSelected(app.code) }"
-              @tap="toggleApp(app.code)"
-            >
-              <view class="app-icon" :style="{ background: app.color }">
-                <image class="app-img" :src="iconUri(app.code)" mode="aspectFit" />
-              </view>
-              <text class="app-name">{{ app.name }}</text>
-              <view v-if="isSelected(app.code)" class="app-check">✓</view>
+      <view class="card">
+        <view class="row" @tap="openCommonApps">
+          <view class="row-left">
+            <view class="row-icon" style="background:#fa8c16">
+              <image class="row-icon-img" :src="iconUri('star')" mode="aspectFit" />
+            </view>
+            <view class="row-text">
+              <text class="row-label">常用应用</text>
+              <text class="row-desc">设置工作台顶部常用功能</text>
             </view>
           </view>
+          <text class="row-value">已选 {{ selectedCount }} 项</text>
+          <text class="row-arrow">›</text>
         </view>
       </view>
-      <text class="section-tip">已选 {{ selectedCount }} 项 · 勾选后立即生效</text>
     </view>
 
     <!-- 主题模式选择：底部动作面板 -->
@@ -152,12 +146,10 @@ import {
   layoutOptions, layoutName, readWorkbenchLayout, saveWorkbenchLayout,
   type WorkbenchLayout,
 } from '@/services/workbench-layout'
-import { readCommonApps, saveCommonApps } from '@/services/home-prefs'
+import { readCommonApps } from '@/services/home-prefs'
 import { readBiometricEnabled, saveBiometricEnabled } from '@/services/security-prefs'
 import { isBiometricAvailable } from '@/core/security/biometrics'
 import { invalidateCache } from '@/core/network/api-client'
-import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
-import { groupFeatures } from '@/services/features'
 import { iconUri } from '@/services/icons'
 import AppNavbar from '@/components/AppNavbar.vue'
 
@@ -168,30 +160,18 @@ const themeOptions: ThemeOption[] = [
   { value: 'system', label: '跟随系统', mark: '⚙', desc: '随系统设置自动切换' },
 ]
 
-const GROUP_SHORT: Record<string, string> = {
-  '北极星宿·人事中心': '人事',
-  '北极星账·财务中心': '财务',
-  '北极星会·会议管理': '会议',
-  '北极星仓·资产中心': '资产',
-  '北极星驿·服务台': '服务',
-  '北极星卷·知识库': '知识',
-  '北极星空·员工社区': '社区',
-  '常用工具': '工具',
-}
-const groupShort = (name: string) => GROUP_SHORT[name] || name.replace(/^.*·/, '')
-
 const layoutMask = (code: string) => ({
   '-webkit-mask-image': `url("${iconUri(code)}")`,
   'mask-image': `url("${iconUri(code)}")`,
 })
 
-const groups = groupFeatures()
-const visibleGroups = ref(groups)
-const selected = ref<string[]>(readCommonApps())
-const selectedCount = computed(() => selected.value.length)
-const isSelected = (code: string) => selected.value.includes(code)
+const selectedCount = ref(readCommonApps().length)
 const currentModeLabel = computed(() =>
   themeOptions.find((o) => o.value === themeMode.value)?.label || '浅色模式')
+
+function openCommonApps() {
+  uni.navigateTo({ url: '/pages/common-apps/index' })
+}
 
 const themePickerVisible = ref(false)
 function openThemePicker() { themePickerVisible.value = true }
@@ -240,18 +220,9 @@ function onPickLayout(value: WorkbenchLayout) {
   closeLayoutPicker()
 }
 
-function toggleApp(code: string) {
-  selected.value = isSelected(code)
-    ? selected.value.filter((c) => c !== code)
-    : [...selected.value, code]
-  saveCommonApps(selected.value)
-}
-
 onShow(() => {
   applyPageChrome()
-  initAppAccess()
-  visibleGroups.value = filterVisibleGroups(groups)
-  selected.value = readCommonApps()
+  selectedCount.value = readCommonApps().length
   currentLayout.value = readWorkbenchLayout()
   biometricEnabled.value = readBiometricEnabled()
   void isBiometricAvailable().then((ok) => { biometricAvailable.value = ok })
@@ -278,19 +249,6 @@ onShow(() => {
 .row-arrow { font-size: 36rpx; color: var(--text-6); }
 
 .section-head { display: block; font-size: 26rpx; color: var(--text-3); margin: 36rpx 32rpx 12rpx; }
-.app-card { margin: 0 28rpx; background: var(--bg-card); border-radius: 20rpx; padding: 8rpx 28rpx 24rpx; box-shadow: var(--card-shadow); }
-.app-group { padding: 20rpx 0 8rpx; }
-.app-group + .app-group { border-top: 2rpx solid var(--line); }
-.group-title { display: block; font-size: 24rpx; color: var(--text-5); margin-bottom: 16rpx; }
-.app-grid { display: flex; flex-wrap: wrap; }
-.app-item { width: calc(25% - 12rpx); margin: 0 6rpx 28rpx; display: flex; flex-direction: column; align-items: center; position: relative; }
-.app-icon { width: 88rpx; height: 88rpx; border-radius: 24rpx; display: flex; align-items: center; justify-content: center; opacity: 0.35; transition: opacity 160ms ease-out; }
-.app-item.on .app-icon { opacity: 1; }
-.app-img { width: 44rpx; height: 44rpx; }
-.app-name { font-size: 22rpx; color: var(--text-4); margin-top: 12rpx; text-align: center; }
-.app-item.on .app-name { color: var(--text-2); }
-.app-check { position: absolute; top: -8rpx; right: 10rpx; width: 32rpx; height: 32rpx; border-radius: 50%; background: var(--primary); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 20rpx; line-height: 1; }
-.section-tip { display: block; font-size: 22rpx; color: var(--text-5); text-align: center; margin-top: 24rpx; }
 
 .picker-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 300; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; }
 .picker-sheet { width: 100%; box-sizing: border-box; padding: 12rpx 24rpx calc(24rpx + env(safe-area-inset-bottom)); background: var(--bg-card); border-radius: 28rpx 28rpx 0 0; }
