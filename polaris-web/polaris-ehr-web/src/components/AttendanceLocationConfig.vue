@@ -57,6 +57,9 @@
             <template v-if="column.key === 'city'">{{ cityName(record.city) }}</template>
             <template v-else-if="column.key === 'scope'">
               <a-tag v-if="record.builtin" color="gold">城市默认 · 内置</a-tag>
+              <a-tag v-else-if="record.employeeIds?.length" color="purple">
+                {{ (record.employeeNames || []).join('、') || '指定员工' }}
+              </a-tag>
               <a-tag v-else-if="record.orgId" color="blue">{{ record.orgName || '部门打卡点' }}</a-tag>
               <a-tag v-else>城市默认</a-tag>
             </template>
@@ -109,8 +112,9 @@
         </a-form-item>
         <a-form-item label="适用范围">
           <a-radio-group v-model:value="formScope" :disabled="!!editingBuiltin">
-            <a-radio value="city">城市默认点（无部门配置时兜底）</a-radio>
+            <a-radio value="city">城市默认点（无部门/个人配置时兜底）</a-radio>
             <a-radio value="dept">指定部门（对部门及下级生效）</a-radio>
+            <a-radio value="person">指定员工（优先级最高）</a-radio>
           </a-radio-group>
         </a-form-item>
         <a-form-item v-if="formScope === 'dept'" label="选择部门" name="orgId">
@@ -120,11 +124,22 @@
             show-search
             tree-node-filter-prop="title"
             placeholder="请选择部门"
-            :tree-data="orgTreeData"
+            :tree-data="filteredOrgTree"
           />
+          <div v-if="form.city && !filteredOrgTree.length" class="muted field-hint">当前城市下暂无可选部门</div>
+        </a-form-item>
+        <a-form-item v-if="formScope === 'person'" label="选择员工" name="employeeIds">
+          <a-input
+            :value="selectedEmployeeNames"
+            readonly
+            placeholder="点击选择员工，可多选"
+            class="pointer-input"
+            @click="employeePickerOpen = true"
+          />
+          <div class="muted field-hint">个人打卡点优先级高于部门与城市默认点；同一地点可指定多名员工。</div>
         </a-form-item>
         <div v-if="editingBuiltin" class="builtin-note">
-          这是内置城市默认点，不可删除，也不能改成部门配置；可修改坐标、范围与外勤开关。
+          这是内置城市默认点，不可删除，也不能改成部门或个人配置；可修改坐标、范围与外勤开关。
         </div>
         <a-form-item label="打卡地点" name="locationName">
           <a-input v-model:value="form.locationName" placeholder="如：西安研发中心" :maxlength="60" />
@@ -170,21 +185,39 @@
       :address="form.address"
       @pick="onMapPick"
     />
+
+    <EntityPickerModal
+      v-model:open="employeePickerOpen"
+      title="选择员工"
+      multiple
+      row-key="id"
+      :columns="employeeColumns"
+      :initial-values="form.employeeIds || []"
+      :load="loadEmployeeOptions"
+      @confirm-multi="onEmployeesPicked"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { PlusOutlined } from '@ant-design/icons-vue'
 import type { FormInstance } from 'ant-design-vue'
 import AttendanceMapPicker from '@/components/AttendanceMapPicker.vue'
+import EntityPickerModal, {
+  type PickerColumn,
+  type PickerLoadParams,
+  type PickerResult,
+  type PickerRow,
+} from '@shared/components/EntityPickerModal.vue'
 import {
   deleteAttendanceLocation,
   dictOptions,
   orgFlatten,
   orgTree,
   pageAttendanceLocations,
+  pageEmployees,
   saveAttendanceLocation,
   type AttendanceLocationBody,
   type AttendanceLocationItem,
@@ -193,7 +226,7 @@ import {
 } from '@/api/ehr'
 import { useUserStore } from '@/stores/user'
 
-type TreeNode = { title: string; value: string; children?: TreeNode[] }
+type TreeNode = { title: string; value: string; city?: string; selectable?: boolean; children?: TreeNode[] }
 
 const store = useUserStore()
 const canSave = computed(() => store.can('attendance:locations:save'))
@@ -220,6 +253,25 @@ const cityDict = ref<DictOption[]>([])
 const cityOptions = computed(() => cityDict.value.map((d) => ({ label: d.label || d.value, value: d.value })))
 const orgTreeData = ref<TreeNode[]>([])
 
+// 组织节点的 city 是后端沿继承链解析后的「有效城市」（二级单位配置、下级继承），
+// 因此可直接按 form.city 过滤；命中城市的节点整棵子树都可选，其余仅作为路径容器保留。
+function keepSubtree(node: TreeNode): TreeNode {
+  return { ...node, selectable: true, children: node.children?.map(keepSubtree) }
+}
+function filterOrgTreeByCity(nodes: TreeNode[], city: string): TreeNode[] {
+  if (!city) return nodes
+  const walk = (node: TreeNode): TreeNode | null => {
+    if (node.city === city) return keepSubtree(node)
+    const children = (node.children || []).map(walk).filter((n): n is TreeNode => !!n)
+    if (!children.length) return null
+    return { ...node, selectable: false, children }
+  }
+  return nodes.map(walk).filter((n): n is TreeNode => !!n)
+}
+function containsOrg(nodes: TreeNode[], value: string): boolean {
+  return nodes.some((n) => (n.selectable !== false && n.value === value) || containsOrg(n.children || [], value))
+}
+
 const pagination = computed(() => ({
   current: page.value,
   pageSize: size.value,
@@ -237,6 +289,7 @@ function toTree(nodes: OrgNode[]): TreeNode[] {
   return (nodes || []).map((n) => ({
     title: n.name,
     value: n.id,
+    city: n.city,
     children: n.children?.length ? toTree(n.children) : undefined,
   }))
 }
@@ -252,7 +305,7 @@ async function loadOrgs() {
     return
   }
   const flat = await orgFlatten().catch(() => [] as OrgNode[])
-  orgTreeData.value = (flat || []).map((n) => ({ title: n.name, value: n.id }))
+  orgTreeData.value = (flat || []).map((n) => ({ title: n.name, value: n.id, city: n.city }))
 }
 
 async function load() {
@@ -290,11 +343,30 @@ const mapOpen = ref(false)
 const saving = ref(false)
 const editingId = ref<string | null>(null)
 const editingBuiltin = ref(false)
-const formScope = ref<'city' | 'dept'>('city')
+const formScope = ref<'city' | 'dept' | 'person'>('city')
 const formRef = ref<FormInstance>()
+const employeePickerOpen = ref(false)
+const selectedEmployees = ref<PickerRow[]>([])
+const selectedEmployeeNames = computed(() => selectedEmployees.value.map((e) => e.name).join('、'))
+const employeeColumns: PickerColumn[] = [
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 120 },
+  { title: '工号', dataIndex: 'empNo', key: 'empNo', width: 140 },
+  { title: '部门', dataIndex: 'orgName', key: 'orgName', ellipsis: true },
+]
+
+async function loadEmployeeOptions(params: PickerLoadParams): Promise<PickerResult> {
+  const data = await pageEmployees({
+    keyword: params.keyword || undefined,
+    page: params.page,
+    size: params.size,
+  })
+  return { records: data.list || [], total: data.total || 0 }
+}
+
 const emptyForm = (): AttendanceLocationBody => ({
   city: '',
   orgId: null,
+  employeeIds: null,
   locationName: '',
   address: '',
   longitude: undefined as unknown as number,
@@ -305,9 +377,22 @@ const emptyForm = (): AttendanceLocationBody => ({
   remark: '',
 })
 const form = reactive<AttendanceLocationBody>(emptyForm())
+
+const filteredOrgTree = computed(() => filterOrgTreeByCity(orgTreeData.value, form.city || ''))
+// 城市变更后，若已选部门不在新城市的可选树里则清空，避免城市/部门错配。
+watch(() => form.city, () => {
+  if (form.orgId && !containsOrg(filteredOrgTree.value, form.orgId)) form.orgId = null
+})
+
+function onEmployeesPicked(rows: PickerRow[]) {
+  selectedEmployees.value = rows
+  form.employeeIds = rows.map((row) => String(row.id))
+}
+
 const rules = computed(() => ({
   city: [{ required: true, message: '请选择城市' }],
   orgId: [{ required: formScope.value === 'dept', message: '请选择部门' }],
+  employeeIds: [{ required: formScope.value === 'person', message: '请选择员工' }],
   locationName: [{ required: true, message: '请输入打卡地点' }],
   longitude: [{ required: true, message: '请输入经度' }],
   latitude: [{ required: true, message: '请输入纬度' }],
@@ -317,12 +402,16 @@ const rules = computed(() => ({
 function openForm(row?: AttendanceLocationItem) {
   editingId.value = row?.id || null
   editingBuiltin.value = !!row?.builtin
-  formScope.value = row?.orgId ? 'dept' : 'city'
+  formScope.value = row?.employeeIds?.length ? 'person' : row?.orgId ? 'dept' : 'city'
   if (row?.builtin) formScope.value = 'city'
+  const ids = row?.employeeIds || []
+  const names = row?.employeeNames || []
+  selectedEmployees.value = ids.map((id, index) => ({ id, name: names[index] || '' }))
   Object.assign(form, emptyForm(), row ? {
     id: row.id,
     city: row.city,
     orgId: row.orgId || null,
+    employeeIds: ids.length ? [...ids] : null,
     locationName: row.locationName,
     address: row.address || '',
     longitude: Number(row.longitude),
@@ -353,6 +442,7 @@ async function submit() {
     await saveAttendanceLocation({
       ...form,
       orgId: formScope.value === 'dept' ? form.orgId : null,
+      employeeIds: formScope.value === 'person' ? form.employeeIds : null,
     })
     message.success('保存成功')
     formOpen.value = false
@@ -397,5 +487,7 @@ onMounted(() => {
   background: #fffbe6; border: 1px solid #ffe58f; color: #ad6800; font-size: 13px; line-height: 1.6;
 }
 .field-hint { margin-top: 6px; font-size: 12px; }
+.pointer-input { cursor: pointer; }
+.pointer-input :deep(.ant-input) { cursor: pointer; }
 .drawer-footer { display: flex; justify-content: flex-end; }
 </style>

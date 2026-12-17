@@ -137,7 +137,12 @@ async function reverseGeocode(TMap: any, latitude: number, longitude: number) {
     const geocoder = new TMap.service.Geocoder()
     const res = await geocoder.getAddress({ location: new TMap.LatLng(latitude, longitude) })
     const address = res?.result?.address?.address
-    if (address && picked.value) picked.value.address = address
+    // 连续点选时，仅当当前选点仍是本次请求坐标才回填，避免旧请求结果覆盖新点
+    if (address && picked.value && picked.value.latitude === latitude && picked.value.longitude === longitude) {
+      picked.value.address = address
+      // 同步到输入框：confirm 提交的是 addressText，必须让它显示选中位置解析出的地址
+      addressText.value = address
+    }
   } catch {
     // 逆地理编码失败不影响手工输入地址
   }
