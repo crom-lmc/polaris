@@ -97,8 +97,8 @@ public class AuthProperties {
     /** 一次性 ticket TTL（秒），默认 60；换完即删，只允许用一次 */
     private long ticketTtlSeconds = 60L;
 
-    /** 扫码登录二维码有效期（秒），默认 5 分钟 */
-    private long qrLoginTtlSeconds = 300L;
+    /** 扫码登录二维码有效期（秒），默认 60 秒（登录页按此时长做倒计时与过期蒙层） */
+    private long qrLoginTtlSeconds = 60L;
 
     /** 允许的跳转来源是否严格限定在应用 baseUrl 的 origin（关掉会有开放重定向风险，别关） */
     private boolean ticketStrictRedirect = true;
