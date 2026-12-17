@@ -34,9 +34,10 @@ public class AttendanceLocationController {
     public R<R.Page<AttendanceLocationVO>> page(@RequestParam(required = false) String city,
                                                @RequestParam(required = false) String keyword,
                                                @RequestParam(required = false) Long orgId,
+                                               @RequestParam(required = false) Long employeeId,
                                                @RequestParam(defaultValue = "1") int page,
                                                @RequestParam(defaultValue = "20") int size) {
-        return R.ok(locationService.page(city, keyword, orgId, page, size));
+        return R.ok(locationService.page(city, keyword, orgId, employeeId, page, size));
     }
 
     /** 当前登录人的城市打卡配置；员工本人有「我的考勤」权限即可读取。 */

@@ -26,7 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** 打卡地点配置实现：城市跟随 EHR 组织继承口径，定位判定用 Haversine 直线距离。 */
@@ -42,10 +44,12 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
     private final LeaveCityPolicyService leaveCityPolicyService;
 
     @Override
-    public R.Page<AttendanceLocationVO> page(String city, String keyword, Long orgId, int page, int size) {
+    public R.Page<AttendanceLocationVO> page(String city, String keyword, Long orgId, Long employeeId,
+                                             int page, int size) {
         LambdaQueryWrapper<AttendanceLocation> w = new LambdaQueryWrapper<>();
         if (city != null && !city.isBlank()) w.eq(AttendanceLocation::getCity, city.trim());
         if (orgId != null) w.eq(AttendanceLocation::getOrgId, orgId);
+        if (employeeId != null) w.apply("FIND_IN_SET({0}, employee_ids) > 0", employeeId);
         if (keyword != null && !keyword.isBlank()) {
             String k = keyword.trim();
             w.and(x -> x.like(AttendanceLocation::getCity, k)
@@ -66,8 +70,18 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
         String city = nvl(req.getCity()).trim();
         String name = nvl(req.getLocationName()).trim();
         if (city.isEmpty()) throw new BizException(ErrorCode.PARAM_ERROR, "城市必填");
+        Set<Long> employeeIds = normalizeEmployeeIds(req.getEmployeeIds());
+        if (req.getOrgId() != null && !employeeIds.isEmpty()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "部门与个人打卡点只能二选一");
+        }
         if (req.getOrgId() != null && orgMapper.selectById(req.getOrgId()) == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "部门不存在");
+        }
+        if (!employeeIds.isEmpty()) {
+            List<Employee> employees = employeeMapper.selectBatchIds(employeeIds);
+            if (employees.size() != employeeIds.size()) {
+                throw new BizException(ErrorCode.NOT_FOUND, "所选员工不存在");
+            }
         }
         if (name.isEmpty()) throw new BizException(ErrorCode.PARAM_ERROR, "打卡地点名称必填");
         if (req.getLongitude() == null || req.getLatitude() == null) {
@@ -87,6 +101,7 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
         }
         location.setCity(city);
         location.setOrgId(req.getOrgId());
+        location.setEmployeeIds(joinEmployeeIds(employeeIds));
         location.setLocationName(name);
         location.setAddress(nvl(req.getAddress()));
         location.setLongitude(req.getLongitude());
@@ -120,18 +135,23 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
         if (emp == null) throw new BizException(EhrErrorCode.EMP_NOT_FOUND, "当前账号未绑定员工档案");
         String city = leaveCityPolicyService.cityOf(emp);
 
-        // 部门维度优先：员工所在部门 → 祖先部门（由近到远）；同一部门的多条配置一起参与距离判定。
+        // 个人维度优先：给具体员工配置的办公点覆盖部门/城市默认点。
+        List<AttendanceLocation> personRows = enabledPersonRows(emp.getId(), city);
+        if (!personRows.isEmpty()) {
+            return buildConfig(personRows, city, null, emp.getId(), longitude, latitude);
+        }
+        // 部门维度：员工所在部门 → 祖先部门（由近到远）；同一部门的多条配置一起参与距离判定。
         for (Long orgId : orgChain(emp.getOrgId())) {
             List<AttendanceLocation> rows = enabledRows(orgId, null);
-            if (!rows.isEmpty()) return buildConfig(rows, city, orgId, longitude, latitude);
+            if (!rows.isEmpty()) return buildConfig(rows, city, orgId, null, longitude, latitude);
         }
-        // 未配置部门打卡点：回退到部门所在城市的默认点（294 初始化的 4 条内置记录）。
-        return buildConfig(enabledRows(null, city), city, null, longitude, latitude);
+        // 未配置个人/部门打卡点：回退到部门所在城市的默认点（294 初始化的 4 条内置记录）。
+        return buildConfig(enabledRows(null, city), city, null, null, longitude, latitude);
     }
 
     @Override
     public AttendancePunchConfigVO config(String city, BigDecimal longitude, BigDecimal latitude) {
-        return buildConfig(enabledRows(null, city), city, null, longitude, latitude);
+        return buildConfig(enabledRows(null, city), city, null, null, longitude, latitude);
     }
 
     /** 员工部门 + 祖先节点 ID，按 depth 倒序（离员工最近的部门优先）。 */
@@ -163,18 +183,34 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
             w.eq(AttendanceLocation::getOrgId, orgId);
         } else {
             if (city == null || city.isBlank()) return List.of();
-            w.isNull(AttendanceLocation::getOrgId).eq(AttendanceLocation::getCity, city.trim());
+            w.isNull(AttendanceLocation::getOrgId).eq(AttendanceLocation::getCity, city.trim())
+                    .isNull(AttendanceLocation::getEmployeeIds);
         }
         return mapper.selectList(w.orderByAsc(AttendanceLocation::getId));
     }
 
+    /** 取指定员工、指定城市的人员维度启用配置（含该员工的任意人员打卡点）。 */
+    private List<AttendanceLocation> enabledPersonRows(Long employeeId, String city) {
+        if (employeeId == null || city == null || city.isBlank()) return List.of();
+        LambdaQueryWrapper<AttendanceLocation> w = new LambdaQueryWrapper<AttendanceLocation>()
+                .eq(AttendanceLocation::getEnabled, 1)
+                .eq(AttendanceLocation::getCity, city.trim())
+                .isNotNull(AttendanceLocation::getEmployeeIds)
+                .ne(AttendanceLocation::getEmployeeIds, "")
+                .orderByAsc(AttendanceLocation::getId);
+        return mapper.selectList(w).stream()
+                .filter(row -> containsEmployee(row.getEmployeeIds(), employeeId))
+                .collect(Collectors.toList());
+    }
+
     private AttendancePunchConfigVO buildConfig(List<AttendanceLocation> rows, String city, Long orgId,
-                                                BigDecimal longitude, BigDecimal latitude) {
+                                                Long employeeId, BigDecimal longitude, BigDecimal latitude) {
         AttendancePunchConfigVO vo = new AttendancePunchConfigVO();
         vo.setCity(nvl(city));
         vo.setOrgId(orgId == null ? null : String.valueOf(orgId));
         vo.setOrgName(orgId == null ? null : orgName(orgId));
-        vo.setSource(orgId == null ? "CITY" : "DEPT");
+        vo.setEmployeeId(employeeId == null ? null : String.valueOf(employeeId));
+        vo.setSource(employeeId != null ? "EMPLOYEE" : orgId == null ? "CITY" : "DEPT");
         vo.setConfigured(!rows.isEmpty());
         if (rows.isEmpty()) return vo;
         vo.setAllowFieldwork(rows.stream().anyMatch(r -> Integer.valueOf(1).equals(r.getAllowFieldwork())));
@@ -219,12 +255,59 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
         return (int) Math.round(EARTH_RADIUS_METERS * c);
     }
 
+    /** 员工 ID 去重、过滤空值并保持前端选择顺序。 */
+    private Set<Long> normalizeEmployeeIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return new LinkedHashSet<>();
+        Set<Long> result = new LinkedHashSet<>();
+        for (Long id : ids) {
+            if (id != null) result.add(id);
+        }
+        return result;
+    }
+
+    private String joinEmployeeIds(Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) return null;
+        return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    private List<Long> parseEmployeeIds(String raw) {
+        if (raw == null || raw.isBlank()) return List.of();
+        Set<Long> ids = new LinkedHashSet<>();
+        for (String part : raw.split(",")) {
+            try {
+                ids.add(Long.parseLong(part.trim()));
+            } catch (NumberFormatException ignored) {
+                // 历史脏数据直接跳过
+            }
+        }
+        return new ArrayList<>(ids);
+    }
+
+    private boolean containsEmployee(String raw, Long employeeId) {
+        if (employeeId == null) return false;
+        for (Long id : parseEmployeeIds(raw)) {
+            if (employeeId.equals(id)) return true;
+        }
+        return false;
+    }
+
+    private List<String> employeeNames(List<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        List<Employee> employees = employeeMapper.selectBatchIds(ids);
+        java.util.Map<Long, String> names = employees.stream()
+                .collect(Collectors.toMap(Employee::getId, Employee::getName, (a, b) -> a));
+        return ids.stream().map(id -> names.getOrDefault(id, "")).collect(Collectors.toList());
+    }
+
     private AttendanceLocationVO vo(AttendanceLocation c) {
         AttendanceLocationVO vo = new AttendanceLocationVO();
         vo.setId(String.valueOf(c.getId()));
         vo.setCity(c.getCity());
         vo.setOrgId(c.getOrgId() == null ? null : String.valueOf(c.getOrgId()));
         vo.setOrgName(orgName(c.getOrgId()));
+        List<Long> ids = parseEmployeeIds(c.getEmployeeIds());
+        vo.setEmployeeIds(ids.stream().map(String::valueOf).collect(Collectors.toList()));
+        vo.setEmployeeNames(employeeNames(ids));
         vo.setBuiltin(Integer.valueOf(1).equals(c.getBuiltin()));
         vo.setLocationName(c.getLocationName());
         vo.setAddress(c.getAddress());

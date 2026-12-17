@@ -18,8 +18,10 @@ public class AttendanceLocation extends BaseEntity {
 
     /** 城市（字典 ehr.job_city 的 value，与员工所属二级单位继承城市一致） */
     private String city;
-    /** 部门组织节点 ID；NULL=城市默认打卡点。配置部门对该部门及其下级生效 */
+    /** 部门组织节点 ID；NULL=非部门打卡点。配置部门对该部门及其下级生效 */
     private Long orgId;
+    /** 指定员工 ID 列表（逗号分隔）；空=非人员维度。人员配置优先级高于部门/城市 */
+    private String employeeIds;
     /** 办公点名称 */
     private String locationName;
     /** 详细地址 */

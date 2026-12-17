@@ -10,11 +10,13 @@ public class AttendancePunchConfigVO {
 
     /** 员工所属城市（继承二级单位） */
     private String city;
-    /** 命中的部门组织节点 ID；空=回退到城市默认点 */
+    /** 命中的部门组织节点 ID；空=非部门配置 */
     private String orgId;
-    /** 命中的部门名称；空=回退到城市默认点 */
+    /** 命中的部门名称；空=非部门配置 */
     private String orgName;
-    /** 配置来源：DEPT=部门配置 / CITY=城市默认点 */
+    /** 命中的员工 ID；仅 source=EMPLOYEE 时有值 */
+    private String employeeId;
+    /** 配置来源：EMPLOYEE=个人配置 / DEPT=部门配置 / CITY=城市默认点 */
     private String source;
     /** 当前城市是否配置了启用的打卡地点 */
     private boolean configured;
