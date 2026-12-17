@@ -18,7 +18,7 @@
               :title="`卡通头像 ${n}`"
               @click="chooseBuiltin(n)"
             >
-              <UserAvatar :name="`avatar-${n}`" :avatar-url="`builtin:${n}`" :size="52" />
+              <UserAvatar :name="`avatar-${n}`" :avatar-url="`builtin:${n}`" :size="44" />
             </button>
           </div>
           <div class="opt-title upload-title">或自行上传</div>
@@ -150,11 +150,13 @@ function readAsBase64(file: Blob): Promise<string> {
 .avatar-setting { display: flex; gap: 32px; align-items: flex-start; }
 .avatar-current { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-right: 28px; border-right: 1px solid var(--border-color, #eee); }
 .avatar-current-tip { font-size: 12px; color: var(--muted, #999); }
-.avatar-options { flex: 1; }
+.avatar-options { flex: 1; min-width: 0; }
 .opt-title { font-size: 14px; color: var(--text-color, #333); margin-bottom: 12px; }
 .upload-title { margin-top: 20px; }
-.builtin-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
-.builtin-item { padding: 4px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; line-height: 0; transition: border-color .15s; }
+/* 8 个头像等宽铺满：列用 minmax(0,1fr) 允许收缩，避免固定 1fr 被内容撑破导致最后一个溢出卡片 */
+.builtin-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.builtin-item { min-width: 0; padding: 2px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; line-height: 0; transition: border-color .15s; }
+.builtin-item :deep(.shared-avatar) { width: 100%; height: auto; aspect-ratio: 1 / 1; }
 .builtin-item:hover { border-color: var(--border-color, #ddd); }
 .builtin-item.active { border-color: var(--primary-color, #5b67f1); }
 .clear-btn { margin-left: 12px; }
