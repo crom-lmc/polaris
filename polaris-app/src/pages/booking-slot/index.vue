@@ -1,5 +1,6 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
+    <AppNavbar title="选择时段" />
     <view class="hero">
       <text class="hero-title">{{ roomName || '选择时段' }}</text>
       <text class="hero-sub">{{ date }} · 30 分钟一格</text>
@@ -38,7 +39,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import {
@@ -112,43 +115,43 @@ function goForm() {
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
-.hero { background: #fff; padding: 28rpx; }
-.hero-title { display: block; font-size: 32rpx; font-weight: 600; color: #111827; }
-.hero-sub { display: block; margin-top: 8rpx; font-size: 22rpx; color: #9ca3af; }
-.tip { font-size: 22rpx; color: #9ca3af; padding: 20rpx 28rpx 8rpx; }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
+.hero { background:var(--bg-card); padding: 28rpx; }
+.hero-title { display: block; font-size: 32rpx; font-weight: 600; color:var(--text-1); }
+.hero-sub { display: block; margin-top: 8rpx; font-size: 22rpx; color:var(--text-5); }
+.tip { font-size: 22rpx; color:var(--text-5); padding: 20rpx 28rpx 8rpx; }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx 24rpx;
-  font-size: 26rpx; color: #9ca3af; gap: 20rpx;
+  font-size: 26rpx; color:var(--text-5); gap: 20rpx;
 }
-.error { color: #cf1322; }
-.retry { color: #2f54eb; text-decoration: underline; }
+.error { color:#cf1322; }
+.retry { color:#2f54eb; text-decoration: underline; }
 
 .slot-list { height: calc(100vh - 380rpx); padding: 0 28rpx; }
 .slot-row {
   display: flex; align-items: center; gap: 16rpx; padding: 20rpx 4rpx;
-  border-bottom: 2rpx solid #f5f6f8; font-size: 26rpx;
+  border-bottom:2rpx solid var(--line); font-size: 26rpx;
 }
-.slot-row.FREE { color: #111827; }
-.slot-row:not(.FREE):not(.chosen) { color: #9ca3af; }
-.slot-row.chosen { background: rgba(19,168,168,0.08); }
-.slot-row.chosen .time { color: #13a8a8; font-weight: 600; }
-.dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: #bfbfbf; flex: 0 0 auto; }
-.slot-row.FREE .dot { background: #52c41a; }
-.slot-row.MINE .dot { background: #13a8a8; }
-.slot-row.OTHERS .dot { background: #4c8dff; }
+.slot-row.FREE { color:var(--text-1); }
+.slot-row:not(.FREE):not(.chosen) { color:var(--text-5); }
+.slot-row.chosen { background:rgba(19,168,168,0.08); }
+.slot-row.chosen .time { color:#13a8a8; font-weight: 600; }
+.dot { width: 14rpx; height: 14rpx; border-radius:50%; background:var(--slot-disabled); flex: 0 0 auto; }
+.slot-row.FREE .dot { background:#52c41a; }
+.slot-row.MINE .dot { background:#13a8a8; }
+.slot-row.OTHERS .dot { background:#4c8dff; }
 .time { width: 96rpx; flex: 0 0 auto; }
-.label { flex: 1; text-align: right; padding-right: 20rpx; font-size: 22rpx; color: #9ca3af; overflow: hidden; white-space: nowrap; }
-.alert { margin: 12rpx 28rpx; padding: 14rpx 18rpx; font-size: 22rpx; color: #cf1322; background: #fff1f0; border-radius: 10rpx; }
+.label { flex: 1; text-align: right; padding-right: 20rpx; font-size: 22rpx; color:var(--text-5); overflow: hidden; white-space: nowrap; }
+.alert { margin: 12rpx 28rpx; padding: 14rpx 18rpx; font-size: 22rpx; color:#cf1322; background:var(--tint-danger); border-radius:10rpx; }
 
 .footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: #fff; box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06);
+  background:var(--bg-card); box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06);
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 24rpx;
 }
-.picked { flex: 1; font-size: 24rpx; color: #6b7280; }
-.btn { padding: 18rpx 56rpx; font-size: 28rpx; color: #fff; background: #2f54eb; border-radius: 36rpx; }
+.picked { flex: 1; font-size: 24rpx; color:var(--text-4); }
+.btn { padding: 18rpx 56rpx; font-size: 28rpx; color:#fff; background:#2f54eb; border-radius:36rpx; }
 .btn.disabled { opacity: 0.5; }
 </style>

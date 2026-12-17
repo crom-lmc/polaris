@@ -22,6 +22,8 @@ export interface JwtClaims {
   jti?: string
   apps?: string[]
   perms?: string[]
+  /** 头像：builtin:N 或公开直链 URL */
+  avatar?: string
   [key: string]: unknown
 }
 

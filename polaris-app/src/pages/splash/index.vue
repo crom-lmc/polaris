@@ -44,34 +44,34 @@ onUnmounted(() => { if (timer) clearTimeout(timer) })
   justify-content: center;
   height: 100vh;
   overflow: hidden;
-  background: linear-gradient(135deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);
+  background:linear-gradient(135deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);
 }
-.glow { position: absolute; border-radius: 50%; pointer-events: none; }
+.glow { position: absolute; border-radius:50%; pointer-events: none; }
 .glow-a {
   width: 600rpx; height: 600rpx; right: -180rpx; top: -220rpx;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
+  background:radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
 }
 .glow-b {
   width: 520rpx; height: 520rpx; left: -200rpx; bottom: -240rpx;
-  background: radial-gradient(circle, rgba(99, 179, 237, 0.32) 0%, rgba(99, 179, 237, 0) 70%);
+  background:radial-gradient(circle, rgba(99, 179, 237, 0.32) 0%, rgba(99, 179, 237, 0) 70%);
 }
 .brand { position: relative; display: flex; flex-direction: column; align-items: center; }
 .logo {
   width: 176rpx; height: 176rpx;
   box-shadow: 0 0 0 12rpx rgba(255, 255, 255, 0.08), 0 20rpx 48rpx rgba(0, 0, 0, 0.18);
 }
-.brand-name { margin-top: 44rpx; color: #fff; font-size: 48rpx; font-weight: 600; letter-spacing: 4rpx; }
-.brand-sub { margin-top: 16rpx; color: rgba(255, 255, 255, 0.8); font-size: 26rpx; letter-spacing: 2rpx; }
+.brand-name { margin-top: 44rpx; color:#fff; font-size: 48rpx; font-weight: 600; letter-spacing: 4rpx; }
+.brand-sub { margin-top: 16rpx; color:rgba(255, 255, 255, 0.8); font-size: 26rpx; letter-spacing: 2rpx; }
 .footer {
   position: absolute; bottom: 120rpx;
   display: flex; flex-direction: column; align-items: center;
 }
 .spinner {
-  width: 44rpx; height: 44rpx; border-radius: 50%;
-  border: 4rpx solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
+  width: 44rpx; height: 44rpx; border-radius:50%;
+  border:4rpx solid rgba(255, 255, 255, 0.3);
+  border-top-color:#fff;
   animation: spin 0.9s linear infinite;
 }
-.footer-text { margin-top: 20rpx; color: rgba(255, 255, 255, 0.7); font-size: 22rpx; }
+.footer-text { margin-top: 20rpx; color:rgba(255, 255, 255, 0.7); font-size: 22rpx; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>

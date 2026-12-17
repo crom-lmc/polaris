@@ -1,5 +1,6 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
+    <AppNavbar title="记录详情" />
     <TicketDetailPanel v-if="isTicket && record" :id="record.id" />
     <view v-else-if="!record" class="state">
       <text>记录已失效，请返回列表重新打开</text>
@@ -48,7 +49,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { computed, onUnmounted, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import TicketDetailPanel from '@/components/TicketDetailPanel.vue'
@@ -205,35 +208,35 @@ onUnmounted(() => { record.value = null })
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx;
-  font-size: 26rpx; color: #9ca3af;
+  font-size: 26rpx; color:var(--text-5);
 }
-.hero { background: #fff; padding: 32rpx 28rpx; }
+.hero { background:var(--bg-card); padding: 32rpx 28rpx; }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
-.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color: #111827; line-height: 1.4; }
-.status { flex: 0 0 auto; font-size: 22rpx; color: #13a8a8; background: rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius: 20rpx; }
+.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
+.status { flex: 0 0 auto; font-size: 22rpx; color:#13a8a8; background:rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius:20rpx; }
 .hero-meta { margin-top: 16rpx; display: flex; flex-direction: column; gap: 8rpx; }
-.hero-meta text { font-size: 22rpx; color: #9ca3af; }
-.card { background: #fff; margin-top: 20rpx; padding: 8rpx 28rpx 20rpx; }
-.card-title { font-size: 28rpx; font-weight: 600; color: #111827; padding: 20rpx 0; }
-.field { display: flex; align-items: center; gap: 20rpx; padding: 18rpx 0; border-bottom: 2rpx solid #f5f6f8; }
-.field:last-child { border-bottom: none; }
-.attach-field:active { background: #f5f6f8; }
-.attach-name { color: #2f54eb; text-decoration: underline; }
-.k { flex: 0 0 180rpx; flex-shrink: 0; font-size: 26rpx; color: #9ca3af; line-height: 1.5; }
-.v { flex: 1; min-width: 0; font-size: 26rpx; color: #374151; line-height: 1.5; word-break: break-all; text-align: right; }
+.hero-meta text { font-size: 22rpx; color:var(--text-5); }
+.card { background:var(--bg-card); margin-top: 20rpx; padding: 8rpx 28rpx 20rpx; }
+.card-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); padding: 20rpx 0; }
+.field { display: flex; align-items: center; gap: 20rpx; padding: 18rpx 0; border-bottom:2rpx solid var(--line); }
+.field:last-child { border-bottom:none; }
+.attach-field:active { background:var(--bg-page); }
+.attach-name { color:#2f54eb; text-decoration: underline; }
+.k { flex: 0 0 180rpx; flex-shrink: 0; font-size: 26rpx; color:var(--text-5); line-height: 1.5; }
+.v { flex: 1; min-width: 0; font-size: 26rpx; color:var(--text-2); line-height: 1.5; word-break: break-all; text-align: right; }
 .footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: #fff; box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06);
+  background:var(--bg-card); box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06);
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   display: flex; justify-content: flex-end; gap: 20rpx;
 }
-.btn { padding: 18rpx 48rpx; font-size: 26rpx; color: #fff; background: #2f54eb; border-radius: 36rpx; }
-.btn.primary { background: #2f54eb; }
-.btn.ghost { background: #fff; color: #cf1322; border: 2rpx solid #cf1322; }
-.btn.danger { background: #cf1322; }
+.btn { padding: 18rpx 48rpx; font-size: 26rpx; color:#fff; background:#2f54eb; border-radius:36rpx; }
+.btn.primary { background:#2f54eb; }
+.btn.ghost { background:var(--bg-card); color:#cf1322; border:2rpx solid #cf1322; }
+.btn.danger { background:#cf1322; }
 .btn.disabled { opacity: 0.6; }
 </style>

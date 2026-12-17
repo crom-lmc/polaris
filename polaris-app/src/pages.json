@@ -55,6 +55,12 @@
       }
     },
     {
+      "path": "pages/booking-edit/index",
+      "style": {
+        "navigationBarTitleText": "修改预定"
+      }
+    },
+    {
       "path": "pages/room-intro/index",
       "style": {
         "navigationBarTitleText": "会议室简介"
@@ -101,6 +107,54 @@
       "style": {
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/wiki-detail/index",
+      "style": {
+        "navigationBarTitleText": "知识详情"
+      }
+    },
+    {
+      "path": "pages/forum/index",
+      "style": {
+        "navigationBarTitleText": "员工社区"
+      }
+    },
+    {
+      "path": "pages/forum-detail/index",
+      "style": {
+        "navigationBarTitleText": "帖子详情"
+      }
+    },
+    {
+      "path": "pages/forum-post/index",
+      "style": {
+        "navigationBarTitleText": "发布内容"
+      }
+    },
+    {
+      "path": "pages/forum-me/index",
+      "style": {
+        "navigationBarTitleText": "我的社区"
+      }
+    },
+    {
+      "path": "pages/forum-notifications/index",
+      "style": {
+        "navigationBarTitleText": "消息通知"
+      }
+    },
+    {
+      "path": "pages/forum-member/index",
+      "style": {
+        "navigationBarTitleText": "个人主页"
+      }
+    },
+    {
+      "path": "pages/forum-more/index",
+      "style": {
+        "navigationBarTitleText": "社区"
+      }
     }
   ],
   "tabBar": {
@@ -136,6 +190,7 @@
     ]
   },
   "globalStyle": {
+    "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "北极星",
     "navigationBarBackgroundColor": "#F8F8F8",

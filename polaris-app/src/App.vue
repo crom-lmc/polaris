@@ -4,6 +4,19 @@ import { config } from '@/config'
 import { emit, EV_OAUTH_CALLBACK, EV_DEEPLINK } from '@/shared/bus'
 import { handleDeepLink } from '@/core/deeplink/router'
 import { authenticate } from '@/core/security/biometrics'
+import { initTheme, applyPageChrome } from '@/services/theme'
+
+/** setNavigationBarColor 只对当前页生效：每次路由切换后重新同步导航栏/窗口背景。
+ *  App 与 H5 均注册；H5 上这些原生 API 为 no-op，不影响页面内部 CSS 变量方案。 */
+function installRouteThemeSync() {
+  const routes = ['navigateTo', 'redirectTo', 'switchTab', 'navigateBack', 'reLaunch'] as const
+  routes.forEach((name) => {
+    try {
+      ;(uni as unknown as Record<string, (name: string, hooks: Record<string, () => void>) => void>)
+        .addInterceptor?.(name, { complete: () => applyPageChrome() })
+    } catch { /* 平台不支持拦截器时忽略 */ }
+  })
+}
 
 // 冷启动/热启动：App 端通过 plus.globalEvent 接收 polaris:// 回跳与业务深链
 // #ifdef APP-PLUS
@@ -20,6 +33,8 @@ function handleScheme(url: string) {
 }
 
 onLaunch(() => {
+  initTheme()
+  installRouteThemeSync()
   const p = plus as unknown as {
     globalEvent?: { addEventListener?: (name: string, cb: (e: { url?: string }) => void) => void }
     runtime?: { arguments?: unknown }
@@ -53,6 +68,8 @@ function requestUnlock() {
 }
 
 onShow(() => {
+  // App 从后台恢复到前台时重新同步当前页导航栏（该 API 仅对当前页生效）
+  applyPageChrome()
   // 从后台恢复且已登录时，触发生物锁二次校验
   if (wasBackground && config.biometricEnabled) requestUnlock()
   wasBackground = false
@@ -61,10 +78,105 @@ onHide(() => { wasBackground = true })
 // #endif
 
 // #ifndef APP-PLUS
-onLaunch(() => {})
+onLaunch(() => {
+  initTheme()
+  installRouteThemeSync()
+})
 // #endif
 </script>
 
 <style>
-page { background: #f5f6f8; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+/* 主题变量：浅色值严格等于改造前的原始色值，确保浅色模式外观不变。
+   页面根节点绑定 .theme-dark 后，整棵子树的变量自动切换为暗色值。 */
+page, uni-page-body {
+  background:var(--bg-page);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* 自定义导航栏总高 = 状态栏 + 44px 标题栏；供页面内容顶部留白，避免被 fixed 导航栏遮挡 */
+  --nav-total-height: calc(var(--status-bar-height, 20px) + 44px);
+
+  /* 背景层 */
+  --bg-page: #f5f6f8;
+  --bg-card: #ffffff;
+  --bg-soft: #f8f9fb;
+  --bg-fill: #f3f4f6;
+  --tint-brand: #eef2ff;
+  --tint-warn: #fff7e6;
+  --tint-danger: #fff1f0;
+  --tint-success: #e8f7ee;
+  --tint-purple: #f9f0ff;
+  --slot-past: #f0f0f0;
+  --slot-past-alt: #dedede;
+  --slot-disabled: #bfbfbf;
+  --line-soft: #e5e6eb;
+
+  /* 文字层 */
+  --text-1: #111827;
+  --text-1b: #1f2937;
+  --text-2: #374151;
+  --text-3: #4b5563;
+  --text-4: #6b7280;
+  --text-5: #9ca3af;
+  --text-6: #c0c4cc;
+
+  /* 线条层 */
+  --line: #e5e7eb;
+  --line-brand: #dbe2ff;
+
+  /* 品牌语义色（社区/论坛等场景统一取用，浅色与深色同值保持品牌识别） */
+  --primary: #2f54eb;
+  --primary-deep: #1b3fa8;
+  --danger: #f5222d;
+  --success: #13a8a8;
+  --warning: #fa8c16;
+  --card-shadow: 0 4rpx 20rpx rgba(17,24,39,.04);
+
+  /* 自定义导航栏：与 services/theme.ts 的 NAV_BG_* 保持一致 */
+  --nav-bg: #F8F8F8;
+  --nav-fg: #000000;
+}
+
+/* 深色：背景由浅到深，文字由深到浅，品牌/状态色保持语义不反色 */
+.theme-dark,
+page.theme-dark,
+uni-page-body .theme-dark {
+  background:var(--bg-page);
+  color:var(--text-2);
+
+  --bg-page: #0e1015;
+  --bg-card: #191c23;
+  --bg-soft: #151820;
+  --bg-fill: #222631;
+  --tint-brand: #1b2444;
+  --tint-warn: #3b2c18;
+  --tint-danger: #391c22;
+  --tint-success: #16302b;
+  --tint-purple: #2c2140;
+  --slot-past: #2a2f39;
+  --slot-past-alt: #343a46;
+  --slot-disabled: #3a404c;
+  --line-soft: #2b3040;
+
+  --text-1: #eef0f4;
+  --text-1b: #e2e6ee;
+  --text-2: #ccd2dd;
+  --text-3: #aab2c0;
+  --text-4: #9098a8;
+  --text-5: #717a8a;
+  --text-6: #545d6e;
+
+  --line: #2b3040;
+  --line-brand: #35406b;
+
+  /* 品牌语义色：深色下略提亮以保证对比度 */
+  --primary: #5b7cfa;
+  --primary-deep: #2f54eb;
+  --danger: #ff4d4f;
+  --success: #2ac4c4;
+  --warning: #ffa940;
+  --card-shadow: 0 4rpx 20rpx rgba(0,0,0,.2);
+
+  --nav-bg: #151821;
+  --nav-fg: #ffffff;
+}
 </style>

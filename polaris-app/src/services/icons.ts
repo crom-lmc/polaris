@@ -19,32 +19,82 @@ const ICON_BODIES: Record<string, string> = {
   contacts: wrap('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8.5 16c.5-2 1.8-3 3.5-3s3 1 3.5 3"/>'),
   expense: wrap('<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/>'),
   booking: wrap('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m18 10 4-3v10l-4-3z"/>'),
+  // 我的预约：日历 + 勾选，表达已预定的个人日程
+  'my-booking': wrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>'),
   asset: wrap('<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'),
-  // 领用归还：加粗循环回流箭头环绕中心资产箱，箭头为主角，小尺寸也能看清“借出→归还”闭环
+  // 领用归还：库门 + 一进一出双向箭头，表达"领出/归还"的出入库语义
   'asset-use': wrap(
-    '<g stroke-width="2.8">' +
-      '<path d="M19.5 11a7.7 7.7 0 1 1-2.1-5.3"/><path d="M20.8 3.8v3.9h-3.9"/>' +
-    '</g>' +
-    '<path d="M9.2 10.5 12 9l2.8 1.5v3L12 15l-2.8-1.5z"/><path d="m9.2 10.5 2.8 1.5 2.8-1.5M12 12v3"/>',
-    1.9,
+    '<path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14" stroke-width="2"/>' +
+    '<path d="M3 4h18" stroke-width="2"/>' +
+    '<path d="M7 10h9" stroke-width="2"/>' +
+    '<path d="m13.5 7.5 2.5 2.5-2.5 2.5" stroke-width="2"/>' +
+    '<path d="M17 15H8" stroke-width="2"/>' +
+    '<path d="m10.5 12.5L8 15l2.5 2.5" stroke-width="2"/>',
+    2,
   ),
-  // 调拨管理：两张资产卡片 + 中间加粗的双向流转箭头，箭头明显区别于卡片线条
+  // 调拨管理：两个部门建筑 + 单向调拨箭头，方向一眼可辨
   'asset-transfer': wrap(
-    '<rect x="2.5" y="6.5" width="6.5" height="11" rx="1.6"/><rect x="15" y="6.5" width="6.5" height="11" rx="1.6"/>' +
-    '<g stroke-width="2.8">' +
-      '<path d="M10 9.5h4.5"/><path d="m13 7.8 1.8 1.7-1.8 1.7"/>' +
-      '<path d="M14.5 14.5H10"/><path d="m11.5 12.8-1.8 1.7 1.8 1.7"/>' +
-    '</g>',
-    1.9,
+    '<rect x="2" y="10" width="7" height="10" rx="1" stroke-width="2"/>' +
+    '<path d="M4 10V6h3v4" stroke-width="2"/>' +
+    '<rect x="15" y="10" width="7" height="10" rx="1" stroke-width="2"/>' +
+    '<path d="M17 10V6h3v4" stroke-width="2"/>' +
+    '<path d="M10 14h4" stroke-width="2"/>' +
+    '<path d="m12 11.5 2.5 2.5L12 16.5" stroke-width="2"/>',
+    2,
   ),
   ticket: wrap('<path d="M4 5h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M12 5v2M12 11v2M12 17v2"/>'),
   faq: wrap('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/><path d="M8 7h7M8 11h5"/>'),
+  // 知识浏览：展开的书本 + 放大镜，表达检索知识
+  'wiki-browse': wrap(
+    '<path d="M12 6.5C10 5 7.5 4.5 4 5v13c3.5-.5 6 0 8 1.5 2-1.5 4.5-2 8-1.5V5c-3.5-.5-6 0-8 1.5z"/>' +
+    '<path d="M12 6.5v13"/>' +
+    '<circle cx="18.5" cy="16.5" r="2.5"/><path d="m20.2 18.2 1.6 1.6"/>',
+  ),
+  // 我的收藏：书签 + 星标，表达已收藏的知识
+  'wiki-favorite': wrap(
+    '<path d="M6 3h12v18l-6-4-6 4z"/>' +
+    '<path d="m12 7 1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z"/>',
+  ),
   // 我的页菜单
   scan: wrap('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/>'),
   profile: wrap('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>'),
   cache: wrap('<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/>'),
   about: wrap('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+  // 主题模式：明暗对比圆（左明右暗），表达浅色/深色/跟随系统的主题设置
+  theme: wrap(
+    '<circle cx="12" cy="12" r="9" stroke-width="2"/>' +
+    '<path d="M12 3a9 9 0 0 0 0 18z" fill="#fff" stroke="none"/>',
+    2,
+  ),
   logout: wrap('<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
+  // 社区论坛：两个对话气泡重叠，表达交流讨论
+  forum: wrap(
+    '<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-1-2V7a2 2 0 0 1 2-2z"/>' +
+    '<path d="M8 9h7M8 12h5"/>',
+    2,
+  ),
+  // 论坛底部导航：三个统一线性图标（社区/消息/我的），配 currentColor 跟随主题与选中态
+  'tab-community': wrap('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>'),
+  'tab-message': wrap(
+    '<path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/>' +
+    '<path d="M8 9h8M8 12h5"/>',
+  ),
+  'tab-mine': wrap('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/>'),
+  // 社区我的：积分明细=清单、积分排行=奖杯、等级=盾牌星、抽奖兑换=礼物
+  'forum-points': wrap('<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/><path d="m3.5 5.5 1 1 1.5-2"/>'),
+  'forum-ranking': wrap(
+    '<path d="M8 4h8v4a4 4 0 0 1-8 0z"/>' +
+    '<path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/>' +
+    '<path d="M12 12v4M9 20h6M10 16h4"/>',
+  ),
+  'forum-levels': wrap(
+    '<path d="M12 3 5 6v6c0 4.4 3 7.4 7 9 4-1.6 7-4.6 7-9V6z"/>' +
+    '<path d="m12 8 1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z"/>',
+  ),
+  'forum-rewards': wrap(
+    '<rect x="3" y="9" width="18" height="11" rx="1"/><path d="M3 13h18M12 9v11"/>' +
+    '<path d="M12 9C9 9 7 8 7 6a2 2 0 0 1 4 0c0 1.5 1 3 1 3zM12 9c3 0 5-1 5-3a2 2 0 0 0-4 0c0 1.5-1 3-1 3z"/>',
+  ),
   /** 兜底图标：未知功能统一用圆圈加号 */
   default: wrap('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
 }

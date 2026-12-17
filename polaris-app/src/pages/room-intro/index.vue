@@ -1,5 +1,6 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
+    <AppNavbar title="会议室简介" />
     <view v-if="loading" class="state">加载中…</view>
     <view v-else-if="!room" class="state">未找到会议室信息</view>
     <template v-else>
@@ -18,7 +19,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fetchMeetingDicts, fetchRooms, type DictItem, type RoomMeta } from '@/services/meeting-api'
@@ -69,17 +72,17 @@ const deviceText = computed(() => {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f6f8; padding: 24rpx; }
+.page { min-height: 100vh; background:var(--bg-page); padding: 24rpx; }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx 24rpx;
-  font-size: 26rpx; color: #9ca3af;
+  font-size: 26rpx; color:var(--text-5);
 }
-.card { background: #fff; border-radius: 16rpx; padding: 28rpx; }
-.intro-title { font-size: 34rpx; font-weight: 600; color: #111827; margin-bottom: 20rpx; }
-.intro-title text { font-size: 24rpx; font-weight: 400; color: #9ca3af; }
-.kv { display: flex; gap: 20rpx; padding: 16rpx 0; border-bottom: 2rpx solid #f5f6f8; font-size: 26rpx; }
-.k { flex: 0 0 120rpx; color: #9ca3af; }
-.v { flex: 1; color: #374151; }
-.remark { margin-top: 20rpx; font-size: 26rpx; color: #4b5563; line-height: 1.6; white-space: pre-wrap; }
+.card { background:var(--bg-card); border-radius:16rpx; padding: 28rpx; }
+.intro-title { font-size: 34rpx; font-weight: 600; color:var(--text-1); margin-bottom: 20rpx; }
+.intro-title text { font-size: 24rpx; font-weight: 400; color:var(--text-5); }
+.kv { display: flex; gap: 20rpx; padding: 16rpx 0; border-bottom:2rpx solid var(--line); font-size: 26rpx; }
+.k { flex: 0 0 120rpx; color:var(--text-5); }
+.v { flex: 1; color:var(--text-2); }
+.remark { margin-top: 20rpx; font-size: 26rpx; color:var(--text-3); line-height: 1.6; white-space: pre-wrap; }
 </style>

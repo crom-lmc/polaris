@@ -30,39 +30,39 @@ defineProps<{ feature: FeatureDef }>()
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f6f8; padding-bottom: 28rpx; }
+.page { min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .hero {
   display: flex; flex-direction: column; align-items: center;
-  background: linear-gradient(135deg, #2f54eb 0%, #1d39c4 100%);
-  padding: 90rpx 40rpx 80rpx; color: #fff;
+  background:linear-gradient(135deg, #2f54eb 0%, #1d39c4 100%);
+  padding: 90rpx 40rpx 80rpx; color:#fff;
 }
 .scan-frame {
   position: relative; width: 200rpx; height: 200rpx;
   display: flex; align-items: center; justify-content: center;
 }
-.corner { position: absolute; width: 44rpx; height: 44rpx; border: 6rpx solid rgba(255,255,255,0.9); }
-.tl { top: 0; left: 0; border-right: none; border-bottom: none; border-top-left-radius: 12rpx; }
-.tr { top: 0; right: 0; border-left: none; border-bottom: none; border-top-right-radius: 12rpx; }
-.bl { bottom: 0; left: 0; border-right: none; border-top: none; border-bottom-left-radius: 12rpx; }
-.br { bottom: 0; right: 0; border-left: none; border-top: none; border-bottom-right-radius: 12rpx; }
+.corner { position: absolute; width: 44rpx; height: 44rpx; border:6rpx solid rgba(255,255,255,0.9); }
+.tl { top: 0; left: 0; border-right:none; border-bottom:none; border-top-left-radius:12rpx; }
+.tr { top: 0; right: 0; border-left:none; border-bottom:none; border-top-right-radius:12rpx; }
+.bl { bottom: 0; left: 0; border-right:none; border-top:none; border-bottom-left-radius:12rpx; }
+.br { bottom: 0; right: 0; border-left:none; border-top:none; border-bottom-right-radius:12rpx; }
 .scan-mark { font-size: 76rpx; font-weight: 700; opacity: 0.92; }
 .hero-title { margin-top: 32rpx; font-size: 38rpx; font-weight: 600; }
 .hero-sub { margin-top: 12rpx; font-size: 24rpx; opacity: 0.82; }
 
 .card {
-  margin: 28rpx; background: #fff; border-radius: 20rpx; padding: 32rpx 28rpx;
+  margin: 28rpx; background:var(--bg-card); border-radius:20rpx; padding: 32rpx 28rpx;
   box-shadow: 0 6rpx 24rpx rgba(0,0,0,0.04);
 }
-.card-head { font-size: 28rpx; font-weight: 600; color: #111827; margin-bottom: 20rpx; }
-.step { display: flex; align-items: center; padding: 18rpx 0; border-bottom: 2rpx solid #f5f6f8; }
-.step:last-child { border-bottom: none; }
+.card-head { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 20rpx; }
+.step { display: flex; align-items: center; padding: 18rpx 0; border-bottom:2rpx solid var(--line); }
+.step:last-child { border-bottom:none; }
 .step-no {
-  width: 40rpx; height: 40rpx; border-radius: 50%; background: #eef2ff; color: #2f54eb;
+  width: 40rpx; height: 40rpx; border-radius:50%; background:var(--tint-brand); color:#2f54eb;
   font-size: 22rpx; font-weight: 600; text-align: center; line-height: 40rpx; margin-right: 20rpx;
 }
-.step-text { flex: 1; font-size: 26rpx; color: #4b5563; line-height: 1.5; }
+.step-text { flex: 1; font-size: 26rpx; color:var(--text-3); line-height: 1.5; }
 .notice {
-  text-align: center; font-size: 22rpx; color: #9ca3af;
+  text-align: center; font-size: 22rpx; color:var(--text-5);
   padding: 8rpx 40rpx 32rpx; line-height: 1.6;
 }
 </style>

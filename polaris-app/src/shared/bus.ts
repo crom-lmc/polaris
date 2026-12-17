@@ -37,3 +37,7 @@ export const EV_DEEPLINK = 'deeplink'
 export const EV_APPROVAL_CHANGED = 'approval-changed'
 /** 会议室预定成功后通知档期列表刷新（载荷为会议室 ID） */
 export const EV_BOOKING_CHANGED = 'booking-changed'
+/** 知识详情收藏/点赞后通知浏览/收藏列表刷新（载荷为知识 ID） */
+export const EV_WIKI_CHANGED = 'wiki-changed'
+/** 社区发帖/草稿变更后通知列表刷新 */
+export const EV_FORUM_CHANGED = 'forum-changed'

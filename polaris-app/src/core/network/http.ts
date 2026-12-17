@@ -25,7 +25,7 @@ export interface HttpResponse<T> {
 
 export interface RequestOptions {
   url: string
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
   data?: Record<string, unknown> | unknown[] | string
   header?: Record<string, string>
   /** 原始响应（不解 R 壳），OAuth /token 用 */
@@ -40,7 +40,8 @@ export function request<T = unknown>(opts: RequestOptions): Promise<HttpResponse
   return new Promise((resolve, reject) => {
     uni.request({
       url: fullUrl,
-      method,
+      // uni 类型定义未列 PATCH，但运行时（H5/App）均支持；后端通知已读等接口用 PATCH。
+      method: method as 'GET',
       data,
       header: {
         'Content-Type': 'application/json',

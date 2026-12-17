@@ -97,7 +97,7 @@
       @confirm="onAssetPicked"
     />
 
-    <FeatureRecordList v-if="tab === 'records'" ref="recordList" :feature="localFeature" sticky-top="92rpx" />
+    <FeatureRecordList v-if="tab === 'records'" ref="recordList" :feature="localFeature" sticky-top="calc(var(--nav-total-height) + 92rpx)" />
   </view>
 </template>
 
@@ -262,54 +262,54 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: 28rpx; }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .page-form { padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
 .tabs {
-  position: -webkit-sticky; position: sticky; top: 0; z-index: 20;
+  position: -webkit-sticky; position: sticky; top: var(--nav-total-height); z-index: 20;
   display: flex; height: 92rpx; box-sizing: border-box;
-  background: #fff; border-bottom: 2rpx solid #eef0f4;
+  background:var(--bg-card); border-bottom:2rpx solid var(--line);
 }
-.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 30rpx; color: #6b7280; position: relative; }
-.tab.active { color: #2f54eb; font-weight: 600; }
+.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 30rpx; color:var(--text-4); position: relative; }
+.tab.active { color:#2f54eb; font-weight: 600; }
 .tab.active::after {
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
-  height: 4rpx; border-radius: 4rpx; background: #2f54eb;
+  height: 4rpx; border-radius:4rpx; background:#2f54eb;
 }
 
 .form-card {
-  margin: 28rpx; background: #fff; border-radius: 20rpx; padding: 32rpx 28rpx;
+  margin: 28rpx; background:var(--bg-card); border-radius:20rpx; padding: 32rpx 28rpx;
   box-shadow: 0 6rpx 24rpx rgba(0,0,0,0.04);
 }
-.form-title { font-size: 30rpx; font-weight: 600; color: #111827; margin-bottom: 12rpx; }
+.form-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
 .field { margin-top: 28rpx; }
 .field.column { display: block; }
-.label { display: block; font-size: 26rpx; color: #4b5563; margin-bottom: 14rpx; }
-.req { color: #cf1322; }
+.label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 14rpx; }
+.req { color:#cf1322; }
 .control {
   width: 100%; min-height: 80rpx; box-sizing: border-box;
-  background: #f8f9fb; border: 2rpx solid #eef0f4; border-radius: 12rpx;
-  padding: 18rpx 20rpx; font-size: 28rpx; color: #111827;
+  background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
+  padding: 18rpx 20rpx; font-size: 28rpx; color:var(--text-1);
 }
 .textarea { min-height: 160rpx; line-height: 1.6; }
 .static-control { display: flex; align-items: center; }
 .picker-control { display: flex; align-items: center; justify-content: space-between; }
-.arrow { color: #9ca3af; font-size: 26rpx; }
-.ph { color: #9ca3af; }
+.arrow { color:var(--text-5); font-size: 26rpx; }
+.ph { color:var(--text-5); }
 .asset-trigger {
   min-height: 80rpx; box-sizing: border-box;
-  background: #f8f9fb; border: 2rpx solid #eef0f4; border-radius: 12rpx;
+  background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
   padding: 18rpx 20rpx;
 }
-.asset-value { flex: 1; font-size: 28rpx; color: #111827; line-height: 1.5; }
+.asset-value { flex: 1; font-size: 28rpx; color:var(--text-1); line-height: 1.5; }
 .other-input { margin-top: 14rpx; }
 
 .form-footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   padding: 20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: #fff; box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
+  background:var(--bg-card); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
 }
 .submit {
-  height: 88rpx; border-radius: 44rpx; background: #2f54eb; color: #fff;
+  height: 88rpx; border-radius:44rpx; background:#2f54eb; color:#fff;
   font-size: 30rpx; font-weight: 600; display: flex; align-items: center; justify-content: center;
 }
 .submit.disabled { opacity: 0.6; }

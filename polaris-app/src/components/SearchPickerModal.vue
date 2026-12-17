@@ -142,56 +142,56 @@ function close() {
 .picker-mask {
   position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 100;
   display: flex; align-items: flex-end; justify-content: center;
-  background: rgba(15, 23, 42, 0.45);
+  background:rgba(15, 23, 42, 0.45);
 }
 .picker-sheet {
   width: 100%; max-height: 86vh; box-sizing: border-box;
   display: flex; flex-direction: column;
-  background: #fff; border-radius: 28rpx 28rpx 0 0;
+  background:var(--bg-card); border-radius:28rpx 28rpx 0 0;
   padding: 28rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
 }
 .picker-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22rpx; }
-.picker-title { font-size: 32rpx; font-weight: 600; color: #111827; }
-.picker-close { font-size: 44rpx; line-height: 44rpx; color: #9ca3af; padding: 0 8rpx; }
+.picker-title { font-size: 32rpx; font-weight: 600; color:var(--text-1); }
+.picker-close { font-size: 44rpx; line-height: 44rpx; color:var(--text-5); padding: 0 8rpx; }
 
 .picker-search { display: flex; align-items: center; gap: 16rpx; }
 .picker-input {
   flex: 1; min-height: 76rpx; box-sizing: border-box;
-  background: #f8f9fb; border: 2rpx solid #eef0f4; border-radius: 38rpx;
-  padding: 14rpx 24rpx; font-size: 27rpx; color: #111827;
+  background:var(--bg-soft); border:2rpx solid var(--line); border-radius:38rpx;
+  padding: 14rpx 24rpx; font-size: 27rpx; color:var(--text-1);
 }
-.ph { color: #9ca3af; }
-.picker-search-btn { color: #2f54eb; font-size: 27rpx; font-weight: 600; white-space: nowrap; padding: 0 6rpx; }
+.ph { color:var(--text-5); }
+.picker-search-btn { color:#2f54eb; font-size: 27rpx; font-weight: 600; white-space: nowrap; padding: 0 6rpx; }
 .picker-filters { display: flex; gap: 14rpx; margin-top: 18rpx; }
 .picker-filter {
-  font-size: 24rpx; color: #6b7280; padding: 10rpx 24rpx;
-  border: 2rpx solid #e5e7eb; border-radius: 26rpx;
+  font-size: 24rpx; color:var(--text-4); padding: 10rpx 24rpx;
+  border:2rpx solid var(--line); border-radius:26rpx;
 }
 .picker-filter.active {
-  color: #2f54eb; border-color: #adc6ff; background: #f0f5ff; font-weight: 600;
+  color:#2f54eb; border-color:var(--line-brand); background:var(--tint-brand); font-weight: 600;
 }
 
 .picker-list { flex: 1; min-height: 200rpx; max-height: 52vh; margin-top: 20rpx; }
 .picker-state {
   min-height: 240rpx; display: flex; align-items: center; justify-content: center;
-  font-size: 25rpx; color: #9ca3af; text-align: center;
+  font-size: 25rpx; color:var(--text-5); text-align: center;
 }
 .picker-item {
   display: flex; align-items: center; gap: 16rpx;
   padding: 20rpx; margin-bottom: 12rpx;
-  border: 2rpx solid #eef0f4; border-radius: 14rpx; background: #fff;
+  border:2rpx solid var(--line); border-radius:14rpx; background:var(--bg-card);
 }
-.picker-item.picked { border-color: #2f54eb; background: #f0f5ff; }
+.picker-item.picked { border-color:#2f54eb; background:var(--tint-brand); }
 .picker-item-main { flex: 1; min-width: 0; }
-.picker-item-title { font-size: 27rpx; color: #1f2937; font-weight: 600; line-height: 1.4; }
-.picker-item-sub { font-size: 22rpx; color: #9ca3af; margin-top: 8rpx; line-height: 1.5; }
-.picker-check { width: 40rpx; text-align: right; color: #2f54eb; font-size: 30rpx; font-weight: 600; }
+.picker-item-title { font-size: 27rpx; color:var(--text-1b); font-weight: 600; line-height: 1.4; }
+.picker-item-sub { font-size: 22rpx; color:var(--text-5); margin-top: 8rpx; line-height: 1.5; }
+.picker-check { width: 40rpx; text-align: right; color:#2f54eb; font-size: 30rpx; font-weight: 600; }
 
 .picker-footer {
   display: flex; align-items: center; justify-content: flex-end; gap: 20rpx;
-  padding-top: 20rpx; border-top: 2rpx solid #f3f4f6;
+  padding-top: 20rpx; border-top:2rpx solid var(--line);
 }
-.picker-cancel, .picker-confirm { font-size: 27rpx; padding: 16rpx 28rpx; border-radius: 36rpx; }
-.picker-cancel { color: #6b7280; background: #f3f4f6; }
-.picker-confirm { color: #fff; background: #2f54eb; font-weight: 600; }
+.picker-cancel, .picker-confirm { font-size: 27rpx; padding: 16rpx 28rpx; border-radius:36rpx; }
+.picker-cancel { color:var(--text-4); background:var(--bg-fill); }
+.picker-confirm { color:#fff; background:#2f54eb; font-weight: 600; }
 </style>

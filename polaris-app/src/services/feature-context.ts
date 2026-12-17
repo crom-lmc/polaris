@@ -12,6 +12,8 @@ import {
   loadExpenseTypes,
   loadLeaveTypes,
   loadServiceCatalog,
+  fetchMyEmployeeProfile,
+  type CurrentEmployeeProfile,
   type DictOption,
   type ExpenseProfile,
   type ServiceCatalog,
@@ -26,6 +28,8 @@ export interface FeatureContext {
   expenseProfile: ExpenseProfile | null
   /** 服务工单提交所需的目录 */
   serviceCatalog: ServiceCatalog | null
+  /** 当前登录人档案：给申请人/申请部门等只读字段自动带出 */
+  myProfile: CurrentEmployeeProfile | null
   loading: Ref<boolean>
   error: Ref<string>
 }
@@ -44,6 +48,7 @@ export function useFeatureContext(feature: FeatureDef): FeatureContext {
     filters: null,
     expenseProfile: null,
     serviceCatalog: null,
+    myProfile: null,
     loading: ref(true),
     error: ref(''),
   }
@@ -77,9 +82,15 @@ export async function loadFeatureContext(feature: FeatureDef, ctx: FeatureContex
   if (feature.dynamicFilters === 'serviceCategories' || feature.fields.some((f) => f.dynamic === 'serviceItems')) {
     tasks.push(loadServiceCatalog().then((c) => {
       ctx.serviceCatalog = c
+      // 分类 value 为编码(IT/AD/HR)、label 为中文，与后端字典及 PC 端 CATEGORY_CODE 一致
+      ctx.options.serviceCategory = c.categories.map((i) => ({ value: i.value, label: i.label }))
       ctx.options.itemCode = c.items.map((i) => ({ value: i.value, label: i.label }))
       ctx.filters = [{ value: '', label: '全部' }, ...c.categories.map((i) => ({ value: i.value, label: i.label }))]
     }))
+  }
+  // 存在自动带出字段（申请人/申请部门）时加载当前登录人档案，失败时用账号名兜底，不阻断表单
+  if (feature.fields.some((f) => f.autoFrom)) {
+    tasks.push(fetchMyEmployeeProfile().then((p) => { ctx.myProfile = p }).catch(() => { /* 提交时后端按身份兜底 */ }))
   }
 
   const results = await Promise.allSettled(tasks)

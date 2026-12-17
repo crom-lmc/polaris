@@ -9,9 +9,9 @@
  *   ExpenseSave / TicketSaveRequest）；字典 value 用编码（ANNUAL/TRAVEL/IT-01…）。
  * - `dynamic` / `dynamicFilters` 标记的选项在组件挂载时由后端字典覆盖，静态表仅作兜底。
  */
-export type FeatureMode = 'form' | 'info' | 'attendance' | 'punch' | 'booking' | 'faq' | 'asset-use' | 'asset-transfer' | 'coming'
+export type FeatureMode = 'form' | 'info' | 'attendance' | 'punch' | 'booking' | 'my-booking' | 'faq' | 'asset-use' | 'asset-transfer' | 'wiki' | 'forum' | 'coming'
 export type InfoKind = 'payslip' | 'contacts' | 'asset'
-export type FieldType = 'text' | 'textarea' | 'number' | 'date' | 'time' | 'select'
+export type FieldType = 'text' | 'textarea' | 'richtext' | 'attachment' | 'number' | 'date' | 'datetime' | 'time' | 'select'
 /** 动态字典来源标识，组件据此调用 business-api 加载真实选项 */
 export type DynamicKey = 'leaveTypes' | 'expenseTypes' | 'serviceItems' | 'serviceCategories'
 
@@ -30,8 +30,16 @@ export interface FormField {
   defaultValue?: string
   /** 需要后端字典覆盖时标记来源 */
   dynamic?: DynamicKey
+  /** 只读字段：由登录人信息自动带出，用户不可编辑 */
+  readonly?: boolean
+  /** 自动带出来源：当前登录人姓名 / 所属部门 */
+  autoFrom?: 'myName' | 'myDept'
   /** 与后续同组字段并排展示（如日期 + 时刻合并为「开始时间」一行） */
   group?: string
+  /** 联动父字段：本字段选项随父字段值过滤（如服务事项随服务分类） */
+  cascadeFrom?: string
+  /** 由某字段变化自动带出（如紧急程度 → 期望完成时间） */
+  autoFromField?: string
 }
 
 export interface FeatureFilter {
@@ -50,6 +58,8 @@ export interface FeatureDef {
   fields: FormField[]
   filters: FeatureFilter[]
   infoKind?: InfoKind
+  /** wiki 模式子类型：browse=知识浏览 / favorite=我的收藏 */
+  wikiMode?: 'browse' | 'favorite'
   /** 搜索框提示语，按业务区分；未配置时用组件默认值兜底 */
   searchHint?: string
   /** 走真实后端接口（6 个自助功能）；未标记则用本地演示数据 */
@@ -72,6 +82,8 @@ export const FEATURE_GROUPS = [
   '北极星会·会议管理',
   '北极星仓·资产中心',
   '北极星驿·服务台',
+  '北极星卷·知识库',
+  '北极星空·员工社区',
   '常用工具',
 ] as const
 
@@ -238,6 +250,18 @@ export const features: FeatureDef[] = [
     filters: [],
   },
   {
+    code: 'my-booking',
+    name: '我的预约',
+    group: '北极星会·会议管理',
+    mark: '预',
+    color: '#722ed1',
+    mode: 'my-booking',
+    api: true,
+    formTitle: '我的预约',
+    fields: [],
+    filters: [],
+  },
+  {
     code: 'asset',
     name: '我的资产',
     group: '北极星仓·资产中心',
@@ -290,8 +314,16 @@ export const features: FeatureDef[] = [
     dynamicFilters: 'serviceCategories',
     fields: [
       {
+        key: 'serviceCategory', label: '服务分类', type: 'select', required: true,
+        dynamic: 'serviceCategories', defaultValue: 'IT',
+        options: [
+          { label: 'IT 服务', value: 'IT' }, { label: '行政服务', value: 'AD' },
+          { label: 'HR 服务', value: 'HR' },
+        ],
+      },
+      {
         key: 'itemCode', label: '服务事项', type: 'select', required: true,
-        dynamic: 'serviceItems', defaultValue: 'IT-01',
+        dynamic: 'serviceItems', defaultValue: 'IT-01', cascadeFrom: 'serviceCategory',
         options: [
           { label: '账号开通', value: 'IT-01' }, { label: '权限变更', value: 'IT-02' },
           { label: '设备报修', value: 'IT-03' }, { label: '网络故障', value: 'IT-04' },
@@ -304,7 +336,20 @@ export const features: FeatureDef[] = [
           { label: '低', value: 'LOW' }, { label: '普通', value: 'NORMAL' }, { label: '紧急', value: 'HIGH' },
         ],
       },
-      { key: 'description', label: '问题描述', type: 'textarea', required: true, placeholder: '请描述问题现象与期望' },
+      {
+        key: 'expectDate', label: '期望完成时间', type: 'datetime', autoFromField: 'urgency',
+        placeholder: '选择紧急程度后自动带出，可手动修改（精确到分钟）',
+      },
+      { key: 'applicantName', label: '申请人', type: 'text', readonly: true, autoFrom: 'myName', placeholder: '自动带出登录人' },
+      { key: 'deptName', label: '申请部门', type: 'text', readonly: true, autoFrom: 'myDept', placeholder: '自动带出登录人所属部门' },
+      {
+        key: 'description', label: '问题描述', type: 'richtext', required: true,
+        placeholder: '请描述问题现象与期望，支持加粗/列表/插图',
+      },
+      {
+        key: 'attachments', label: '附件', type: 'attachment',
+        placeholder: '图片会插入正文，文档随工单保存并在处理记录中展示',
+      },
     ],
     filters: [
       ALL,
@@ -322,6 +367,47 @@ export const features: FeatureDef[] = [
     api: true,
     formTitle: 'FAQ 知识',
     searchHint: '搜索问题关键词，如 VPN、报销、门禁',
+    fields: [],
+    filters: [],
+  },
+  {
+    code: 'wiki-browse',
+    name: '知识浏览',
+    group: '北极星卷·知识库',
+    mark: '识',
+    color: '#2f54eb',
+    mode: 'wiki',
+    wikiMode: 'browse',
+    api: true,
+    formTitle: '知识浏览',
+    searchHint: '搜索标题或摘要',
+    fields: [],
+    filters: [],
+  },
+  {
+    code: 'wiki-favorite',
+    name: '我的收藏',
+    group: '北极星卷·知识库',
+    mark: '藏',
+    color: '#722ed1',
+    mode: 'wiki',
+    wikiMode: 'favorite',
+    api: true,
+    formTitle: '我的收藏',
+    searchHint: '搜索知识标题',
+    fields: [],
+    filters: [],
+  },
+  {
+    code: 'forum',
+    name: '社区论坛',
+    // 员工社区是独立应用（PC 应用中心「北极星空·员工社区」），不并入知识库分组
+    group: '北极星空·员工社区',
+    mark: '社',
+    color: '#13a8a8',
+    mode: 'forum',
+    api: true,
+    formTitle: '员工社区',
     fields: [],
     filters: [],
   },

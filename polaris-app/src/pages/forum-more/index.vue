@@ -1,0 +1,298 @@
+<template>
+  <view class="page" :class="themeClass">
+    <AppNavbar :title="titleOf(type)" />
+    <view class="fmr-body">
+      <view v-if="loading" class="fmr-state">加载中…</view>
+
+      <!-- 我的帖子 / 我的收藏 -->
+      <template v-else-if="type === 'threads' || type === 'favorites'">
+        <view v-if="!(type === 'threads' ? myThreads : myFavorites).length" class="fmr-state">
+          {{ type === 'threads' ? '还没有发过帖子' : '还没有收藏帖子' }}
+        </view>
+        <view v-else class="fmr-list">
+          <view
+            v-for="t in (type === 'threads' ? myThreads : myFavorites)"
+            :key="t.id"
+            class="fmr-row"
+            @tap="openThread(t.id)"
+          >
+            <view class="fmr-row-main">
+              <text class="fmr-row-title">{{ t.title }}</text>
+              <text class="fmr-row-sub">
+                {{ type === 'threads' ? forumTime(t.createdAt) : (t.author?.name || '') }} · {{ t.replies || 0 }} 回复
+              </text>
+            </view>
+            <text class="fmr-delta">›</text>
+          </view>
+        </view>
+      </template>
+
+      <!-- 草稿箱 -->
+      <template v-else-if="type === 'drafts'">
+        <view v-if="!myDrafts.length" class="fmr-state">草稿箱是空的</view>
+        <view v-else class="fmr-list">
+          <view v-for="d in myDrafts" :key="d.id" class="fmr-row" @tap="openDraft(d.id)">
+            <view class="fmr-row-main">
+              <text class="fmr-row-title">{{ d.title || '（无标题草稿）' }}</text>
+              <text class="fmr-row-sub">{{ forumTime(d.updatedAt) }} · {{ forumPlainText(d.content).slice(0, 30) }}</text>
+            </view>
+            <text class="fmr-row-action" @tap.stop="publishDraft(d)">发布</text>
+          </view>
+        </view>
+      </template>
+
+      <!-- 我的徽章 -->
+      <template v-else-if="type === 'badges'">
+        <view v-if="!myBadges.length" class="fmr-state">还没有获得徽章</view>
+        <view v-else class="fmr-list">
+          <view v-for="b in myBadges" :key="b.id" class="fmr-row">
+            <view class="fmr-row-main">
+              <text class="fmr-row-title">{{ b.name }}</text>
+              <text class="fmr-row-sub">{{ b.awarded ? `已获得 · ${forumTime(b.awardedAt)}` : `进度 ${b.currentValue || 0}/${b.threshold}` }}</text>
+            </view>
+          </view>
+        </view>
+      </template>
+
+      <!-- 积分明细 -->
+      <template v-else-if="type === 'points'">
+        <view v-if="!logs.length" class="fmr-state">暂无积分明细</view>
+        <view v-else class="fmr-list">
+          <view v-for="l in logs" :key="l.id" class="fmr-row">
+            <view class="fmr-row-main">
+              <text class="fmr-row-title">{{ l.remark || l.bizType }}</text>
+              <text class="fmr-row-sub">{{ forumTime(l.createdAt) }} · 余额 {{ l.balance }}</text>
+            </view>
+            <text class="fmr-delta" :class="{ plus: l.changePoints > 0 }">{{ l.changePoints > 0 ? '+' : '' }}{{ l.changePoints }}</text>
+          </view>
+        </view>
+      </template>
+
+      <!-- 积分排行 -->
+      <template v-else-if="type === 'ranking'">
+        <view v-if="!ranking.length" class="fmr-state">暂无排行数据</view>
+        <view v-else class="fmr-list">
+          <view v-for="(m, i) in ranking" :key="m.accountId" class="fmr-row" @tap="openMember(m.accountId)">
+            <text class="fmr-rank" :class="{ top: i < 3 }">{{ i + 1 }}</text>
+            <view class="fmr-row-main">
+              <text class="fmr-row-title">{{ m.nickname || m.displayName || m.name || m.username }}</text>
+              <text class="fmr-row-sub">{{ m.levelName || '社区成员' }}</text>
+            </view>
+            <text class="fmr-delta plus">{{ m.points }}</text>
+          </view>
+        </view>
+      </template>
+
+      <!-- 等级 -->
+      <template v-else-if="type === 'levels'">
+        <view v-if="route" class="fmr-level-card">
+          <text class="fmr-level-name">{{ route.currentLevelName }} · Lv.{{ route.currentLevel }}</text>
+          <text class="fmr-level-sub">累计经验 {{ route.totalExperience }}<template v-if="route.nextLevel"> · 距{{ route.nextLevelName }}还差 {{ route.experienceToNext }}</template></text>
+          <view class="fmr-progress"><view class="fmr-progress-in" :style="{ width: route.progress + '%' }" /></view>
+        </view>
+        <view v-if="route?.levels?.length" class="fmr-list">
+          <view v-for="lv in route.levels" :key="lv.levelNo" class="fmr-row">
+            <text class="fmr-rank">Lv{{ lv.levelNo }}</text>
+            <view class="fmr-row-main">
+              <text class="fmr-row-title">{{ lv.name }}</text>
+              <text class="fmr-row-sub">{{ lv.description || lv.privileges }}</text>
+            </view>
+            <text class="fmr-row-sub">{{ lv.minExperience }} 经验</text>
+          </view>
+        </view>
+      </template>
+
+      <!-- 抽奖兑换 -->
+      <template v-else-if="type === 'rewards'">
+        <view v-if="!featureEnabled" class="fmr-state">抽奖与兑换功能暂未开放</view>
+        <template v-else>
+          <view class="fmr-reward-card">
+            <text class="fmr-reward-title">积分抽奖</text>
+            <text class="fmr-reward-sub">每次消耗 {{ config?.lotteryCost || 0 }} 积分，今日剩余 {{ remaining }} 次</text>
+            <text class="fmr-btn primary" @tap="doDraw">{{ drawing ? '抽奖中…' : '立即抽奖' }}</text>
+            <view v-if="drawResult" class="fmr-draw-result">🎉 恭喜抽中：{{ drawResult.prize?.name }}</view>
+          </view>
+          <view class="fmr-head">积分兑换</view>
+          <view v-if="!config?.gifts?.length" class="fmr-state">暂无可兑换礼品</view>
+          <view v-else class="fmr-list">
+            <view v-for="g in config.gifts" :key="g.id" class="fmr-row">
+              <view class="fmr-row-main">
+                <text class="fmr-row-title">{{ g.name }}</text>
+                <text class="fmr-row-sub">{{ g.points }} 积分 · 库存 {{ g.stock }}</text>
+              </view>
+              <text class="fmr-btn" @tap="doExchange(g)">兑换</text>
+            </view>
+          </view>
+          <view class="fmr-head">我的兑换</view>
+          <view v-if="!exchanges.length" class="fmr-state">暂无兑换记录</view>
+          <view v-else class="fmr-list">
+            <view v-for="e in exchanges" :key="e.id" class="fmr-row">
+              <view class="fmr-row-main">
+                <text class="fmr-row-title">{{ e.giftName }}</text>
+                <text class="fmr-row-sub">{{ forumTime(e.createdAt) }} · {{ statusText(e.status) }}</text>
+              </view>
+              <text class="fmr-row-sub">-{{ e.points }}</text>
+            </view>
+          </view>
+        </template>
+      </template>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+import {
+  fetchForumMe, fetchForumMemberThreads, fetchForumFavorites, fetchForumDrafts, fetchForumBadges,
+  publishForumDraft, fetchForumPointsSummary, fetchForumPointsRanking, fetchForumLevelRoute,
+  fetchForumFeatureFlags, fetchForumRewardConfig, forumDrawLottery, forumExchangeGift,
+  fetchForumMyExchanges, forumTime, forumPlainText,
+  type PointLogVO, type MemberVO, type LevelRouteVO, type ForumRewardConfig,
+  type PrizeVO, type GiftVO, type ForumExchangeRecord,
+  type ThreadVO, type ForumDraftVO, type ForumBadgeVO,
+} from '@/services/forum-api'
+import { emit, EV_FORUM_CHANGED } from '@/shared/bus'
+
+const type = ref('points')
+const loading = ref(true)
+const logs = ref<PointLogVO[]>([])
+const ranking = ref<MemberVO[]>([])
+const route = ref<LevelRouteVO | null>(null)
+const featureEnabled = ref(false)
+const config = ref<ForumRewardConfig | null>(null)
+const remaining = ref(0)
+const exchanges = ref<ForumExchangeRecord[]>([])
+const drawing = ref(false)
+const drawResult = ref<{ prize: PrizeVO } | null>(null)
+const myThreads = ref<ThreadVO[]>([])
+const myFavorites = ref<ThreadVO[]>([])
+const myDrafts = ref<ForumDraftVO[]>([])
+const myBadges = ref<ForumBadgeVO[]>([])
+
+const titleOf = (t: string) => ({
+  threads: '我的帖子', favorites: '我的收藏', drafts: '草稿箱', badges: '我的徽章',
+  points: '积分明细', ranking: '积分排行', levels: '我的等级', rewards: '抽奖兑换',
+}[t] || '社区')
+const statusText = (s: string) => ({ PENDING_ISSUE: '待发放', SHIPPING: '发放中', ISSUED: '已发放' }[s] || s)
+
+async function load() {
+  loading.value = true
+  try {
+    if (type.value === 'threads') {
+      const me = await fetchForumMe()
+      myThreads.value = me.member?.accountId
+        ? await fetchForumMemberThreads(String(me.member.accountId))
+        : []
+    } else if (type.value === 'favorites') {
+      myFavorites.value = await fetchForumFavorites()
+    } else if (type.value === 'drafts') {
+      myDrafts.value = await fetchForumDrafts()
+    } else if (type.value === 'badges') {
+      myBadges.value = await fetchForumBadges()
+    } else if (type.value === 'points') {
+      const s = await fetchForumPointsSummary()
+      logs.value = s.logs || []
+    } else if (type.value === 'ranking') {
+      ranking.value = await fetchForumPointsRanking(20)
+    } else if (type.value === 'levels') {
+      route.value = await fetchForumLevelRoute()
+    } else if (type.value === 'rewards') {
+      const flags = await fetchForumFeatureFlags()
+      featureEnabled.value = !!(flags?.lotteryEnabled || flags?.exchangeEnabled)
+      if (featureEnabled.value) {
+        const [cfg, summary, ex] = await Promise.all([
+          fetchForumRewardConfig(), fetchForumPointsSummary(), fetchForumMyExchanges(),
+        ])
+        config.value = cfg
+        remaining.value = Number(summary.lotteryRemaining || 0)
+        exchanges.value = ex || []
+      }
+    }
+  } catch { /* 空态 */ } finally { loading.value = false }
+}
+
+async function doDraw() {
+  if (drawing.value) return
+  drawing.value = true
+  try {
+    const res = await forumDrawLottery()
+    drawResult.value = { prize: res.prize }
+    remaining.value = res.remaining ?? Math.max(0, remaining.value - 1)
+    uni.showToast({ title: '抽奖成功', icon: 'success' })
+    const [summary, ex] = await Promise.all([fetchForumPointsSummary(), fetchForumMyExchanges()])
+    remaining.value = Number(summary.lotteryRemaining || 0)
+    exchanges.value = ex || []
+  } catch (e) {
+    uni.showToast({ title: (e as Error)?.message || '抽奖失败', icon: 'none' })
+  } finally { drawing.value = false }
+}
+
+async function doExchange(g: GiftVO) {
+  try {
+    const res = await forumExchangeGift(g.id)
+    uni.showToast({ title: `兑换成功：${res.giftName || g.name}`, icon: 'success' })
+    const ex = await fetchForumMyExchanges()
+    exchanges.value = ex || []
+  } catch (e) {
+    uni.showToast({ title: (e as Error)?.message || '兑换失败', icon: 'none' })
+  }
+}
+
+function openMember(accountId: string) {
+  uni.navigateTo({ url: `/pages/forum-member/index?accountId=${encodeURIComponent(accountId)}` })
+}
+function openThread(id: string) {
+  uni.navigateTo({ url: `/pages/forum-detail/index?id=${encodeURIComponent(id)}` })
+}
+function openDraft(id: string) {
+  uni.navigateTo({ url: `/pages/forum-post/index?draftId=${encodeURIComponent(id)}` })
+}
+async function publishDraft(d: ForumDraftVO) {
+  try {
+    await publishForumDraft(d.id)
+    uni.showToast({ title: '发布成功', icon: 'success' })
+    emit(EV_FORUM_CHANGED, '')
+    myDrafts.value = await fetchForumDrafts()
+  } catch (e) {
+    uni.showToast({ title: (e as Error)?.message || '发布失败', icon: 'none' })
+  }
+}
+
+onLoad((options) => {
+  type.value = String(options?.type || 'points')
+  void load()
+})
+</script>
+
+<style scoped>
+.page { min-height:100vh; background:var(--bg-page); }
+.fmr-body { padding:16rpx 24rpx 60rpx; }
+.fmr-state { text-align:center; padding:80rpx 0; color:var(--text-3); font-size:26rpx; }
+.fmr-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; box-shadow:var(--card-shadow); overflow:hidden; }
+.fmr-row { display:flex; align-items:center; gap:16rpx; padding:24rpx; border-bottom:1rpx solid var(--line); }
+.fmr-row:last-child { border-bottom:none; }
+.fmr-row-main { flex:1; display:flex; flex-direction:column; gap:8rpx; }
+.fmr-row-title { font-size:26rpx; color:var(--text-1); font-weight:500; }
+.fmr-row-sub { font-size:21rpx; color:var(--text-5); }
+.fmr-delta { font-size:26rpx; color:var(--text-2); }
+.fmr-delta.plus { color:var(--success); font-weight:600; }
+.fmr-row-action { font-size:23rpx; color:var(--primary); }
+.fmr-rank { width:56rpx; font-size:26rpx; color:var(--text-3); text-align:center; }
+.fmr-rank.top { color:var(--warning); font-weight:700; }
+.fmr-level-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:30rpx; margin-bottom:20rpx; box-shadow:var(--card-shadow); }
+.fmr-level-name { font-size:34rpx; font-weight:700; color:var(--text-1); }
+.fmr-level-sub { display:block; font-size:23rpx; color:var(--text-3); margin-top:10rpx; }
+.fmr-progress { height:14rpx; background:var(--bg-fill); border-radius:7rpx; margin-top:20rpx; overflow:hidden; }
+.fmr-progress-in { height:100%; background:linear-gradient(90deg,var(--primary),#7a8cff); border-radius:7rpx; }
+.fmr-reward-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:30rpx; box-shadow:var(--card-shadow); }
+.fmr-reward-title { font-size:32rpx; font-weight:700; color:var(--text-1); }
+.fmr-reward-sub { display:block; font-size:23rpx; color:var(--text-3); margin:10rpx 0 22rpx; }
+.fmr-btn { display:inline-block; text-align:center; font-size:23rpx; padding:14rpx 26rpx; border-radius:14rpx; background:var(--bg-soft); color:var(--text-2); border:1rpx solid var(--line); }
+.fmr-btn.primary { background:var(--primary); color:#fff; display:block; border-color:var(--primary); font-weight:600; }
+.fmr-draw-result { margin-top:18rpx; font-size:26rpx; color:var(--warning); font-weight:600; }
+.fmr-head { font-size:28rpx; font-weight:700; color:var(--text-1); margin:28rpx 0 14rpx; padding-left:16rpx; position:relative; }
+.fmr-head::before { content:''; position:absolute; left:0; top:6rpx; bottom:6rpx; width:6rpx; border-radius:3rpx; background:var(--primary); }
+</style>

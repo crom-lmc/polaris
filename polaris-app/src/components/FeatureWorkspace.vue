@@ -53,6 +53,35 @@
               </view>
             </picker>
 
+            <!-- 日期时间（精确到分钟）：日期 + 时刻两个 picker 共用同一值 -->
+            <view v-else-if="field.type === 'datetime'" class="datetime-control">
+              <picker mode="date" :value="datePart(field)" @change="onDateTimePart(field, 'date', $event)">
+                <view class="control picker-control">
+                  <text :class="form[field.key] ? '' : 'ph'">{{ datePart(field) || '选择日期' }}</text>
+                  <text class="arrow">▾</text>
+                </view>
+              </picker>
+              <picker mode="time" :value="timePart(field)" @change="onDateTimePart(field, 'time', $event)">
+                <view class="control picker-control">
+                  <text :class="form[field.key] ? '' : 'ph'">{{ timePart(field) || '选择时间' }}</text>
+                  <text class="arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <RichTextEditor
+              v-else-if="field.type === 'richtext'"
+              :model-value="form[field.key]"
+              :placeholder="field.placeholder || `请输入${field.label}`"
+              @update:model-value="form[field.key] = $event"
+            />
+
+            <AttachmentPicker
+              v-else-if="field.type === 'attachment'"
+              :model-value="parseAttachments(form[field.key])"
+              @update:model-value="form[field.key] = serializeAttachments($event)"
+            />
+
             <textarea
               v-else-if="field.type === 'textarea'"
               class="control textarea"
@@ -64,10 +93,13 @@
             <input
               v-else
               class="control"
+              :class="{ readonly: field.readonly }"
               :type="field.type === 'number' ? 'number' : 'text'"
-              v-model="form[field.key]"
+              :value="form[field.key]"
+              :readonly="!!field.readonly"
               :placeholder="field.placeholder || `请输入${field.label}`"
               placeholder-class="ph"
+              @input="onInput(field, $event)"
             />
           </view>
         </view>
@@ -90,17 +122,21 @@
       </view>
     </view>
 
-    <FeatureRecordList v-else ref="recordList" :feature="localFeature" sticky-top="92rpx" />
+    <FeatureRecordList v-else ref="recordList" :feature="localFeature" sticky-top="calc(var(--nav-total-height) + 92rpx)" />
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, type Ref } from 'vue'
 import FeatureRecordList from '@/components/FeatureRecordList.vue'
-import { submitFeatureRecord, saveDraftFeatureRecord } from '@/services/business-api'
+import RichTextEditor from '@/components/RichTextEditor.vue'
+import AttachmentPicker from '@/components/AttachmentPicker.vue'
+import { submitFeatureRecord, saveDraftFeatureRecord, fetchCurrentAccount, type TicketAttachmentVO } from '@/services/business-api'
+import { richTextHasContent } from '@/services/rich-text'
 import { submitFeatureRecord as submitDemo } from '@/services/demo-features'
 import { loadFeatureContext, useFeatureContext, type FeatureContext } from '@/services/feature-context'
-import { fieldRows, initialForm, optionsOf, rowLabel, type FeatureDef, type FormField } from '@/services/features'
+import { fieldRows, initialForm, optionsOf, rowLabel, type FeatureDef, type FormField, type SelectOption } from '@/services/features'
+import { calcExpectDate } from '@/services/service-sla'
 
 const props = defineProps<{ feature: FeatureDef }>()
 
@@ -119,28 +155,112 @@ const recordList = ref<{ reload: () => void; loadMore: () => void } | null>(null
 const submitting = ref(false)
 const saving = ref(false)
 
+/** 服务分类：中文标签 → 编码（IT/AD/HR），与 PC CATEGORY_CODE 及后端字典一致 */
+const CATEGORY_CODE: Record<string, string> = {
+  'IT 服务': 'IT', '行政服务': 'AD', 'HR 服务': 'HR',
+  IT: 'IT', AD: 'AD', HR: 'HR',
+}
+function categoryCodeOf(value: string): string {
+  return CATEGORY_CODE[value] || value || ''
+}
+
+/** 附件控件在表单里以 JSON 字符串保存，提交时由 business-api 转成 fileIds。 */
+function parseAttachments(raw?: string): TicketAttachmentVO[] {
+  if (!raw) return []
+  try {
+    const rows = JSON.parse(raw) as TicketAttachmentVO[]
+    return Array.isArray(rows) ? rows : []
+  } catch {
+    return []
+  }
+}
+function serializeAttachments(rows: TicketAttachmentVO[]): string {
+  return JSON.stringify(rows || [])
+}
+
+/** 字段的实际选项：带 cascadeFrom 的按父字段编码前缀过滤（如 IT → IT-xx） */
+function effectiveOptions(field: FormField): SelectOption[] {
+  const all = optionsOf(field)
+  if (!field.cascadeFrom) return all
+  const parentCode = categoryCodeOf(form.value[field.cascadeFrom] || '')
+  if (!parentCode) return []
+  return all.filter((o) => String(o.value).toLowerCase().startsWith(`${parentCode.toLowerCase()}-`))
+}
+
 function optionLabels(field: FormField): string[] {
-  return optionsOf(field).map((o) => o.label)
+  return effectiveOptions(field).map((o) => o.label)
 }
 function optionLabelOf(field: FormField): string {
-  const hit = optionsOf(field).find((o) => o.value === form.value[field.key])
+  const hit = effectiveOptions(field).find((o) => o.value === form.value[field.key])
   return hit ? hit.label : ''
 }
 function optionIndex(field: FormField): number {
   const value = form.value[field.key]
-  const idx = optionsOf(field).findIndex((o) => o.value === value)
+  const opts = effectiveOptions(field)
+  const idx = opts.findIndex((o) => o.value === value)
   return idx < 0 ? 0 : idx
+}
+
+/** 期望完成时间：按紧急程度自动带出（用户未手改时） */
+let expectManuallyTouched = false
+function autoFillExpect(): void {
+  if (expectManuallyTouched) return
+  const expectField = localFeature.fields.find((f) => f.autoFromField === 'urgency')
+  if (!expectField) return
+  form.value[expectField.key] = calcExpectDate(form.value.urgency || 'NORMAL')
 }
 
 function onSelect(field: FormField, e: unknown) {
   const raw = (e as { detail?: { value?: string | number } }).detail?.value
   const idx = Number(raw ?? 0)
-  const option = optionsOf(field)[idx]
-  if (option) form.value[field.key] = option.value
+  const option = effectiveOptions(field)[idx]
+  if (!option) return
+  form.value[field.key] = option.value
+
+  // 父字段（服务分类）变化：清空有级联的子字段并选中第一项，避免残留上一分类的事项
+  for (const child of localFeature.fields) {
+    if (child.cascadeFrom !== field.key) continue
+    const children = effectiveOptions(child)
+    form.value[child.key] = children[0]?.value || ''
+  }
+  // 紧急程度变化：重算期望完成时间
+  if (field.key === 'urgency') autoFillExpect()
 }
 function onDate(field: FormField, e: unknown) {
   const value = (e as { detail?: { value?: string } }).detail?.value
-  if (value) form.value[field.key] = value
+  if (!value) return
+  form.value[field.key] = value
+  if (field.autoFromField) expectManuallyTouched = true
+}
+
+/** datetime 控件：值为 'YYYY-MM-DD HH:mm'，拆出日期/时刻给两个 picker */
+function datePart(field: FormField): string {
+  return String(form.value[field.key] || '').slice(0, 10)
+}
+function timePart(field: FormField): string {
+  const v = String(form.value[field.key] || '')
+  return v.length >= 16 ? v.slice(11, 16) : ''
+}
+function onDateTimePart(field: FormField, part: 'date' | 'time', e: unknown) {
+  const value = (e as { detail?: { value?: string } }).detail?.value
+  if (!value) return
+  const date = part === 'date' ? value : datePart(field)
+  const time = part === 'time' ? value : (timePart(field) || '09:00')
+  if (!date) return
+  form.value[field.key] = `${date} ${time}`
+  if (field.autoFromField) expectManuallyTouched = true
+}
+function onInput(field: FormField, e: unknown) {
+  if (field.readonly) return
+  const value = (e as { detail?: { value?: string } }).detail?.value
+  form.value[field.key] = String(value ?? '')
+}
+
+/** 表单复位：恢复默认值后重新按默认紧急程度带出期望完成时间 */
+function resetForm(): void {
+  form.value = initialForm(props.feature)
+  expectManuallyTouched = false
+  autoFillExpect()
 }
 
 async function onSaveDraft() {
@@ -161,7 +281,7 @@ async function onSaveDraft() {
       uni.showToast({ title: '当前功能不支持保存草稿', icon: 'none' })
       return
     }
-    form.value = initialForm(props.feature)
+    resetForm()
     uni.showToast({ title: '草稿已保存', icon: 'success' })
     tab.value = 'records'
     nextTick(() => { recordList.value?.reload() })
@@ -174,7 +294,9 @@ async function onSaveDraft() {
 
 async function onSubmit() {
   for (const field of props.feature.fields) {
-    if (field.required && !String(form.value[field.key] ?? '').trim()) {
+    const value = String(form.value[field.key] ?? '')
+    const empty = field.type === 'richtext' ? !richTextHasContent(value) : !value.trim()
+    if (field.required && empty) {
       uni.showToast({ title: `请填写${field.label}`, icon: 'none' })
       return
     }
@@ -195,7 +317,7 @@ async function onSubmit() {
       uni.showToast({ title: '当前功能不支持提交', icon: 'none' })
       return
     }
-    form.value = initialForm(props.feature)
+    resetForm()
     uni.showToast({ title: '提交成功 · 已进入审批', icon: 'success' })
     tab.value = 'records'
     nextTick(() => { recordList.value?.reload() })
@@ -214,11 +336,38 @@ onMounted(async () => {
     if (dynamic && dynamic.length) field.options = dynamic
   }
   if (ctx.filters) localFeature.filters = ctx.filters
-  // 动态选项加载后，若默认值不在新选项中，纠正为第一项
+  // 动态选项加载后，若默认值不在新选项中，纠正为第一项；
+  // 级联字段（服务事项）必须在父字段（服务分类）确定后再纠正，避免选到别的分类的事项。
   for (const field of localFeature.fields) {
-    const opts = optionsOf(field)
+    if (field.cascadeFrom) continue
+    const opts = effectiveOptions(field)
     if (field.type === 'select' && opts.length && !opts.some((o) => o.value === form.value[field.key])) {
       form.value[field.key] = opts[0].value
+    }
+  }
+  for (const field of localFeature.fields) {
+    if (!field.cascadeFrom) continue
+    const opts = effectiveOptions(field)
+    if (field.type === 'select' && opts.length && !opts.some((o) => o.value === form.value[field.key])) {
+      form.value[field.key] = opts[0].value
+    }
+  }
+  // 紧急程度决定期望完成时间：首次进入自动带出
+  autoFillExpect()
+
+  // 申请人/申请部门按登录人信息自动带出（只读）：优先员工档案，缺失时用账号名兜底
+  const autoFields = localFeature.fields.filter((f) => f.autoFrom)
+  if (autoFields.length) {
+    let name = ctx.myProfile?.name || ''
+    if (!name) {
+      try {
+        const me = await fetchCurrentAccount()
+        name = me.nickname || me.username || ''
+      } catch { /* 拿不到账号名时留空，后端按身份兜底 */ }
+    }
+    const dept = ctx.myProfile?.orgName || ctx.myProfile?.orgPathName || ''
+    for (const field of autoFields) {
+      form.value[field.key] = field.autoFrom === 'myName' ? name : dept
     }
   }
 })
@@ -227,64 +376,68 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: 28rpx; }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .page-form { padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
 .tabs {
   position: -webkit-sticky;
   position: sticky;
-  top: 0;
+  top: var(--nav-total-height);
   z-index: 20;
   display: flex; height: 92rpx; box-sizing: border-box;
-  background: #fff; border-bottom: 2rpx solid #eef0f4;
+  background:var(--bg-card); border-bottom:2rpx solid var(--line);
 }
 .tab {
   flex: 1; text-align: center; line-height: 90rpx;
-  font-size: 30rpx; color: #6b7280; position: relative;
+  font-size: 30rpx; color:var(--text-4); position: relative;
 }
-.tab.active { color: #2f54eb; font-weight: 600; }
+.tab.active { color:#2f54eb; font-weight: 600; }
 .tab.active::after {
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
-  height: 4rpx; border-radius: 4rpx; background: #2f54eb;
+  height: 4rpx; border-radius:4rpx; background:#2f54eb;
 }
 
 .form-card {
-  margin: 28rpx; background: #fff; border-radius: 20rpx; padding: 32rpx 28rpx;
+  margin: 28rpx; background:var(--bg-card); border-radius:20rpx; padding: 32rpx 28rpx;
   box-shadow: 0 6rpx 24rpx rgba(0,0,0,0.04);
 }
-.form-title { font-size: 30rpx; font-weight: 600; color: #111827; margin-bottom: 12rpx; }
+.form-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
 .field { margin-top: 28rpx; }
-.label { display: block; font-size: 26rpx; color: #4b5563; margin-bottom: 14rpx; }
-.req { color: #cf1322; }
+.label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 14rpx; }
+.req { color:#cf1322; }
 .field-row { display: flex; gap: 20rpx; }
 .field-cell { flex: 1; min-width: 0; }
 .control {
   width: 100%; min-height: 80rpx; box-sizing: border-box;
-  background: #f8f9fb; border: 2rpx solid #eef0f4; border-radius: 12rpx;
-  padding: 18rpx 20rpx; font-size: 28rpx; color: #111827;
+  background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
+  padding: 18rpx 20rpx; font-size: 28rpx; color:var(--text-1);
 }
+.control.readonly { color:var(--text-3); background:var(--bg-soft); border-color:var(--line); }
 .textarea { min-height: 180rpx; line-height: 1.6; }
 .picker-control { display: flex; align-items: center; justify-content: space-between; }
-.arrow { color: #9ca3af; font-size: 26rpx; }
-.ph { color: #9ca3af; }
+.datetime-control { display: flex; gap: 12rpx; }
+.datetime-control picker { flex: 1; min-width: 0; }
+.datetime-control .control { padding: 18rpx 16rpx; }
+.arrow { color:var(--text-5); font-size: 26rpx; }
+.ph { color:var(--text-5); }
 .form-warn {
-  margin-top: 24rpx; font-size: 22rpx; color: #ad4e00;
-  background: #fff7e6; padding: 16rpx 20rpx; border-radius: 10rpx;
+  margin-top: 24rpx; font-size: 22rpx; color:#ad4e00;
+  background:var(--tint-warn); padding: 16rpx 20rpx; border-radius:10rpx;
 }
 .form-footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   padding: 20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: #fff; box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
+  background:var(--bg-card); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
 }
 .actions { display: flex; gap: 20rpx; }
 .btn-draft {
-  flex: 1; height: 88rpx; border-radius: 44rpx;
-  background: #fff; color: #2f54eb; font-size: 30rpx; font-weight: 600;
-  border: 2rpx solid #2f54eb; box-sizing: border-box;
+  flex: 1; height: 88rpx; border-radius:44rpx;
+  background:var(--bg-card); color:#2f54eb; font-size: 30rpx; font-weight: 600;
+  border:2rpx solid #2f54eb; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
 }
 .submit {
-  flex: 1; margin-top: 0; height: 88rpx; border-radius: 44rpx;
-  background: #2f54eb; color: #fff; font-size: 30rpx; font-weight: 600;
+  flex: 1; margin-top: 0; height: 88rpx; border-radius:44rpx;
+  background:#2f54eb; color:#fff; font-size: 30rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft.disabled, .submit.disabled { opacity: 0.6; }

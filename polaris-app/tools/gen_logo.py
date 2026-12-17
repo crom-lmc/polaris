@@ -87,6 +87,16 @@ def render():
     return small, rounded
 
 
+def flatten(im):
+    """去掉 alpha 通道（iOS AppStore 图标不允许透明信息，否则 ITMS-90717）。"""
+    bg = Image.new("RGB", im.size, (255, 255, 255))
+    if im.mode == "RGBA":
+        bg.paste(im, mask=im.split()[3])
+    else:
+        bg.paste(im)
+    return bg
+
+
 def main():
     square, rounded = render()
     files = {
@@ -101,6 +111,38 @@ def main():
         name = "logo-%d.png" % sz
         im.save(os.path.join(OUT_DIR, name))
         print("wrote", os.path.join(OUT_DIR, name), im.size)
+
+    # App 桌面图标：manifest.json app-plus.distribute.icons 引用，云打包时读取。
+    # Android 可透明、建议圆角；iOS 必须直角且无 alpha 通道。
+    icons_dir = os.path.join(OUT_DIR, "icons")
+    os.makedirs(icons_dir, exist_ok=True)
+
+    android_sizes = {
+        "android-xxxhdpi-192.png": 192,
+        "android-xxhdpi-144.png": 144,
+        "android-xhdpi-96.png": 96,
+        "android-hdpi-72.png": 72,
+        "android-mdpi-48.png": 48,
+    }
+    for name, sz in android_sizes.items():
+        square.resize((sz, sz), Image.LANCZOS).save(os.path.join(icons_dir, name))
+        print("wrote", os.path.join(icons_dir, name), sz)
+
+    # iOS 全部直角方形 + 去 alpha（沿用 square 直角底图，不套圆角）
+    ios_sizes = {
+        "ios-appstore-1024.png": 1024,
+        "ios-iphone-app-120.png": 120, "ios-iphone-app-180.png": 180,
+        "ios-iphone-spotlight-80.png": 80, "ios-iphone-spotlight-120.png": 120,
+        "ios-iphone-settings-58.png": 58, "ios-iphone-settings-87.png": 87,
+        "ios-iphone-notification-40.png": 40, "ios-iphone-notification-60.png": 60,
+        "ios-ipad-app-76.png": 76, "ios-ipad-app-152.png": 152, "ios-ipad-pro-167.png": 167,
+        "ios-ipad-spotlight-40.png": 40, "ios-ipad-spotlight-80.png": 80,
+        "ios-ipad-settings-29.png": 29, "ios-ipad-settings-58.png": 58,
+        "ios-ipad-notification-20.png": 20, "ios-ipad-notification-40.png": 40,
+    }
+    for name, sz in ios_sizes.items():
+        flatten(square.resize((sz, sz), Image.LANCZOS)).save(os.path.join(icons_dir, name))
+        print("wrote", os.path.join(icons_dir, name), sz)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 <template>
-  <view class="page" :class="{ 'page-with-footer': footerVisible }">
+  <view class="page" :class="[themeClass, { 'page-with-footer': footerVisible }]">
+    <AppNavbar :title="headTitle || '审批详情'" />
     <view v-if="loading" class="state">加载中…</view>
     <view v-else-if="error" class="state error">
       <text>{{ error }}</text>
@@ -101,7 +102,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { computed, onUnmounted, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import {
@@ -332,82 +335,82 @@ onUnmounted(() => { detail.value = null; ctx.value = null })
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding: 20rpx 24rpx 28rpx; }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding: 20rpx 24rpx 28rpx; }
 .page-with-footer { padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx 24rpx;
-  font-size: 26rpx; color: #9ca3af; gap: 20rpx;
+  font-size: 26rpx; color:var(--text-5); gap: 20rpx;
 }
-.error { color: #cf1322; }
-.retry { color: #2f54eb; text-decoration: underline; }
+.error { color:#cf1322; }
+.retry { color:#2f54eb; text-decoration: underline; }
 
 .hero {
-  background: #fff; border-radius: 16rpx; padding: 28rpx; margin-bottom: 20rpx;
+  background:var(--bg-card); border-radius:16rpx; padding: 28rpx; margin-bottom: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.03);
 }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
-.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color: #111827; line-height: 1.4; }
-.status { font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 20rpx; color: #13a8a8; background: #e8f8f8; white-space: nowrap; }
-.status.s2 { color: #cf1322; background: #fff1f0; }
-.status.s3, .status.s4 { color: #6b7280; background: #f3f4f6; }
+.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
+.status { font-size: 22rpx; padding: 6rpx 16rpx; border-radius:20rpx; color:#13a8a8; background:var(--tint-success); white-space: nowrap; }
+.status.s2 { color:#cf1322; background:var(--tint-danger); }
+.status.s3, .status.s4 { color:var(--text-4); background:var(--bg-fill); }
 .hero-meta { display: flex; flex-direction: column; gap: 8rpx; margin-top: 18rpx; }
-.hero-meta text { font-size: 22rpx; color: #9ca3af; word-break: break-all; }
+.hero-meta text { font-size: 22rpx; color:var(--text-5); word-break: break-all; }
 
 .card {
-  background: #fff; border-radius: 16rpx; padding: 24rpx 28rpx; margin-bottom: 20rpx;
+  background:var(--bg-card); border-radius:16rpx; padding: 24rpx 28rpx; margin-bottom: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.03);
 }
-.card-title { font-size: 28rpx; font-weight: 600; color: #111827; margin-bottom: 8rpx; }
-.field { display: flex; align-items: center; padding: 18rpx 0; border-bottom: 2rpx solid #f5f6f8; gap: 20rpx; }
-.field:last-child { border-bottom: none; }
-.field-label { flex: 0 0 180rpx; flex-shrink: 0; font-size: 26rpx; color: #9ca3af; line-height: 1.5; }
-.field-value { flex: 1; min-width: 0; font-size: 26rpx; color: #374151; line-height: 1.5; word-break: break-all; text-align: right; }
+.card-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 8rpx; }
+.field { display: flex; align-items: center; padding: 18rpx 0; border-bottom:2rpx solid var(--line); gap: 20rpx; }
+.field:last-child { border-bottom:none; }
+.field-label { flex: 0 0 180rpx; flex-shrink: 0; font-size: 26rpx; color:var(--text-5); line-height: 1.5; }
+.field-value { flex: 1; min-width: 0; font-size: 26rpx; color:var(--text-2); line-height: 1.5; word-break: break-all; text-align: right; }
 .field-values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10rpx; }
-.attachment-link { flex: 0 1 auto; color: #2f54eb; text-decoration: underline; }
+.attachment-link { flex: 0 1 auto; color:#2f54eb; text-decoration: underline; }
 .field.field-wide { flex-direction: column; align-items: stretch; gap: 8rpx; }
 .field.field-wide .field-label { flex: none; }
 .field.field-wide .field-value { width: 100%; text-align: left; }
-.empty-card { font-size: 24rpx; color: #9ca3af; text-align: center; }
+.empty-card { font-size: 24rpx; color:var(--text-5); text-align: center; }
 
 .table-scroll { width: 100%; }
 .table { display: flex; flex-direction: column; min-width: 100%; }
-.tr { display: flex; border-bottom: 2rpx solid #f5f6f8; }
-.th { background: #f8f9fb; }
-.td { flex: 1; min-width: 180rpx; padding: 14rpx 12rpx; font-size: 24rpx; color: #374151; word-break: break-all; }
-.th .td { color: #6b7280; font-weight: 600; }
+.tr { display: flex; border-bottom:2rpx solid var(--line); }
+.th { background:var(--bg-soft); }
+.td { flex: 1; min-width: 180rpx; padding: 14rpx 12rpx; font-size: 24rpx; color:var(--text-2); word-break: break-all; }
+.th .td { color:var(--text-4); font-weight: 600; }
 
 .task-group {
-  border-left: 6rpx solid #eef2ff; padding-left: 20rpx; margin: 20rpx 0 0;
+  border-left:6rpx solid var(--tint-brand); padding-left: 20rpx; margin: 20rpx 0 0;
 }
 .group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx; margin-bottom: 12rpx; }
-.group-name { font-size: 26rpx; font-weight: 600; color: #111827; }
-.tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 16rpx; background: #eef2ff; color: #2f54eb; }
-.tag.branch { background: #f5f3ff; color: #722ed1; }
-.tag.wait { background: #fff7e6; color: #d46b08; }
-.tag.delegate { background: #f9f0ff; color: #722ed1; margin-left: 10rpx; }
-.task { background: #f8f9fb; border-radius: 12rpx; padding: 18rpx 20rpx; margin-bottom: 12rpx; }
+.group-name { font-size: 26rpx; font-weight: 600; color:var(--text-1); }
+.tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius:16rpx; background:var(--tint-brand); color:#2f54eb; }
+.tag.branch { background:var(--tint-purple); color:#722ed1; }
+.tag.wait { background:var(--tint-warn); color:#d46b08; }
+.tag.delegate { background:var(--tint-purple); color:#722ed1; margin-left: 10rpx; }
+.task { background:var(--bg-soft); border-radius:12rpx; padding: 18rpx 20rpx; margin-bottom: 12rpx; }
 .task-top { display: flex; align-items: center; gap: 16rpx; }
 .who {
-  width: 52rpx; height: 52rpx; border-radius: 50%; background: #eef2ff; color: #2f54eb;
+  width: 52rpx; height: 52rpx; border-radius:50%; background:var(--tint-brand); color:#2f54eb;
   font-size: 24rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .who-main { flex: 1; min-width: 0; }
-.name { font-size: 26rpx; color: #111827; }
+.name { font-size: 26rpx; color:var(--text-1); }
 .meta { display: flex; align-items: center; gap: 16rpx; margin-top: 6rpx; }
-.task-state { font-size: 22rpx; color: #13a8a8; }
-.time { font-size: 22rpx; color: #9ca3af; }
-.opinion { display: block; font-size: 23rpx; color: #6b7280; margin-top: 12rpx; line-height: 1.5; }
+.task-state { font-size: 22rpx; color:#13a8a8; }
+.time { font-size: 22rpx; color:var(--text-5); }
+.opinion { display: block; font-size: 23rpx; color:var(--text-4); margin-top: 12rpx; line-height: 1.5; }
 
 .footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: #fff; box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06);
+  background:var(--bg-card); box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06);
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   display: flex; justify-content: flex-end; gap: 20rpx;
 }
-.btn { padding: 18rpx 56rpx; font-size: 26rpx; color: #fff; background: #2f54eb; border-radius: 36rpx; }
-.btn.primary { background: #2f54eb; }
-.btn.ghost { background: #fff; color: #cf1322; border: 2rpx solid #cf1322; }
-.btn.danger { background: #cf1322; }
+.btn { padding: 18rpx 56rpx; font-size: 26rpx; color:#fff; background:#2f54eb; border-radius:36rpx; }
+.btn.primary { background:#2f54eb; }
+.btn.ghost { background:var(--bg-card); color:#cf1322; border:2rpx solid #cf1322; }
+.btn.danger { background:#cf1322; }
 .btn.disabled { opacity: 0.6; }
 </style>

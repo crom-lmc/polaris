@@ -1,5 +1,5 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
     <view class="hero" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav">
         <text class="back" @tap="goBack">‹</text>
@@ -20,7 +20,8 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getAboutDoc, type AboutDoc, type AboutDocType } from '@/services/about-docs'
@@ -56,12 +57,12 @@ function goBack() {
 .page {
   height: 100vh; box-sizing: border-box;
   display: flex; flex-direction: column;
-  background: #f5f6f8;
+  background:var(--bg-page);
 }
 .hero {
   flex: none;
-  background: linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, #2f54eb 100%);
-  color: #fff;
+  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, #2f54eb 100%);
+  color:#fff;
 }
 .nav {
   position: relative; height: 88rpx;
@@ -72,22 +73,22 @@ function goBack() {
 
 .content { flex: 1; box-sizing: border-box; padding: 28rpx; }
 .article {
-  background: #fff; border-radius: 20rpx;
+  background:var(--bg-card); border-radius:20rpx;
   padding: 12rpx 32rpx 40rpx;
   box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
 }
 .para { margin-top: 28rpx; }
 .para-heading {
   display: block; font-size: 30rpx; font-weight: 600;
-  color: #1f2937; line-height: 1.6; margin-bottom: 10rpx;
+  color:var(--text-1b); line-height: 1.6; margin-bottom: 10rpx;
 }
 .para-text {
-  display: block; font-size: 27rpx; color: #4b5563;
+  display: block; font-size: 27rpx; color:var(--text-3);
   line-height: 1.9; text-align: justify;
 }
 .article-end {
   margin-top: 48rpx; text-align: center;
-  font-size: 22rpx; color: #b0b4bd;
+  font-size: 22rpx; color:var(--text-6);
 }
-.empty { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: #9ca3af; }
+.empty { padding: 80rpx 0; text-align: center; font-size: 26rpx; color:var(--text-5); }
 </style>

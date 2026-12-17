@@ -20,7 +20,8 @@ describe('移动端功能注册表', () => {
     expect(new Set(codes).size).toBe(codes.length)
     expect(groupFeatures().map((g) => g.name)).toEqual([
       '北极星宿·人事中心', '北极星账·财务中心', '北极星会·会议管理',
-      '北极星仓·资产中心', '北极星驿·服务台',
+      '北极星仓·资产中心', '北极星驿·服务台', '北极星卷·知识库',
+      '北极星空·员工社区',
     ])
     expect(groupFeatures().every((g) => g.apps.length > 0)).toBe(true)
   })
@@ -48,7 +49,7 @@ describe('移动端功能注册表', () => {
       expect(f.fields.length).toBeGreaterThan(0)
       for (const field of f.fields) {
         expect(field.label).toBeTruthy()
-        expect(['text', 'textarea', 'number', 'date', 'time', 'select']).toContain(field.type)
+        expect(['text', 'textarea', 'richtext', 'attachment', 'number', 'date', 'datetime', 'time', 'select']).toContain(field.type)
         if (field.type === 'select') expect((field.options ?? []).length).toBeGreaterThan(0)
       }
       expect(initialForm(f).leaveType ?? '').toBeDefined()
@@ -108,6 +109,65 @@ describe('移动端功能注册表', () => {
     expect(service?.apps.map((f) => f.code)).toContain('faq')
   })
 
+  it('知识浏览与我的收藏作为独立真实功能接入工作台', () => {
+    const browse = findFeature('wiki-browse')
+    const favorite = findFeature('wiki-favorite')
+    expect(browse?.name).toBe('知识浏览')
+    expect(browse?.mode).toBe('wiki')
+    expect(browse?.wikiMode).toBe('browse')
+    expect(browse?.api).toBe(true)
+    expect(favorite?.name).toBe('我的收藏')
+    expect(favorite?.wikiMode).toBe('favorite')
+    expect(favorite?.api).toBe(true)
+    const wiki = groupFeatures().find((g) => g.name === '北极星卷·知识库')
+    expect(wiki?.apps.map((f) => f.code)).toEqual(['wiki-browse', 'wiki-favorite'])
+    // 两个入口都有专属图标（非默认兜底）
+    expect(iconUri('wiki-browse')).not.toBe(iconUri('default'))
+    expect(iconUri('wiki-favorite')).not.toBe(iconUri('default'))
+    expect(iconCodes()).toEqual(expect.arrayContaining(['wiki-browse', 'wiki-favorite']))
+  })
+
+  it('社区论坛独立于知识库：单独分组 + 真实接口 + 专属图标 + 独立页面模式', () => {
+    const forum = findFeature('forum')
+    expect(forum?.name).toBe('社区论坛')
+    expect(forum?.mode).toBe('forum')
+    expect(forum?.api).toBe(true)
+    expect(forum?.group).toBe('北极星空·员工社区')
+    expect(iconUri('forum')).not.toBe(iconUri('default'))
+    expect(iconCodes()).toContain('forum')
+  })
+
+  it('提交服务工单字段对齐 PC：服务分类→事项两级联动、紧急程度自动带出期望完成时间', () => {
+    const ticket = findFeature('ticket')
+    const keys = ticket!.fields.map((f) => f.key)
+    expect(keys).toContain('title')
+    expect(keys).toContain('urgency')
+    expect(keys).toContain('expectDate')
+    expect(keys).toContain('description')
+    // 服务分类先于服务事项，事项按分类编码前缀联动；提交编码仍用 category 口径
+    const category = ticket!.fields.find((f) => f.key === 'serviceCategory')!
+    const item = ticket!.fields.find((f) => f.key === 'itemCode')!
+    expect(category.required).toBe(true)
+    expect(keys.indexOf('serviceCategory')).toBeLessThan(keys.indexOf('itemCode'))
+    expect(item.cascadeFrom).toBe('serviceCategory')
+    expect(keys).not.toContain('category')
+    // 期望完成时间精确到分钟（datetime），由紧急程度自动带出，仍非必填（可手动改）
+    const expectField = ticket!.fields.find((f) => f.key === 'expectDate')!
+    expect(expectField.type).toBe('datetime')
+    expect(expectField.autoFromField).toBe('urgency')
+    expect(expectField.required).toBeFalsy()
+    // 问题描述为富文本（与 PC wangEditor 对齐）
+    const descField = ticket!.fields.find((f) => f.key === 'description')!
+    expect(descField.type).toBe('richtext')
+    expect(descField.required).toBe(true)
+    const applicant = ticket!.fields.find((f) => f.key === 'applicantName')!
+    const dept = ticket!.fields.find((f) => f.key === 'deptName')!
+    expect(applicant).toMatchObject({ readonly: true, autoFrom: 'myName' })
+    expect(dept).toMatchObject({ readonly: true, autoFrom: 'myDept' })
+    expect(applicant.required).toBeFalsy()
+    expect(dept.required).toBeFalsy()
+  })
+
   it('打卡是独立功能，不与考勤记录混在一起', () => {
     const punch = findFeature('punch')
     expect(punch?.name).toBe('打卡')
@@ -151,6 +211,18 @@ describe('演示数据服务', () => {
     // 演示提交只接受 form 模式，booking/payslip 都不再写回
     expect(submitFeatureRecord('booking', {})).toBeNull()
     expect(submitFeatureRecord('payslip', {})).toBeNull()
+  })
+
+  it('我的预约：会议管理分组注册 my-booking 专用模式并带图标', () => {
+    const mb = findFeature('my-booking')
+    expect(mb?.mode).toBe('my-booking')
+    expect(mb?.api).toBe(true)
+    expect(mb?.group).toBe('北极星会·会议管理')
+    expect(iconCodes()).toContain('my-booking')
+    const group = groupFeatures().find((g) => g.name === '北极星会·会议管理')
+    expect(group?.apps.map((f) => f.code)).toEqual(expect.arrayContaining(['booking', 'my-booking']))
+    // 演示提交不接管 my-booking
+    expect(submitFeatureRecord('my-booking', {})).toBeNull()
   })
 
   it('工资条 / 通讯录 / 资产三类信息均可分页与过滤', async () => {

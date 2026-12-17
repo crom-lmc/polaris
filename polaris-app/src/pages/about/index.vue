@@ -1,5 +1,5 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
     <view class="hero" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav">
         <text class="back" @tap="goBack">‹</text>
@@ -24,7 +24,8 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+
 import { onMounted, ref } from 'vue'
 import { ABOUT_DOC_TYPES } from '@/services/about-docs'
 
@@ -65,7 +66,10 @@ function onAction(key: string) {
     return
   }
   if (key === 'feedback') {
-    uni.navigateTo({ url: '/pages/feature/index?code=faq' })
+    const menuName = rows.find((row) => row.key === key)?.label || ''
+    uni.navigateTo({
+      url: `/pages/feature/index?code=faq&title=${encodeURIComponent(menuName)}`,
+    })
     return
   }
   // 版本说明 / 服务协议 / 隐私政策 / 版权信息：跳转统一文档页，长文本分段呈现。
@@ -79,11 +83,11 @@ function onAction(key: string) {
 .page {
   min-height: 100vh; box-sizing: border-box;
   display: flex; flex-direction: column;
-  background: #f5f6f8;
+  background:var(--bg-page);
 }
 .hero {
-  background: linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, #2f54eb 100%);
-  color: #fff;
+  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, #2f54eb 100%);
+  color:#fff;
 }
 .nav {
   position: relative; height: 88rpx;
@@ -95,29 +99,29 @@ function onAction(key: string) {
   display: flex; flex-direction: column; align-items: center;
   padding: 36rpx 0 92rpx;
 }
-.logo { width: 120rpx; height: 120rpx; border-radius: 28rpx; }
-.version { margin-top: 18rpx; font-size: 24rpx; color: rgba(255, 255, 255, 0.86); }
+.logo { width: 120rpx; height: 120rpx; border-radius:28rpx; }
+.version { margin-top: 18rpx; font-size: 24rpx; color:rgba(255, 255, 255, 0.86); }
 
 .card {
   position: relative; margin: -48rpx 28rpx 0;
-  background: #fff; border-radius: 20rpx; overflow: hidden;
+  background:var(--bg-card); border-radius:20rpx; overflow: hidden;
   box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.05);
 }
 .row {
   display: flex; align-items: center; min-height: 100rpx;
-  padding: 0 28rpx; border-bottom: 2rpx solid #f3f4f6;
+  padding: 0 28rpx; border-bottom:2rpx solid var(--line);
 }
-.row:last-child { border-bottom: none; }
-.row-label { font-size: 28rpx; color: #1f2937; }
+.row:last-child { border-bottom:none; }
+.row-label { font-size: 28rpx; color:var(--text-1b); }
 .badge {
-  margin-left: 12rpx; padding: 4rpx 10rpx; border-radius: 16rpx;
-  background: #fa541c; color: #fff; font-size: 18rpx; line-height: 24rpx;
+  margin-left: 12rpx; padding: 4rpx 10rpx; border-radius:16rpx;
+  background:#fa541c; color:#fff; font-size: 18rpx; line-height: 24rpx;
 }
-.row-value { margin-left: auto; font-size: 24rpx; color: #9ca3af; }
-.row-arrow { margin-left: 12rpx; font-size: 36rpx; color: #c0c4cc; }
+.row-value { margin-left: auto; font-size: 24rpx; color:var(--text-5); }
+.row-arrow { margin-left: 12rpx; font-size: 36rpx; color:var(--text-6); }
 
 .footer {
   margin-top: auto; padding: 72rpx 0 56rpx;
-  text-align: center; font-size: 22rpx; color: #b0b4bd;
+  text-align: center; font-size: 22rpx; color:var(--text-6);
 }
 </style>

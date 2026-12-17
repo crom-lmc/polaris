@@ -1,5 +1,6 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
+    <AppNavbar title="北极星" :show-back="false" />
     <!-- 品牌区 -->
     <view class="brand">
       <image class="logo" src="/static/logo.png" mode="aspectFit" />
@@ -102,7 +103,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import {
   isLoggedIn,
@@ -224,7 +227,7 @@ function errorGuard(invalid: boolean, msg: string): boolean {
 <style scoped>
 .page {
   min-height: 100vh;
-  background: linear-gradient(160deg, #eef2ff 0%, #f5f6f8 40%);
+  background:linear-gradient(160deg, var(--tint-brand) 0%, var(--bg-page) 40%);
   padding: 80rpx 40rpx 60rpx;
   box-sizing: border-box;
 }
@@ -246,13 +249,13 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   margin-top: 24rpx;
   font-size: 44rpx;
   font-weight: 700;
-  color: #111827;
+  color:var(--text-1);
 }
 
 .brand-sub {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color:var(--text-4);
 }
 
 .state {
@@ -266,9 +269,9 @@ function errorGuard(invalid: boolean, msg: string): boolean {
 .spinner {
   width: 56rpx;
   height: 56rpx;
-  border: 6rpx solid #dbe2ff;
-  border-top-color: #2f54eb;
-  border-radius: 50%;
+  border:6rpx solid var(--line-brand);
+  border-top-color:#2f54eb;
+  border-radius:50%;
   animation: spin 0.9s linear infinite;
 }
 
@@ -276,18 +279,18 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   to { transform: rotate(360deg); }
 }
 
-.state-text { font-size: 26rpx; color: #6b7280; }
+.state-text { font-size: 26rpx; color:var(--text-4); }
 
 .card {
-  background: #fff;
-  border-radius: 24rpx;
+  background:var(--bg-card);
+  border-radius:24rpx;
   padding: 40rpx 32rpx 32rpx;
   box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .tabs {
   display: flex;
-  border-bottom: 2rpx solid #eef0f4;
+  border-bottom:2rpx solid var(--line);
   margin-bottom: 40rpx;
 }
 
@@ -296,12 +299,12 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   text-align: center;
   padding: 16rpx 0 24rpx;
   font-size: 28rpx;
-  color: #6b7280;
+  color:var(--text-4);
   position: relative;
 }
 
 .tab.active {
-  color: #2f54eb;
+  color:#2f54eb;
   font-weight: 600;
 }
 
@@ -312,16 +315,16 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   right: 25%;
   bottom: -2rpx;
   height: 4rpx;
-  border-radius: 4rpx;
-  background: #2f54eb;
+  border-radius:4rpx;
+  background:#2f54eb;
 }
 
 .alert {
-  background: #fef2f2;
-  color: #cf1322;
+  background:var(--tint-danger);
+  color:#cf1322;
   font-size: 24rpx;
   padding: 18rpx 20rpx;
-  border-radius: 12rpx;
+  border-radius:12rpx;
   margin-bottom: 28rpx;
   line-height: 1.5;
 }
@@ -331,7 +334,7 @@ function errorGuard(invalid: boolean, msg: string): boolean {
 .label {
   display: block;
   font-size: 26rpx;
-  color: #374151;
+  color:var(--text-2);
   margin-bottom: 12rpx;
   font-weight: 500;
 }
@@ -339,16 +342,16 @@ function errorGuard(invalid: boolean, msg: string): boolean {
 .input {
   width: 100%;
   height: 88rpx;
-  background: #f7f8fa;
-  border: 2rpx solid #e5e7eb;
-  border-radius: 12rpx;
+  background:var(--bg-soft);
+  border:2rpx solid var(--line);
+  border-radius:12rpx;
   padding: 0 24rpx;
   font-size: 28rpx;
-  color: #111827;
+  color:var(--text-1);
   box-sizing: border-box;
 }
 
-.ph { color: #9ca3af; }
+.ph { color:var(--text-5); }
 
 .code-row {
   display: flex;
@@ -365,15 +368,15 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   margin: 0;
   padding: 0;
   font-size: 24rpx;
-  color: #2f54eb;
-  background: #eef2ff;
-  border: none;
-  border-radius: 12rpx;
+  color:#2f54eb;
+  background:var(--tint-brand);
+  border:none;
+  border-radius:12rpx;
 }
 
 .code-btn[disabled] {
-  color: #9ca3af;
-  background: #f3f4f6;
+  color:var(--text-5);
+  background:var(--bg-fill);
 }
 
 .btn {
@@ -381,7 +384,7 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   height: 92rpx;
   line-height: 92rpx;
   margin-top: 8rpx;
-  border-radius: 12rpx;
+  border-radius:12rpx;
   font-size: 30rpx;
   font-weight: 600;
 }
@@ -390,7 +393,7 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   display: block;
   text-align: center;
   font-size: 22rpx;
-  color: #9ca3af;
+  color:var(--text-5);
   margin-top: 32rpx;
 }
 </style>

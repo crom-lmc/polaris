@@ -1,5 +1,6 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
+    <AppNavbar title="编辑草稿" />
     <view v-if="!record" class="state">
       <text>记录已失效，请返回列表重新打开</text>
     </view>
@@ -59,7 +60,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { computed, onUnmounted, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fieldRows, findFeature, optionsOf, rowLabel, type FormField } from '@/services/features'
@@ -193,43 +196,43 @@ onUnmounted(() => { record.value = null })
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx;
-  font-size: 26rpx; color: #9ca3af;
+  font-size: 26rpx; color:var(--text-5);
 }
-.form-card { margin: 24rpx; background: #fff; border-radius: 20rpx; padding: 32rpx 28rpx; }
-.form-title { font-size: 30rpx; font-weight: 600; color: #111827; margin-bottom: 12rpx; }
+.form-card { margin: 24rpx; background:var(--bg-card); border-radius:20rpx; padding: 32rpx 28rpx; }
+.form-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
 .field { margin-top: 28rpx; }
-.label { display: block; font-size: 26rpx; color: #4b5563; margin-bottom: 14rpx; }
-.req { color: #cf1322; }
+.label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 14rpx; }
+.req { color:#cf1322; }
 .field-row { display: flex; gap: 20rpx; }
 .field-cell { flex: 1; min-width: 0; }
 .control {
   width: 100%; min-height: 80rpx; box-sizing: border-box;
-  background: #f8f9fb; border: 2rpx solid #eef0f4; border-radius: 12rpx;
-  padding: 18rpx 20rpx; font-size: 28rpx; color: #111827;
+  background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
+  padding: 18rpx 20rpx; font-size: 28rpx; color:var(--text-1);
 }
 .textarea { min-height: 180rpx; line-height: 1.6; }
 .picker-control { display: flex; align-items: center; justify-content: space-between; }
-.arrow { color: #9ca3af; font-size: 26rpx; }
-.ph { color: #9ca3af; }
+.arrow { color:var(--text-5); font-size: 26rpx; }
+.ph { color:var(--text-5); }
 .form-footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   padding: 20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: #fff; box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
+  background:var(--bg-card); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
   display: flex; gap: 20rpx;
 }
 .btn-draft {
-  flex: 1; height: 88rpx; border-radius: 44rpx;
-  background: #fff; color: #2f54eb; font-size: 30rpx; font-weight: 600;
-  border: 2rpx solid #2f54eb; box-sizing: border-box;
+  flex: 1; height: 88rpx; border-radius:44rpx;
+  background:var(--bg-card); color:#2f54eb; font-size: 30rpx; font-weight: 600;
+  border:2rpx solid #2f54eb; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
 }
 .submit {
-  flex: 1; height: 88rpx; border-radius: 44rpx;
-  background: #2f54eb; color: #fff; font-size: 30rpx; font-weight: 600;
+  flex: 1; height: 88rpx; border-radius:44rpx;
+  background:#2f54eb; color:#fff; font-size: 30rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft.disabled, .submit.disabled { opacity: 0.6; }

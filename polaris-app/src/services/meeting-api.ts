@@ -78,6 +78,99 @@ export interface EmployeeOption {
   empNo: string
 }
 
+/** 我的预定记录（对应后端 MeetingBooking，与 PC Booking 字段一致）。 */
+export interface Booking {
+  id: string
+  bookingNo: string
+  roomId: string
+  roomName?: string
+  location?: string
+  title: string
+  startTime: string
+  endTime: string
+  attendeeCount: number
+  status: string
+  checkinAt?: string
+  releaseReason?: string
+  city: string
+  creatorId: string
+  creatorName?: string
+  attendeeIds?: string[]
+  remark?: string
+  createdAt: string
+}
+
+export interface BookingPage { list: Booking[]; total: number }
+
+/** 我的预定列表：与 PC listBookings 同接口，服务端按创建人强制过滤。 */
+export function fetchMyBookings(params: {
+  tab?: string; city?: string; status?: string; keyword?: string
+  from?: string; to?: string; page: number; size: number
+}): Promise<BookingPage> {
+  return apiRequest<BookingPage>({
+    appCode: APP_CODE.meeting,
+    url: '/api/meetingroom/bookings',
+    data: {
+      tab: params.tab || undefined, city: params.city || undefined,
+      status: params.status || undefined, keyword: params.keyword || undefined,
+      from: params.from || undefined, to: params.to || undefined,
+      page: params.page, size: params.size,
+    },
+    offline: false,
+  })
+}
+
+/** 我的预定各 tab 角标：与列表同筛选口径。 */
+export function fetchBookingCounts(params?: {
+  city?: string; status?: string; keyword?: string; from?: string; to?: string
+}): Promise<Record<string, number>> {
+  return apiRequest<Record<string, number>>({
+    appCode: APP_CODE.meeting,
+    url: '/api/meetingroom/bookings/counts',
+    data: {
+      city: params?.city || undefined, status: params?.status || undefined,
+      keyword: params?.keyword || undefined,
+      from: params?.from || undefined, to: params?.to || undefined,
+    },
+    offline: false,
+  })
+}
+
+export function fetchBookingDetail(id: string): Promise<Booking> {
+  return apiRequest<Booking>({ appCode: APP_CODE.meeting, url: `/api/meetingroom/bookings/${id}`, offline: false })
+}
+
+export function checkinBooking(id: string): Promise<void> {
+  return apiRequest<void>({ appCode: APP_CODE.meeting, url: `/api/meetingroom/bookings/${id}/checkin`, method: 'POST', data: {}, offline: false })
+}
+
+export function cancelBooking(id: string): Promise<void> {
+  return apiRequest<void>({ appCode: APP_CODE.meeting, url: `/api/meetingroom/bookings/${id}/cancel`, method: 'POST', data: {}, offline: false })
+}
+
+export function releaseBooking(id: string): Promise<void> {
+  return apiRequest<void>({ appCode: APP_CODE.meeting, url: `/api/meetingroom/bookings/${id}/release`, method: 'POST', data: {}, offline: false })
+}
+
+/** 申请延时：endTime 走 ISO 的 T 分隔（LocalDateTime）。 */
+export function extendBooking(id: string, endTime: string): Promise<void> {
+  return apiRequest<void>({ appCode: APP_CODE.meeting, url: `/api/meetingroom/bookings/${id}/extend`, method: 'POST', data: { endTime }, offline: false })
+}
+
+/** 修改预定：与创建同请求体，PUT。 */
+export function updateBooking(id: string, data: BookingSave): Promise<void> {
+  return apiRequest<void>({ appCode: APP_CODE.meeting, url: `/api/meetingroom/bookings/${id}`, method: 'PUT', data: { ...data }, offline: false })
+}
+
+/** 按账号 ID 批量取参会人姓名（雪花 ID 字符串化，防精度丢失）。 */
+export function fetchEmployeeNames(ids: string[]): Promise<Record<string, string>> {
+  return apiRequest<Record<string, string>>({
+    appCode: APP_CODE.meeting,
+    url: '/api/meetingroom/employees/names',
+    data: { ids: ids.join(',') },
+  })
+}
+
 /** 当前登录人信息（城市用于档期过滤，权限用于按钮可见性）。 */
 export function fetchMeetingMe(): Promise<MeVO> {
   return apiRequest<MeVO>({ appCode: APP_CODE.meeting, url: '/api/meetingroom/me' })

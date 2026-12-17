@@ -12,16 +12,60 @@
         "compilerVersion" : 3,
         "splashscreen" : {
             "alwaysShowBeforeRender" : true,
-            "waiting" : true,
+            "waiting" : false,
             "autoclose" : true,
-            "delay" : 0
+            "delay" : 0,
+            /* Android 自定义启动图：与 pages/splash 蓝色开屏同款，消除白→蓝突兀过渡 */
+            "androidStyle" : "default",
+            "android" : {
+                "hdpi" : "src/static/splash/splash-hdpi-480x800.png",
+                "xhdpi" : "src/static/splash/splash-xhdpi-720x1280.png",
+                "xxhdpi" : "src/static/splash/splash-xxhdpi-1080x1920.png",
+                "xxxhdpi" : "src/static/splash/splash-xxxhdpi-1440x2560.png"
+            }
         },
         /* 模块配置 */
         "modules" : {
-            "Geolocation" : {}
+            "Geolocation" : {},
+            "Camera" : {},
+            "Gallery" : {}
         },
         /* 应用发布信息 */
         "distribute" : {
+            /* App 桌面图标：云打包时读取，路径相对项目根目录 */
+            "icons" : {
+                "android" : {
+                    "xxxhdpi" : "src/static/icons/android-xxxhdpi-192.png",
+                    "xxhdpi" : "src/static/icons/android-xxhdpi-144.png",
+                    "xhdpi" : "src/static/icons/android-xhdpi-96.png",
+                    "hdpi" : "src/static/icons/android-hdpi-72.png",
+                    "mdpi" : "src/static/icons/android-mdpi-48.png"
+                },
+                "ios" : {
+                    "appstore" : "src/static/icons/ios-appstore-1024.png",
+                    "iphone" : {
+                        "app@2x" : "src/static/icons/ios-iphone-app-120.png",
+                        "app@3x" : "src/static/icons/ios-iphone-app-180.png",
+                        "spotlight@2x" : "src/static/icons/ios-iphone-spotlight-80.png",
+                        "spotlight@3x" : "src/static/icons/ios-iphone-spotlight-120.png",
+                        "settings@2x" : "src/static/icons/ios-iphone-settings-58.png",
+                        "settings@3x" : "src/static/icons/ios-iphone-settings-87.png",
+                        "notification@2x" : "src/static/icons/ios-iphone-notification-40.png",
+                        "notification@3x" : "src/static/icons/ios-iphone-notification-60.png"
+                    },
+                    "ipad" : {
+                        "app" : "src/static/icons/ios-ipad-app-76.png",
+                        "app@2x" : "src/static/icons/ios-ipad-app-152.png",
+                        "proapp@2x" : "src/static/icons/ios-ipad-pro-167.png",
+                        "spotlight" : "src/static/icons/ios-ipad-spotlight-40.png",
+                        "spotlight@2x" : "src/static/icons/ios-ipad-spotlight-80.png",
+                        "settings" : "src/static/icons/ios-ipad-settings-29.png",
+                        "settings@2x" : "src/static/icons/ios-ipad-settings-58.png",
+                        "notification" : "src/static/icons/ios-ipad-notification-20.png",
+                        "notification@2x" : "src/static/icons/ios-ipad-notification-40.png"
+                    }
+                }
+            },
             /* android打包配置 */
             "android" : {
                 "package" : "com.laimengchao.polaris",
@@ -48,7 +92,8 @@
                 ],
                 "plist" : {
                     "NSLocationWhenInUseUsageDescription" : "用于判断当前位置是否在打卡范围内"
-                }
+                },
+                "dSYMs" : false
             },
             /* SDK配置 */
             "sdkConfigs" : {}

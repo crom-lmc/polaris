@@ -1,5 +1,6 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
+    <AppNavbar title="工作台" :show-back="false" />
     <!-- 一级菜单：应用分组；二级菜单：分组内的功能宫格 -->
     <view class="groups">
       <view v-for="group in visibleGroups" :key="group.name" class="group">
@@ -26,7 +27,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass, applyPageChrome } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
@@ -40,26 +43,29 @@ const groups = groupFeatures()
 const visibleGroups = ref(groups)
 
 onShow(() => {
+  applyPageChrome()
   initAppAccess()
   visibleGroups.value = filterVisibleGroups(groups)
 })
 
 function onOpen(app: FeatureDef) {
-  uni.navigateTo({ url: `/pages/feature/index?code=${app.code}` })
+  uni.navigateTo({
+    url: `/pages/feature/index?code=${app.code}&title=${encodeURIComponent(app.name)}`,
+  })
 }
 </script>
 
 <style scoped>
 .page {
   min-height: 100vh;
-  background: #f5f6f8;
+  background:var(--bg-page);
   padding-bottom: 28rpx;
 }
 
 .groups { padding: 28rpx 28rpx 0; }
 .group {
-  background: #fff;
-  border-radius: 20rpx;
+  background:var(--bg-card);
+  border-radius:20rpx;
   padding: 28rpx 28rpx 16rpx;
   margin-bottom: 24rpx;
   box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
@@ -69,12 +75,12 @@ function onOpen(app: FeatureDef) {
 .group-bar {
   width: 8rpx;
   height: 32rpx;
-  border-radius: 8rpx;
-  background: #2f54eb;
+  border-radius:8rpx;
+  background:#2f54eb;
   margin-right: 16rpx;
 }
-.group-title { font-size: 30rpx; font-weight: 600; color: #111827; }
-.group-count { margin-left: auto; font-size: 22rpx; color: #9ca3af; }
+.group-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); }
+.group-count { margin-left: auto; font-size: 22rpx; color:var(--text-5); }
 
 .grid { display: flex; flex-wrap: wrap; }
 .app-item {
@@ -87,11 +93,11 @@ function onOpen(app: FeatureDef) {
 .app-icon {
   width: 96rpx;
   height: 96rpx;
-  border-radius: 26rpx;
+  border-radius:26rpx;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .icon-img { width: 52rpx; height: 52rpx; }
-.app-name { font-size: 24rpx; color: #374151; margin-top: 14rpx; }
+.app-name { font-size: 24rpx; color:var(--text-2); margin-top: 14rpx; }
 </style>

@@ -44,11 +44,13 @@ import {
   ticketChatSide,
   fetchTicketDetail,
   fetchTicketLogs,
+  fetchTicketAttachments,
   fetchRecordAttachments,
   addTicketNote,
   closeTicket,
   submitTicketRating,
   uploadTicketAttachment,
+  uploadTicketFile,
   fetchFaqs,
   markFaqHelp,
   fetchAvailableAssets,
@@ -165,6 +167,20 @@ describe('服务工单提交字段对齐 PC 端 TicketSaveRequest', () => {
     expect(calls[1].url).toBe('/api/service/tickets/new-1/submit')
   })
 
+  it('期望完成时间/申请人/申请部门按 PC TicketSaveRequest 透传', async () => {
+    await submitTicket(
+      {
+        itemCode: 'IT-04', title: '网络故障', urgency: 'NORMAL', description: '无法上网',
+        expectDate: '2026-12-20', applicantName: '王浩然', deptName: '技术部',
+      },
+      { categories: [], items: [{ value: 'IT-04', label: '网络故障', category: 'IT' }] },
+    )
+    const body = calls[0].data as Record<string, unknown>
+    expect(body).toMatchObject({
+      expectDate: '2026-12-20', applicantName: '王浩然', deptName: '技术部',
+    })
+  })
+
   it('remark 非 JSON 时容错降级为 service', async () => {
     await submitTicket(
       { itemCode: 'HR-02', title: '证明开具', urgency: 'NORMAL', description: '需要在职证明' },
@@ -173,6 +189,23 @@ describe('服务工单提交字段对齐 PC 端 TicketSaveRequest', () => {
     const body = calls[0].data as Record<string, unknown>
     expect(body.kind).toBe('service')
     expect(body.category).toBe('HR')
+  })
+
+  it('附件控件 JSON 转成后端 fileIds，图片插图仍留在 description', async () => {
+    await submitTicket(
+      {
+        itemCode: 'IT-01', title: '附件测试', urgency: 'NORMAL',
+        description: '<p>现象</p><img src="https://cdn.test/a.png"/>',
+        attachments: JSON.stringify([
+          { fileId: 'f1', name: '日志.pdf' },
+          { fileId: '', name: '截图.png', url: 'https://cdn.test/a.png' },
+        ]),
+      },
+      { categories: [], items: [{ value: 'IT-01', label: '账号开通', category: 'IT' }] },
+    )
+    const body = calls[0].data as Record<string, unknown>
+    expect(body.fileIds).toBe('f1')
+    expect(String(body.description)).toContain('<img')
   })
 })
 
@@ -250,8 +283,8 @@ describe('列表字段映射与分页归一', () => {
     expect(logs).toHaveLength(1)
     expect(calls[calls.length - 1].url).toBe('/api/service/tickets/9/logs')
 
-    await addTicketNote('9', '<p>已处理</p>')
-    expect(calls[calls.length - 1]).toMatchObject({ url: '/api/service/tickets/9/notes', method: 'POST', data: { note: '<p>已处理</p>' } })
+    await addTicketNote('9', '<p>已处理</p>', 'f1,f2')
+    expect(calls[calls.length - 1]).toMatchObject({ url: '/api/service/tickets/9/notes', method: 'POST', data: { note: '<p>已处理</p>', fileIds: 'f1,f2' } })
 
     await closeTicket('9')
     expect(calls[calls.length - 1].url).toBe('/api/service/tickets/9/close')
@@ -263,6 +296,16 @@ describe('列表字段映射与分页归一', () => {
     const file = await uploadTicketAttachment({ name: 'a.png', type: 'image/png', base64: 'AAA' })
     expect(file.url).toBe('https://x/a.png')
     expect(calls[calls.length - 1]).toMatchObject({ url: '/api/service/files/inline-upload', data: { originalName: 'a.png', content: 'AAA' } })
+
+    nextResults.push({ fileId: 'f-2', name: '日志.pdf', url: 'https://x/日志.pdf' })
+    const doc = await uploadTicketFile({ name: '日志.pdf', type: 'application/pdf', base64: 'BBB' })
+    expect(doc).toMatchObject({ fileId: 'f-2', name: '日志.pdf' })
+    expect(calls[calls.length - 1]).toMatchObject({ url: '/api/service/files/upload', data: { originalName: '日志.pdf', content: 'BBB' } })
+
+    nextResults.push([{ fileId: 'f-2', name: '日志.pdf', url: 'https://x/日志.pdf' }])
+    const attachments = await fetchTicketAttachments('9')
+    expect(attachments[0].fileId).toBe('f-2')
+    expect(calls[calls.length - 1].url).toBe('/api/service/tickets/9/attachments')
   })
 
   it('报销列表把 POSTED 状态码映射为中文已入账', async () => {

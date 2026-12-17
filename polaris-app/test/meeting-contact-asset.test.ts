@@ -18,8 +18,14 @@ import {
 } from '@/services/business-api'
 import {
   bookingEndDateTime, selectedMinutes, pickRange, createBooking, fetchSchedule,
+  fetchMyBookings, fetchBookingCounts, fetchBookingDetail, checkinBooking,
+  cancelBooking, releaseBooking, extendBooking, updateBooking, fetchEmployeeNames,
   type Slot,
 } from '@/services/meeting-api'
+import {
+  MY_BOOKING_TABS, bookingStatusText, bookingStatusColor, bookingTimeRange,
+  bookingFullTime, isMidnightEnd,
+} from '@/services/booking-utils'
 import type { PageParams } from '@/shared/use-paged-list'
 
 function page(over: Partial<PageParams> = {}): PageParams {
@@ -182,5 +188,64 @@ describe('会议室预约接口与选时逻辑', () => {
     // 10:30 不存在；用 10:00(占用) 测试：非 FREE 直接 null
     expect(pickRange(slots, start, slots[2])).toBeNull()
     expect(selectedMinutes(slots, '09:00', '10:00')).toBe(60)
+  })
+})
+
+describe('我的预约接口与展示口径', () => {
+  it('列表/角标走 meeting 应用，tab/筛选/分页与 PC 同口径', async () => {
+    nextResults.push({ list: [], total: 0 })
+    await fetchMyBookings({ tab: 'booked', city: '西安', keyword: '评审', from: '2026-12-11', to: '2026-12-17', page: 1, size: 20 })
+    expect(calls[0].appCode).toBe('meeting')
+    expect(calls[0].url).toBe('/api/meetingroom/bookings')
+    expect(calls[0].data).toMatchObject({ tab: 'booked', city: '西安', keyword: '评审', from: '2026-12-11', to: '2026-12-17', page: 1, size: 20 })
+    expect(calls[0].offline).toBe(false)
+
+    nextResults.push({ booked: 3, started: 1, ended: 2, cancelled: 0 })
+    const counts = await fetchBookingCounts({ city: '西安' })
+    expect(calls[1].url).toBe('/api/meetingroom/bookings/counts')
+    expect(counts).toMatchObject({ booked: 3, started: 1 })
+  })
+
+  it('详情/签到/取消/释放/延时/修改走对应 REST 接口', async () => {
+    nextResults.push({ id: '1', title: '评审' })
+    await fetchBookingDetail('1')
+    expect(calls[0]).toMatchObject({ url: '/api/meetingroom/bookings/1', appCode: 'meeting' })
+    expect(calls[0].method).toBeUndefined() // GET 走默认方法
+
+    await checkinBooking('1')
+    expect(calls[1]).toMatchObject({ url: '/api/meetingroom/bookings/1/checkin', method: 'POST' })
+    await cancelBooking('2')
+    expect(calls[2]).toMatchObject({ url: '/api/meetingroom/bookings/2/cancel', method: 'POST' })
+    await releaseBooking('3')
+    expect(calls[3]).toMatchObject({ url: '/api/meetingroom/bookings/3/release', method: 'POST' })
+    await extendBooking('4', '2026-12-17T16:00:00')
+    expect(calls[4]).toMatchObject({ url: '/api/meetingroom/bookings/4/extend', method: 'POST' })
+    expect((calls[4].data as Record<string, unknown>).endTime).toBe('2026-12-17T16:00:00')
+
+    await updateBooking('5', {
+      roomId: '301', title: '评审', startTime: '2026-12-17T14:00:00',
+      endTime: '2026-12-17T15:00:00', attendeeCount: 2, attendeeIds: ['71'],
+    })
+    expect(calls[5]).toMatchObject({ url: '/api/meetingroom/bookings/5', method: 'PUT' })
+  })
+
+  it('参会人姓名批量回显按 ids 逗号拼接', async () => {
+    nextResults.push({ '71': '张伟', '72': '李娜' })
+    const names = await fetchEmployeeNames(['71', '72'])
+    expect(calls[0].url).toBe('/api/meetingroom/employees/names')
+    expect((calls[0].data as Record<string, unknown>).ids).toBe('71,72')
+    expect(names['71']).toBe('张伟')
+  })
+
+  it('状态/时段展示口径与 PC 一致（含 24:00 与 RELEASED）', () => {
+    expect(MY_BOOKING_TABS.map((t) => t.key)).toEqual(['booked', 'started', 'ended', 'cancelled'])
+    expect(bookingStatusText('RELEASED', '已取消')).toBe('已取消（释放）')
+    expect(bookingStatusText('PENDING', '已预约')).toBe('已预约')
+    expect(bookingStatusColor('PENDING')).toBe('blue')
+    expect(bookingStatusColor('CHECKED_IN')).toBe('green')
+    const rec = { startTime: '2026-12-17T14:00:00', endTime: '2026-12-18T00:00:00' }
+    expect(isMidnightEnd(rec)).toBe(true)
+    expect(bookingTimeRange(rec)).toBe('14:00 – 24:00')
+    expect(bookingFullTime(rec)).toBe('2026-12-17 14:00 – 2026-12-17 24:00')
   })
 })

@@ -1,9 +1,10 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
+    <AppNavbar title="个人信息" />
     <view class="hero">
       <view class="glow"></view>
       <view class="hero-inner">
-        <view class="avatar">{{ avatarText }}</view>
+        <AppAvatar class="hero-avatar" :avatar-url="avatarUrl" :seed="account.id || account.username || ''" :size="112" />
         <view class="hero-meta">
           <text class="hero-title">{{ account.nickname || '北极星用户' }}</text>
           <text class="hero-sub">{{ account.username || '—' }}</text>
@@ -14,6 +15,29 @@
     <view v-if="loading" class="state">加载中…</view>
     <view v-else-if="error" class="state">{{ error }} · <text class="retry" @tap="load">重试</text></view>
     <template v-else>
+      <view class="card">
+        <view class="card-title">头像设置</view>
+        <view class="avatar-preview-row">
+          <AppAvatar :avatar-url="avatarUrl" :seed="account.id || account.username || ''" :size="88" />
+          <text class="avatar-tip">选一个卡通头像，或自行上传；设置后全端同步</text>
+        </view>
+        <view class="builtin-grid">
+          <view
+            v-for="n in 8"
+            :key="n"
+            class="builtin-item"
+            :class="{ active: avatarUrl === `builtin:${n}` }"
+            @tap="chooseBuiltin(n)"
+          >
+            <AppAvatar :avatar-url="`builtin:${n}`" :size="64" />
+          </view>
+        </view>
+        <view class="avatar-actions">
+          <text class="avatar-btn" @tap="pickAvatar">自行上传</text>
+          <text v-if="avatarUrl" class="avatar-btn ghost" @tap="clearAvatar">移除头像</text>
+        </view>
+      </view>
+
       <view class="card">
         <view class="card-title">基本信息</view>
         <view v-for="row in basicRows" :key="row.label" class="kv">
@@ -33,10 +57,17 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { themeClass } from '@/services/theme'
+import AppNavbar from '@/components/AppNavbar.vue'
+
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { fetchCurrentAccount, type CurrentAccount } from '@/services/business-api'
+import AppAvatar from '@/components/AppAvatar.vue'
+import { getAccountAvatar } from '@/auth/auth'
+import {
+  fetchCurrentAccount, updateAccountAvatar, uploadAccountAvatar, type CurrentAccount,
+} from '@/services/business-api'
+import { pickImages } from '@/services/file-picker'
 
 const account = ref<CurrentAccount>({})
 const loading = ref(true)
@@ -53,7 +84,48 @@ function load() {
 
 onShow(load)
 
-const avatarText = computed(() => (account.value.nickname || account.value.username || '北').slice(-1).toUpperCase())
+/** 账号中心统一头像：账号接口实时值优先，JWT claim 兜底 */
+const avatarUrl = computed(() => account.value.avatarUrl || getAccountAvatar() || '')
+
+async function saveAvatar(value: string) {
+  uni.showLoading({ title: '保存中' })
+  try {
+    await updateAccountAvatar(value)
+    await load()
+    uni.showToast({ title: '头像已更新', icon: 'success' })
+  } catch {
+    uni.showToast({ title: '保存失败', icon: 'none' })
+  } finally {
+    uni.hideLoading()
+  }
+}
+
+function chooseBuiltin(n: number) {
+  const value = `builtin:${n}`
+  if (value === avatarUrl.value) return
+  void saveAvatar(value)
+}
+
+async function pickAvatar() {
+  try {
+    const files = await pickImages(1)
+    const file = files[0]
+    if (!file) return
+    uni.showLoading({ title: '上传中' })
+    const url = await uploadAccountAvatar(file)
+    await updateAccountAvatar(url)
+    uni.hideLoading()
+    await load()
+    uni.showToast({ title: '头像已更新', icon: 'success' })
+  } catch {
+    uni.hideLoading()
+    uni.showToast({ title: '上传失败', icon: 'none' })
+  }
+}
+
+function clearAvatar() {
+  void saveAvatar('')
+}
 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: '超级管理员',
@@ -137,24 +209,22 @@ const accountRows = computed<Row[]>(() => [
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: 28rpx; }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .hero {
   position: relative; overflow: hidden;
-  background: linear-gradient(120deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);
-  padding: 56rpx 40rpx 96rpx; color: #fff;
+  background:linear-gradient(120deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);
+  padding: 56rpx 40rpx 96rpx; color:#fff;
 }
 .glow {
-  position: absolute; border-radius: 50%; pointer-events: none;
+  position: absolute; border-radius:50%; pointer-events: none;
   width: 420rpx; height: 420rpx; right: -120rpx; top: -180rpx;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 70%);
+  background:radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 70%);
 }
 .hero-inner { position: relative; display: flex; align-items: center; }
-.avatar {
-  width: 112rpx; height: 112rpx; border-radius: 50%; flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.16); border: 3rpx solid rgba(255, 255, 255, 0.6);
+.hero-avatar {
+  flex-shrink: 0;
+  border:3rpx solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 0 0 8rpx rgba(255, 255, 255, 0.08);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 42rpx; font-weight: 700;
 }
 .hero-meta { display: flex; flex-direction: column; margin-left: 30rpx; flex: 1; min-width: 0; }
 .hero-title { font-size: 36rpx; font-weight: 600; letter-spacing: 1rpx; }
@@ -162,17 +232,25 @@ const accountRows = computed<Row[]>(() => [
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx;
-  font-size: 26rpx; color: #9ca3af;
+  font-size: 26rpx; color:var(--text-5);
 }
-.retry { color: #2f54eb; }
+.retry { color:#2f54eb; }
 .card {
-  background: #fff; margin: 24rpx 28rpx; border-radius: 20rpx;
+  background:var(--bg-card); margin: 24rpx 28rpx; border-radius:20rpx;
   padding: 8rpx 28rpx 20rpx; box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
 }
-.card-title { font-size: 26rpx; font-weight: 600; color: #111827; padding: 20rpx 0 8rpx; }
-.kv { display: flex; align-items: center; gap: 20rpx; padding: 20rpx 0; border-bottom: 2rpx solid #f5f6f8; }
-.kv:last-child { border-bottom: none; }
-.k { width: 200rpx; flex-shrink: 0; font-size: 26rpx; color: #9ca3af; line-height: 1.5; }
-.v { flex: 1; min-width: 0; font-size: 26rpx; color: #374151; line-height: 1.5; word-break: break-all; text-align: right; }
-.v.ph { color: #c0c4cc; }
+.card-title { font-size: 26rpx; font-weight: 600; color:var(--text-1); padding: 20rpx 0 8rpx; }
+.avatar-preview-row { display:flex; align-items:center; gap:20rpx; padding: 12rpx 0 20rpx; }
+.avatar-tip { font-size: 23rpx; color:var(--text-5); line-height:1.5; }
+.builtin-grid { display:flex; flex-wrap:wrap; gap:16rpx; padding-bottom: 8rpx; }
+.builtin-item { padding:6rpx; border:4rpx solid transparent; border-radius:50%; }
+.builtin-item.active { border-color:var(--primary); }
+.avatar-actions { display:flex; gap:24rpx; padding: 20rpx 0 8rpx; }
+.avatar-btn { font-size:25rpx; color:#fff; background:var(--primary); padding:14rpx 32rpx; border-radius:32rpx; }
+.avatar-btn.ghost { color:var(--text-2); background:var(--bg-page); }
+.kv { display: flex; align-items: center; gap: 20rpx; padding: 20rpx 0; border-bottom:2rpx solid var(--line); }
+.kv:last-child { border-bottom:none; }
+.k { width: 200rpx; flex-shrink: 0; font-size: 26rpx; color:var(--text-5); line-height: 1.5; }
+.v { flex: 1; min-width: 0; font-size: 26rpx; color:var(--text-2); line-height: 1.5; word-break: break-all; text-align: right; }
+.v.ph { color:var(--text-6); }
 </style>

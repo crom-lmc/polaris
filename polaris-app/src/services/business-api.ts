@@ -28,6 +28,8 @@ export const APP_CODE = {
   asset: 'asset',
   /** 消息中心 /api/settings/notices/**（待办/消息统一 feed） */
   settings: 'settings',
+  /** 知识库 /api/wiki/**（北极星卷：知识浏览 / 我的收藏） */
+  wiki: 'wiki',
 } as const
 
 export interface DictOption {
@@ -239,6 +241,28 @@ export interface CurrentAccount {
   createdAt?: string
   roles?: string[]
   dataScopeOrgCode?: string
+  /** 头像：builtin:N（内置卡通）或公开直链 URL */
+  avatarUrl?: string
+}
+
+/** 设置当前账号头像：'' 清除 / builtin:N 内置卡通 / 已上传直链 */
+export async function updateAccountAvatar(avatarUrl: string): Promise<void> {
+  await apiRequest<void>({
+    appCode: APP_CODE.account,
+    url: '/api/accounts/me/avatar',
+    method: 'PUT',
+    data: { avatarUrl },
+  })
+}
+
+/** 上传头像图片（base64），返回稳定公开直链 */
+export async function uploadAccountAvatar(file: { name: string; type: string; base64: string }): Promise<string> {
+  return apiRequest<string>({
+    appCode: APP_CODE.account,
+    url: '/api/accounts/me/avatar/upload',
+    method: 'POST',
+    data: { content: file.base64, originalName: file.name, contentType: file.type || 'image/png' },
+  })
 }
 export async function fetchCurrentAccount(): Promise<CurrentAccount> {
   return apiRequest<CurrentAccount>({
@@ -732,6 +756,13 @@ export interface TicketRatingVO {
   createdAt?: string
 }
 
+/** 工单附件：图片为长期直链（fileId 为空），文档为 file_id + 临时签名 URL */
+export interface TicketAttachmentVO {
+  fileId: string
+  name: string
+  url?: string
+}
+
 /** 工单处理记录（对话）：NOTE 为用户消息，其余为系统流转留痕 */
 export interface TicketLogVO {
   id: string
@@ -740,6 +771,8 @@ export interface TicketLogVO {
   /** APPLICANT / AGENT / SYSTEM */
   role?: string
   note?: string
+  /** 随本条记录保存的附件（服务端按 file_id 实时签名） */
+  attachments?: TicketAttachmentVO[]
   createdAt?: string
 }
 
@@ -1126,13 +1159,28 @@ export async function submitExpense(values: Record<string, string>, profile: Exp
   }
 }
 
+/** 附件控件以 JSON 字符串存表单值，转化为后端逗号分隔的 file_id。 */
+function attachmentFileIdsOf(raw?: string): string {
+  if (!raw) return ''
+  try {
+    const rows = JSON.parse(raw) as Array<{ fileId?: string }>
+    return (Array.isArray(rows) ? rows : [])
+      .map((r) => String(r?.fileId || '').trim())
+      .filter(Boolean)
+      .join(',')
+  } catch {
+    return ''
+  }
+}
+
 /** 服务工单：建单落 DRAFT，draft=false 再调 submit（与 PC 端一致）。
  *  draftId 非空表示编辑草稿：走 PUT 更新原单，不再新建。 */
 export async function submitTicket(values: Record<string, string>, catalog: ServiceCatalog, draft = false, draftId?: string): Promise<void> {
   const item = catalog.items.find((i) => i.value === values.itemCode)
   let kind = 'service'
-  // category 用事项编码（IT/AD/HR），与 PC 端 CATEGORY_CODE 一致；remark 里的中文 category 仅展示用
-  let category = item?.category || values.itemCode?.split('-')[0] || values.category || ''
+  // category 用编码（IT/AD/HR），与 PC 端 CATEGORY_CODE 一致：
+  // 优先取表单显式选择的服务分类，其次从事项编码前缀派生，remark 里的中文 category 仅展示用
+  let category = values.serviceCategory || item?.category || values.itemCode?.split('-')[0] || values.category || ''
   if (item?.remark) {
     try {
       const meta = JSON.parse(item.remark) as { kind?: string }
@@ -1147,6 +1195,12 @@ export async function submitTicket(values: Record<string, string>, catalog: Serv
     kind,
     urgency: values.urgency || 'NORMAL',
     description: values.description,
+    // 附件控件以 JSON 存在表单里；图片已作为富文本插图写进 description，这里只传文档 file_id。
+    fileIds: attachmentFileIdsOf(values.attachments),
+    // 以下字段与 PC TicketSaveRequest 对齐；expectDate 留空时后端按优先级默认计算
+    expectDate: values.expectDate || undefined,
+    deptName: values.deptName || undefined,
+    applicantName: values.applicantName || undefined,
   }
   let id = draftId
   if (draftId) {
@@ -1188,15 +1242,24 @@ export async function fetchTicketLogs(id: string): Promise<TicketLogVO[]> {
   return Array.isArray(data) ? data : (data?.list || [])
 }
 
-/** 发送处理记录消息：与 PC 同一 notes 接口，正文允许富文本 HTML */
-export async function addTicketNote(id: string, note: string): Promise<void> {
+/** 发送处理记录消息：与 PC 同一 notes 接口，正文允许富文本 HTML；fileIds 随日志落库。 */
+export async function addTicketNote(id: string, note: string, fileIds = ''): Promise<void> {
   await apiRequest({
     appCode: APP_CODE.service,
     url: `/api/service/tickets/${id}/notes`,
     method: 'POST',
-    data: { note },
+    data: { note, fileIds },
     offline: false,
   })
+}
+
+/** 工单附件预览：按工单持有的 file_ids 实时签名，用于提单附件在处理记录顶部展示。 */
+export function fetchTicketAttachments(id: string): Promise<TicketAttachmentVO[]> {
+  return apiRequest<TicketAttachmentVO[] | { list?: TicketAttachmentVO[] }>({
+    appCode: APP_CODE.service,
+    url: `/api/service/tickets/${id}/attachments`,
+    offline: false,
+  }).then((data) => (Array.isArray(data) ? data : (data?.list || [])))
 }
 
 /** 申请人关单：与 PC「确认完成」同一 close 接口 */
@@ -1232,9 +1295,8 @@ export async function submitTicketRating(input: {
 }
 
 /**
- * 对话附件上传：走 files/inline-upload（放行建单/编辑/对话发言权限），返回长期可读的稳定直链。
- * 后端接收 base64；App 端把本地图片读成 base64；H5 走 FileReader。
- * 注意：files/upload 仅放行建单/编辑，申请人发消息场景会被拒，故不用它。
+ * 正文插图上传：走 files/inline-upload（放行建单/编辑/对话发言权限），返回长期可读的稳定直链。
+ * 只接受图片；后端接收 base64，App 端把本地图片读成 base64。
  */
 export async function uploadTicketAttachment(file: {
   name: string
@@ -1259,6 +1321,33 @@ export async function uploadTicketAttachment(file: {
     fileId: String(data?.fileId || ''),
     name: data?.name || file.name,
     url,
+  }
+}
+
+/**
+ * 普通附件上传：走 files/upload（已放行建单/编辑/对话发言），返回 file_id 供工单或处理记录落库。
+ * 文件本体由统一文件服务托管，读取时由后端按 file_id 实时签名，不把临时 URL 写进 HTML。
+ */
+export async function uploadTicketFile(file: {
+  name: string
+  type: string
+  base64: string
+}): Promise<TicketAttachmentVO> {
+  const data = await apiRequest<{ fileId?: string; name?: string; url?: string }>({
+    appCode: APP_CODE.service,
+    url: '/api/service/files/upload',
+    method: 'POST',
+    data: {
+      originalName: file.name,
+      contentType: file.type || 'application/octet-stream',
+      content: file.base64,
+    },
+    offline: false,
+  })
+  return {
+    fileId: String(data?.fileId || ''),
+    name: data?.name || file.name,
+    url: data?.url || undefined,
   }
 }
 
@@ -1953,4 +2042,149 @@ export async function clockOut(): Promise<AttendanceSnapshot> {
     data: { punchTime, punchType: 'OUT', remark: '移动端下班打卡' },
   })
   return fetchAttendanceSnapshot()
+}
+
+// ---------------------------------------------------------------------------
+// 知识库（北极星卷）：知识浏览 / 我的收藏
+// 与 PC polaris-wiki-web 共用 /api/wiki/** 后端，appCode=wiki 静默换票。
+// 雪花 ID 一律字符串，前端不转数字；字段与 ArticleVO / FavoriteVO 严格对齐。
+// ---------------------------------------------------------------------------
+
+/** 知识条目：对应后端 WikiVOs.ArticleVO，仅取移动端展示所需字段 */
+export interface WikiArticle {
+  id: string
+  no: string
+  title: string
+  summary: string
+  content: string
+  contentType: string
+  category: string
+  tags: string[]
+  visibility: string
+  spaceName: string
+  authorName: string
+  status: string
+  viewCount: number
+  likeCount: number
+  favoriteCount: number
+  updatedAt: string
+  publishedAt: string
+  attachments: Array<{ fileId: string; name: string; url: string }>
+}
+
+/** 我的收藏条目：对应后端 FavoriteVO */
+export interface WikiFavorite {
+  id: string
+  no: string
+  title: string
+  category?: string
+  spaceName: string
+  authorName: string
+  visibility: string
+  updatedAt: string
+  kind: 'favorite' | 'like' | 'published'
+}
+
+const WIKI_CATEGORY_FALLBACK: DictOption[] = [
+  { value: 'GENERAL', label: '通用知识' }, { value: 'POLICY', label: '制度规范' },
+  { value: 'TECH', label: '技术文档' }, { value: 'PRODUCT', label: '产品资料' },
+  { value: 'MANUAL', label: '操作手册' }, { value: 'PROCESS', label: '业务流程' },
+  { value: 'FAQ', label: '常见问题' }, { value: 'CASE', label: '案例复盘' },
+]
+
+/** 知识分类字典：settings 公共字典 wiki.article.category，失败时用种子兜底 */
+export async function loadWikiCategories(): Promise<DictOption[]> {
+  try {
+    const rows = await apiRequest<DictOption[]>({
+      appCode: APP_CODE.settings,
+      url: '/api/settings/public/dicts/wiki.article.category',
+    })
+    return rows && rows.length ? rows : WIKI_CATEGORY_FALLBACK
+  } catch {
+    return WIKI_CATEGORY_FALLBACK
+  }
+}
+
+export interface WikiBrowseParams {
+  /** public=公开知识 / scoped=授权知识 */
+  view: 'public' | 'scoped'
+  keyword?: string
+  category?: string
+  current: number
+  size: number
+}
+
+/** 知识浏览列表：/api/wiki/browse/articles，固定只看已发布 */
+export async function fetchWikiBrowseArticles(params: WikiBrowseParams): Promise<PageData<WikiArticle>> {
+  const raw = await apiRequest<RawPage<WikiArticle> | null>({
+    appCode: APP_CODE.wiki,
+    url: withQuery('/api/wiki/browse/articles', {
+      view: params.view,
+      keyword: params.keyword || undefined,
+      category: params.category || undefined,
+      current: String(params.current),
+      size: String(params.size),
+    }),
+  })
+  return pageOf(raw)
+}
+
+/** 知识详情：/api/wiki/browse/articles/{id}，草稿被后端拒绝 */
+export async function fetchWikiArticle(id: string): Promise<WikiArticle> {
+  return apiRequest<WikiArticle>({
+    appCode: APP_CODE.wiki,
+    url: `/api/wiki/browse/articles/${encodeURIComponent(id)}`,
+  })
+}
+
+export interface WikiFavoriteParams {
+  kind: 'favorite' | 'like' | 'published'
+  keyword?: string
+}
+
+/** 我的收藏/点赞/发布：/api/wiki/favorites，非分页接口返回数组 */
+export async function fetchWikiFavorites(params: WikiFavoriteParams): Promise<WikiFavorite[]> {
+  const raw = await apiRequest<WikiFavorite[] | null>({
+    appCode: APP_CODE.wiki,
+    url: withQuery('/api/wiki/favorites', {
+      kind: params.kind,
+      keyword: params.keyword || undefined,
+    }),
+  })
+  return Array.isArray(raw) ? raw : []
+}
+
+/** 收藏/点赞状态：/api/wiki/articles/{id}/favorite */
+export async function fetchWikiInteraction(id: string): Promise<{ favorite: boolean; like: boolean }> {
+  const raw = await apiRequest<Record<string, boolean>>({
+    appCode: APP_CODE.wiki,
+    url: `/api/wiki/articles/${encodeURIComponent(id)}/favorite`,
+  })
+  return { favorite: !!raw?.favorite, like: !!raw?.like }
+}
+
+/** 收藏/点赞切换：返回切换后是否处于激活态 */
+async function toggleWikiFlag(id: string, flag: 'favorite' | 'like'): Promise<boolean> {
+  const raw = await apiRequest<{ active: boolean }>({
+    appCode: APP_CODE.wiki,
+    url: `/api/wiki/articles/${encodeURIComponent(id)}/${flag}`,
+    method: 'POST',
+    data: {},
+    offline: false,
+  })
+  return !!raw?.active
+}
+
+export function toggleWikiFavorite(id: string): Promise<boolean> {
+  return toggleWikiFlag(id, 'favorite')
+}
+
+export function toggleWikiLike(id: string): Promise<boolean> {
+  return toggleWikiFlag(id, 'like')
+}
+
+/** 分类编码 → 中文，供列表/详情展示，未命中回退原值 */
+export function wikiCategoryText(category: string | undefined, options: DictOption[]): string {
+  if (!category) return '-'
+  return options.find((o) => o.value === category)?.label || category
 }

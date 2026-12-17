@@ -258,6 +258,13 @@ export function getTokenClaims(appCode?: string): JwtClaims | null {
   return pair ? decodeJwtClaims(pair.accessToken) : null
 }
 
+/** 账号中心统一头像：优先根令牌 avatar claim（builtin:N 或直链）。 */
+export function getAccountAvatar(): string {
+  const root = getTokenClaims()
+  const avatar = root?.avatar || ''
+  return typeof avatar === 'string' ? avatar : ''
+}
+
 /** 退出：清本地全部令牌（服务端会话作废由认证域统一处理，本期 App 侧 best effort） */
 export function logout(): void {
   tokenStore.clearAll()

@@ -23,9 +23,9 @@
         </view>
       </view>
 
-      <view v-if="description" class="card">
+      <view v-if="descriptionHtml" class="card">
         <view class="card-title">问题描述</view>
-        <text class="desc-text">{{ description }}</text>
+        <rich-text class="desc-text" :nodes="descriptionHtml" />
       </view>
 
       <!-- 处理记录（对话）：与 PC 同口径，NOTE 为用户消息，其余为系统留痕 -->
@@ -35,12 +35,34 @@
           <text class="card-extra">公开记录申请人可见</text>
         </view>
         <view class="chat">
-          <view v-if="!chatRows.length" class="chat-empty">暂无处理记录，可在下方与对方对话</view>
+          <view v-if="!chatRows.length && !ticketAttachments.length" class="chat-empty">暂无处理记录，可在下方与对方对话</view>
+          <!-- 提单附件与问题描述一样并入对话顶部，与 PC 端口径一致 -->
+          <view v-if="ticketAttachments.length" class="chat-row other">
+            <text class="chat-meta">发起人 · 提单附件</text>
+            <view class="chat-bubble">
+              <text
+                v-for="f in ticketAttachments"
+                :key="f.fileId || f.url || f.name"
+                class="chat-attach"
+                @tap="openAttachment(f)"
+              >📎 {{ f.name }}</text>
+            </view>
+          </view>
           <block v-for="row in chatRows" :key="row.id">
             <view v-if="row.system" class="chat-system">{{ row.who }} · {{ row.time }} · {{ row.text }}</view>
             <view v-else class="chat-row" :class="row.self ? 'self' : 'other'">
               <text class="chat-meta">{{ row.who }} · {{ row.time }}</text>
-              <view class="chat-bubble"><rich-text class="chat-text" :nodes="row.html" /></view>
+              <view class="chat-bubble">
+                <rich-text v-if="row.html" class="chat-text" :nodes="row.html" />
+                <view v-if="row.attachments.length" class="chat-attachments">
+                  <text
+                    v-for="f in row.attachments"
+                    :key="f.fileId || f.url || f.name"
+                    class="chat-attach"
+                    @tap="openAttachment(f)"
+                  >📎 {{ f.name }}</text>
+                </view>
+              </view>
             </view>
           </block>
           <view v-if="rating" class="rating">
@@ -53,20 +75,9 @@
 
         <!-- 处理中：发消息 + 附件；已结束：仅展示，发起人可评价 -->
         <view v-if="canChat" class="editor">
-          <textarea
-            v-model="message"
-            class="editor-input"
-            placeholder="输入处理记录或消息，可添加附件"
-            :maxlength="1000"
-          />
-          <view v-if="attachments.length" class="attach-list">
-            <view v-for="(f, i) in attachments" :key="f.fileId || i" class="attach-item">
-              <text class="attach-name">{{ f.name }}</text>
-              <text class="attach-remove" @tap="removeAttachment(i)">移除</text>
-            </view>
-          </view>
+          <RichTextEditor v-model="message" placeholder="输入处理记录或消息，可插入图片" />
+          <AttachmentPicker v-model="attachments" />
           <view class="editor-actions">
-            <text class="btn ghost" @tap="onChooseAttachment">添加附件</text>
             <text class="btn primary" :class="{ disabled: sending }" @tap="onSend">{{ sending ? '发送中…' : '发送记录' }}</text>
           </view>
         </view>
@@ -97,22 +108,26 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import RichTextEditor from '@/components/RichTextEditor.vue'
+import AttachmentPicker from '@/components/AttachmentPicker.vue'
 import {
   addTicketNote,
   closeTicket,
   fetchTicketDetail,
   fetchTicketLogs,
+  fetchTicketAttachments,
   chatHtmlOf,
   plainTextOf,
   ticketChatSide,
   fetchCurrentAccount,
   submitTicketRating,
-  uploadTicketAttachment,
   displayStatus,
+  type TicketAttachmentVO,
   type TicketDetailVO,
   type TicketLogVO,
   type TicketRatingVO,
 } from '@/services/business-api'
+import { richTextDisplayHtml, richTextHasContent, sanitizeRichText } from '@/services/rich-text'
 
 const props = defineProps<{ id: string }>()
 
@@ -123,14 +138,15 @@ const detail = ref<TicketDetailVO | null>(null)
 const logs = ref<TicketLogVO[]>([])
 const myNames = ref<string[]>([])
 const message = ref('')
-const attachments = ref<Array<{ fileId: string; name: string; url?: string }>>([])
+const attachments = ref<TicketAttachmentVO[]>([])
+const ticketAttachments = ref<TicketAttachmentVO[]>([])
 const score = ref(5)
 const rateComment = ref('')
 
 const URGENCY: Record<string, string> = { LOW: '低', NORMAL: '普通', HIGH: '紧急' }
 
 const statusText = computed(() => displayStatus('ticket', detail.value?.status))
-const description = computed(() => plainTextOf(detail.value?.description))
+const descriptionHtml = computed(() => richTextDisplayHtml(detail.value?.description))
 const detailTime = computed(() => (detail.value?.createdAt || '').slice(0, 16).replace('T', ' '))
 const rating = computed<TicketRatingVO | null>(() => detail.value?.rating || null)
 const ratingStars = computed(() => {
@@ -179,6 +195,7 @@ const chatRows = computed(() => (logs.value || []).map((log) => {
     who,
     html: chatHtmlOf(log.note),
     text: plainTextOf(log.note),
+    attachments: log.attachments || [],
     time: (log.createdAt || '').slice(5, 16).replace('T', ' '),
   }
 }))
@@ -199,9 +216,12 @@ async function loadMyNames() {
 async function load() {
   loading.value = true
   try {
-    const [d, l] = await Promise.all([fetchTicketDetail(props.id), fetchTicketLogs(props.id), loadMyNames()])
+    const [d, l, files] = await Promise.all([
+      fetchTicketDetail(props.id), fetchTicketLogs(props.id), fetchTicketAttachments(props.id), loadMyNames(),
+    ])
     detail.value = d
     logs.value = l
+    ticketAttachments.value = files
   } catch (e) {
     uni.showToast({ title: (e as Error)?.message || '工单详情加载失败', icon: 'none' })
   } finally {
@@ -211,9 +231,12 @@ async function load() {
 
 async function reload() {
   try {
-    const [d, l] = await Promise.all([fetchTicketDetail(props.id), fetchTicketLogs(props.id)])
+    const [d, l, files] = await Promise.all([
+      fetchTicketDetail(props.id), fetchTicketLogs(props.id), fetchTicketAttachments(props.id),
+    ])
     detail.value = d
     logs.value = l
+    ticketAttachments.value = files
   } catch { /* 刷新失败不覆盖现有内容 */ }
 }
 
@@ -222,66 +245,40 @@ async function reload() {
 onMounted(() => { void load() })
 watch(() => props.id, () => { void load() })
 
-function onChooseAttachment() {
-  uni.chooseImage({
-    count: 3,
-    sizeType: ['compressed'],
-    sourceType: ['album', 'camera'],
-    success: async (res: any) => {
-      const paths: string[] = res.tempFilePaths || []
-      for (const path of paths) {
-        try {
-          const base64 = await readFileBase64(path)
-          const name = path.split('/').pop() || `attachment-${Date.now()}.png`
-          const uploaded = await uploadTicketAttachment({ name, type: 'image/png', base64 })
-          if (uploaded.fileId) attachments.value.push(uploaded)
-        } catch (e) {
-          uni.showToast({ title: (e as Error)?.message || '附件上传失败', icon: 'none' })
-        }
-      }
+function openAttachment(file: TicketAttachmentVO) {
+  const url = String(file.url || '')
+  if (!url) return
+  if (!file.fileId) {
+    uni.previewImage({ urls: [url] })
+    return
+  }
+  // #ifdef H5
+  window.open(url, '_blank', 'noopener,noreferrer')
+  // #endif
+  // #ifndef H5
+  uni.downloadFile({
+    url,
+    success: (res: any) => {
+      if (res.statusCode !== 200) return
+      uni.openDocument({ filePath: res.tempFilePath, showMenu: true })
     },
   })
-}
-
-function readFileBase64(path: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    // #ifdef H5
-    fetch(path).then((r) => r.blob()).then((blob) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '')
-      reader.onerror = () => reject(new Error('读取文件失败'))
-      reader.readAsDataURL(blob)
-    }).catch(reject)
-    // #endif
-    // #ifndef H5
-    uni.getFileSystemManager().readFile({
-      filePath: path,
-      encoding: 'base64',
-      success: (r: any) => resolve(String(r.data || '')),
-      fail: (err: any) => reject(new Error(err?.errMsg || '读取文件失败')),
-    })
-    // #endif
-  })
-}
-
-function removeAttachment(index: number) {
-  attachments.value.splice(index, 1)
+  // #endif
 }
 
 async function onSend() {
   if (sending.value) return
-  const text = message.value.trim()
+  const html = sanitizeRichText(message.value)
   const files = attachments.value.slice()
-  if (!text && !files.length) {
+  if (!richTextHasContent(html) && !files.length) {
     uni.showToast({ title: '请输入消息或添加附件', icon: 'none' })
     return
   }
   sending.value = true
   try {
-    // 附件以图片 HTML + 签名链接写进处理记录，与 PC 富文本插图口径一致
-    const images = files.filter((f) => f.url).map((f) => `<img src="${f.url}" alt="${f.name}"/>`).join('')
-    const body = `${escapeHtml(text)}${images ? `<br>${images}` : ''}`
-    await addTicketNote(props.id, body)
+    // 图片已在富文本正文；文档只传 file_id，读取时由后端签名，避免临时 URL 写进记录后过期。
+    const fileIds = files.map((f) => f.fileId).filter(Boolean).join(',')
+    await addTicketNote(props.id, html, fileIds)
     message.value = ''
     attachments.value = []
     uni.showToast({ title: '已发送', icon: 'success' })
@@ -322,69 +319,66 @@ async function onRate() {
   }
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-}
-
 defineExpose({ reload })
 </script>
 
 <style scoped>
-.page { box-sizing: border-box; min-height: 100vh; background: #f5f6f8; padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
+.page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx;
-  font-size: 26rpx; color: #9ca3af;
+  font-size: 26rpx; color:var(--text-5);
 }
-.hero { background: #fff; padding: 32rpx 28rpx; }
+.hero { background:var(--bg-card); padding: 32rpx 28rpx; }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
-.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color: #111827; line-height: 1.4; }
-.status { flex: 0 0 auto; font-size: 22rpx; color: #13a8a8; background: rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius: 20rpx; }
+.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
+.status { flex: 0 0 auto; font-size: 22rpx; color:#13a8a8; background:rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius:20rpx; }
 .hero-meta { margin-top: 16rpx; display: flex; flex-direction: column; gap: 8rpx; }
-.hero-meta text { font-size: 22rpx; color: #9ca3af; }
-.card { background: #fff; margin-top: 20rpx; padding: 8rpx 28rpx 24rpx; }
-.card-title { display: flex; align-items: center; justify-content: space-between; font-size: 28rpx; font-weight: 600; color: #111827; padding: 20rpx 0; }
-.card-extra { font-size: 20rpx; font-weight: 400; color: #9ca3af; }
-.field { display: flex; align-items: center; gap: 20rpx; padding: 16rpx 0; border-bottom: 2rpx solid #f5f6f8; }
-.field:last-child { border-bottom: none; }
-.k { flex: 0 0 180rpx; font-size: 26rpx; color: #9ca3af; }
-.v { flex: 1; min-width: 0; font-size: 26rpx; color: #374151; text-align: right; word-break: break-all; }
-.desc-text { display: block; padding: 4rpx 0 12rpx; font-size: 26rpx; color: #374151; line-height: 1.6; }
+.hero-meta text { font-size: 22rpx; color:var(--text-5); }
+.card { background:var(--bg-card); margin-top: 20rpx; padding: 8rpx 28rpx 24rpx; }
+.card-title { display: flex; align-items: center; justify-content: space-between; font-size: 28rpx; font-weight: 600; color:var(--text-1); padding: 20rpx 0; }
+.card-extra { font-size: 20rpx; font-weight: 400; color:var(--text-5); }
+.field { display: flex; align-items: center; gap: 20rpx; padding: 16rpx 0; border-bottom:2rpx solid var(--line); }
+.field:last-child { border-bottom:none; }
+.k { flex: 0 0 180rpx; font-size: 26rpx; color:var(--text-5); }
+.v { flex: 1; min-width: 0; font-size: 26rpx; color:var(--text-2); text-align: right; word-break: break-all; }
+.desc-text { display: block; padding: 4rpx 0 12rpx; font-size: 26rpx; color:var(--text-2); line-height: 1.6; }
 
 .chat { display: flex; flex-direction: column; gap: 18rpx; padding: 8rpx 0 4rpx; }
-.chat-empty { text-align: center; font-size: 24rpx; color: #9ca3af; padding: 40rpx 0; }
-.chat-system { align-self: center; max-width: 92%; font-size: 22rpx; color: #9ca3af; text-align: center; }
+.chat-empty { text-align: center; font-size: 24rpx; color:var(--text-5); padding: 40rpx 0; }
+.chat-system { align-self: center; max-width: 92%; font-size: 22rpx; color:var(--text-5); text-align: center; }
 .chat-row { display: flex; flex-direction: column; gap: 8rpx; max-width: 84%; }
 .chat-row.self { align-self: flex-end; align-items: flex-end; }
 .chat-row.other { align-self: flex-start; align-items: flex-start; }
-.chat-meta { font-size: 20rpx; color: #9ca3af; }
-.chat-bubble { padding: 16rpx 20rpx; border-radius: 16rpx; background: #f5f6f8; }
-.chat-row.self .chat-bubble { background: rgba(47,84,235,0.1); }
-.chat-text { font-size: 26rpx; color: #374151; line-height: 1.6; word-break: break-all; }
-.rating { align-self: center; width: 100%; padding: 20rpx; border: 2rpx solid #f0f0f0; border-radius: 16rpx; text-align: center; }
-.rating-title { display: block; font-size: 26rpx; font-weight: 600; color: #374151; }
-.rating-stars { display: block; margin-top: 10rpx; font-size: 32rpx; color: #e8a33d; }
-.rating-comment { display: block; margin-top: 10rpx; font-size: 24rpx; color: #4b5563; line-height: 1.6; }
-.rating-meta { display: block; margin-top: 10rpx; font-size: 20rpx; color: #9ca3af; }
+.chat-meta { font-size: 20rpx; color:var(--text-5); }
+.chat-bubble { padding: 16rpx 20rpx; border-radius:16rpx; background:var(--bg-page); }
+.chat-row.self .chat-bubble { background:rgba(47,84,235,0.1); }
+.chat-attachments { display: flex; flex-direction: column; gap: 8rpx; margin-top: 8rpx; }
+.chat-attach { font-size: 24rpx; color: #2f54eb; line-height: 1.5; }
+.chat-text { font-size: 26rpx; color:var(--text-2); line-height: 1.6; word-break: break-all; }
+.rating { align-self: center; width: 100%; padding: 20rpx; border:2rpx solid var(--line); border-radius:16rpx; text-align: center; }
+.rating-title { display: block; font-size: 26rpx; font-weight: 600; color:var(--text-2); }
+.rating-stars { display: block; margin-top: 10rpx; font-size: 32rpx; color:#e8a33d; }
+.rating-comment { display: block; margin-top: 10rpx; font-size: 24rpx; color:var(--text-3); line-height: 1.6; }
+.rating-meta { display: block; margin-top: 10rpx; font-size: 20rpx; color:var(--text-5); }
 
-.editor { margin-top: 20rpx; padding-top: 20rpx; border-top: 2rpx solid #f5f6f8; }
-.editor-input { width: 100%; box-sizing: border-box; min-height: 140rpx; padding: 16rpx; background: #f5f6f8; border-radius: 12rpx; font-size: 26rpx; color: #374151; }
+.editor { margin-top: 20rpx; padding-top: 20rpx; border-top:2rpx solid var(--line); }
+.editor-input { width: 100%; box-sizing: border-box; min-height: 140rpx; padding: 16rpx; background:var(--bg-page); border-radius:12rpx; font-size: 26rpx; color:var(--text-2); }
 .attach-list { margin-top: 16rpx; }
-.attach-item { display: flex; align-items: center; justify-content: space-between; padding: 10rpx 16rpx; background: #f5f6f8; border-radius: 10rpx; margin-bottom: 10rpx; }
-.attach-name { font-size: 24rpx; color: #374151; }
-.attach-remove { font-size: 22rpx; color: #cf1322; }
+.attach-item { display: flex; align-items: center; justify-content: space-between; padding: 10rpx 16rpx; background:var(--bg-page); border-radius:10rpx; margin-bottom: 10rpx; }
+.attach-name { font-size: 24rpx; color:var(--text-2); }
+.attach-remove { font-size: 22rpx; color:#cf1322; }
 .editor-actions { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 20rpx; }
-.btn { padding: 16rpx 40rpx; font-size: 26rpx; border-radius: 36rpx; text-align: center; }
-.btn.primary { color: #fff; background: #2f54eb; }
-.btn.ghost { color: #2f54eb; background: #fff; border: 2rpx solid #2f54eb; }
+.btn { padding: 16rpx 40rpx; font-size: 26rpx; border-radius:36rpx; text-align: center; }
+.btn.primary { color:#fff; background:#2f54eb; }
+.btn.ghost { color:#2f54eb; background:var(--bg-card); border:2rpx solid #2f54eb; }
 .btn.disabled { opacity: 0.6; }
-.rate-box { margin-top: 20rpx; padding-top: 20rpx; border-top: 2rpx solid #f5f6f8; }
-.rate-label { display: block; font-size: 26rpx; color: #374151; }
+.rate-box { margin-top: 20rpx; padding-top: 20rpx; border-top:2rpx solid var(--line); }
+.rate-label { display: block; font-size: 26rpx; color:var(--text-2); }
 .stars { display: flex; gap: 16rpx; margin: 16rpx 0; }
-.star { font-size: 48rpx; color: #d1d5db; }
-.star.onn { color: #e8a33d; }
+.star { font-size: 48rpx; color:var(--text-6); }
+.star.onn { color:#e8a33d; }
 .rate-submit { display: block; margin: 20rpx 0 0 auto; }
-.chat-finished { margin-top: 20rpx; padding: 20rpx; text-align: center; font-size: 24rpx; color: #9ca3af; border: 2rpx dashed #eee; border-radius: 12rpx; }
-.footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06); padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom)); display: flex; justify-content: flex-end; }
+.chat-finished { margin-top: 20rpx; padding: 20rpx; text-align: center; font-size: 24rpx; color:var(--text-5); border:2rpx dashed var(--line); border-radius:12rpx; }
+.footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background:var(--bg-card); box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06); padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom)); display: flex; justify-content: flex-end; }
 </style>
