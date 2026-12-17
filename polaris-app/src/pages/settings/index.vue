@@ -26,6 +26,34 @@
     </view>
 
     <view class="section">
+      <text class="section-head">安全与存储</text>
+      <view class="card">
+        <view v-if="biometricAvailable" class="row" @tap="onToggleBiometric">
+          <view class="row-left">
+            <view class="row-icon" style="background:#0958d9">
+              <image class="row-icon-img" :src="iconUri('biometric')" mode="aspectFit" />
+            </view>
+            <view class="row-text">
+              <text class="row-label">生物锁</text>
+              <text class="row-desc">从后台返回时验证指纹或面容</text>
+            </view>
+          </view>
+          <view class="switch" :class="{ on: biometricEnabled }"><view class="switch-knob" /></view>
+        </view>
+        <view class="row" @tap="onClearCache">
+          <view class="row-left">
+            <view class="row-icon" style="background:#13a8a8">
+              <image class="row-icon-img" :src="iconUri('cache')" mode="aspectFit" />
+            </view>
+            <text class="row-label">清除缓存</text>
+          </view>
+          <text class="row-value">接口数据缓存</text>
+          <text class="row-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
       <text class="section-head">常用应用</text>
       <view class="app-card">
         <view v-for="group in visibleGroups" :key="group.name" class="app-group">
@@ -106,6 +134,11 @@
         <view class="picker-cancel" @tap="closeLayoutPicker">取消</view>
       </view>
     </view>
+
+    <view v-if="cacheToastVisible" class="cache-toast">
+      <text class="cache-toast-check">✓</text>
+      <text class="cache-toast-text">{{ cacheToastText }}</text>
+    </view>
   </view>
 </template>
 
@@ -120,6 +153,9 @@ import {
   type WorkbenchLayout,
 } from '@/services/workbench-layout'
 import { readCommonApps, saveCommonApps } from '@/services/home-prefs'
+import { readBiometricEnabled, saveBiometricEnabled } from '@/services/security-prefs'
+import { isBiometricAvailable } from '@/core/security/biometrics'
+import { invalidateCache } from '@/core/network/api-client'
 import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
 import { groupFeatures } from '@/services/features'
 import { iconUri } from '@/services/icons'
@@ -162,6 +198,34 @@ function openThemePicker() { themePickerVisible.value = true }
 function closeThemePicker() { themePickerVisible.value = false }
 function onPickTheme(value: ThemeMode) { setTheme(value); closeThemePicker() }
 
+/** 生物锁开关：仅在设备支持生物认证时显示，默认关闭跟随编译期配置 */
+const biometricAvailable = ref(false)
+const biometricEnabled = ref(readBiometricEnabled())
+function onToggleBiometric() {
+  const next = !biometricEnabled.value
+  saveBiometricEnabled(next)
+  biometricEnabled.value = next
+  showToast(next ? '生物锁已开启' : '生物锁已关闭')
+}
+
+/** 清除缓存提示（自绘 toast，避免部分真机 showToast 不自动消失） */
+const cacheToastVisible = ref(false)
+const cacheToastText = ref('')
+let cacheToastTimer: ReturnType<typeof setTimeout> | null = null
+function showToast(text: string) {
+  cacheToastText.value = text
+  cacheToastVisible.value = true
+  if (cacheToastTimer) clearTimeout(cacheToastTimer)
+  cacheToastTimer = setTimeout(() => {
+    cacheToastVisible.value = false
+    cacheToastTimer = null
+  }, 1500)
+}
+function onClearCache() {
+  invalidateCache()
+  showToast('缓存已清除')
+}
+
 const layoutPickerVisible = ref(false)
 const currentLayout = ref<WorkbenchLayout>(readWorkbenchLayout())
 const currentLayoutLabel = computed(() => layoutName(currentLayout.value))
@@ -189,6 +253,8 @@ onShow(() => {
   visibleGroups.value = filterVisibleGroups(groups)
   selected.value = readCommonApps()
   currentLayout.value = readWorkbenchLayout()
+  biometricEnabled.value = readBiometricEnabled()
+  void isBiometricAvailable().then((ok) => { biometricAvailable.value = ok })
 })
 </script>
 
@@ -201,6 +267,13 @@ onShow(() => {
 .row-icon { width: 56rpx; height: 56rpx; border-radius: 14rpx; background: var(--bg-soft); display: flex; align-items: center; justify-content: center; }
 .row-icon-img { width: 32rpx; height: 32rpx; }
 .row-label { font-size: 28rpx; color: var(--text-2); margin-left: 20rpx; }
+.row-text { display: flex; flex-direction: column; margin-left: 20rpx; }
+.row-text .row-label { margin-left: 0; }
+.row-desc { font-size: 22rpx; color: var(--text-5); margin-top: 4rpx; }
+.switch { width: 84rpx; height: 48rpx; border-radius: 999rpx; background: var(--line); position: relative; transition: background 160ms ease-out; }
+.switch.on { background: var(--primary); }
+.switch-knob { position: absolute; top: 4rpx; left: 4rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background: #ffffff; box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.15); transition: left 160ms ease-out; }
+.switch.on .switch-knob { left: 40rpx; }
 .row-value { font-size: 26rpx; color: var(--text-5); margin-left: auto; margin-right: 12rpx; }
 .row-arrow { font-size: 36rpx; color: var(--text-6); }
 
@@ -239,4 +312,15 @@ onShow(() => {
 .picker-option-check { font-size: 34rpx; color: #2f54eb; font-weight: 700; }
 .layout-badge { display: inline-block; margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 999rpx; background: var(--tint-brand); font-size: 20rpx; color: var(--primary); vertical-align: middle; }
 .picker-cancel { margin-top: 20rpx; padding: 26rpx 0; text-align: center; background: var(--bg-card); border-radius: 20rpx; font-size: 30rpx; color: var(--text-3); }
+
+.cache-toast {
+  position: fixed; left: 50%; top: 44%; z-index: 400;
+  transform: translate(-50%, -50%);
+  min-width: 220rpx; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 32rpx 36rpx; border-radius: 20rpx;
+  background: rgba(17, 24, 39, 0.88);
+}
+.cache-toast-check { color: #fff; font-size: 56rpx; line-height: 56rpx; font-weight: 600; }
+.cache-toast-text { color: #fff; font-size: 28rpx; margin-top: 16rpx; }
 </style>

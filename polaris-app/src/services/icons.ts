@@ -59,6 +59,8 @@ const ICON_BODIES: Record<string, string> = {
   scan: wrap('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/>'),
   profile: wrap('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>'),
   password: wrap('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/>'),
+  // 生物锁：指纹弧线
+  biometric: wrap('<path d="M12 4a8 8 0 0 0-8 8v3M20 12a8 8 0 0 0-4-6.9M4 20v-2a2 2 0 0 1 4 0v1M10 20v-4a2 2 0 0 1 4 0v4M16 20v-3a2 2 0 0 1 4 0v3"/><path d="M8 11a4 4 0 0 1 8 0v1"/>'),
   cache: wrap('<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/>'),
   about: wrap('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   // 主题模式：明暗对比圆（左明右暗），表达浅色/深色/跟随系统的主题设置

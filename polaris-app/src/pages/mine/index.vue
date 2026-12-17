@@ -47,26 +47,20 @@
       </view>
     </view>
 
-    <view v-if="cacheToastVisible" class="cache-toast">
-      <text class="cache-toast-check">✓</text>
-      <text class="cache-toast-text">缓存已清除</text>
-    </view>
-
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getTokenClaims, logout } from '@/auth/auth'
-import { invalidateCache } from '@/core/network/api-client'
 import { fetchCurrentAccount } from '@/services/business-api'
 import { iconUri } from '@/services/icons'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
 import { themeClass, applyPageChrome } from '@/services/theme'
 
-type ActionKey = 'profile' | 'password' | 'scan' | 'contacts' | 'settings' | 'cache' | 'about' | 'logout'
+type ActionKey = 'profile' | 'password' | 'scan' | 'contacts' | 'settings' | 'about' | 'logout'
 
 interface FeatureRow {
   key: ActionKey
@@ -81,7 +75,6 @@ const featureRows: FeatureRow[] = [
   { key: 'password', label: '修改密码', mark: '密', color: '#2f54eb' },
   { key: 'contacts', label: '组织通讯录', mark: '讯', color: '#0958d9' },
   { key: 'settings', label: '设置', mark: '置', color: '#4b5563' },
-  { key: 'cache', label: '清除缓存', mark: '清', color: '#13a8a8' },
   { key: 'about', label: '关于北极星', mark: '关', color: '#6b7280' },
 ]
 
@@ -89,14 +82,6 @@ const featureRows: FeatureRow[] = [
 const claims = ref<Record<string, unknown>>({})
 /** 账号中心返回的姓名 / 登录账号，失败时回退到令牌 sub */
 const profile = ref<{ name: string; username: string; avatarUrl: string }>({ name: '', username: '', avatarUrl: '' })
-
-/** 自绘缓存提示：避免部分真机 uni.showToast 不自动消失的问题 */
-const cacheToastVisible = ref(false)
-let cacheToastTimer: ReturnType<typeof setTimeout> | null = null
-
-onUnmounted(() => {
-  if (cacheToastTimer) clearTimeout(cacheToastTimer)
-})
 
 onShow(() => {
   // 切回本页时重新应用导航栏配色（setNavigationBarColor 只作用于当前页）
@@ -139,17 +124,6 @@ function onAction(key: ActionKey) {
         uni.reLaunch({ url: '/pages/login/index' })
       },
     })
-    return
-  }
-  if (key === 'cache') {
-    invalidateCache()
-    uni.hideToast()
-    cacheToastVisible.value = true
-    if (cacheToastTimer) clearTimeout(cacheToastTimer)
-    cacheToastTimer = setTimeout(() => {
-      cacheToastVisible.value = false
-      cacheToastTimer = null
-    }, 1500)
     return
   }
   if (key === 'scan' || key === 'contacts') {
@@ -231,14 +205,4 @@ function onAction(key: ActionKey) {
 .row-value { font-size: 26rpx; color:var(--text-5); margin-left: auto; margin-right: 12rpx; }
 .row-arrow { font-size: 36rpx; color:var(--text-6); }
 
-.cache-toast {
-  position: fixed; left: 50%; top: 44%; z-index: 200;
-  transform: translate(-50%, -50%);
-  min-width: 220rpx; box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center;
-  padding: 32rpx 36rpx; border-radius:20rpx;
-  background:rgba(17, 24, 39, 0.88);
-}
-.cache-toast-check { color:#fff; font-size: 56rpx; line-height: 56rpx; font-weight: 600; }
-.cache-toast-text { color:#fff; font-size: 28rpx; margin-top: 16rpx; }
 </style>
