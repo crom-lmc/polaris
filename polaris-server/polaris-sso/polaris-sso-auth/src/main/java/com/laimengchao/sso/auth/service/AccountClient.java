@@ -184,6 +184,7 @@ public class AccountClient {
         target.setAccountId(user.getAccountId());
         target.setUsername(user.getUsername());
         target.setNickname(user.getNickname());
+        target.setAvatarUrl(user.getAvatarUrl());
         target.setSuperAdmin(user.isSuperAdmin());
         target.setAppCode(user.getAppCode());
         target.setPermissions(user.getPermissions());

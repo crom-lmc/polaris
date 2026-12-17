@@ -8,6 +8,7 @@ import com.laimengchao.sso.service.module.service.entity.ServiceSatisfaction;
 import com.laimengchao.sso.service.module.service.entity.ServiceTicket;
 import com.laimengchao.sso.service.module.service.entity.ServiceTicketLog;
 import com.laimengchao.sso.service.module.service.entity.ServiceTodo;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
@@ -51,7 +52,8 @@ public final class ServiceResponses {
         private String handlerName;
         private String status;
         private String sourceNo;
-        private LocalDate expectDate;
+        @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
+        private LocalDateTime expectDate;
         /** 创建/更新时间：工作台「今日新增」、近 7 日工单量按创建时间派生，不能让前端猜。 */
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
@@ -80,15 +82,18 @@ public final class ServiceResponses {
         /** APPLICANT / AGENT / SYSTEM，前端据此排左右对话气泡。 */
         private String role;
         private String note;
+        /** 处理记录附件：按 fileIds 实时签名的预览链接，不落库 URL。 */
+        private List<AttachmentVO> attachments;
         private LocalDateTime createdAt;
 
-        public static TicketLogResponse from(ServiceTicketLog e, String role) {
+        public static TicketLogResponse from(ServiceTicketLog e, String role, List<AttachmentVO> attachments) {
             TicketLogResponse r = new TicketLogResponse();
             r.setId(id(e.getId()));
             r.setAction(e.getAction());
             r.setOperatorName(e.getOperatorName());
             r.setRole(role);
             r.setNote(e.getNote());
+            r.setAttachments(attachments == null ? List.of() : attachments);
             r.setCreatedAt(e.getCreatedAt());
             return r;
         }

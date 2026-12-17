@@ -17,6 +17,8 @@ public final class JwtClaims {
     public static final String USERNAME = "uname";
     /** 昵称 */
     public static final String NICKNAME = "nick";
+    /** 头像：builtin:N（内置卡通）或公开直链 URL */
+    public static final String AVATAR = "avatar";
     /** 是否超级管理员，布尔值 */
     public static final String SUPER_ADMIN = "sa";
     /** 按钮/菜单权限码集合，逗号分隔字符串（体量小，放 token 里可免去下游查库） */

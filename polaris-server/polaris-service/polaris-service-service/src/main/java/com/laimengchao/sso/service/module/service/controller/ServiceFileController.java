@@ -26,9 +26,12 @@ public class ServiceFileController {
     private final ServiceAttachments attachments;
     private final ServiceTicketService ticketService;
 
-    /** 上传代理：base64 走 FileApi，返回 file_id 供工单表单落库。入口随新建/编辑工单权限。 */
+    /** 上传代理：base64 走 FileApi，返回 file_id 供工单表单/处理记录落库。
+     *  处理过程中申请人或坐席也要能传附件，因此同时放行工单列表/认领/处理权限。 */
     @PostMapping("/files/upload")
-    @Permit(value = {PermissionCodes.SERVICE_TICKET_CREATE, PermissionCodes.SERVICE_TICKET_EDIT})
+    @Permit(value = {PermissionCodes.SERVICE_TICKET_CREATE, PermissionCodes.SERVICE_TICKET_EDIT,
+            PermissionCodes.SERVICE_TICKET_LIST, PermissionCodes.SERVICE_TICKET_CLAIM,
+            PermissionCodes.SERVICE_TICKET_RESOLVE})
     public R<ServiceResponses.AttachmentVO> upload(@RequestBody ServiceRequests.UploadBodyRequest body) {
         String fileId = attachments.upload(body);
         ServiceResponses.AttachmentVO vo = new ServiceResponses.AttachmentVO();

@@ -15,5 +15,7 @@ public class ServiceTicketLog extends BaseEntity {
     private String action;
     private String operatorName;
     private String note;
+    /** 处理记录附件 file_id（逗号分隔），由文件服务托管本体。 */
+    private String fileIds;
     private String orgCode;
 }

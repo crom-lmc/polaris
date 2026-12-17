@@ -105,6 +105,7 @@ public class InternalAccountController {
             c.setUsername(a.getUsername());
             c.setNickname(a.getNickname());
             c.setEmail(a.getEmail());
+            c.setAvatarUrl(a.getAvatarUrl());
             result.add(c);
         }
         return R.ok(result);
@@ -121,6 +122,7 @@ public class InternalAccountController {
         c.setUsername(account.getUsername());
         c.setNickname(account.getNickname());
         c.setEmail(account.getEmail());
+        c.setAvatarUrl(account.getAvatarUrl());
         return R.ok(c);
     }
 
@@ -130,6 +132,7 @@ public class InternalAccountController {
         private String username;
         private String nickname;
         private String email;
+        private String avatarUrl;
     }
 
     /** 按 ID 取可访问应用详情（auth 组装会话快照用，超管返回全部启用应用）。 */

@@ -6,7 +6,7 @@ import com.laimengchao.sso.common.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /** 服务工单：服务台唯一业务主表，资产/采购只存事项 kind 与来源单号，不建资产台账。 */
 @Data
@@ -31,7 +31,7 @@ public class ServiceTicket extends BaseEntity {
     private String handlerName;
     private String status;
     private String sourceNo;
-    private LocalDate expectDate;
+    private LocalDateTime expectDate;
 
     /** SLA 展示文本（阈值 + 响应状态），由列表/详情按配置阈值实时派生，不落库。 */
     @TableField(exist = false)

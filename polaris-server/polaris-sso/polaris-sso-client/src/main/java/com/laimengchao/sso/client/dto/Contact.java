@@ -10,4 +10,6 @@ public class Contact {
     private String username;
     private String nickname;
     private String email;
+    /** 头像：builtin:N 或公开直链 URL */
+    private String avatarUrl;
 }

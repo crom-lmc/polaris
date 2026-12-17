@@ -17,6 +17,8 @@ public class AccountUser {
     private Long accountId;
     private String username;
     private String nickname;
+    /** 头像：builtin:N（内置卡通）或公开直链 URL */
+    private String avatarUrl;
     private boolean superAdmin;
     /** 权限码所属的应用编码；sso 表示平台自身 */
     private String appCode;

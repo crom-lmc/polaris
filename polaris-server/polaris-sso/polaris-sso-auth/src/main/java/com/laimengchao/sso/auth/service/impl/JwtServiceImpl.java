@@ -83,6 +83,8 @@ public class JwtServiceImpl implements JwtService {
                 .expiration(Date.from(exp))
                 .claim(JwtClaims.USERNAME, user.getUsername())
                 .claim(JwtClaims.NICKNAME, user.getNickname())
+                // 头像随令牌下发，前端从 token 读取即可全端一致；改头像后下次签/刷新令牌生效
+                .claim(JwtClaims.AVATAR, user.getAvatarUrl() == null ? "" : user.getAvatarUrl())
                 .claim(JwtClaims.SUPER_ADMIN, user.isSuperAdmin())
                 // 作用域两种令牌都带：刷新时要靠它重新拉对应应用的权限，否则会串域
                 .claim(JwtClaims.APP, app)

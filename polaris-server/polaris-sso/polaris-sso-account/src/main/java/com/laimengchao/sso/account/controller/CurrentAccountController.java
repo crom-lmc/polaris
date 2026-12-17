@@ -15,6 +15,7 @@ import com.laimengchao.sso.utils.AccountContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,6 +53,22 @@ public class CurrentAccountController {
         return R.ok(accountAppService.appsOf(id));
     }
 
+    /** 修改当前账号头像：avatarUrl 为空则清除；内置卡通 builtin:N；或已上传的公开直链 */
+    @PutMapping("/me/avatar")
+    public R<Void> updateAvatar(@RequestBody AvatarUpdateRequest req) {
+        accountService.updateAvatar(currentId(), req == null ? null : req.getAvatarUrl());
+        return R.ok();
+    }
+
+    /** 上传头像图片，返回稳定公开直链（前端拿到后再调 PUT /me/avatar 保存） */
+    @PostMapping("/me/avatar/upload")
+    public R<String> uploadAvatar(@RequestBody AvatarUploadRequest req) {
+        if (req == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请求不能为空");
+        }
+        return R.ok(accountService.uploadAvatar(currentId(), req.getOriginalName(), req.getContentType(), req.getContent()));
+    }
+
     /** 当前用户修改自己的密码（校验原密码）。成功后前端应执行登出，下次用新密码登录。 */
     @PostMapping("/me/password")
     public R<Void> changeMyPassword(@RequestBody ChangePasswordRequest req) {
@@ -65,6 +82,18 @@ public class CurrentAccountController {
                     AuditLogServiceImpl.TARGET_ACCOUNT, id, "reason=" + e.getMessage());
             throw e;
         }
+    }
+
+    @lombok.Data
+    public static class AvatarUpdateRequest {
+        private String avatarUrl;
+    }
+
+    @lombok.Data
+    public static class AvatarUploadRequest {
+        private String content;
+        private String originalName;
+        private String contentType;
     }
 
     private Long currentId() {

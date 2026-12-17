@@ -17,6 +17,8 @@ public class AccountVO {
     private Long id;
     private String username;
     private String nickname;
+    /** 头像：builtin:N（内置卡通）或公开直链 URL */
+    private String avatarUrl;
     private String email;
     private String phone;
     private Integer status;

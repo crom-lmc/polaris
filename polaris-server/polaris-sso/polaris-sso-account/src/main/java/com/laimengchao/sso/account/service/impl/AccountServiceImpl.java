@@ -25,6 +25,11 @@ import com.laimengchao.sso.account.mapper.SsoApplicationMapper;
 import com.laimengchao.sso.account.mapper.SsoRoleMapper;
 import com.laimengchao.sso.account.security.PasswordPolicy;
 import com.laimengchao.sso.common.security.ScopeCodeCache;
+import com.laimengchao.sso.file.client.api.FileApi;
+import com.laimengchao.sso.file.client.dto.FileAliasRequest;
+import com.laimengchao.sso.file.client.dto.FileMeta;
+import com.laimengchao.sso.file.client.dto.FileUploadRequest;
+import com.laimengchao.sso.file.client.dto.R;
 import com.laimengchao.sso.settings.client.support.SettingsClient;
 import com.laimengchao.sso.account.service.AccountAppService;
 import com.laimengchao.sso.account.service.AccountService;
@@ -45,8 +50,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -75,6 +83,7 @@ public class AccountServiceImpl implements AccountService {
     private final SettingsClient settingsClient;
     private final PermissionService permissionService;
     private final AccountAppService accountAppService;
+    private final FileApi fileApi;
 
     @Value("${sso.security.max-login-fail:5}")
     private int maxLoginFail;
@@ -393,6 +402,7 @@ public class AccountServiceImpl implements AccountService {
         r.setAccountId(a.getId());
         r.setUsername(a.getUsername());
         r.setNickname(a.getNickname());
+        r.setAvatarUrl(a.getAvatarUrl());
         r.setSuperAdmin(superAdmin);
         r.setAppCode(app);
         r.setPermissions(permissions);
@@ -697,6 +707,7 @@ public class AccountServiceImpl implements AccountService {
         vo.setId(a.getId());
         vo.setUsername(a.getUsername());
         vo.setNickname(a.getNickname());
+        vo.setAvatarUrl(a.getAvatarUrl());
         vo.setEmail(a.getEmail());
         vo.setPhone(a.getPhone());
         vo.setStatus(a.getStatus());
@@ -727,5 +738,109 @@ public class AccountServiceImpl implements AccountService {
         accountMapper.updateById(acc);
         // 主动删 Redis 缓存，所有节点下次查就走 DB/Feign 拉最新
         scopeCodeCache.invalidate(accountId);
+    }
+
+    /** 头像稳定公开直链前缀：网关已把该前缀路由到 file-service 的 legacy 读取端点 */
+    private static final String AVATAR_URL_PREFIX = "/api/file/legacy/avatar";
+    private static final String AVATAR_BIZ_TYPE = "account_avatar";
+    private static final long AVATAR_MAX_BYTES = 5L * 1024 * 1024;
+
+    @Override
+    @Transactional
+    public void updateAvatar(Long id, String avatarUrl) {
+        SsoAccount acc = accountMapper.selectById(id);
+        if (acc == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "账号不存在");
+        }
+        String value = avatarUrl == null ? "" : avatarUrl.trim();
+        if (!value.isEmpty() && !isValidAvatar(value)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "头像格式不正确");
+        }
+        acc.setAvatarUrl(value.isEmpty() ? null : value);
+        accountMapper.updateById(acc);
+    }
+
+    /**
+     * 校验头像取值：内置卡通 builtin:1..8，或本服务生成的稳定直链，或绝对 http(s) URL。
+     * 拒绝任意相对路径，避免把站内其它接口当成图片。
+     */
+    private boolean isValidAvatar(String value) {
+        if (value.matches("builtin:[1-8]")) return true;
+        if (value.startsWith(AVATAR_URL_PREFIX)) return true;
+        return value.matches("^https?://\\S+$");
+    }
+
+    @Override
+    public String uploadAvatar(Long accountId, String originalName, String contentType, String base64Content) {
+        if (base64Content == null || base64Content.isBlank()) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "图片内容不能为空");
+        }
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(base64Content.replaceAll("\\s", ""));
+        } catch (IllegalArgumentException e) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "图片内容格式不正确");
+        }
+        if (bytes.length == 0 || bytes.length > AVATAR_MAX_BYTES) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "头像不能超过 5MB");
+        }
+        String name = originalName == null || originalName.isBlank() ? "avatar.png" : originalName.trim();
+        String type = contentType == null || contentType.isBlank() ? guessImageType(name) : contentType.trim();
+        if (!type.toLowerCase().startsWith("image/")) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "头像仅支持图片格式");
+        }
+        String fileId;
+        try {
+            FileUploadRequest request = new FileUploadRequest();
+            request.setBizType(AVATAR_BIZ_TYPE);
+            request.setVisibility("PUBLIC");
+            request.setOriginalName(name);
+            request.setContentType(type);
+            request.setContent(Base64.getEncoder().encodeToString(bytes));
+            request.setOwnerType("ACCOUNT_AVATAR");
+            request.setOwnerId(String.valueOf(accountId));
+            request.setUploaderId(accountId);
+            R<FileMeta> result = fileApi.upload(request);
+            FileMeta meta = result == null ? null : result.getData();
+            if (result == null || !result.ok() || meta == null || meta.getId() == null) {
+                throw new IllegalStateException(result == null ? "无响应" : result.getMessage());
+            }
+            fileId = meta.getId();
+            // 注册稳定别名：网关 /api/file/legacy/** → file-service，匿名可读，长期有效
+            String aliasPath = AVATAR_URL_PREFIX + "/" + fileId + avatarExt(name, type);
+            FileAliasRequest alias = new FileAliasRequest();
+            alias.setOldPath(aliasPath);
+            alias.setFileId(fileId);
+            alias.setSourceApp("account");
+            R<Void> aliasResult = fileApi.registerAlias(alias);
+            if (aliasResult == null || !aliasResult.ok()) {
+                throw new IllegalStateException("头像别名注册失败");
+            }
+            return aliasPath;
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("头像上传失败 accountId={}", accountId, e);
+            throw new BizException(ErrorCode.SYSTEM_ERROR, "头像上传失败，请稍后重试");
+        }
+    }
+
+    private String guessImageType(String name) {
+        String lower = name.toLowerCase();
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".gif")) return "image/gif";
+        if (lower.endsWith(".webp")) return "image/webp";
+        return "image/png";
+    }
+
+    private String avatarExt(String name, String contentType) {
+        String lower = name.toLowerCase();
+        for (String ext : new String[]{".png", ".jpg", ".jpeg", ".gif", ".webp"}) {
+            if (lower.endsWith(ext)) return ext;
+        }
+        if (contentType != null && contentType.contains("jpeg")) return ".jpg";
+        if (contentType != null && contentType.contains("gif")) return ".gif";
+        if (contentType != null && contentType.contains("webp")) return ".webp";
+        return ".png";
     }
 }

@@ -22,6 +22,7 @@ import com.laimengchao.sso.service.module.service.mapper.ServiceTicketLogMapper;
 import com.laimengchao.sso.service.module.service.mapper.ServiceTicketMapper;
 import com.laimengchao.sso.service.module.service.service.ServiceAssignmentRuleService;
 import com.laimengchao.sso.service.module.service.support.ServiceApprovalSupport;
+import com.laimengchao.sso.service.module.service.support.ServiceAttachments;
 import com.laimengchao.sso.service.module.service.support.ServiceHtmlSanitizer;
 import com.laimengchao.sso.service.module.service.support.ServiceNoticeSupport;
 import com.laimengchao.sso.service.module.service.service.ServiceTicketService;
@@ -82,6 +83,7 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     private final EmbedPointService embedPointService;
     private final ServiceApprovalSupport approvalSupport;
     private final ServiceNoticeSupport noticeSupport;
+    private final ServiceAttachments attachments;
 
     @Value("${service.web-base-url:http://localhost:5192}")
     private String webBaseUrl;
@@ -454,7 +456,8 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         // 后端统一白名单清洗，避免绕过前端直接写库造成存储型 XSS。
         content = ServiceHtmlSanitizer.clean(content);
         // 发言人不信客户端自报：一律由服务端按当前账号解析，防止消息被渲染到对方一侧。
-        log(row.getId(), "NOTE", content, currentDisplayName());
+        // 附件 file_id 随处理记录落库，读取时再签名，保证附件长期可见且不会随签名过期失效。
+        log(row.getId(), "NOTE", content, currentDisplayName(), req == null ? "" : req.getFileIds());
     }
 
     @Override
@@ -466,7 +469,8 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
                         .orderByAsc(ServiceTicketLog::getCreatedAt)
                         .orderByAsc(ServiceTicketLog::getId))
                 .stream()
-                .map(e -> ServiceResponses.TicketLogResponse.from(e, logRole(row, e)))
+                .map(e -> ServiceResponses.TicketLogResponse.from(
+                        e, logRole(row, e), attachments.sign(e.getFileIds())))
                 .toList();
     }
 
@@ -960,7 +964,7 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
         row.setFileIds(req.getFileIds() == null ? "" : req.getFileIds().trim());
         row.setDeptName(req.getDeptName());
         row.setHandlerName(req.getHandlerName());
-        row.setExpectDate(req.getExpectDate() == null ? LocalDate.now().plusDays(2) : req.getExpectDate());
+        row.setExpectDate(req.getExpectDate() == null ? LocalDateTime.now().plusDays(2) : req.getExpectDate());
         row.setSourceNo(req.getSourceNo());
         if (req.getOrgCode() != null && !req.getOrgCode().isBlank()) row.setOrgCode(req.getOrgCode());
     }
@@ -1038,11 +1042,16 @@ public class ServiceTicketServiceImpl implements ServiceTicketService {
     }
 
     private void log(Long ticketId, String action, String note, String operatorName) {
+        log(ticketId, action, note, operatorName, "");
+    }
+
+    private void log(Long ticketId, String action, String note, String operatorName, String fileIds) {
         ServiceTicketLog row = new ServiceTicketLog();
         row.setTicketId(ticketId);
         row.setAction(action);
         row.setOperatorName(operatorName == null || operatorName.isBlank() ? "" : operatorName.trim());
         row.setNote(note == null ? "" : note);
+        row.setFileIds(fileIds == null ? "" : fileIds.trim());
         row.setOrgCode(scopeRoot());
         logMapper.insert(row);
     }

@@ -77,4 +77,13 @@ public interface AccountService {
 
     /** 设置指定账号的数据权限根组织编码（null 表示清除，返回全局不可见） */
     void setDataScope(Long accountId, String dataScopeOrgCode);
+
+    /**
+     * 修改当前账号头像。avatarUrl 约定：空串表示清除；builtin:1..8 表示内置卡通头像；
+     * 以 /api/file/legacy/ 或 http(s):// 开头表示已上传的公开直链。
+     */
+    void updateAvatar(Long accountId, String avatarUrl);
+
+    /** 上传头像图片到统一文件服务，返回可公开访问的稳定直链（不含域名）。 */
+    String uploadAvatar(Long accountId, String originalName, String contentType, String base64Content);
 }

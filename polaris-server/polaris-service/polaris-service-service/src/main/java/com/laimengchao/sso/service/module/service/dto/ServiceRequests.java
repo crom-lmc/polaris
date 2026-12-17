@@ -1,8 +1,9 @@
 package com.laimengchao.sso.service.module.service.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /** 服务台请求对象集中放置，避免每个接口一个空壳类。 */
@@ -25,7 +26,8 @@ public final class ServiceRequests {
         private String deptName;
         private String orgCode;
         private String handlerName;
-        private LocalDate expectDate;
+        @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
+        private LocalDateTime expectDate;
         private String sourceNo;
     }
 
@@ -55,6 +57,8 @@ public final class ServiceRequests {
         private String note;
         /** 展示用发言人名（中文昵称）；为空时服务端回退登录名。 */
         private String operatorName;
+        /** 本条处理记录附带的 file_id（逗号分隔），随日志一起落库并在读取时签名预览。 */
+        private String fileIds;
     }
 
     @Data
