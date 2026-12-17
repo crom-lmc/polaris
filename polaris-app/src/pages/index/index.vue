@@ -49,6 +49,11 @@ onShow(() => {
 })
 
 function onOpen(app: FeatureDef) {
+  // 社区论坛是独立页面组，入口直接进论坛首页，避免先渲染一帧 feature 空壳页（闪「未找到该功能」）
+  if (app.code === 'forum') {
+    uni.navigateTo({ url: '/pages/forum/index' })
+    return
+  }
   uni.navigateTo({
     url: `/pages/feature/index?code=${app.code}&title=${encodeURIComponent(app.name)}`,
   })

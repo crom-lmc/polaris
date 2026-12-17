@@ -97,6 +97,12 @@
       }
     },
     {
+      "path": "pages/change-password/index",
+      "style": {
+        "navigationBarTitleText": "修改密码"
+      }
+    },
+    {
       "path": "pages/about/index",
       "style": {
         "navigationStyle": "custom"

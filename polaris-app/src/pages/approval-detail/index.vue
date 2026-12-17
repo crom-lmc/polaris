@@ -73,7 +73,7 @@
           </view>
           <view v-for="t in grp.tasks" :key="t.id" class="task">
             <view class="task-top">
-              <text class="who">{{ (t.approverName || '?').slice(0, 1) }}</text>
+              <AppAvatar class="who" :seed="t.approverName || '审批人'" :size="52" />
               <view class="who-main">
                 <view class="name">
                   {{ t.approverName }}
@@ -104,6 +104,7 @@
 
 <script setup lang="ts">import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
+import AppAvatar from '@/components/AppAvatar.vue'
 
 import { computed, onUnmounted, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
@@ -391,10 +392,7 @@ onUnmounted(() => { detail.value = null; ctx.value = null })
 .tag.delegate { background:var(--tint-purple); color:#722ed1; margin-left: 10rpx; }
 .task { background:var(--bg-soft); border-radius:12rpx; padding: 18rpx 20rpx; margin-bottom: 12rpx; }
 .task-top { display: flex; align-items: center; gap: 16rpx; }
-.who {
-  width: 52rpx; height: 52rpx; border-radius:50%; background:var(--tint-brand); color:#2f54eb;
-  font-size: 24rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
+.who { border-radius:50%; overflow:hidden; }
 .who-main { flex: 1; min-width: 0; }
 .name { font-size: 26rpx; color:var(--text-1); }
 .meta { display: flex; align-items: center; gap: 16rpx; margin-top: 6rpx; }

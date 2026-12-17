@@ -91,7 +91,7 @@
           </view>
           <view class="fm-card-foot">
             <view class="fm-card-author">
-              <view class="fm-avatar">{{ avatarLetter(row) }}</view>
+              <AppAvatar class="fm-avatar" :avatar-url="forumAvatar(row)" :seed="row.author?.accountId || authorName(row)" :size="44" />
               <text class="fm-author">{{ authorName(row) }}</text>
             </view>
             <view class="fm-card-stats">
@@ -140,12 +140,13 @@ import { computed, ref } from 'vue'
 import { onLoad, onReachBottom, onShow } from '@dcloudio/uni-app'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
+import AppAvatar from '@/components/AppAvatar.vue'
 import ForumMessagesPanel from '@/components/ForumMessagesPanel.vue'
 import ForumMinePanel from '@/components/ForumMinePanel.vue'
 import { iconUri } from '@/services/icons'
 import {
   fetchForumBoards, fetchForumThreadsPage,
-  forumAssetUrl, forumChildOptions, forumPlainText, forumTime,
+  forumAssetUrl, forumAvatar, forumChildOptions, forumPlainText, forumTime,
   type BoardVO, type ThreadVO,
 } from '@/services/forum-api'
 
@@ -180,7 +181,6 @@ const size = 12
 /** 只展示能匹配到版块字典的名称；旧数据的二级栏目 ID（如 p2123...）不直接暴露给用户 */
 const boardName = (key: string) => boards.value.find((b) => b.key === key)?.name || ''
 const authorName = (row: ThreadVO) => row.author?.name || '匿名'
-const avatarLetter = (row: ThreadVO) => (row.author?.name || '?').slice(0, 1)
 const briefOf = (row: ThreadVO) => {
   const text = forumPlainText(row.excerpt || row.content)
   return text.length > 90 ? `${text.slice(0, 90)}…` : text
@@ -346,7 +346,7 @@ onReachBottom(() => {
 .fm-tag { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; height:36rpx; padding:0 16rpx; font-size:21rpx; line-height:1; color:var(--primary); background:var(--tint-brand); border-radius:18rpx; box-sizing:border-box; }
 .fm-card-foot { display:flex; align-items:center; justify-content:space-between; margin-top:20rpx; padding-top:18rpx; border-top:1rpx solid var(--line); }
 .fm-card-author { display:flex; align-items:center; gap:12rpx; }
-.fm-avatar { width:44rpx; height:44rpx; border-radius:50%; background:linear-gradient(135deg,var(--primary),#7a8cff); color:#fff; font-size:22rpx; display:flex; align-items:center; justify-content:center; }
+.fm-avatar { border-radius:50%; overflow:hidden; }
 .fm-author { color:var(--text-2); font-size:23rpx; }
 .fm-card-stats { display:flex; align-items:center; gap:18rpx; }
 .fm-stat { font-size:22rpx; color:var(--text-3); }

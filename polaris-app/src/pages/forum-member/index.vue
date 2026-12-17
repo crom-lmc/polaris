@@ -5,10 +5,7 @@
       <view v-if="loading" class="fmb-state">加载中…</view>
       <template v-else-if="member">
         <view class="fmb-profile">
-          <view class="fmb-avatar">
-            <image v-if="avatarUrl" :src="avatarUrl" mode="aspectFill" />
-            <text v-else>{{ (displayName || '?').slice(0, 1) }}</text>
-          </view>
+          <AppAvatar class="fmb-avatar" :avatar-url="avatarUrl" :seed="member?.accountId || displayName || ''" :size="104" />
           <view class="fmb-info">
             <text class="fmb-name">{{ displayName }}</text>
             <text v-if="member.levelName" class="fmb-level">{{ member.levelName }}</text>
@@ -43,6 +40,7 @@ import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
+import AppAvatar from '@/components/AppAvatar.vue'
 import {
   fetchForumMember, fetchForumMemberThreads, followForumMember, unfollowForumMember,
   forumAssetUrl, forumTime, type MemberVO, type ThreadVO,
@@ -97,8 +95,7 @@ onLoad((options) => {
 .fmb-body { padding:16rpx 24rpx 60rpx; }
 .fmb-state { text-align:center; padding:80rpx 0; color:var(--text-3); font-size:26rpx; }
 .fmb-profile { display:flex; align-items:center; gap:20rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:28rpx; box-shadow:var(--card-shadow); }
-.fmb-avatar { width:104rpx; height:104rpx; border-radius:50%; background:linear-gradient(135deg,var(--primary),#7a8cff); color:#fff; font-size:42rpx; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; box-shadow:0 6rpx 16rpx rgba(47,84,235,.25); }
-.fmb-avatar image { width:100%; height:100%; }
+.fmb-avatar { border-radius:50%; overflow:hidden; box-shadow:0 6rpx 16rpx rgba(47,84,235,.25); }
 .fmb-info { flex:1; display:flex; flex-direction:column; gap:8rpx; }
 .fmb-name { font-size:32rpx; font-weight:700; color:var(--text-1); }
 .fmb-level { font-size:21rpx; color:var(--warning); font-weight:600; }

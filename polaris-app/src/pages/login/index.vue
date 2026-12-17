@@ -1,7 +1,6 @@
 <template>
   <view class="page" :class="themeClass">
-    <AppNavbar title="北极星" :show-back="false" />
-    <!-- 品牌区 -->
+    <!-- 品牌区：登录页不需要重复的导航栏标题，状态栏高度由页面顶部 padding 预留 -->
     <view class="brand">
       <image class="logo" src="/static/logo.png" mode="aspectFit" />
       <text class="brand-name">北极星</text>
@@ -41,20 +40,31 @@
             placeholder-class="ph"
             autocomplete="username"
             confirm-type="next"
+            @input="error = ''"
           />
         </view>
         <view class="field">
           <text class="label">密码</text>
-          <input
-            class="input"
-            v-model="pwdForm.password"
-            :password="true"
-            placeholder="请输入密码"
-            placeholder-class="ph"
-            autocomplete="current-password"
-            confirm-type="done"
-            @confirm="onPasswordLogin"
-          />
+          <view class="password-row">
+            <input
+              class="input password-input"
+              v-model="pwdForm.password"
+              :password="!passwordVisible"
+              placeholder="请输入密码"
+              placeholder-class="ph"
+              autocomplete="current-password"
+              confirm-type="done"
+              @input="error = ''"
+            />
+            <view
+              class="password-toggle"
+              role="button"
+              :aria-label="passwordVisible ? '隐藏密码' : '显示密码'"
+              @tap="passwordVisible = !passwordVisible"
+            >
+              <view class="eye-icon" :style="eyeMask(passwordVisible)" />
+            </view>
+          </view>
         </view>
         <button class="btn" v-bind="primaryBtn" :loading="submitting" @tap="onPasswordLogin">
           登录
@@ -104,9 +114,9 @@
 </template>
 
 <script setup lang="ts">import { themeClass } from '@/services/theme'
-import AppNavbar from '@/components/AppNavbar.vue'
 
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { EYE_OPEN_URI, EYE_OFF_URI } from '@/services/icons'
 import {
   isLoggedIn,
   loginWithPassword,
@@ -123,6 +133,13 @@ const error = ref('')
 const primaryBtn: any = { type: 'primary' }
 
 const pwdForm = reactive({ username: '', password: '' })
+/** 密码明文查看开关：默认隐藏（闭眼），点击眼睛切换 */
+const passwordVisible = ref(false)
+/** 睁眼=明文、闭眼=密文；用 CSS mask + 主题色染色，和底导图标一致 */
+const eyeMask = (visible: boolean) => ({
+  '-webkit-mask-image': `url("${visible ? EYE_OPEN_URI : EYE_OFF_URI}")`,
+  'mask-image': `url("${visible ? EYE_OPEN_URI : EYE_OFF_URI}")`,
+})
 const emailForm = reactive({ email: '', code: '' })
 
 let timer: ReturnType<typeof setInterval> | null = null
@@ -228,7 +245,7 @@ function errorGuard(invalid: boolean, msg: string): boolean {
 .page {
   min-height: 100vh;
   background:linear-gradient(160deg, var(--tint-brand) 0%, var(--bg-page) 40%);
-  padding: 80rpx 40rpx 60rpx;
+  padding: calc(var(--status-bar-height, 20px) + 40rpx) 40rpx 60rpx;
   box-sizing: border-box;
 }
 
@@ -352,6 +369,21 @@ function errorGuard(invalid: boolean, msg: string): boolean {
 }
 
 .ph { color:var(--text-5); }
+
+.password-row { position: relative; }
+.password-input { padding-right: 120rpx; }
+.password-toggle {
+  position: absolute; right: 20rpx; top: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  width: 64rpx; z-index: 2;
+}
+.eye-icon {
+  width: 40rpx; height: 40rpx;
+  background-color: #2f54eb;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
 
 .code-row {
   display: flex;

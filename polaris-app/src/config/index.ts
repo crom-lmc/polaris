@@ -78,3 +78,15 @@ export const config: AppConfig = {
 
 export const isApp = (): boolean =>
   typeof plus !== 'undefined' && typeof (plus as { runtime?: unknown }).runtime !== 'undefined'
+
+/**
+ * 站内相对资源地址在 App 端必须补网关域名，否则 <image>/<rich-text> 会当成本地文件而空白。
+ * 本地静态资源、data URI、绝对地址保持原样。
+ */
+export function resolveAssetUrl(url?: string | null): string {
+  const raw = String(url || '').trim()
+  if (!raw) return ''
+  if (/^https?:\/\//i.test(raw) || /^data:/i.test(raw) || raw.startsWith('/static/')) return raw
+  if (raw.startsWith('//')) return `https:${raw}`
+  return `${config.apiBase}${raw.startsWith('/') ? '' : '/'}${raw}`
+}

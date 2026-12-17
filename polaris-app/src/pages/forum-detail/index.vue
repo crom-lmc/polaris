@@ -15,7 +15,7 @@
           </view>
           <view class="fd-title">{{ thread.title }}</view>
           <view class="fd-author" @tap="openMember(thread.authorAccountId)">
-            <view class="fd-avatar">{{ (thread.author?.name || '?').slice(0, 1) }}</view>
+            <AppAvatar class="fd-avatar" :avatar-url="forumAvatar(thread)" :seed="thread.authorAccountId || thread.author?.accountId || thread.author?.name || ''" :size="68" />
             <view class="fd-author-meta">
               <text class="fd-author-name">{{ thread.author?.name || '匿名' }}</text>
               <text class="fd-author-sub">{{ thread.author?.title || '社区成员' }} · {{ forumTime(thread.createdAt) }}</text>
@@ -77,7 +77,7 @@
           <view v-if="!comments.length" class="fd-state small">还没有评论，来发第一条吧</view>
           <view v-for="c in comments" :key="c.id" class="fd-comment">
             <view class="fd-comment-row" @tap="openMember(c.authorAccountId)">
-              <view class="fd-avatar small">{{ (c.author?.name || '?').slice(0, 1) }}</view>
+              <AppAvatar class="fd-avatar" :avatar-url="forumAvatar(c)" :seed="c.authorAccountId || c.author?.accountId || c.author?.name || ''" :size="56" />
               <view class="fd-comment-meta">
                 <text class="fd-author-name">{{ c.author?.name || '匿名' }}</text>
                 <text class="fd-author-sub">{{ forumTime(c.createdAt || c.time) }}</text>
@@ -133,11 +133,12 @@ import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
+import AppAvatar from '@/components/AppAvatar.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import {
   fetchForumThread, fetchForumComments, toggleForumLike, favoriteForumThread, unfavoriteForumThread,
   createForumComment, voteForumPoll, reportForumTarget, uploadForumAttachment,
-  forumContentHtml, forumAssetUrl, forumFileSize, forumTime,
+  forumContentHtml, forumAssetUrl, forumAvatar, forumFileSize, forumTime,
   type ThreadVO, type ForumCommentVO, type ForumAttachmentVO,
 } from '@/services/forum-api'
 
@@ -344,8 +345,7 @@ onLoad((options) => {
 .fd-flag.reward { background:var(--tint-warn); color:var(--warning); }
 .fd-title { font-size:36rpx; font-weight:700; color:var(--text-1); line-height:1.45; margin-top:16rpx; }
 .fd-author { display:flex; align-items:center; gap:16rpx; margin-top:24rpx; padding-bottom:20rpx; border-bottom:1rpx solid var(--line); }
-.fd-avatar { width:68rpx; height:68rpx; border-radius:50%; background:linear-gradient(135deg,var(--primary),#7a8cff); color:#fff; font-size:30rpx; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
-.fd-avatar.small { width:56rpx; height:56rpx; font-size:24rpx; }
+.fd-avatar { border-radius:50%; overflow:hidden; }
 .fd-author-meta { display:flex; flex-direction:column; }
 .fd-author-name { font-size:27rpx; color:var(--text-1); font-weight:600; }
 .fd-author-sub { font-size:21rpx; color:var(--text-5); margin-top:4rpx; }

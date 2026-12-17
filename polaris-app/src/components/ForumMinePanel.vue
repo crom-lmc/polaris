@@ -210,7 +210,7 @@ onMounted(() => { void loadProfile() })
 .fme-more-icon-img { width:36rpx; height:36rpx; }
 .fme-more-label { font-size:28rpx; color:var(--text-2); margin-left:20rpx; }
 .fme-more-arrow { font-size:36rpx; color:var(--text-6); }
-.fme-grid { display:flex; flex-wrap:wrap; background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; margin-top:auto; padding:18rpx 0; box-shadow:var(--card-shadow); }
+.fme-grid { display:flex; flex-wrap:wrap; background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; margin-top:20rpx; padding:18rpx 0; box-shadow:var(--card-shadow); }
 .fme-grid-item { width:25%; display:flex; flex-direction:column; align-items:center; gap:12rpx; padding:18rpx 0; position:relative; }
 .fme-grid-icon { font-size:46rpx; }
 .fme-grid-label { font-size:22rpx; color:var(--text-2); }

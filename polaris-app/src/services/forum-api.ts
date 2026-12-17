@@ -619,6 +619,8 @@ export function forumFileSize(size?: number): string {
 
 export function forumAvatar(row?: { author?: ForumAuthor; avatarUrl?: string; name?: string } | null): string {
   if (!row) return ''
-  const url = (row as MemberVO).avatarUrl || row.author?.avatarUrl || ''
+  const url = String((row as MemberVO).avatarUrl || row.author?.avatarUrl || '').trim()
+  // builtin:N 是账号中心统一头像格式，须原样透传，不能当站内路径拼网关域名
+  if (/^builtin:\d+$/i.test(url)) return url
   return forumAssetUrl(url)
 }

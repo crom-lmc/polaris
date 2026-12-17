@@ -10,6 +10,7 @@
  *   builtin:N → 本地内置卡通 PNG；URL → 直接显示；空 → 按 seed 稳定分配。
  */
 import { computed } from 'vue'
+import { resolveAssetUrl } from '@/config'
 
 const props = withDefaults(defineProps<{
   avatarUrl?: string | null
@@ -19,6 +20,7 @@ const props = withDefaults(defineProps<{
 }>(), { avatarUrl: '', size: 80 })
 
 const COUNT = 8
+
 function stableIndex(seed: string): number {
   let h = 0
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0
@@ -32,7 +34,7 @@ const src = computed(() => {
     const n = Number(m[1])
     return `/static/avatars/avatar-${n >= 1 && n <= COUNT ? n : 1}.png`
   }
-  if (raw) return raw
+  if (raw) return resolveAssetUrl(raw)
   return `/static/avatars/avatar-${stableIndex(String(props.seed ?? '0'))}.png`
 })
 

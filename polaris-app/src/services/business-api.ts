@@ -272,6 +272,17 @@ export async function fetchCurrentAccount(): Promise<CurrentAccount> {
   })
 }
 
+/** 修改当前账号密码：成功后本地令牌必须清除并要求用新密码重新登录。 */
+export async function changeMyPassword(oldPassword: string, newPassword: string): Promise<void> {
+  await apiRequest<void>({
+    appCode: APP_CODE.account,
+    url: '/api/accounts/me/password',
+    method: 'POST',
+    data: { oldPassword, newPassword },
+    offline: false,
+  })
+}
+
 /** 一次请求反查当前页所有单据的审批实例；失败不阻塞业务列表，只隐藏操作按钮。 */
 async function fetchApprovalBriefs(code: string, ids: string[]): Promise<Map<string, ApprovalBrief>> {
   const types = APPROVAL_BIZ_TYPES[code] || []

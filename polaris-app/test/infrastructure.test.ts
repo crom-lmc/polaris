@@ -26,7 +26,7 @@ import {
 } from '@/core/authz/app-access'
 import { fetchWorkList, feedToWorkItem, messageToWorkItem, markMessageRead, workFilters } from '@/services/worklist'
 import type { PageParams } from '@/shared/use-paged-list'
-import { config, parseCertPins } from '@/config'
+import { config, parseCertPins, resolveAssetUrl } from '@/config'
 import { getAboutDoc, ABOUT_DOC_TYPES } from '@/services/about-docs'
 
 function jwt(payload: Record<string, unknown>): string {
@@ -205,6 +205,18 @@ describe('网络与请求编码', () => {
   it('query 与 form 参数正确编码', () => {
     expect(withQuery('/authorize', { a: '1 2', b: undefined })).toBe('/authorize?a=1%202')
     expect(formBody({ code: 'a+b', scope: 'openid profile' })).toBe('code=a%2Bb&scope=openid%20profile')
+  })
+})
+
+describe('站内资源地址解析（App 头像等 <image> 场景）', () => {
+  it('相对 API 路径补网关域名，绝对地址与本地资源保持原样', () => {
+    expect(resolveAssetUrl('/api/file/legacy/avatar/abc.png')).toBe(`${config.apiBase}/api/file/legacy/avatar/abc.png`)
+    expect(resolveAssetUrl('api/file/legacy/avatar/abc.png')).toBe(`${config.apiBase}/api/file/legacy/avatar/abc.png`)
+    expect(resolveAssetUrl('https://cdn.example.com/a.png')).toBe('https://cdn.example.com/a.png')
+    expect(resolveAssetUrl('//cdn.example.com/a.png')).toBe('https://cdn.example.com/a.png')
+    expect(resolveAssetUrl('/static/avatars/avatar-1.png')).toBe('/static/avatars/avatar-1.png')
+    expect(resolveAssetUrl('data:image/png;base64,xxx')).toBe('data:image/png;base64,xxx')
+    expect(resolveAssetUrl('')).toBe('')
   })
 })
 

@@ -95,7 +95,7 @@ import {
   themeMode, themeClass, setTheme, applyPageChrome, type ThemeMode,
 } from '@/services/theme'
 
-type ActionKey = 'profile' | 'scan' | 'contacts' | 'theme' | 'cache' | 'about' | 'logout'
+type ActionKey = 'profile' | 'password' | 'scan' | 'contacts' | 'theme' | 'cache' | 'about' | 'logout'
 
 interface ThemeOption {
   value: ThemeMode
@@ -119,6 +119,7 @@ interface FeatureRow {
 const featureRows: FeatureRow[] = [
   { key: 'scan', label: '扫一扫', mark: '扫', color: '#2f54eb' },
   { key: 'profile', label: '个人信息', mark: '档', color: '#2f54eb' },
+  { key: 'password', label: '修改密码', mark: '密', color: '#2f54eb' },
   { key: 'contacts', label: '组织通讯录', mark: '讯', color: '#0958d9' },
   { key: 'theme', label: '主题模式', mark: '题', color: '#4b5563' },
   { key: 'cache', label: '清除缓存', mark: '清', color: '#13a8a8' },
@@ -215,6 +216,10 @@ function onAction(key: ActionKey) {
     uni.navigateTo({ url: '/pages/profile/index' })
     return
   }
+  if (key === 'password') {
+    uni.navigateTo({ url: '/pages/change-password/index' })
+    return
+  }
   if (key === 'about') {
     uni.navigateTo({ url: '/pages/about/index' })
   }
@@ -222,7 +227,9 @@ function onAction(key: ActionKey) {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; box-sizing: border-box; background:var(--bg-page); padding-bottom: 28rpx; }
+/* 不设 min-height:100vh： tabBar 页 uni-app 会在文档流末尾追加 50px 占位，
+   页面再撑满一屏就会多出 50px 滚动条；背景由全局 page/uni-page-body 铺满即可。 */
+.page { box-sizing: border-box; background:var(--bg-page); padding-bottom: 28rpx; }
 .hero {
   position: relative; overflow: hidden;
   background:linear-gradient(120deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);

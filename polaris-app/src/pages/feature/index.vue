@@ -27,7 +27,8 @@
       ref="wikiPanel"
     />
     <ComingSoonPanel v-else-if="feature && feature.mode === 'coming'" :feature="feature" />
-    <view v-else class="missing">
+    <!-- forum 在 onLoad 已重定向到独立页面组，这里不渲染兜底，避免跳转前闪一帧「未找到该功能」 -->
+    <view v-else-if="code !== 'forum'" class="missing">
       <text class="missing-icon">?</text>
       <text class="missing-title">未找到该功能</text>
       <text class="missing-sub">请从「应用」页重新进入</text>
