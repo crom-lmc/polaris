@@ -320,7 +320,14 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         punch.setLocation("");
         punch.setRemark(req.getRemark() == null ? "" : req.getRemark());
         punchMapper.insert(punch);
-        generate(req.getPunchTime().toLocalDate());
+        // 同 selfPunch：只重算被补卡人当天的日结果与当月汇总，避免全员 generate 在
+        // 事务内锁住大量行导致 Lock wait timeout。已确认月份跳过。
+        LocalDate punchDate = req.getPunchTime().toLocalDate();
+        YearMonth punchMonth = YearMonth.from(punchDate);
+        if (!monthConfirmed(emp.getId(), punchMonth)) {
+            generateForEmployee(emp, punchDate);
+            recalcMonth(emp, punchMonth);
+        }
         return punch;
     }
 
@@ -365,7 +372,15 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         punch.setRemark(req.getRemark() == null || req.getRemark().isBlank()
                 ? (morning ? "移动端上班打卡" : "移动端下班打卡") : req.getRemark().trim());
         punchMapper.insert(punch);
-        generate(now.toLocalDate());
+        // 只重算打卡人当天的日结果与当月汇总。原调用 generate(date) 会遍历全员逐人
+        // upsert 日/月汇总，在打卡事务内锁住大量行，并发打卡或定时任务撞锁时会
+        // Lock wait timeout，导致打卡失败（外勤打卡同样受影响）。单人重算只锁本人两行。
+        LocalDate punchDate = now.toLocalDate();
+        YearMonth punchMonth = YearMonth.from(punchDate);
+        if (!monthConfirmed(emp.getId(), punchMonth)) {
+            generateForEmployee(emp, punchDate);
+            recalcMonth(emp, punchMonth);
+        }
         return punch;
     }
 
