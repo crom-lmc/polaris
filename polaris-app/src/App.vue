@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onLaunch, onShow, onHide } from '@dcloudio/uni-app'
-import { config } from '@/config'
 import { emit, EV_OAUTH_CALLBACK, EV_DEEPLINK } from '@/shared/bus'
 import { handleDeepLink } from '@/core/deeplink/router'
 import { authenticate } from '@/core/security/biometrics'
+import { readBiometricEnabled } from '@/services/security-prefs'
 import { initTheme, applyPageChrome } from '@/services/theme'
 
 /** setNavigationBarColor 只对当前页生效：每次路由切换后重新同步导航栏/窗口背景。
@@ -71,7 +71,7 @@ onShow(() => {
   // App 从后台恢复到前台时重新同步当前页导航栏（该 API 仅对当前页生效）
   applyPageChrome()
   // 从后台恢复且已登录时，触发生物锁二次校验
-  if (wasBackground && config.biometricEnabled) requestUnlock()
+  if (wasBackground && readBiometricEnabled()) requestUnlock()
   wasBackground = false
 })
 onHide(() => { wasBackground = true })

@@ -2,7 +2,7 @@
  * 生物锁二次校验（App 端 uni Soter 认证：指纹/面容/设备密码）。
  * H5 无生物硬件，按配置放行。本期只提供能力封装，UI 接线在 App.vue/onShow。
  */
-import { config } from '@/config'
+import { readBiometricEnabled } from '@/services/security-prefs'
 
 export type BiometricOutcome = 'passed' | 'failed' | 'unavailable'
 
@@ -47,7 +47,7 @@ export function isBiometricAvailable(): Promise<boolean> {
 
 /** 触发一次认证；未配置/不支持按 passed 放行（避免锁死用户）。 */
 export function authenticate(reason = '请验证身份以继续访问北极星'): Promise<BiometricOutcome> {
-  if (!config.biometricEnabled) return Promise.resolve('passed')
+  if (!readBiometricEnabled()) return Promise.resolve('passed')
   const api = soter()
   if (!api?.startSoterAuthentication) return Promise.resolve('unavailable')
   return new Promise((resolve) => {
