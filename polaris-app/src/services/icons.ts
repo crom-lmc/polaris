@@ -68,6 +68,9 @@ const ICON_BODIES: Record<string, string> = {
     2,
   ),
   logout: wrap('<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
+  // 搜索 / 工作台布局：与工作台紧凑宫格共用线性语言
+  search: wrap('<circle cx="11" cy="11" r="7"/><path d="m16 16 4.5 4.5"/>'),
+  layout: wrap('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
   // 社区论坛：两个对话气泡重叠，表达交流讨论
   forum: wrap(
     '<path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-1-2V7a2 2 0 0 1 2-2z"/>' +

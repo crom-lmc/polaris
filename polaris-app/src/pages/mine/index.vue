@@ -32,6 +32,7 @@
           <text class="row-label">{{ row.label }}</text>
         </view>
         <text v-if="row.key === 'theme'" class="row-value">{{ currentModeLabel }}</text>
+        <text v-if="row.key === 'layout'" class="row-value">{{ layoutName(currentLayout) }}</text>
         <text class="row-arrow">›</text>
       </view>
     </view>
@@ -51,6 +52,36 @@
     <view v-if="cacheToastVisible" class="cache-toast">
       <text class="cache-toast-check">✓</text>
       <text class="cache-toast-text">缓存已清除</text>
+    </view>
+
+    <!-- 工作台布局选择：与主题模式一致的动作面板 -->
+    <view v-if="layoutPickerVisible" class="picker-mask" @tap="closeLayoutPicker">
+      <view class="picker-sheet" @tap.stop>
+        <view class="picker-head">
+          <text class="picker-title">工作台布局</text>
+          <text class="picker-sub">选择你习惯的展示方式，只影响工作台</text>
+        </view>
+        <view class="picker-options">
+          <view
+            v-for="opt in layoutOptions"
+            :key="opt.code"
+            class="picker-option"
+            :class="{ active: currentLayout === opt.code }"
+            @tap="onPickLayout(opt.code)"
+          >
+            <view class="picker-option-icon layout-icon" :style="layoutMask(opt.code)"></view>
+            <view class="picker-option-text">
+              <text class="picker-option-label">
+                {{ opt.name }}
+                <text v-if="opt.badge" class="layout-badge">{{ opt.badge }}</text>
+              </text>
+              <text class="picker-option-desc">{{ opt.desc }}</text>
+            </view>
+            <text v-if="currentLayout === opt.code" class="picker-option-check">✓</text>
+          </view>
+        </view>
+        <view class="picker-cancel" @tap="closeLayoutPicker">取消</view>
+      </view>
     </view>
 
     <!-- 主题模式选择：支付宝式底部动作面板 -->
@@ -94,8 +125,12 @@ import AppAvatar from '@/components/AppAvatar.vue'
 import {
   themeMode, themeClass, setTheme, applyPageChrome, type ThemeMode,
 } from '@/services/theme'
+import {
+  layoutOptions, layoutName, readWorkbenchLayout, saveWorkbenchLayout,
+  type WorkbenchLayout,
+} from '@/services/workbench-layout'
 
-type ActionKey = 'profile' | 'password' | 'scan' | 'contacts' | 'theme' | 'cache' | 'about' | 'logout'
+type ActionKey = 'profile' | 'password' | 'scan' | 'contacts' | 'theme' | 'layout' | 'cache' | 'about' | 'logout'
 
 interface ThemeOption {
   value: ThemeMode
@@ -122,6 +157,7 @@ const featureRows: FeatureRow[] = [
   { key: 'password', label: '修改密码', mark: '密', color: '#2f54eb' },
   { key: 'contacts', label: '组织通讯录', mark: '讯', color: '#0958d9' },
   { key: 'theme', label: '主题模式', mark: '题', color: '#4b5563' },
+  { key: 'layout', label: '工作台布局', mark: '局', color: '#2f54eb' },
   { key: 'cache', label: '清除缓存', mark: '清', color: '#13a8a8' },
   { key: 'about', label: '关于北极星', mark: '关', color: '#6b7280' },
 ]
@@ -147,6 +183,25 @@ function onPickTheme(value: ThemeMode) {
   closeThemePicker()
 }
 
+/** 工作台布局选择弹层：与工作台共用同一份偏好定义与存储键 */
+const layoutPickerVisible = ref(false)
+const currentLayout = ref<WorkbenchLayout>(readWorkbenchLayout())
+const layoutMask = (code: string) => ({
+  '-webkit-mask-image': `url("${iconUri(code)}")`,
+  'mask-image': `url("${iconUri(code)}")`,
+})
+
+function openLayoutPicker() {
+  currentLayout.value = readWorkbenchLayout()
+  layoutPickerVisible.value = true
+}
+function closeLayoutPicker() { layoutPickerVisible.value = false }
+function onPickLayout(value: WorkbenchLayout) {
+  saveWorkbenchLayout(value)
+  currentLayout.value = value
+  closeLayoutPicker()
+}
+
 onUnmounted(() => {
   if (cacheToastTimer) clearTimeout(cacheToastTimer)
 })
@@ -154,6 +209,7 @@ onUnmounted(() => {
 onShow(() => {
   // 切回本页时重新应用导航栏配色（setNavigationBarColor 只作用于当前页）
   applyPageChrome()
+  currentLayout.value = readWorkbenchLayout()
   claims.value = (getTokenClaims() as Record<string, unknown>) || {}
   void fetchCurrentAccount()
     .then((me) => {
@@ -180,6 +236,10 @@ function shortId(id: string): string {
 function onAction(key: ActionKey) {
   if (key === 'theme') {
     openThemePicker()
+    return
+  }
+  if (key === 'layout') {
+    openLayoutPicker()
     return
   }
   if (key === 'logout') {
@@ -320,6 +380,12 @@ function onAction(key: ActionKey) {
 .picker-option-label { font-size: 28rpx; color: var(--text-2); }
 .picker-option-desc { font-size: 22rpx; color: var(--text-5); margin-top: 6rpx; }
 .picker-option-check { font-size: 34rpx; color: #2f54eb; font-weight: 700; }
+.picker-option-icon.layout-icon { background: var(--primary); }
+.layout-badge {
+  display: inline-block; margin-left: 12rpx; padding: 2rpx 12rpx;
+  border-radius: 999rpx; background: var(--tint-brand);
+  font-size: 20rpx; color: var(--primary); vertical-align: middle;
+}
 .picker-cancel {
   margin-top: 20rpx; padding: 26rpx 0; text-align: center;
   background: var(--bg-card); border-radius: 20rpx;
