@@ -55,7 +55,9 @@
         </view>
         <view class="tile-grid">
           <view v-for="app in commonApps" :key="app.code" class="tile" @tap="onOpen(app)">
-            <view class="tile-icon" :style="iconMask(app.code)"></view>
+            <view class="tile-icon" :style="{ background: app.color }">
+              <image class="tile-img" :src="iconUri(app.code)" mode="aspectFit" />
+            </view>
             <text class="tile-name">{{ app.name }}</text>
           </view>
         </view>
@@ -68,7 +70,9 @@
         </view>
         <view class="tile-grid">
           <view v-for="app in group.apps" :key="app.code" class="tile" @tap="onOpen(app)">
-            <view class="tile-icon" :style="iconMask(app.code)"></view>
+            <view class="tile-icon" :style="{ background: app.color }">
+              <image class="tile-img" :src="iconUri(app.code)" mode="aspectFit" />
+            </view>
             <text class="tile-name">{{ app.name }}</text>
           </view>
         </view>
@@ -114,12 +118,6 @@ const layoutMode = ref<WorkbenchLayout>(readWorkbenchLayout())
 const category = ref('ALL')
 const keyword = ref('')
 const snapshot = ref<Snapshot | null>(null)
-
-/** 线性图标统一用 mask 染成品牌色，避免彩色底块造成的视觉噪音。 */
-const iconMask = (code: string) => ({
-  '-webkit-mask-image': `url("${iconUri(code)}")`,
-  'mask-image': `url("${iconUri(code)}")`,
-})
 
 const groupShort = (name: string) => GROUP_SHORT[name] || name.replace(/^.*·/, '')
 
@@ -264,11 +262,10 @@ onShow(() => {
 .section-count { margin-left: auto; font-size: 22rpx; color: var(--text-5); }
 .tile-grid { display: flex; flex-wrap: wrap; }
 .tile {
-  width: 25%; display: flex; flex-direction: column; align-items: center;
-  padding: 24rpx 8rpx 20rpx; margin: 0 6rpx 18rpx; box-sizing: border-box;
-  width: calc(25% - 12rpx);
-  border: 2rpx solid var(--line); border-radius: 20rpx; background: var(--bg-card);
+  width: calc(25% - 12rpx); display: flex; flex-direction: column; align-items: center;
+  padding: 20rpx 8rpx; margin: 0 6rpx 18rpx; box-sizing: border-box;
 }
-.tile-icon { width: 44rpx; height: 44rpx; background: var(--primary); }
-.tile-name { font-size: 22rpx; color: var(--text-2); margin-top: 16rpx; text-align: center; }
+.tile-icon { width: 96rpx; height: 96rpx; border-radius: 26rpx; display: flex; align-items: center; justify-content: center; }
+.tile-img { width: 52rpx; height: 52rpx; }
+.tile-name { font-size: 24rpx; color: var(--text-2); margin-top: 14rpx; text-align: center; }
 </style>
