@@ -97,6 +97,12 @@
       }
     },
     {
+      "path": "pages/common-apps/index",
+      "style": {
+        "navigationBarTitleText": "常用应用"
+      }
+    },
+    {
       "path": "pages/profile/index",
       "style": {
         "navigationBarTitleText": "个人信息"
