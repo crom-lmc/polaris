@@ -294,5 +294,6 @@ onShow(() => {
   background: rgba(17, 24, 39, 0.88);
 }
 .cache-toast-check { color: #fff; font-size: 56rpx; line-height: 56rpx; font-weight: 600; }
-.cache-toast-text { color: #fff; font-size: 28rpx; margin-top: 16rpx; }
+/* toast 文案强制单行，避免「当前设备不支持生物识别」等长文案在 flex 列容器里被压成两行 */
+.cache-toast-text { color: #fff; font-size: 28rpx; margin-top: 16rpx; white-space: nowrap; }
 </style>
