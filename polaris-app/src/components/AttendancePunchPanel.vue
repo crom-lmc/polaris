@@ -43,7 +43,12 @@
       </view>
 
       <view v-if="!mapKeyReady" class="map-placeholder">
+        <!-- #ifdef H5 -->
         <text>地图未配置：请在 polaris-app/.env.local 设置 VITE_TMAP_KEY 后重启预览</text>
+        <!-- #endif -->
+        <!-- #ifndef H5 -->
+        <text>地图未配置：请在 manifest.json 的 sdkConfigs.maps.tencent.key 填入腾讯地图 App Key 后重新打包</text>
+        <!-- #endif -->
       </view>
       <map
         v-else
@@ -260,8 +265,10 @@ async function onPunch() {
 }
 
 onMounted(() => {
-  // H5 端地图 Key 由 App.vue 在 onLaunch 注入运行时配置；未配置时只显示提示卡片
-  // #ifdef H5
+  // 地图 Key 统一从运行时 __uniConfig.qqMapKey 读取：
+  // - H5：由 App.vue 在 onLaunch 从 VITE_TMAP_KEY 注入；
+  // - App：由 manifest.json 的 sdkConfigs.maps.tencent.key 编译注入。
+  // 未配置或仍是占位符时只显示提示卡片，避免原生 <map> 白屏。
   try {
     const runtime = window as unknown as { __uniConfig?: { qqMapKey?: string } }
     const key = String(runtime.__uniConfig?.qqMapKey || '')
@@ -269,10 +276,6 @@ onMounted(() => {
   } catch {
     mapKeyReady.value = false
   }
-  // #endif
-  // #ifndef H5
-  mapKeyReady.value = true
-  // #endif
   void load()
   void loadConfig()
 })

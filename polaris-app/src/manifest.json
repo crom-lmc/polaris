@@ -28,7 +28,8 @@
         "modules" : {
             "Geolocation" : {},
             "Camera" : {},
-            "Gallery" : {}
+            "Gallery" : {},
+            "Maps" : {}
         },
         /* 应用发布信息 */
         "distribute" : {
@@ -95,8 +96,16 @@
                 },
                 "dSYMs" : false
             },
-            /* SDK配置 */
-            "sdkConfigs" : {}
+            /* SDK配置：App 端地图（<map> 组件）需在腾讯位置服务申请应用 Key，
+               按合规要求此处只放占位符，请替换为你自己申请的 Key。
+               Android 需填包名 com.laimengchao.polaris 与证书签名 MD5；iOS 需填 Bundle ID。 */
+            "sdkConfigs" : {
+                "maps" : {
+                    "tencent" : {
+                        "key" : "Please apply for your own key at Tencent LBS Open Platform and replace this placeholder"
+                    }
+                }
+            }
         }
     },
     /* 快应用特有相关 */
