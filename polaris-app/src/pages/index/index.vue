@@ -1,10 +1,6 @@
 <template>
   <view class="page" :class="themeClass">
-    <AppNavbar title="工作台" :show-back="false">
-      <template #right>
-        <text class="nav-layout" @tap="openLayoutPicker">布局</text>
-      </template>
-    </AppNavbar>
+    <AppNavbar title="工作台" :show-back="false" />
 
     <!-- 原版：一级分组大卡片 + 四列宫格 -->
     <view v-if="layoutMode === 'classic'" class="groups">
@@ -25,50 +21,23 @@
       </view>
     </view>
 
-    <!-- 布局一：常用置顶 + 分组收拢（可展开） -->
-    <view v-else-if="layoutMode === 'grouped'" class="wrap">
-      <view class="card quick">
-        <view class="card-head"><text class="card-title">常用功能</text><text class="card-sub">固定入口</text></view>
-        <view class="grid">
-          <view v-for="app in commonApps" :key="app.code" class="app-item" @tap="onOpen(app)">
-            <view class="app-icon" :style="{ background: app.color }">
-              <image class="icon-img" :src="iconUri(app.code)" mode="aspectFit" />
-            </view>
-            <text class="app-name">{{ app.name }}</text>
-          </view>
+    <!-- 紧凑宫格：打卡置顶 + 搜索 + 分类筛选 + 统一宫格（新设计） -->
+    <view v-else class="wrap compact">
+      <view class="punch-card" @tap="onOpenPunch">
+        <view class="punch-info">
+          <text class="punch-kicker">今日打卡</text>
+          <text class="punch-time">{{ snapshot?.clockIn || '--:--' }}</text>
+          <text class="punch-meta">{{ punchMeta }}</text>
         </view>
+        <view class="punch-btn">打卡</view>
       </view>
-      <view class="card group-list">
-        <view v-for="group in visibleGroups" :key="group.name" class="group-fold">
-          <view class="fold-head" @tap="toggleGroup(group.name)">
-            <text class="fold-title">{{ group.name }}</text>
-            <text class="fold-meta">{{ group.apps.length }} 项 · {{ expanded[group.name] ? '收起' : '展开' }}</text>
-          </view>
-          <view v-if="expanded[group.name]" class="grid fold-grid">
-            <view v-for="app in group.apps" :key="app.code" class="app-item" @tap="onOpen(app)">
-              <view class="app-icon" :style="{ background: app.color }">
-                <image class="icon-img" :src="iconUri(app.code)" mode="aspectFit" />
-              </view>
-              <text class="app-name">{{ app.name }}</text>
-            </view>
-          </view>
-        </view>
-      </view>
-    </view>
 
-    <!-- 布局二：打卡置顶 + 搜索 + 分类筛选 + 两列宫格 -->
-    <view v-else-if="layoutMode === 'compact'" class="wrap">
-      <view class="card punch-card" @tap="onOpenPunch">
-        <view class="card-head"><text class="card-title">今日打卡</text><text class="card-sub">{{ snapshot?.date || '—' }}</text></view>
-        <view class="punch-row">
-          <view class="punch-clock"><text class="punch-label">上班</text><text class="punch-value">{{ snapshot?.clockIn || '--:--' }}</text></view>
-          <view class="punch-clock"><text class="punch-label">下班</text><text class="punch-value">{{ snapshot?.clockOut || '--:--' }}</text></view>
-          <text class="punch-action">去打卡</text>
-        </view>
-      </view>
-      <view class="card search-card">
+      <view class="search-card">
+        <view class="search-icon" :style="iconMask('search')"></view>
         <input v-model="keyword" class="search-input" placeholder="搜索功能" confirm-type="search" />
+        <view v-if="keyword" class="search-clear" @tap="keyword = ''">×</view>
       </view>
+
       <scroll-view scroll-x class="chips">
         <text
           v-for="cat in categories"
@@ -78,75 +47,34 @@
           @tap="category = cat.code"
         >{{ cat.name }}</text>
       </scroll-view>
-      <view class="grid two-col">
-        <view v-for="app in filteredApps" :key="app.code" class="app-item" @tap="onOpen(app)">
-          <view class="app-icon big" :style="{ background: app.color }">
-            <image class="icon-img" :src="iconUri(app.code)" mode="aspectFit" />
-          </view>
-          <text class="app-name">{{ app.name }}</text>
-        </view>
-        <view v-if="!filteredApps.length" class="empty">没有匹配的功能</view>
-      </view>
-    </view>
 
-    <!-- 布局三：任务概览（真实数据，无数据显示空态） -->
-    <view v-else class="wrap">
-      <view class="card overview">
-        <view class="card-head"><text class="card-title">今日概览</text><text class="card-sub">实时数据</text></view>
-        <view class="stats">
-          <view class="stat"><text class="stat-num">{{ todoTotal }}</text><text class="stat-label">待办</text></view>
-          <view class="stat"><text class="stat-num">{{ approvalTotal }}</text><text class="stat-label">审批</text></view>
-          <view class="stat"><text class="stat-num small">{{ attendanceText }}</text><text class="stat-label">考勤</text></view>
+      <view v-if="showCommon" class="compact-section">
+        <view class="section-head">
+          <text class="section-title">常用</text>
+          <text class="section-count">{{ commonApps.length }} 项</text>
         </view>
-      </view>
-      <view class="card task-card">
-        <view class="card-head"><text class="card-title">待处理</text><text class="card-sub">{{ taskRows.length }} 项</text></view>
-        <view v-if="!taskRows.length" class="empty">暂无待处理事项</view>
-        <view v-for="row in taskRows" :key="row.id" class="task-row" @tap="onOpenTask(row)">
-          <view class="task-main">
-            <text class="task-title">{{ row.title }}</text>
-            <text class="task-detail">{{ row.detail || row.time }}</text>
-          </view>
-          <text class="task-action">{{ row.action }}</text>
-        </view>
-      </view>
-      <view class="card quick">
-        <view class="card-head"><text class="card-title">更多应用</text><text class="card-sub">切到紧凑宫格查看全部</text></view>
-        <view class="grid">
-          <view v-for="app in commonApps" :key="app.code" class="app-item" @tap="onOpen(app)">
-            <view class="app-icon" :style="{ background: app.color }">
-              <image class="icon-img" :src="iconUri(app.code)" mode="aspectFit" />
-            </view>
-            <text class="app-name">{{ app.name }}</text>
+        <view class="tile-grid">
+          <view v-for="app in commonApps" :key="app.code" class="tile" @tap="onOpen(app)">
+            <view class="tile-icon" :style="iconMask(app.code)"></view>
+            <text class="tile-name">{{ app.name }}</text>
           </view>
         </view>
-        <text class="more-link" @tap="layoutMode = 'compact'; saveLayout('compact')">查看全部功能 ›</text>
       </view>
-    </view>
 
-    <!-- 布局偏好弹窗：只影响工作台 -->
-    <view v-if="showLayoutPicker" class="picker-mask" @tap="showLayoutPicker = false">
-      <view class="picker" @tap.stop>
-        <text class="picker-title">工作台布局</text>
-        <text class="picker-sub">选择你习惯的展示方式，只影响工作台。</text>
-        <view
-          v-for="opt in layoutOptions"
-          :key="opt.code"
-          class="picker-option"
-          :class="{ active: draftLayout === opt.code }"
-          @tap="draftLayout = opt.code"
-        >
-          <view class="radio" :class="{ on: draftLayout === opt.code }"></view>
-          <view class="picker-text">
-            <view class="picker-name">{{ opt.name }}<text v-if="opt.badge" class="picker-badge">{{ opt.badge }}</text></view>
-            <text class="picker-desc">{{ opt.desc }}</text>
+      <view v-for="group in filteredGroups" :key="group.name" class="compact-section">
+        <view class="section-head">
+          <text class="section-title">{{ groupShort(group.name) }}</text>
+          <text class="section-count">{{ group.apps.length }} 项</text>
+        </view>
+        <view class="tile-grid">
+          <view v-for="app in group.apps" :key="app.code" class="tile" @tap="onOpen(app)">
+            <view class="tile-icon" :style="iconMask(app.code)"></view>
+            <text class="tile-name">{{ app.name }}</text>
           </view>
         </view>
-        <view class="picker-foot">
-          <text class="picker-btn" @tap="showLayoutPicker = false">取消</text>
-          <text class="picker-btn primary" @tap="saveLayout(draftLayout)">保存</text>
-        </view>
       </view>
+
+      <view v-if="!filteredGroups.length && !showCommon" class="empty">没有匹配的功能</view>
     </view>
   </view>
 </template>
@@ -156,39 +84,17 @@ import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { themeClass, applyPageChrome } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
-
-import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
-import { findFeature, groupFeatures, type FeatureDef } from '@/services/features'
 import { iconUri } from '@/services/icons'
 import {
-  fetchApprovalList,
-  fetchAttendanceSnapshot,
-  fetchNoticeFeed,
-  isMobileApprovalBiz,
-  type ApprovalListItem,
-  type NoticeFeedItem,
-} from '@/services/business-api'
+  readWorkbenchLayout,
+  type WorkbenchLayout,
+} from '@/services/workbench-layout'
+import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
+import { findFeature, groupFeatures, type FeatureDef } from '@/services/features'
+import { fetchAttendanceSnapshot } from '@/services/business-api'
 
-type LayoutMode = 'classic' | 'grouped' | 'compact' | 'tasks'
 type Snapshot = Awaited<ReturnType<typeof fetchAttendanceSnapshot>>
 
-interface TaskRow {
-  id: string
-  kind: 'approval' | 'todo'
-  title: string
-  detail: string
-  time: string
-  action: string
-  raw: ApprovalListItem | NoticeFeedItem
-}
-
-const LAYOUT_KEY = 'polaris_workbench_layout'
-const layoutOptions: Array<{ code: LayoutMode; name: string; desc: string; badge?: string }> = [
-  { code: 'classic', name: '原版分组卡片', desc: '按一级分类展示，分类边界最清楚' },
-  { code: 'grouped', name: '分组收拢', desc: '常用功能置顶，一级分组可展开' },
-  { code: 'compact', name: '紧凑宫格', desc: '打卡置顶，搜索 + 分类筛选 + 两列宫格', badge: '推荐' },
-  { code: 'tasks', name: '任务概览', desc: '待办、审批、考勤按今日任务组织' },
-]
 const GROUP_SHORT: Record<string, string> = {
   '北极星宿·人事中心': '人事',
   '北极星账·财务中心': '财务',
@@ -199,95 +105,53 @@ const GROUP_SHORT: Record<string, string> = {
   '北极星空·员工社区': '社区',
   '常用工具': '工具',
 }
-const COMMON_CODES = ['leave', 'overtime', 'correction', 'punch']
-
-function readLayout(): LayoutMode {
-  try {
-    const saved = String(uni.getStorageSync(LAYOUT_KEY) || '')
-    return layoutOptions.some((o) => o.code === saved) ? (saved as LayoutMode) : 'compact'
-  } catch {
-    return 'compact'
-  }
-}
+const COMMON_CODES = ['leave', 'overtime', 'correction', 'expense']
 
 /** 一级/二级菜单统一由功能注册表派生，新增功能只改 services/features.ts。 */
 const groups = groupFeatures()
 const visibleGroups = ref(groups)
-const layoutMode = ref<LayoutMode>(readLayout())
-const showLayoutPicker = ref(false)
-const draftLayout = ref<LayoutMode>(layoutMode.value)
-const expanded = ref<Record<string, boolean>>({})
+const layoutMode = ref<WorkbenchLayout>(readWorkbenchLayout())
 const category = ref('ALL')
 const keyword = ref('')
 const snapshot = ref<Snapshot | null>(null)
-const todos = ref<NoticeFeedItem[]>([])
-const approvals = ref<ApprovalListItem[]>([])
-const todoTotal = ref(0)
-const approvalTotal = ref(0)
 
-const allApps = computed(() => visibleGroups.value.flatMap((g) => g.apps))
-const commonApps = computed(() => COMMON_CODES.map((code) => findFeature(code)).filter((a): a is FeatureDef => !!a))
+/** 线性图标统一用 mask 染成品牌色，避免彩色底块造成的视觉噪音。 */
+const iconMask = (code: string) => ({
+  '-webkit-mask-image': `url("${iconUri(code)}")`,
+  'mask-image': `url("${iconUri(code)}")`,
+})
+
+const groupShort = (name: string) => GROUP_SHORT[name] || name.replace(/^.*·/, '')
+
+const commonApps = computed(() =>
+  COMMON_CODES.map((code) => findFeature(code)).filter((a): a is FeatureDef => !!a),
+)
 const categories = computed(() => [
   { code: 'ALL', name: '全部' },
-  ...visibleGroups.value.map((g) => ({ code: g.name, name: GROUP_SHORT[g.name] || g.name.replace(/^.*·/, '') })),
+  ...visibleGroups.value.map((g) => ({ code: g.name, name: groupShort(g.name) })),
 ])
-const filteredApps = computed(() => {
-  let list = allApps.value
-  if (category.value !== 'ALL') list = list.filter((a) => a.group === category.value)
-  const kw = keyword.value.trim().toLowerCase()
-  if (kw) list = list.filter((a) => a.name.toLowerCase().includes(kw) || a.code.includes(kw))
-  return list
+const kw = computed(() => keyword.value.trim().toLowerCase())
+const showCommon = computed(() => {
+  if (category.value !== 'ALL' || kw.value) return false
+  return commonApps.value.length > 0
 })
-const attendanceText = computed(() => {
+const filteredGroups = computed(() =>
+  visibleGroups.value
+    .filter((g) => category.value === 'ALL' || g.name === category.value)
+    .map((g) => ({
+      ...g,
+      apps: kw.value
+        ? g.apps.filter((a) => a.name.toLowerCase().includes(kw.value) || a.code.includes(kw.value))
+        : g.apps,
+    }))
+    .filter((g) => g.apps.length > 0),
+)
+const punchMeta = computed(() => {
   const s = snapshot.value
-  if (!s) return '—'
-  if (s.exceptionCount > 0) return `${s.exceptionCount} 项异常`
-  return s.clockIn ? '正常' : '待打卡'
+  if (!s) return '定位打卡 · 实时数据'
+  const out = s.clockOut ? `下班 ${s.clockOut}` : '下班未打卡'
+  return s.clockIn ? `上班已打卡 · ${out}` : `待上班打卡 · ${out}`
 })
-const fmtTime = (v?: string) => (v || '').slice(0, 16).replace('T', ' ')
-const taskRows = computed<TaskRow[]>(() => {
-  const rows: TaskRow[] = approvals.value.slice(0, 4).map((a) => ({
-    id: `a-${a.id}`,
-    kind: 'approval',
-    title: a.title || a.bizName || '审批事项',
-    detail: a.applicantName || a.bizNo || '',
-    time: fmtTime(a.createdAt),
-    action: '去审批',
-    raw: a,
-  }))
-  todos.value.slice(0, 4).forEach((t) => {
-    rows.push({
-      id: `t-${t.id}`,
-      kind: 'todo',
-      title: t.title || '待办事项',
-      detail: t.content || t.groupName || '',
-      time: fmtTime(t.createdAt),
-      action: '查看',
-      raw: t,
-    })
-  })
-  return rows.slice(0, 5)
-})
-
-function openLayoutPicker() {
-  draftLayout.value = layoutMode.value
-  showLayoutPicker.value = true
-}
-
-function saveLayout(mode: LayoutMode) {
-  layoutMode.value = mode
-  showLayoutPicker.value = false
-  try {
-    uni.setStorageSync(LAYOUT_KEY, mode)
-  } catch {
-    // 本地存储不可用时本次会话内仍生效
-  }
-  if (mode === 'tasks') void loadTaskData()
-}
-
-function toggleGroup(name: string) {
-  expanded.value = { ...expanded.value, [name]: !expanded.value[name] }
-}
 
 function onOpen(app: FeatureDef) {
   if (app.code === 'forum') {
@@ -304,19 +168,6 @@ function onOpenPunch() {
   if (punch) onOpen(punch)
 }
 
-function onOpenTask(row: TaskRow) {
-  if (row.kind === 'approval') {
-    uni.navigateTo({ url: `/pages/approval-detail/index?id=${encodeURIComponent(row.raw.id)}` })
-    return
-  }
-  const todo = row.raw as NoticeFeedItem
-  if (todo.bizType && isMobileApprovalBiz(todo.bizType) && todo.bizId) {
-    uni.navigateTo({ url: `/pages/approval-detail/index?id=${encodeURIComponent(todo.bizId)}` })
-    return
-  }
-  uni.showToast({ title: `${row.title} · 即将接入`, icon: 'none' })
-}
-
 async function loadSnapshot() {
   try {
     snapshot.value = await fetchAttendanceSnapshot()
@@ -325,43 +176,18 @@ async function loadSnapshot() {
   }
 }
 
-async function loadTodos() {
-  try {
-    const res = await fetchNoticeFeed({ kind: 1, page: 1, size: 5 })
-    todos.value = res.list
-    todoTotal.value = res.total
-  } catch {
-    todos.value = []
-    todoTotal.value = 0
-  }
-}
-
-async function loadApprovals() {
-  try {
-    const res = await fetchApprovalList('pending', { page: 1, size: 5 })
-    approvals.value = res.list
-    approvalTotal.value = res.total
-  } catch {
-    approvals.value = []
-    approvalTotal.value = 0
-  }
-}
-
-async function loadTaskData() {
-  await Promise.allSettled([loadSnapshot(), loadTodos(), loadApprovals()])
-}
-
 onShow(() => {
   applyPageChrome()
   initAppAccess()
+  // 布局偏好在「我的」页修改，返回工作台时重新读取
+  layoutMode.value = readWorkbenchLayout()
   visibleGroups.value = filterVisibleGroups(groups)
-  void loadTaskData()
+  void loadSnapshot()
 })
 </script>
 
 <style scoped>
 .page { min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
-.nav-layout { font-size: 26rpx; color: var(--nav-fg); padding: 8rpx 16rpx; border: 2rpx solid var(--nav-fg); border-radius: 24rpx; opacity: 0.9; }
 .wrap, .groups { padding: 28rpx 28rpx 0; }
 
 .group {
@@ -370,89 +196,63 @@ onShow(() => {
 }
 .group:last-child { margin-bottom: 0; }
 .group-head { display: flex; align-items: center; margin-bottom: 28rpx; }
-.group-bar { width: 8rpx; height: 32rpx; border-radius:8rpx; background:#2f54eb; margin-right: 16rpx; }
+.group-bar { width: 8rpx; height: 32rpx; border-radius:8rpx; background:var(--primary); margin-right: 16rpx; }
 .group-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); }
 .group-count { margin-left: auto; font-size: 22rpx; color:var(--text-5); }
 .grid { display: flex; flex-wrap: wrap; }
 .app-item { width: 25%; display: flex; flex-direction: column; align-items: center; margin-bottom: 28rpx; }
 .app-icon { width: 96rpx; height: 96rpx; border-radius:26rpx; display: flex; align-items: center; justify-content: center; }
-.app-icon.big { width: 112rpx; height: 112rpx; border-radius:30rpx; }
 .icon-img { width: 52rpx; height: 52rpx; }
 .app-name { font-size: 24rpx; color:var(--text-2); margin-top: 14rpx; text-align: center; }
-.two-col .app-item { width: 50%; }
 .empty { width: 100%; text-align: center; padding: 48rpx 0; color: var(--text-5); font-size: 24rpx; }
 
-.card {
-  background: var(--bg-card); border-radius: 20rpx; padding: 28rpx;
-  margin-bottom: 24rpx; box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
+/* 紧凑宫格：细边框、统一线性图标、精确间距，不用重阴影与彩色底块 */
+.punch-card {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 32rpx 36rpx; border-radius: 28rpx;
+  background: var(--tint-brand); border: 2rpx solid var(--line-brand);
 }
-.card-head { display: flex; align-items: center; margin-bottom: 24rpx; }
-.card-title { font-size: 30rpx; font-weight: 600; color: var(--text-1); }
-.card-sub { margin-left: auto; font-size: 22rpx; color: var(--text-5); }
-.quick .app-item { margin-bottom: 12rpx; }
-.group-list { padding: 8rpx 28rpx; }
-.group-fold + .group-fold { border-top: 2rpx solid var(--line); }
-.fold-head { display: flex; align-items: center; padding: 26rpx 0; }
-.fold-title { font-size: 28rpx; color: var(--text-1); }
-.fold-meta { margin-left: auto; font-size: 22rpx; color: var(--text-5); }
-.fold-grid { padding-bottom: 24rpx; }
+.punch-info { display: flex; flex-direction: column; }
+.punch-kicker { font-size: 24rpx; color: var(--text-4); }
+.punch-time {
+  font-size: 72rpx; font-weight: 600; line-height: 1.15; letter-spacing: -2rpx;
+  font-variant-numeric: tabular-nums; color: var(--primary); margin: 8rpx 0;
+}
+.punch-meta { font-size: 24rpx; color: var(--text-3); }
+.punch-btn {
+  width: 104rpx; height: 104rpx; border-radius: 50%; flex-shrink: 0;
+  background: var(--primary); color: #ffffff; font-size: 28rpx; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
 
-.punch-card { padding-bottom: 24rpx; }
-.punch-row { display: flex; align-items: center; }
-.punch-clock { width: 26%; display: flex; flex-direction: column; }
-.punch-label { font-size: 22rpx; color: var(--text-5); }
-.punch-value { font-size: 42rpx; font-weight: 600; color: var(--text-1); margin-top: 6rpx; }
-.punch-action {
-  margin-left: auto; padding: 14rpx 30rpx; border-radius: 28rpx;
-  background: var(--brand-primary, #2f54eb); color: #ffffff; font-size: 24rpx;
+.search-card {
+  display: flex; align-items: center; gap: 16rpx;
+  background: var(--bg-soft); border-radius: 20rpx;
+  padding: 18rpx 24rpx; margin-top: 24rpx;
 }
-.search-card { padding: 16rpx 24rpx; }
-.search-input { font-size: 26rpx; color: var(--text-1); height: 48rpx; }
-.chips { white-space: nowrap; margin-bottom: 24rpx; }
+.search-icon { width: 32rpx; height: 32rpx; flex-shrink: 0; background: var(--text-5); }
+.search-input { flex: 1; font-size: 26rpx; color: var(--text-1); height: 44rpx; }
+.search-clear { font-size: 36rpx; color: var(--text-5); line-height: 1; }
+
+.chips { white-space: nowrap; margin-top: 24rpx; }
 .chip {
-  display: inline-flex; padding: 10rpx 24rpx; margin-right: 16rpx;
-  border: 2rpx solid var(--line); border-radius: 28rpx; font-size: 24rpx; color: var(--text-3);
+  display: inline-flex; padding: 12rpx 28rpx; margin-right: 16rpx;
+  border: 2rpx solid var(--line); border-radius: 999rpx;
+  font-size: 24rpx; color: var(--text-3); background: var(--bg-card);
 }
-.chip.active { background: var(--brand-primary, #2f54eb); color: #ffffff; border-color: var(--brand-primary, #2f54eb); }
+.chip.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
 
-.stats { display: flex; }
-.stat { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.stat-num { font-size: 48rpx; font-weight: 600; color: var(--text-1); }
-.stat-num.small { font-size: 30rpx; margin-top: 12rpx; }
-.stat-label { font-size: 22rpx; color: var(--text-5); margin-top: 8rpx; }
-.task-card { padding-bottom: 8rpx; }
-.task-row { display: flex; align-items: center; padding: 22rpx 0; border-top: 2rpx solid var(--line); }
-.task-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.task-title { font-size: 26rpx; color: var(--text-1); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.task-detail { font-size: 22rpx; color: var(--text-5); margin-top: 6rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.task-action { flex: 0 0 auto; margin-left: 20rpx; padding: 10rpx 20rpx; border: 2rpx solid var(--line); border-radius: 24rpx; font-size: 22rpx; color: var(--text-3); }
-.more-link { display: block; text-align: center; font-size: 24rpx; color: var(--brand-primary, #2f54eb); padding-top: 12rpx; }
-
-.picker-mask {
-  position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, 0.45);
-  display: flex; align-items: flex-end;
+.compact-section { margin-top: 32rpx; }
+.section-head { display: flex; align-items: center; margin-bottom: 16rpx; }
+.section-title { font-size: 28rpx; font-weight: 600; color: var(--text-1); }
+.section-count { margin-left: auto; font-size: 22rpx; color: var(--text-5); }
+.tile-grid { display: flex; flex-wrap: wrap; }
+.tile {
+  width: 25%; display: flex; flex-direction: column; align-items: center;
+  padding: 24rpx 8rpx 20rpx; margin: 0 6rpx 18rpx; box-sizing: border-box;
+  width: calc(25% - 12rpx);
+  border: 2rpx solid var(--line); border-radius: 20rpx; background: var(--bg-card);
 }
-.picker {
-  width: 100%; background: var(--bg-card); border-radius: 32rpx 32rpx 0 0;
-  padding: 36rpx 32rpx calc(36rpx + env(safe-area-inset-bottom));
-}
-.picker-title { display: block; font-size: 32rpx; font-weight: 600; color: var(--text-1); }
-.picker-sub { display: block; font-size: 22rpx; color: var(--text-5); margin: 10rpx 0 24rpx; }
-.picker-option {
-  display: flex; align-items: center; gap: 20rpx; padding: 22rpx;
-  border: 2rpx solid var(--line); border-radius: 20rpx; margin-bottom: 16rpx;
-}
-.picker-option.active { border-color: var(--brand-primary, #2f54eb); background: var(--bg-page); }
-.radio { width: 32rpx; height: 32rpx; border-radius: 50%; border: 2rpx solid var(--text-5); flex: 0 0 auto; }
-.radio.on { border: 10rpx solid var(--brand-primary, #2f54eb); }
-.picker-text { flex: 1; }
-.picker-name { font-size: 28rpx; color: var(--text-1); }
-.picker-badge { margin-left: 12rpx; font-size: 20rpx; color: var(--brand-primary, #2f54eb); }
-.picker-desc { display: block; font-size: 22rpx; color: var(--text-5); margin-top: 6rpx; line-height: 1.5; }
-.picker-foot { display: flex; gap: 20rpx; margin-top: 24rpx; }
-.picker-btn {
-  flex: 1; text-align: center; padding: 20rpx 0; border-radius: 28rpx;
-  border: 2rpx solid var(--line); font-size: 26rpx; color: var(--text-2);
-}
-.picker-btn.primary { background: var(--brand-primary, #2f54eb); color: #ffffff; border-color: var(--brand-primary, #2f54eb); }
+.tile-icon { width: 44rpx; height: 44rpx; background: var(--primary); }
+.tile-name { font-size: 22rpx; color: var(--text-2); margin-top: 16rpx; text-align: center; }
 </style>
