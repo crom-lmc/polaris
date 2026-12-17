@@ -34,7 +34,7 @@
       </view>
       <view v-if="recordsLoading" class="records-state">加载中…</view>
       <template v-else>
-        <view v-if="!records.length" class="records-state">暂无考勤记录</view>
+        <view v-if="!displayRecords.length" class="records-state">暂无考勤记录</view>
         <template v-else>
           <view class="table-head">
             <text class="col day">日期</text>
@@ -43,8 +43,8 @@
             <text class="col">时长</text>
             <text class="col status">状态</text>
           </view>
-          <view v-for="row in records" :key="row.date" class="table-row">
-            <text class="col day"><text class="day-line">{{ row.day }}</text><text class="day-line day-date">{{ row.date }}</text></text>
+          <view v-for="row in displayRecords" :key="row.date" class="table-row">
+            <text class="col day">{{ row.date }}</text>
             <text class="col">{{ row.clockIn }}</text>
             <text class="col">{{ row.clockOut }}</text>
             <text class="col">{{ row.hours }}</text>
@@ -82,6 +82,8 @@ const selectedMonth = ref(initialMonth)
 const monthIndex = computed(() => Math.max(0, monthOptions.indexOf(selectedMonth.value)))
 const snapshot = ref<AttendanceSnapshot>(emptySnapshot())
 const records = ref<AttendanceDay[]>([])
+/** 今日考勤卡片单独展示当天状态；本月记录列表不重复展示今天这一行。 */
+const displayRecords = computed(() => records.value.filter((row) => row.date !== snapshot.value.date))
 const loading = ref(true)
 const recordsLoading = ref(false)
 const error = ref('')
@@ -178,9 +180,7 @@ onMounted(() => {
 .table-row { padding: 22rpx 0; border-bottom:2rpx solid var(--line); font-size: 24rpx; color:var(--text-2); }
 .table-row:last-child { border-bottom:none; }
 .col { flex: 1; text-align: center; }
-.col.day { flex: 1.3; font-size: 22rpx; }
-.day-line { display: block; }
-.day-date { color:var(--text-5); font-size: 20rpx; margin-top: 4rpx; }
+.col.day { flex: 1.4; font-size: 22rpx; }
 .col.status { flex: 0.8; color:#13a8a8; }
 .col.status.warn { color:#cf1322; }
 .state {
