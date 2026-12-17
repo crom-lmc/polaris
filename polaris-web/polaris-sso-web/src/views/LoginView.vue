@@ -34,26 +34,6 @@
         />
 
         <a-tabs v-model:active-key="tab">
-          <a-tab-pane key="qrcode" tab="扫码登录">
-            <div class="qr-panel">
-              <div v-if="qrLoading" class="qr-state"><a-spin /><span>正在生成二维码…</span></div>
-              <template v-else>
-                <div class="qr-frame">
-                  <a-qrcode
-                    :value="qrSession?.qrValue || ''"
-                    :size="180"
-                    type="svg"
-                    error-level="M"
-                    color="#1f2329"
-                    bg-color="#ffffff"
-                  />
-                </div>
-                <div class="qr-status" :class="{ done: qrStatus === 'CONFIRMED' }">{{ qrStatusText }}</div>
-                <a-button type="link" size="small" @click="refreshQrSession">刷新二维码</a-button>
-              </template>
-            </div>
-          </a-tab-pane>
-
           <a-tab-pane key="password" tab="账号密码">
             <a-form :model="pwdForm" layout="vertical" @finish="handlePasswordLogin">
               <a-form-item
@@ -86,6 +66,37 @@
                 登录
               </a-button>
             </a-form>
+          </a-tab-pane>
+
+          <a-tab-pane key="qrcode" tab="扫码登录">
+            <div class="qr-panel">
+              <div class="qr-frame">
+                <a-qrcode
+                  :value="qrSession?.qrValue || QR_PLACEHOLDER"
+                  :size="180"
+                  type="svg"
+                  error-level="M"
+                  color="#1f2329"
+                  bg-color="#ffffff"
+                />
+                <!-- 生成中 / 已过期盖蒙层；二维码 DOM 始终保留，容器高度固定，刷新不闪烁 -->
+                <div v-if="qrLoading || qrExpired" class="qr-mask">
+                  <div v-if="qrLoading" class="qr-mask-loading">
+                    <a-spin />
+                    <span>正在生成二维码…</span>
+                  </div>
+                  <div v-else class="qr-mask-expired">
+                    <ReloadOutlined class="qr-refresh-icon" />
+                    <span class="qr-expired-text">二维码已过期</span>
+                    <a-button type="primary" size="small" @click="refreshQrSession">点击刷新</a-button>
+                  </div>
+                </div>
+              </div>
+              <div class="qr-status" :class="{ done: qrStatus === 'CONFIRMED' }">{{ qrStatusText }}</div>
+              <div v-if="qrCountdown > 0 && (qrStatus === 'WAITING' || qrStatus === 'SCANNED')" class="qr-countdown">
+                有效期剩余 {{ qrCountdown }} 秒
+              </div>
+            </div>
           </a-tab-pane>
 
           <a-tab-pane key="email" tab="邮箱验证码">
@@ -133,6 +144,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import { applyTicket, createQrSession, login, loginByEmail, pollQrSession, sendEmailCode } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
@@ -160,7 +172,7 @@ const safeInternalPath = computed(() => {
   return ''
 })
 
-const tab = ref<'qrcode' | 'password' | 'email'>('qrcode')
+const tab = ref<'qrcode' | 'password' | 'email'>('password')
 const checking = ref(true)
 const submitting = ref(false)
 const sending = ref(false)
@@ -170,8 +182,12 @@ const appName = ref('')
 let timer: number | undefined
 
 /** 扫码登录状态 */
+// 二维码占位值：会话未就绪时让 a-qrcode 始终渲染出图形，刷新期间容器尺寸不塌陷
+const QR_PLACEHOLDER = 'https://polaris-sso.laimengchao.site/'
 const qrSession = ref<QrSessionVO | null>(null)
 const qrLoading = ref(false)
+const qrExpired = ref(false)
+const qrCountdown = ref(0)
 const qrStatus = ref<'WAITING' | 'SCANNED' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | 'IDLE'>('IDLE')
 const qrAccountLabel = ref('')
 const qrStatusText = computed(() => {
@@ -185,6 +201,28 @@ const qrStatusText = computed(() => {
   }
 })
 let qrPollTimer: number | undefined
+let qrCountdownTimer: number | undefined
+
+/** 启动 60 秒有效期倒计时：归零时置过期态、盖蒙层并停掉轮询 */
+function startQrCountdown(seconds: number) {
+  stopQrCountdown()
+  qrCountdown.value = seconds
+  qrCountdownTimer = window.setInterval(() => {
+    if (qrCountdown.value > 0) qrCountdown.value -= 1
+    if (qrCountdown.value <= 0) {
+      stopQrCountdown()
+      qrExpired.value = true
+      qrStatus.value = 'EXPIRED'
+      stopQrPolling()
+    }
+  }, 1000)
+}
+function stopQrCountdown() {
+  if (qrCountdownTimer) {
+    window.clearInterval(qrCountdownTimer)
+    qrCountdownTimer = undefined
+  }
+}
 
 const pwdForm = reactive({ username: '', password: '' })
 const emailForm = reactive({ email: '', code: '' })
@@ -215,21 +253,28 @@ onMounted(async () => {
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
   stopQrPolling()
+  stopQrCountdown()
 })
 
 /** 扫码登录：创建会话并开始轮询；切换标签或卸载时立即停止 */
 async function refreshQrSession() {
   stopQrPolling()
+  stopQrCountdown()
+  // 不清空 qrSession：刷新期间二维码 DOM 保持原样，仅盖 loading 蒙层，容器高度不变
   qrLoading.value = true
+  qrExpired.value = false
   qrStatus.value = 'IDLE'
   qrAccountLabel.value = ''
   try {
     const res = await createQrSession()
     qrSession.value = res.data
     qrStatus.value = 'WAITING'
+    startQrCountdown(res.data.expiresIn || 60)
     qrPollTimer = window.setInterval(() => { void pollQr() }, 1500)
   } catch (e: any) {
     qrSession.value = null
+    qrCountdown.value = 0
+    qrExpired.value = true
     message.value = e?.message || '二维码生成失败，请稍后重试'
   } finally {
     qrLoading.value = false
@@ -256,11 +301,15 @@ async function pollQr() {
     }
     if (data.status === 'CONFIRMED' && data.tokens) {
       stopQrPolling()
+      stopQrCountdown()
       await afterLogin(data.tokens)
       return
     }
     if (data.status === 'CANCELLED' || data.status === 'EXPIRED') {
       stopQrPolling()
+      stopQrCountdown()
+      qrCountdown.value = 0
+      qrExpired.value = true
     }
   } catch {
     // 轮询是后台探测：偶发网络失败不打断页面，下一次继续
@@ -272,11 +321,14 @@ watch(tab, (next) => {
   if (next === 'qrcode') {
     if (!qrSession.value || qrStatus.value !== 'WAITING') {
       void refreshQrSession()
-    } else if (!qrPollTimer) {
-      qrPollTimer = window.setInterval(() => { void pollQr() }, 1500)
+    } else {
+      if (!qrPollTimer) qrPollTimer = window.setInterval(() => { void pollQr() }, 1500)
+      // 回来时用剩余秒数续上倒计时，后端会话若已过期轮询会置为过期态
+      if (qrCountdown.value > 0 && !qrCountdownTimer) startQrCountdown(qrCountdown.value)
     }
   } else {
     stopQrPolling()
+    stopQrCountdown()
   }
 })
 
@@ -434,23 +486,44 @@ async function handleSendCode() {
   align-items: center;
   padding-top: 4px;
 }
+/* 固定尺寸 + 相对定位：二维码/蒙层都落在同一盒子里，刷新或过期时容器高度不跳动 */
 .qr-frame {
+  position: relative;
+  width: 202px;
+  height: 202px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 10px;
   background: #fff;
   border: 1px solid var(--border, #e5e7eb);
   border-radius: 12px;
-  line-height: 0;
+  overflow: hidden;
 }
-.qr-state {
-  height: 200px;
+.qr-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 12px;
+  line-height: 1.5;
+}
+.qr-mask-loading,
+.qr-mask-expired {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   color: var(--muted);
   font-size: 13px;
 }
+.qr-refresh-icon { font-size: 34px; color: var(--primary, #2f54eb); }
+.qr-expired-text { color: var(--text, #1f2329); font-size: 14px; font-weight: 500; }
 .qr-status {
   margin-top: 14px;
   font-size: 13px;
@@ -458,4 +531,5 @@ async function handleSendCode() {
   text-align: center;
 }
 .qr-status.done { color: #2f54eb; }
+.qr-countdown { margin-top: 4px; font-size: 12px; color: var(--muted); text-align: center; }
 </style>
