@@ -212,6 +212,7 @@ export interface ApprovalContext {
 const APPROVAL_BIZ_TYPES: Record<string, string[]> = {
   leave: ['ehr.leave'],
   overtime: ['ehr.overtime', 'ehr.overtime.hr'],
+  correction: ['ehr.correction'],
   expense: ['finance.expense', 'finance.expense.senior'],
   ticket: ['service.ticket.approve', 'service.ticket.approve.senior'],
   'asset-use': ['asset.use.approve', 'asset.use.approve.senior'],
@@ -702,6 +703,23 @@ interface OvertimeVO {
   createdAt?: string
 }
 
+/** 补卡申请 VO：后端 AttendanceCorrectionVO，雪花 ID 一律字符串。 */
+interface CorrectionVO {
+  id: string
+  workDate: string
+  type?: string
+  punchType?: string
+  punchTime?: string
+  reason?: string
+  status: number
+  statusName?: string
+  approveNote?: string
+  applicantName?: string
+  createdAt?: string
+  approvalInstanceId?: string
+  approvalBizType?: string
+}
+
 interface ExpenseVO {
   id: string
   no?: string
@@ -958,6 +976,53 @@ export async function fetchOvertimeRecords(params: PageParams): Promise<PageData
   }
 }
 
+/** 补卡列表：后端按权限自动限定本人（员工）或全部（HR），前端只做类型/关键字过滤。 */
+export async function fetchCorrectionRecords(params: PageParams): Promise<PageData<FeatureRecord>> {
+  const raw = await apiRequest<RawPage<CorrectionVO>>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/attendance/corrections',
+    data: { page: params.page, size: params.size },
+  })
+  let rows = pageOf(raw).list
+  if (params.type) rows = rows.filter((r) => r.type === params.type)
+  const kw = params.keyword.trim().toLowerCase()
+  if (kw) rows = rows.filter((r) => (r.reason || '').toLowerCase().includes(kw))
+  const punchTypeName = (t?: string) => 'OUT' === t ? '下班卡' : '上班卡'
+  const typeName = (t?: string) => 'OVERTIME_PUNCH' === t ? '加班补卡' : '缺卡补卡'
+  const list = await withApprovalRefs('correction', rows.map((r) => ({
+    id: String(r.id),
+    no: '',
+    category: r.type || 'MISSING_PUNCH',
+    categoryName: typeName(r.type),
+    title: `${r.workDate} 补卡 · ${punchTypeName(r.punchType)}`,
+    summary: r.reason || '',
+    time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
+    status: r.statusName || statusNameOf(r.status),
+    values: {
+      workDate: r.workDate,
+      punchType: r.punchType || 'IN',
+      punchTime: (r.punchTime || '').slice(0, 16).replace('T', ' '),
+      reason: r.reason || '',
+    },
+    rawValues: {
+      workDate: r.workDate || '',
+      punchType: r.punchType || 'IN',
+      punchTime: (r.punchTime || '').slice(0, 16).replace('T', ' '),
+      reason: r.reason || '',
+    },
+  })), rows.map((r) => r.status))
+  // 后端 VO 已下发审批实例号：反查失败时兜底保留，至少能打开审批详情
+  list.forEach((row, i) => {
+    if (!row.approvalInstanceId && rows[i]?.approvalInstanceId) {
+      row.approvalInstanceId = rows[i]!.approvalInstanceId
+    }
+  })
+  return {
+    list,
+    total: params.type || kw ? rows.length : pageOf(raw).total,
+  }
+}
+
 /** 报销列表：keyword/status 下推后端，类型过滤按 expenseType 本地归类 */
 export async function fetchExpenseRecords(params: PageParams): Promise<PageData<FeatureRecord>> {
   const raw = await apiRequest<RawPage<ExpenseVO>>({
@@ -1095,6 +1160,7 @@ export function fetchFeatureRecords(code: string, params: PageParams): Promise<P
   switch (code) {
     case 'leave': return fetchLeaveRecords(params)
     case 'overtime': return fetchOvertimeRecords(params)
+    case 'correction': return fetchCorrectionRecords(params)
     case 'expense': return fetchExpenseRecords(params)
     case 'ticket': return fetchTicketRecords(params)
     case 'asset-use': return fetchAssetUseRecords(params)
@@ -1135,6 +1201,26 @@ export async function submitOvertime(values: Record<string, string>, draft = fal
       reason: values.reason || undefined,
       ...(draft ? { draft: true } : {}),
       ...(draftId ? { draftId } : {}),
+    },
+  })
+}
+
+/** 补卡：workDate=yyyy-MM-dd，punchType=IN/OUT，punchTime=yyyy-MM-dd HH:mm；补卡无草稿，提交即进入审批。 */
+export async function submitCorrection(values: Record<string, string>): Promise<void> {
+  const punchTime = values.punchTime
+    ? values.punchTime.replace(' ', 'T') + (values.punchTime.length === 16 ? ':00' : '')
+    : ''
+  await apiRequest({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/attendance/corrections',
+    method: 'POST',
+    data: {
+      // 与 PC 端一致：补卡日期取补卡时间的日期部分，避免两处日期不一致
+      workDate: punchTime.slice(0, 10) || values.workDate,
+      punchType: values.punchType,
+      punchTime,
+      reason: values.reason,
+      type: 'MISSING_PUNCH',
     },
   })
 }
@@ -1372,6 +1458,7 @@ export async function submitFeatureRecord(
   switch (code) {
     case 'leave': await submitLeave(values, false, draftId); return true
     case 'overtime': await submitOvertime(values, false, draftId); return true
+    case 'correction': await submitCorrection(values); return true
     case 'expense':
       if (!context?.expenseProfile) return false
       await submitExpense(values, context.expenseProfile, false, draftId); return true

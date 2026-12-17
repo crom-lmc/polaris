@@ -110,7 +110,7 @@
 
     <view v-if="tab === 'form'" class="form-footer">
       <view v-if="feature.api" class="actions">
-        <view class="btn-draft" :class="{ disabled: submitting }" @tap="onSaveDraft">
+        <view v-if="supportsDraft" class="btn-draft" :class="{ disabled: submitting }" @tap="onSaveDraft">
           {{ saving ? '保存中…' : '保存' }}
         </view>
         <view class="submit" :class="{ disabled: submitting }" @tap="onSubmit">
@@ -139,6 +139,9 @@ import { fieldRows, initialForm, optionsOf, rowLabel, type FeatureDef, type Form
 import { calcExpectDate } from '@/services/service-sla'
 
 const props = defineProps<{ feature: FeatureDef }>()
+
+/** 补卡提交即进入审批、后端无草稿端点，不显示「保存」按钮（对齐后端能力）。 */
+const supportsDraft = computed(() => props.feature.code !== 'correction')
 
 // 本地副本：动态字典加载后覆盖字段选项与过滤器，不修改注册表单例
 const localFeature = reactive<FeatureDef>({ ...props.feature, fields: props.feature.fields.map((f) => ({ ...f })) })

@@ -150,6 +150,33 @@ export const features: FeatureDef[] = [
     ],
   },
   {
+    code: 'correction',
+    name: '补卡',
+    group: '北极星宿·人事中心',
+    mark: '补',
+    color: '#fa541c',
+    mode: 'form',
+    api: true,
+    formTitle: '发起补卡申请',
+    searchHint: '搜索补卡日期或事由',
+    fields: [
+      { key: 'workDate', label: '补卡日期', type: 'date', required: true },
+      {
+        key: 'punchType', label: '补卡类型', type: 'select', required: true, defaultValue: 'IN',
+        options: [
+          { label: '上班卡（IN）', value: 'IN' }, { label: '下班卡（OUT）', value: 'OUT' },
+        ],
+      },
+      { key: 'punchTime', label: '补卡时间', type: 'datetime', required: true, placeholder: '选择补卡的日期与时间' },
+      { key: 'reason', label: '补卡事由', type: 'textarea', required: true, placeholder: '请填写补卡事由' },
+    ],
+    filters: [
+      ALL,
+      { value: 'MISSING_PUNCH', label: '缺卡补卡' },
+      { value: 'OVERTIME_PUNCH', label: '加班补卡' },
+    ],
+  },
+  {
     code: 'punch',
     name: '打卡',
     group: '北极星宿·人事中心',
