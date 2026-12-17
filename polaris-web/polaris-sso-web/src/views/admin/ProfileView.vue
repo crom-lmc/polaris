@@ -35,16 +35,31 @@
     </a-card>
 
     <a-card title="个人信息" :bordered="false" class="card profile-card">
-      <a-descriptions :column="1" bordered class="profile-desc">
-        <a-descriptions-item label="登录名">{{ user?.username || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="昵称">{{ user?.nickname || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="身份">{{ user?.superAdmin ? '超级管理员' : '普通用户' }}</a-descriptions-item>
-        <a-descriptions-item label="权限码">{{ user?.permissions?.length || 0 }} 项</a-descriptions-item>
-        <a-descriptions-item label="可访问应用">
-          <a-tag v-for="app in appList" :key="app.code" color="blue" style="margin: 2px">{{ app.name }}</a-tag>
-          <span v-if="!appList.length">-</span>
-        </a-descriptions-item>
-      </a-descriptions>
+      <div class="profile-desc">
+        <div class="profile-row">
+          <div class="profile-label">登录名</div>
+          <div class="profile-value">{{ user?.username || '-' }}</div>
+        </div>
+        <div class="profile-row">
+          <div class="profile-label">昵称</div>
+          <div class="profile-value">{{ user?.nickname || '-' }}</div>
+        </div>
+        <div class="profile-row">
+          <div class="profile-label">身份</div>
+          <div class="profile-value">{{ user?.superAdmin ? '超级管理员' : '普通用户' }}</div>
+        </div>
+        <div class="profile-row">
+          <div class="profile-label">权限码</div>
+          <div class="profile-value">{{ user?.permissions?.length || 0 }} 项</div>
+        </div>
+        <div class="profile-row">
+          <div class="profile-label">可访问应用</div>
+          <div class="profile-value">
+            <a-tag v-for="app in appList" :key="app.code" color="blue" style="margin: 2px">{{ app.name }}</a-tag>
+            <span v-if="!appList.length">-</span>
+          </div>
+        </div>
+      </div>
     </a-card>
   </div>
 </template>
@@ -160,7 +175,10 @@ function readAsBase64(file: Blob): Promise<string> {
 .builtin-item:hover { border-color: var(--border-color, #ddd); }
 .builtin-item.active { border-color: var(--primary-color, #5b67f1); }
 .clear-btn { margin-left: 12px; }
-/* 个人信息标签列固定宽度且不换行，避免窄屏下被挤成竖排 */
-.profile-desc :deep(.ant-descriptions-item-label) { width: 96px; min-width: 96px; white-space: nowrap; word-break: keep-all; }
-.profile-desc :deep(.ant-descriptions-item-content) { word-break: break-word; }
+/* 个人信息：自定义行布局，label 固定宽度强制横排，彻底摆脱 descriptions table 列宽被撑窄的问题 */
+.profile-desc { border: 1px solid var(--border-color, #f0f0f0); border-radius: 6px; overflow: hidden; }
+.profile-row { display: flex; align-items: flex-start; min-height: 46px; }
+.profile-row + .profile-row { border-top: 1px solid var(--border-color, #f0f0f0); }
+.profile-label { flex: 0 0 96px; width: 96px; box-sizing: border-box; padding: 12px 12px; background: #fafafa; color: rgba(0, 0, 0, .85); font-weight: 600; white-space: nowrap; word-break: keep-all; line-height: 22px; }
+.profile-value { flex: 1; min-width: 0; box-sizing: border-box; padding: 12px 12px; line-height: 22px; word-break: break-word; }
 </style>
