@@ -9,6 +9,7 @@ import com.laimengchao.sso.client.dto.AppVerifyRequest;
 import com.laimengchao.sso.client.dto.Contact;
 import com.laimengchao.sso.client.dto.EmailCodeRequest;
 import com.laimengchao.sso.client.dto.EmailVerifyRequest;
+import com.laimengchao.sso.client.dto.LoginAuditRequest;
 import com.laimengchao.sso.client.dto.OpenAccountRequest;
 import com.laimengchao.sso.client.dto.OpenAccountResult;
 import com.laimengchao.sso.client.dto.PasswordResetRequest;
@@ -62,6 +63,10 @@ public interface AccountApi {
     /** 校验邮箱验证码，成功返回账号 ID */
     @PostMapping("/internal/accounts/email/verify")
     R<Long> verifyEmail(@RequestBody EmailVerifyRequest request);
+
+    /** 扫码登录成功审计（由 auth 在 PC 实际拿到令牌前调用，审计失败不阻断登录） */
+    @PostMapping("/internal/accounts/login-audit")
+    R<Void> recordLoginAudit(@RequestBody LoginAuditRequest request);
 
     /** 生成邮箱验证码，返回发送结果描述 */
     @PostMapping("/internal/accounts/email/code")

@@ -3,6 +3,7 @@ package com.laimengchao.sso.account.controller;
 import com.laimengchao.sso.account.dto.request.InternalAuthenticateRequest;
 import com.laimengchao.sso.account.dto.request.InternalAccountStatusRequest;
 import com.laimengchao.sso.account.dto.request.InternalCreateCodeRequest;
+import com.laimengchao.sso.account.dto.request.InternalLoginAuditRequest;
 import com.laimengchao.sso.account.dto.request.InternalOpenAccountRequest;
 import com.laimengchao.sso.account.dto.request.InternalResetPasswordRequest;
 import com.laimengchao.sso.account.dto.request.InternalVerifyEmailRequest;
@@ -149,6 +150,17 @@ public class InternalAccountController {
     @PostMapping("/wechat/by-openid")
     public R<Long> accountIdByOpenid(@RequestBody InternalWechatRequest req) {
         return R.ok(wechatBindService.findAccountIdByOpenid(req.getOpenid(), req.getAppType()));
+    }
+
+    /** 扫码登录审计：auth 已验过 App 令牌，这里只按账号 ID 补一条 LOGIN_SUCCESS。 */
+    @PostMapping("/login-audit")
+    public R<Void> recordLoginAudit(@Valid @RequestBody InternalLoginAuditRequest req) {
+        Long accountId = Long.valueOf(req.getAccountId());
+        var contacts = accountService.contactsByIds(List.of(accountId));
+        String username = contacts.isEmpty() ? String.valueOf(accountId) : contacts.get(0).getUsername();
+        loginLogService.record(username, accountId, req.getLoginType(), true, null,
+                req.getClientIp(), req.getUserAgent());
+        return R.ok();
     }
 
     /** 邮箱验证码登录：校验通过后返回可登录的账户ID。 */

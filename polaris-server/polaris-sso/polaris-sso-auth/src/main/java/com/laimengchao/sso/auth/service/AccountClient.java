@@ -9,6 +9,7 @@ import com.laimengchao.sso.client.dto.AppInfo;
 import com.laimengchao.sso.client.dto.AppVerifyRequest;
 import com.laimengchao.sso.client.dto.EmailCodeRequest;
 import com.laimengchao.sso.client.dto.EmailVerifyRequest;
+import com.laimengchao.sso.client.dto.LoginAuditRequest;
 import com.laimengchao.sso.client.dto.PasswordResetRequest;
 import com.laimengchao.sso.client.dto.R;
 import com.laimengchao.sso.client.dto.WechatOpenidRequest;
@@ -93,6 +94,24 @@ public class AccountClient {
         req.setScene(scene == null ? "login" : scene);
         req.setCode(code);
         return unwrap(invoke(() -> accountApi.verifyEmail(req), "/internal/accounts/email/verify"));
+    }
+
+    /** 扫码登录成功审计；账号域内部吞掉审计上报异常，不影响登录。 */
+    public void recordQrLogin(Long accountId, String clientIp, String userAgent) {
+        if (accountId == null) {
+            return;
+        }
+        LoginAuditRequest req = new LoginAuditRequest();
+        req.setAccountId(String.valueOf(accountId));
+        req.setLoginType("qrcode");
+        req.setClientIp(clientIp == null ? "" : clientIp);
+        req.setUserAgent(userAgent == null ? "" : userAgent);
+        try {
+            invoke(() -> accountApi.recordLoginAudit(req), "/internal/accounts/login-audit");
+        } catch (Exception e) {
+            // 审计是旁路：失败只留日志，PC 端仍要能完成登录
+            log.warn("扫码登录审计上报失败 accountId={}: {}", accountId, e.getMessage());
+        }
     }
 
     /** 生成并保存邮箱验证码，返回明文（由 auth 发送）。 */

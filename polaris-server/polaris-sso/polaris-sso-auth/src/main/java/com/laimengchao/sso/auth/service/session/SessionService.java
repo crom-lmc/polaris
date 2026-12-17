@@ -8,6 +8,15 @@ public interface SessionService {
     /** 登录成功后建立中心会话，并把 sessionId 写进 HttpOnly cookie */
     String create(Long accountId, HttpServletResponse response);
 
+    /**
+     * 只建立中心会话，不写 cookie。
+     * 扫码登录由 App 确认生成会话，真正写 cookie 的时机在 PC 轮询拿到确认结果时。
+     */
+    String create(Long accountId);
+
+    /** 把已有 sid 写到当前响应的 HttpOnly cookie（扫码登录 PC 端轮询时用） */
+    void attachCookie(HttpServletResponse response, String sid);
+
     /** 当前 cookie 对应的账户 ID；无会话返回 null */
     Long currentAccountId(HttpServletRequest request);
 

@@ -31,6 +31,9 @@ public class GatewayProperties {
             "/api/auth/email/code",
             "/api/auth/email/login",
             "/api/auth/wechat/login",
+            // 扫码登录：建码与轮询在登录前调用，没有用户令牌；确认接口带 App 令牌，不在这里放行
+            "/api/auth/qr/session",
+            "/api/auth/qr/poll",
             // 忘记密码：无登录态，靠邮箱验证码（scene=reset）识别本人
             "/api/auth/password/forgot/code",
             "/api/auth/password/forgot/reset",

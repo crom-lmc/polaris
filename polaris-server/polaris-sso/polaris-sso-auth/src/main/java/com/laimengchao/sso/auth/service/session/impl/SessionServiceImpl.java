@@ -40,10 +40,23 @@ public class SessionServiceImpl implements SessionService {
 
     /** 登录成功后建立中心会话，并把 sessionId 写进 HttpOnly cookie */
     public String create(Long accountId, HttpServletResponse response) {
+        String sid = create(accountId);
+        attachCookie(response, sid);
+        return sid;
+    }
+
+    /** 只建立中心会话，不写 cookie（扫码登录由 App 确认、PC 轮询时再写） */
+    public String create(Long accountId) {
         String sid = randomId();
         sessionStore.put(sid, accountId, props.getSessionTtlSeconds());
-        writeCookie(response, sid, props.getSessionTtlSeconds());
         return sid;
+    }
+
+    /** 把已有 sid 写到当前响应；扫码登录 PC 轮询拿到确认结果时调用 */
+    public void attachCookie(HttpServletResponse response, String sid) {
+        if (sid != null && !sid.isBlank()) {
+            writeCookie(response, sid, props.getSessionTtlSeconds());
+        }
     }
 
     /** 当前 cookie 对应的账户 ID；无会话返回 null */
