@@ -265,10 +265,9 @@ async function onPunch() {
 }
 
 onMounted(() => {
-  // 地图 Key 统一从运行时 __uniConfig.qqMapKey 读取：
-  // - H5：由 App.vue 在 onLaunch 从 VITE_TMAP_KEY 注入；
-  // - App：由 manifest.json 的 sdkConfigs.maps.tencent.key 编译注入。
-  // 未配置或仍是占位符时只显示提示卡片，避免原生 <map> 白屏。
+  // H5：App.vue 在 onLaunch 把 .env.local 的 VITE_TMAP_KEY 注入 window.__uniConfig.qqMapKey，
+  // 这里读取并排除占位符；未配置时显示提示卡片，避免内置 <map> 白屏。
+  // #ifdef H5
   try {
     const runtime = window as unknown as { __uniConfig?: { qqMapKey?: string } }
     const key = String(runtime.__uniConfig?.qqMapKey || '')
@@ -276,6 +275,13 @@ onMounted(() => {
   } catch {
     mapKeyReady.value = false
   }
+  // #endif
+  // #ifdef APP-PLUS
+  // App 端逻辑层没有 window 对象，无法（也无需）运行时读取 __uniConfig：
+  // 原生 <map> 会自行读取 manifest.json 编译进的 sdkConfigs.maps.tencent.key。
+  // Key 已在打包时写入 manifest，直接放行；若真没配，原生地图会自行报鉴权失败。
+  mapKeyReady.value = true
+  // #endif
   void load()
   void loadConfig()
 })
