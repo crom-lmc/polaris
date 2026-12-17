@@ -57,7 +57,7 @@
         </a-button>
         <a-dropdown :trigger="['hover']">
           <span class="who">
-            <UserAvatar class="who-avatar" name="用户" :avatar-url="getAvatar()" :size="26" />
+            <UserAvatar class="who-avatar" :name="store.user?.nickname || store.user?.username || '用户'" :avatar-url="headerAvatar" :size="26" />
             {{ store.user?.nickname || store.user?.username || '未登录' }}
             <down-outlined class="caret" />
           </span>
@@ -139,6 +139,9 @@ const router = useRouter()
 const route = useRoute()
 const store = useUserStore()
 const theme = useThemeStore()
+
+/** 顶栏头像优先取账号快照（响应式），令牌兜底；改头像后无需刷新页面即刻同步 */
+const headerAvatar = computed(() => store.user?.avatarUrl || getAvatar())
 
 // 侧栏可折叠：由顶栏汉堡图标点击切换（底部原生触发器已置 null 隐藏）
 import { useResponsiveCollapsed } from '@shared/useResponsiveCollapsed'

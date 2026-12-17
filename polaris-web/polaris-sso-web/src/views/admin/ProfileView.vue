@@ -34,8 +34,8 @@
       </div>
     </a-card>
 
-    <a-card title="个人信息" :bordered="false" class="card">
-      <a-descriptions :column="1" bordered>
+    <a-card title="个人信息" :bordered="false" class="card profile-card">
+      <a-descriptions :column="1" bordered class="profile-desc">
         <a-descriptions-item label="登录名">{{ user?.username || '-' }}</a-descriptions-item>
         <a-descriptions-item label="昵称">{{ user?.nickname || '-' }}</a-descriptions-item>
         <a-descriptions-item label="身份">{{ user?.superAdmin ? '超级管理员' : '普通用户' }}</a-descriptions-item>
@@ -160,4 +160,7 @@ function readAsBase64(file: Blob): Promise<string> {
 .builtin-item:hover { border-color: var(--border-color, #ddd); }
 .builtin-item.active { border-color: var(--primary-color, #5b67f1); }
 .clear-btn { margin-left: 12px; }
+/* 个人信息标签列固定宽度且不换行，避免窄屏下被挤成竖排 */
+.profile-desc :deep(.ant-descriptions-item-label) { width: 96px; min-width: 96px; white-space: nowrap; word-break: keep-all; }
+.profile-desc :deep(.ant-descriptions-item-content) { word-break: break-word; }
 </style>

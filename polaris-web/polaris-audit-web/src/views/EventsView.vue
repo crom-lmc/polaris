@@ -64,7 +64,9 @@
         </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'app'">
-            <span class="app-cell">{{ appLabel(record.app) }}</span>
+            <a-tooltip :title="appLabel(record.app)">
+              <span class="app-cell">{{ appLabel(record.app) }}</span>
+            </a-tooltip>
           </template>
           <template v-else-if="column.key === 'clientType'">
             <a-tag :color="record.clientType === 'app' ? 'geekblue' : 'default'">
@@ -151,7 +153,7 @@ const canExport = computed(() => store.can('audit:events:export'))
 const columns = [
   { title: '时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
   { title: '类别', key: 'category', width: 90 },
-  { title: '应用', dataIndex: 'app', key: 'app', width: 150 },
+  { title: '应用', dataIndex: 'app', key: 'app', width: 280 },
   { title: '客户端', key: 'clientType', width: 88 },
   { title: '操作人', key: 'operator', width: 140 },
   { title: '动作', key: 'action', width: 200 },
@@ -382,7 +384,7 @@ async function copyJson() {
 
 <style scoped>
 .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
-.app-cell { font-weight: 600; white-space: nowrap; }
+.app-cell { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .muted { color: var(--muted); }
 .ua { font-size: 12px; }
 /* 长文本按列宽自适应省略，完整内容由 a-tooltip 悬浮展示 */
