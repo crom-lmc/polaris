@@ -9,7 +9,7 @@
  *   ExpenseSave / TicketSaveRequest）；字典 value 用编码（ANNUAL/TRAVEL/IT-01…）。
  * - `dynamic` / `dynamicFilters` 标记的选项在组件挂载时由后端字典覆盖，静态表仅作兜底。
  */
-export type FeatureMode = 'form' | 'info' | 'attendance' | 'punch' | 'booking' | 'my-booking' | 'faq' | 'asset-use' | 'asset-transfer' | 'wiki' | 'forum' | 'coming'
+export type FeatureMode = 'form' | 'info' | 'attendance' | 'punch' | 'booking' | 'my-booking' | 'faq' | 'asset-use' | 'asset-transfer' | 'wiki' | 'forum' | 'qr-scan' | 'coming'
 export type InfoKind = 'payslip' | 'contacts' | 'asset'
 export type FieldType = 'text' | 'textarea' | 'richtext' | 'attachment' | 'number' | 'date' | 'datetime' | 'time' | 'select'
 /** 动态字典来源标识，组件据此调用 business-api 加载真实选项 */
@@ -445,7 +445,7 @@ export const features: FeatureDef[] = [
     group: '常用工具',
     mark: '扫',
     color: '#2f54eb',
-    mode: 'coming',
+    mode: 'qr-scan',
     formTitle: '扫一扫登录 PC 端',
     fields: [],
     filters: [],

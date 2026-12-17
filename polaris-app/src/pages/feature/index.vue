@@ -26,6 +26,7 @@
       :mode="feature.wikiMode || 'browse'"
       ref="wikiPanel"
     />
+    <QrScanPanel v-else-if="feature && feature.mode === 'qr-scan'" :feature="feature" />
     <ComingSoonPanel v-else-if="feature && feature.mode === 'coming'" :feature="feature" />
     <!-- forum 在 onLoad 已重定向到独立页面组，这里不渲染兜底，避免跳转前闪一帧「未找到该功能」 -->
     <view v-else-if="code !== 'forum'" class="missing">
@@ -52,6 +53,7 @@ import FaqPanel from '@/components/FaqPanel.vue'
 import AssetUsePanel from '@/components/AssetUsePanel.vue'
 import AssetTransferPanel from '@/components/AssetTransferPanel.vue'
 import WikiPanel from '@/components/WikiPanel.vue'
+import QrScanPanel from '@/components/QrScanPanel.vue'
 import ComingSoonPanel from '@/components/ComingSoonPanel.vue'
 import { findFeature } from '@/services/features'
 
