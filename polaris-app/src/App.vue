@@ -4,6 +4,7 @@ import { emit, EV_OAUTH_CALLBACK, EV_DEEPLINK } from '@/shared/bus'
 import { handleDeepLink } from '@/core/deeplink/router'
 import { authenticate } from '@/core/security/biometrics'
 import { readBiometricEnabled } from '@/services/security-prefs'
+import { tryAutoPunch } from '@/services/auto-punch'
 import { initTheme, applyPageChrome } from '@/services/theme'
 
 /** setNavigationBarColor 只对当前页生效：每次路由切换后重新同步导航栏/窗口背景。
@@ -73,6 +74,8 @@ onShow(() => {
   // 从后台恢复且已登录时，触发生物锁二次校验
   if (wasBackground && readBiometricEnabled()) requestUnlock()
   wasBackground = false
+  // 自动打卡：冷启动/从后台恢复时静默检测一次（服务内部判断开关、登录态并节流）
+  setTimeout(() => { void tryAutoPunch() }, 1500)
 })
 onHide(() => { wasBackground = true })
 // #endif

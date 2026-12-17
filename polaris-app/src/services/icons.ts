@@ -73,6 +73,19 @@ const ICON_BODIES: Record<string, string> = {
   // 搜索 / 工作台布局：与工作台紧凑宫格共用线性语言
   search: wrap('<circle cx="11" cy="11" r="7"/><path d="m16 16 4.5 4.5"/>'),
   layout: wrap('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  // 工作台布局选择器：classic=分组卡片（两组带标题的卡片），compact=紧凑宫格
+  classic: wrap(
+    '<rect x="3" y="4" width="18" height="7" rx="1.5"/>' +
+    '<path d="M6 7h5"/>' +
+    '<rect x="3" y="13" width="18" height="7" rx="1.5"/>' +
+    '<path d="M6 16h5"/>',
+  ),
+  compact: wrap(
+    '<rect x="3" y="3" width="7" height="7" rx="1.5"/>' +
+    '<rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
+    '<rect x="3" y="14" width="7" height="7" rx="1.5"/>' +
+    '<rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  ),
   // 常用应用：星形
   star: wrap('<path d="m12 3 2.7 5.5 6 .9-4.4 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.3 9.4l6-.9z"/>'),
   // 社区论坛：两个对话气泡重叠，表达交流讨论

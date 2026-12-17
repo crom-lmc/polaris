@@ -26,6 +26,24 @@
     </view>
 
     <view class="section">
+      <text class="section-head">考勤</text>
+      <view class="card">
+        <view class="row" @tap="onToggleAutoPunch">
+          <view class="row-left">
+            <view class="row-icon" style="background:#52c41a">
+              <image class="row-icon-img" :src="iconUri('attendance')" mode="aspectFit" />
+            </view>
+            <view class="row-text">
+              <text class="row-label">自动打卡</text>
+              <text class="row-desc">到打卡范围内自动完成上下班打卡（仅范围内生效）</text>
+            </view>
+          </view>
+          <view class="switch" :class="{ on: autoPunchEnabled }"><view class="switch-knob" /></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
       <text class="section-head">安全与存储</text>
       <view class="card">
         <view
@@ -152,6 +170,7 @@ import {
 } from '@/services/workbench-layout'
 import { readCommonApps } from '@/services/home-prefs'
 import { readBiometricEnabled, saveBiometricEnabled } from '@/services/security-prefs'
+import { readAutoPunchEnabled, saveAutoPunchEnabled } from '@/services/auto-punch'
 import { isBiometricAvailable } from '@/core/security/biometrics'
 import { invalidateCache } from '@/core/network/api-client'
 import { iconUri } from '@/services/icons'
@@ -172,6 +191,15 @@ const layoutMask = (code: string) => ({
 const selectedCount = ref(readCommonApps().length)
 const currentModeLabel = computed(() =>
   themeOptions.find((o) => o.value === themeMode.value)?.label || '浅色模式')
+
+/** 自动打卡开关：仅持久化，实际检测在 App 启动/回前台时由 auto-punch 服务静默执行 */
+const autoPunchEnabled = ref(readAutoPunchEnabled())
+function onToggleAutoPunch() {
+  const next = !autoPunchEnabled.value
+  saveAutoPunchEnabled(next)
+  autoPunchEnabled.value = next
+  showToast(next ? '自动打卡已开启' : '自动打卡已关闭')
+}
 
 function openCommonApps() {
   uni.navigateTo({ url: '/pages/common-apps/index' })
@@ -234,6 +262,7 @@ onShow(() => {
   selectedCount.value = readCommonApps().length
   currentLayout.value = readWorkbenchLayout()
   biometricEnabled.value = readBiometricEnabled()
+  autoPunchEnabled.value = readAutoPunchEnabled()
   void isBiometricAvailable().then((ok) => {
     biometricAvailable.value = ok
     biometricChecked.value = true

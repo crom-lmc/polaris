@@ -25,6 +25,7 @@
             <text class="location-distance">{{ distanceText }}</text>
           </view>
           <text v-if="config?.configured" class="source-tag">{{ sourceText }}</text>
+          <text v-if="lastRefreshAt" class="refresh-time">位置已自动更新 {{ lastRefreshAt }}</text>
           <text v-if="config?.configured && config.distanceMeters < 0" class="relink" @tap="loadConfig">重新定位</text>
         </view>
         <text class="punch-button" :class="{ disabled: punchAction.disabled }" @tap="onPunch">
@@ -73,7 +74,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { onHide, onShow } from '@dcloudio/uni-app'
 import type { AttendanceSnapshot } from '@/services/demo-features'
 import {
   fetchAttendancePunchConfig,
@@ -255,6 +257,38 @@ async function loadConfig() {
   }
 }
 
+/** 定时刷新周期：15 秒。兼顾位置变化响应速度与电量和接口开销。 */
+const LOCATION_REFRESH_MS = 15_000
+let locationRefreshTimer: ReturnType<typeof setInterval> | null = null
+const lastRefreshAt = ref('')
+
+/** 静默刷新位置：只更新坐标与范围判定，不重置 config（避免按钮/地图闪烁），失败保留上次结果。 */
+async function refreshLocationSilently() {
+  try {
+    const coord = await currentPosition()
+    const next = await fetchAttendancePunchConfig(coord)
+    position.value = coord
+    config.value = next
+    locationError.value = ''
+    const d = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    lastRefreshAt.value = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  } catch {
+    // 定位/接口失败：静默保留上一次的判定，不打断用户
+  }
+}
+
+function startLocationRefresh() {
+  stopLocationRefresh()
+  locationRefreshTimer = setInterval(() => { void refreshLocationSilently() }, LOCATION_REFRESH_MS)
+}
+function stopLocationRefresh() {
+  if (locationRefreshTimer) {
+    clearInterval(locationRefreshTimer)
+    locationRefreshTimer = null
+  }
+}
+
 async function load() {
   try {
     snapshot.value = await fetchAttendanceSnapshot()
@@ -305,7 +339,24 @@ onMounted(() => {
   // #endif
   void load()
   void loadConfig()
+  startLocationRefresh()
 })
+
+// 页面显示/隐藏：首次进入由 onMounted 的 loadConfig 完成定位；
+// 从后台恢复时才立即刷新一次并恢复定时，离开时暂停，避免后台定位耗电与重复定位。
+let pageHidden = false
+onShow(() => {
+  startLocationRefresh()
+  if (pageHidden) {
+    void refreshLocationSilently()
+    pageHidden = false
+  }
+})
+onHide(() => {
+  pageHidden = true
+  stopLocationRefresh()
+})
+onUnmounted(() => { stopLocationRefresh() })
 </script>
 
 <style scoped>
@@ -335,6 +386,7 @@ onMounted(() => {
   align-self: flex-start; font-size: 18rpx; line-height: 1.4; opacity: 0.75;
   padding: 2rpx 10rpx; border:2rpx solid rgba(255,255,255,0.35); border-radius:12rpx;
 }
+.refresh-time { align-self: flex-start; font-size: 18rpx; line-height: 1.4; opacity: 0.7; }
 .relink { align-self: flex-start; font-size: 20rpx; text-decoration: underline; opacity: 0.9; }
 .punch-button {
   flex: 0 0 auto; min-width: 200rpx; text-align: center; padding: 16rpx 28rpx; border-radius:32rpx;

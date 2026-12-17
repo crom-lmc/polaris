@@ -1,5 +1,5 @@
 <template>
-  <view class="page">
+  <view class="scan-page">
     <view class="hero">
       <view class="scan-frame">
         <view class="corner tl"></view><view class="corner tr"></view>
@@ -29,30 +29,32 @@
       <text class="card-head">确认电脑登录</text>
       <view class="info-row"><text class="info-label">登录目标</text><text class="info-value">{{ pending.targetName }}</text></view>
       <view class="info-row"><text class="info-label">当前账号</text><text class="info-value">{{ pending.accountLabel }}</text></view>
-      <view class="info-row"><text class="info-label">有效期</text><text class="info-value">{{ pending.expiresIn }} 秒</text></view>
-      <text class="tip">请确认这是你本人发起的登录；不是你操作请点取消。</text>
-      <button class="primary" :loading="submitting" @tap="submit('CONFIRM')">确认登录</button>
+      <view class="info-row">
+        <text class="info-label">有效期</text>
+        <text class="info-value" :class="{ expired: countdown <= 0 }">
+          {{ countdown > 0 ? countdown + ' 秒' : '已过期' }}
+        </text>
+      </view>
+      <text v-if="countdown <= 0" class="expired-tip">二维码已过期，请返回电脑端刷新后重新扫码</text>
+      <text v-else class="tip">请确认这是你本人发起的登录；不是你操作请点取消。</text>
+      <button
+        class="primary"
+        :class="{ disabled: countdown <= 0 }"
+        :disabled="countdown <= 0 || submitting"
+        :loading="submitting"
+        @tap="submit('CONFIRM')"
+      >确认登录</button>
       <button class="ghost" :disabled="submitting" @tap="submit('CANCEL')">取消</button>
     </view>
 
     <view v-else class="card">
       <button class="primary" :loading="scanning" @tap="startScan">开始扫码</button>
-      <text v-if="error" class="error">{{ error }}</text>
-      <view class="manual">
-        <input
-          v-model="manualCode"
-          class="manual-input"
-          placeholder="扫码失败可粘贴二维码内容"
-          placeholder-class="ph"
-        />
-        <button class="ghost small" :disabled="loading" @tap="useManual">解析</button>
-      </view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { themeClass } from '@/services/theme'
 import { isLoggedIn } from '@/auth/auth'
@@ -65,18 +67,39 @@ import {
 
 const logged = ref(isLoggedIn())
 const scanning = ref(false)
-const loading = ref(false)
 const submitting = ref(false)
-const error = ref('')
-const manualCode = ref('')
 const qrToken = ref('')
 const pending = ref<QrScanResult | null>(null)
+const countdown = ref(0)
 const finished = ref<'CONFIRM' | 'CANCEL' | ''>('')
 let backTimer: ReturnType<typeof setTimeout> | null = null
+let countdownTimer: ReturnType<typeof setInterval> | null = null
 
 onShow(() => {
   logged.value = isLoggedIn()
 })
+
+onUnmounted(() => {
+  stopCountdown()
+  if (backTimer) clearTimeout(backTimer)
+})
+
+/** 有效期倒计时：从后端返回的剩余秒数开始递减，归零后停止并置灰确认按钮。 */
+function startCountdown(seconds: number) {
+  stopCountdown()
+  countdown.value = Math.max(0, Math.floor(seconds || 0))
+  countdownTimer = setInterval(() => {
+    if (countdown.value > 0) countdown.value -= 1
+    if (countdown.value <= 0) stopCountdown()
+  }, 1000)
+}
+
+function stopCountdown() {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+}
 
 function goLogin() {
   uni.reLaunch({ url: '/pages/login/index' })
@@ -89,53 +112,69 @@ function goBack() {
   })
 }
 
+/** 失败原因弹窗：确定按钮即“复制”，点按把原因写入剪贴板便于反馈排查。 */
+function showError(message: string) {
+  const content = message || '操作失败，请稍后重试'
+  uni.showModal({
+    title: '扫码失败',
+    content,
+    confirmText: '复制',
+    cancelText: '关闭',
+    success: (res) => {
+      if (res.confirm) {
+        uni.setClipboardData({
+          data: content,
+          success: () => uni.showToast({ title: '已复制', icon: 'none' }),
+        })
+      }
+    },
+  })
+}
+
 function startScan() {
-  error.value = ''
   scanning.value = true
   uni.scanCode({
     onlyFromCamera: false,
     scanType: ['qrCode'],
     success: (res) => { void loadQr(res.result) },
     fail: (err) => {
-      error.value = (err as { errMsg?: string })?.errMsg || '扫码失败，可粘贴二维码内容'
+      const detail = (err as { errMsg?: string })?.errMsg || ''
+      // 用户主动取消/返回属于正常操作，不弹错误提示
+      if (/cancel/i.test(detail)) return
+      showError(`扫码失败：${detail || '相机未获取到二维码内容'}`)
     },
     complete: () => { scanning.value = false },
   })
 }
 
-function useManual() {
-  error.value = ''
-  loadQr(manualCode.value)
-}
-
 async function loadQr(raw: string) {
-  const token = parseQrToken(raw)
-  if (!token) {
-    error.value = '二维码内容无法识别，请确认是北极星登录二维码'
-    return
-  }
-  loading.value = true
-  error.value = ''
+  stopCountdown()
   try {
+    const token = parseQrToken(raw)
+    if (!token) {
+      showError('二维码内容无法识别，请确认扫描的是北极星电脑端登录二维码')
+      return
+    }
     qrToken.value = token
-    pending.value = await scanQrLogin(token)
+    const result = await scanQrLogin(token)
+    pending.value = result
+    startCountdown(result.expiresIn)
   } catch (e: any) {
-    error.value = e?.message || '二维码已失效，请刷新电脑端二维码'
-  } finally {
-    loading.value = false
+    showError(e?.message || '二维码已失效，请刷新电脑端二维码后重试')
   }
 }
 
 async function submit(action: 'CONFIRM' | 'CANCEL') {
   if (!qrToken.value || submitting.value) return
+  if (action === 'CONFIRM' && countdown.value <= 0) return
   submitting.value = true
-  error.value = ''
   try {
     await confirmQrLogin(qrToken.value, action)
+    stopCountdown()
     finished.value = action
     backTimer = setTimeout(goBack, 1500)
   } catch (e: any) {
-    error.value = e?.message || '操作失败，请稍后重试'
+    showError(e?.message || '操作失败，请稍后重试')
   } finally {
     submitting.value = false
   }
@@ -143,7 +182,9 @@ async function submit(action: 'CONFIRM' | 'CANCEL') {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: var(--bg-page); padding-bottom: 40rpx; }
+/* 本面板嵌在 feature 页面（外层 .page 已铺满一屏）。这里若再用 min-height:100vh
+   会与导航栏占位叠加超过一屏、撑出滚动条，故高度由内容撑开即可。 */
+.scan-page { background: var(--bg-page); padding-bottom: 40rpx; }
 .hero {
   display: flex; flex-direction: column; align-items: center;
   background: linear-gradient(135deg, #2f54eb 0%, #1d39c4 100%);
@@ -164,7 +205,9 @@ async function submit(action: 'CONFIRM' | 'CANCEL') {
 .info-row { display: flex; justify-content: space-between; padding: 18rpx 0; border-bottom: 2rpx solid var(--line); }
 .info-label { font-size: 26rpx; color: var(--text-5); }
 .info-value { font-size: 26rpx; color: var(--text-2); }
+.info-value.expired { color: #d4380d; }
 .tip { display: block; font-size: 22rpx; color: var(--text-5); line-height: 1.6; margin: 24rpx 0; }
+.expired-tip { display: block; font-size: 22rpx; color: #d4380d; line-height: 1.6; margin: 16rpx 0 24rpx; }
 .empty-title { display: block; font-size: 30rpx; font-weight: 600; color: var(--text-1); }
 .empty-desc { display: block; font-size: 24rpx; color: var(--text-5); line-height: 1.6; margin: 16rpx 0 32rpx; }
 .result-icon {
@@ -179,13 +222,9 @@ async function submit(action: 'CONFIRM' | 'CANCEL') {
   width: 100%; height: 84rpx; line-height: 84rpx; border-radius: 16rpx;
   background: #2f54eb; color: #fff; font-size: 28rpx; border: none;
 }
+.primary.disabled { background: #c8c9cc; color: #f7f7f7; }
 .ghost {
   width: 100%; height: 84rpx; line-height: 84rpx; margin-top: 20rpx; border-radius: 16rpx;
   background: var(--bg-soft); color: var(--text-3); font-size: 28rpx; border: 2rpx solid var(--line);
 }
-.ghost.small { width: auto; height: 64rpx; line-height: 64rpx; margin: 0 0 0 16rpx; padding: 0 28rpx; font-size: 24rpx; }
-.error { display: block; font-size: 24rpx; color: #d4380d; line-height: 1.5; margin-top: 20rpx; }
-.manual { display: flex; align-items: center; margin-top: 28rpx; padding-top: 24rpx; border-top: 2rpx solid var(--line); }
-.manual-input { flex: 1; height: 64rpx; font-size: 24rpx; color: var(--text-2); }
-.ph { color: var(--text-5); }
 </style>

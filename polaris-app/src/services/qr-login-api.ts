@@ -46,18 +46,40 @@ export async function confirmQrLogin(token: string, action: 'CONFIRM' | 'CANCEL'
 /**
  * 解析二维码内容：优先取 polaris://qrlogin?token=...，兼容带 token 参数的 URL
  * 与直接放随机串的场景（便于 H5 调试手动输入）。
+ *
+ * 纯 TS 实现，不依赖 new URL / URLSearchParams —— 这些 Web API 在部分 App 端
+ * WebView 引擎里缺失或抛错（见 core/deeplink/router.ts 的说明），会导致扫码静默失败。
  */
 export function parseQrToken(raw: string): string {
   const text = String(raw || '').trim()
   if (!text) return ''
-  try {
-    const url = new URL(text)
-    const token = url.searchParams.get('token')
-    if (token) return token
-  } catch {
-    // 不是完整 URL 时按 query 片段/裸 token 继续解析
+
+  // 从 ?query 中取 token，纯字符串解析，兼容 scheme://host?token= 与 https URL
+  const qm = text.indexOf('?')
+  if (qm >= 0) {
+    const hash = text.indexOf('#', qm)
+    const query = text.slice(qm + 1, hash >= 0 ? hash : undefined)
+    for (const pair of query.split('&')) {
+      if (!pair) continue
+      const eq = pair.indexOf('=')
+      const key = eq < 0 ? pair : pair.slice(0, eq)
+      if (key === 'token') {
+        let value = eq < 0 ? '' : pair.slice(eq + 1)
+        try { value = decodeURIComponent(value.replace(/\+/g, ' ')) } catch { /* 坏编码原样 */ }
+        const token = value.trim()
+        if (token) return token
+      }
+    }
   }
-  const query = text.includes('?') ? text.slice(text.indexOf('?') + 1) : text
-  const params = new URLSearchParams(query)
-  return (params.get('token') || (/^[A-Za-z0-9_-]{20,}$/.test(text) ? text : '')).trim()
+
+  // 无 '?' 的裸 query（如 token=xxx）也算 query 片段
+  if (qm < 0 && /^token=/.test(text)) {
+    let value = text.slice(6)
+    try { value = decodeURIComponent(value.replace(/\+/g, ' ')) } catch { /* 坏编码原样 */ }
+    const token = value.trim()
+    if (token) return token
+  }
+
+  // 裸 token（H5 调试手动输入）：Base64URL 随机串
+  return /^[A-Za-z0-9_-]{20,}$/.test(text) ? text : ''
 }
