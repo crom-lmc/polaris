@@ -26,14 +26,14 @@
       <view class="punch-card" @tap="onOpenPunch">
         <view class="punch-info">
           <text class="punch-kicker">今日打卡</text>
-          <text class="punch-time">{{ snapshot?.clockIn || '--:--' }}</text>
+          <text class="punch-time">{{ punchTime }}</text>
           <text class="punch-meta">{{ punchMeta }}</text>
         </view>
         <view class="punch-btn">打卡</view>
       </view>
 
       <view class="search-card">
-        <view class="search-icon" :style="iconMask('search')"></view>
+        <view class="search-glass"><view class="search-glass-handle"></view></view>
         <input v-model="keyword" class="search-input" placeholder="搜索功能" confirm-type="search" />
         <view v-if="keyword" class="search-clear" @tap="keyword = ''">×</view>
       </view>
@@ -146,11 +146,19 @@ const filteredGroups = computed(() =>
     }))
     .filter((g) => g.apps.length > 0),
 )
+/** 后端未打卡时返回 "--"，统一规整为空，避免出现 "--:--" 却提示已打卡。 */
+const cleanTime = (v?: string) => {
+  const t = String(v || '').trim()
+  return t && t !== '--' && t !== '--:--' ? t : ''
+}
+const punchTime = computed(() => cleanTime(snapshot.value?.clockIn) || '--:--')
 const punchMeta = computed(() => {
   const s = snapshot.value
   if (!s) return '定位打卡 · 实时数据'
-  const out = s.clockOut ? `下班 ${s.clockOut}` : '下班未打卡'
-  return s.clockIn ? `上班已打卡 · ${out}` : `待上班打卡 · ${out}`
+  const clockIn = cleanTime(s.clockIn)
+  const clockOut = cleanTime(s.clockOut)
+  const out = clockOut ? `下班 ${clockOut}` : '下班未打卡'
+  return clockIn ? `上班已打卡 · ${out}` : `待上班打卡 · ${out}`
 })
 
 function onOpen(app: FeatureDef) {
@@ -230,7 +238,15 @@ onShow(() => {
   background: var(--bg-soft); border-radius: 20rpx;
   padding: 18rpx 24rpx; margin-top: 24rpx;
 }
-.search-icon { width: 32rpx; height: 32rpx; flex-shrink: 0; background: var(--text-5); }
+.search-glass {
+  width: 22rpx; height: 22rpx; flex-shrink: 0; position: relative;
+  border: 3rpx solid var(--text-5); border-radius: 50%;
+}
+.search-glass-handle {
+  position: absolute; right: -9rpx; bottom: -4rpx;
+  width: 11rpx; height: 3rpx; border-radius: 2rpx;
+  background: var(--text-5); transform: rotate(45deg);
+}
 .search-input { flex: 1; font-size: 26rpx; color: var(--text-1); height: 44rpx; }
 .search-clear { font-size: 36rpx; color: var(--text-5); line-height: 1; }
 
