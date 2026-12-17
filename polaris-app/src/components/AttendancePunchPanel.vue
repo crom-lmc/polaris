@@ -33,17 +33,42 @@
       </view>
     </view>
 
-    <view class="tips">
-      <view class="tip-title">打卡规则</view>
-      <view class="tip-row">12:00 前未打上班卡可打上班卡，之后只能打下班卡。</view>
-      <view class="tip-row">上班卡取当天最早一笔，下班卡取当天最后一笔。</view>
-      <view class="tip-row">范围外仅当城市开启外勤打卡时可打卡。</view>
+    <view v-if="config?.configured" class="map-card">
+      <view class="map-card-head">
+        <view class="map-card-title">
+          <text class="map-title">打卡位置</text>
+          <text class="map-sub">{{ config.locationName || '当前办公点' }}</text>
+        </view>
+        <text class="map-action" @tap="toggleFocus">{{ mapFocus === 'office' ? '查看我的位置' : '回到打卡点' }}</text>
+      </view>
+
+      <view v-if="!mapKeyReady" class="map-placeholder">
+        <text>地图未配置：请在 polaris-app/.env.local 设置 VITE_TMAP_KEY 后重启预览</text>
+      </view>
+      <map
+        v-else
+        class="map"
+        :latitude="mapCenter.latitude"
+        :longitude="mapCenter.longitude"
+        :scale="mapScale"
+        :markers="markers"
+        :circles="circles"
+        :enable-zoom="true"
+        :enable-scroll="true"
+        :show-location="false"
+      />
+
+      <view class="map-legend">
+        <view class="legend-item"><text class="legend-dot office" /><text>打卡点</text></view>
+        <view v-if="position" class="legend-item"><text class="legend-dot current" /><text>当前位置</text></view>
+        <text v-if="config.radiusMeters" class="legend-radius">范围 {{ config.radiusMeters }} 米</text>
+      </view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { AttendanceSnapshot } from '@/services/demo-features'
 import {
   fetchAttendancePunchConfig,
@@ -62,6 +87,97 @@ const snapshot = ref<AttendanceSnapshot>(emptySnapshot())
 const config = ref<AttendancePunchConfig | null>(null)
 const position = ref<PunchCoordinate | null>(null)
 
+const mapFocus = ref<'office' | 'current'>('office')
+const mapScale = ref(15)
+const mapCenter = ref({ latitude: 34.3628546, longitude: 108.9285062 })
+const mapKeyReady = ref(false)
+const TMAP_KEY_PLACEHOLDER = 'Please apply for your own key at Tencent LBS Open Platform and replace this placeholder'
+
+const officePoint = computed(() => {
+  const c = config.value
+  if (!c?.configured || c.latitude == null || c.longitude == null) return null
+  const latitude = Number(c.latitude)
+  const longitude = Number(c.longitude)
+  return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null
+})
+
+const markers = computed(() => {
+  const rows: Array<Record<string, unknown>> = []
+  const office = officePoint.value
+  if (office) {
+    rows.push({
+      id: 1,
+      latitude: office.latitude,
+      longitude: office.longitude,
+      iconPath: '/static/map/office-pin.png',
+      width: 24,
+      height: 32,
+      callout: {
+        content: config.value?.locationName || '打卡点',
+        color: '#ffffff',
+        bgColor: '#2f54eb',
+        fontSize: 12,
+        padding: 6,
+        borderRadius: 4,
+        display: 'ALWAYS',
+      },
+    })
+  }
+  if (position.value) {
+    rows.push({
+      id: 2,
+      latitude: position.value.latitude,
+      longitude: position.value.longitude,
+      iconPath: '/static/map/current-pin.png',
+      width: 24,
+      height: 32,
+      callout: {
+        content: '当前位置',
+        color: '#ffffff',
+        bgColor: '#e5484d',
+        fontSize: 12,
+        padding: 6,
+        borderRadius: 4,
+        display: 'ALWAYS',
+      },
+    })
+  }
+  return rows
+})
+
+const circles = computed(() => {
+  const office = officePoint.value
+  const radius = Number(config.value?.radiusMeters || 0)
+  if (!office || radius <= 0) return []
+  return [{
+    latitude: office.latitude,
+    longitude: office.longitude,
+    radius,
+    color: '#2f54eb99',
+    fillColor: '#2f54eb22',
+    strokeWidth: 2,
+  }]
+})
+
+watch(officePoint, (point) => {
+  mapFocus.value = 'office'
+  mapScale.value = 15
+  if (point) mapCenter.value = { ...point }
+}, { immediate: true })
+
+function toggleFocus() {
+  if (mapFocus.value === 'office') {
+    if (!position.value) return
+    mapFocus.value = 'current'
+    mapCenter.value = { ...position.value }
+    mapScale.value = 15
+    return
+  }
+  mapFocus.value = 'office'
+  mapScale.value = 15
+  if (officePoint.value) mapCenter.value = { ...officePoint.value }
+}
+
 const punchAction = computed(() => resolvePunchAction(config.value, snapshot.value.clockIn))
 const statusText = computed(() => {
   const c = config.value
@@ -78,6 +194,7 @@ const distanceText = computed(() => {
 const sourceText = computed(() => {
   const c = config.value
   if (!c?.configured) return ''
+  if (c.source === 'EMPLOYEE') return '个人打卡点'
   return c.source === 'DEPT' && c.orgName ? `部门打卡点 · ${c.orgName}` : '城市默认打卡点'
 })
 
@@ -85,6 +202,8 @@ function currentPosition(): Promise<PunchCoordinate> {
   return new Promise((resolve, reject) => {
     uni.getLocation({
       type: 'gcj02',
+      isHighAccuracy: true,
+      highAccuracyExpireTime: 5000,
       success: (res: any) => resolve({ longitude: Number(res.longitude), latitude: Number(res.latitude) }),
       fail: (err: any) => reject(new Error(err?.errMsg || '定位失败')),
     })
@@ -141,6 +260,19 @@ async function onPunch() {
 }
 
 onMounted(() => {
+  // H5 端地图 Key 由 App.vue 在 onLaunch 注入运行时配置；未配置时只显示提示卡片
+  // #ifdef H5
+  try {
+    const runtime = window as unknown as { __uniConfig?: { qqMapKey?: string } }
+    const key = String(runtime.__uniConfig?.qqMapKey || '')
+    mapKeyReady.value = !!key && key !== TMAP_KEY_PLACEHOLDER
+  } catch {
+    mapKeyReady.value = false
+  }
+  // #endif
+  // #ifndef H5
+  mapKeyReady.value = true
+  // #endif
   void load()
   void loadConfig()
 })
@@ -180,10 +312,24 @@ onMounted(() => {
 }
 .punch-button.disabled { background:rgba(255,255,255,0.25); color:rgba(255,255,255,0.7); }
 
-.tips {
-  margin: 0 28rpx; padding: 28rpx; border-radius:20rpx;
+.map-card {
+  margin: 0 28rpx; padding: 24rpx; border-radius:20rpx;
   background:var(--bg-card); box-shadow: 0 6rpx 24rpx rgba(0,0,0,0.04);
 }
-.tip-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 16rpx; }
-.tip-row { font-size: 24rpx; color:var(--text-4); line-height: 1.7; }
+.map-card-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin-bottom: 20rpx; }
+.map-card-title { display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
+.map-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); }
+.map-sub { font-size: 22rpx; color:var(--text-4); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.map-action { flex: 0 0 auto; font-size: 22rpx; color:#2f54eb; padding: 8rpx 16rpx; border:2rpx solid rgba(47,84,235,0.35); border-radius:24rpx; }
+.map { width: 100%; height: 420rpx; border-radius:16rpx; overflow: hidden; }
+.map-placeholder {
+  height: 200rpx; display: flex; align-items: center; justify-content: center; padding: 0 24rpx;
+  border:2rpx dashed var(--line); border-radius:16rpx; color:var(--text-4); font-size: 22rpx; text-align: center;
+}
+.map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 24rpx; margin-top: 18rpx; font-size: 20rpx; color:var(--text-4); }
+.legend-item { display: flex; align-items: center; gap: 8rpx; }
+.legend-dot { width: 16rpx; height: 16rpx; border-radius:50%; }
+.legend-dot.office { background:#2f54eb; }
+.legend-dot.current { background:#e5484d; }
+.legend-radius { margin-left: auto; }
 </style>

@@ -78,14 +78,44 @@ onHide(() => { wasBackground = true })
 // #endif
 
 // #ifndef APP-PLUS
+/** 腾讯地图 Key 只从本地环境变量读取，源码不写入任何可用 Key。
+ *  H5 端 uni-app 内置 <map> 在组件初始化时读取 window.__uniConfig.qqMapKey，
+ *  因此需在 onLaunch 阶段注入；未配置时打卡页显示地图配置提示，不影响其他功能。 */
+const TMAP_KEY_PLACEHOLDER = 'Please apply for your own key at Tencent LBS Open Platform and replace this placeholder'
 onLaunch(() => {
   initTheme()
   installRouteThemeSync()
+  // #ifdef H5
+  try {
+    const raw = String((import.meta as any).env?.VITE_TMAP_KEY || '')
+    if (raw && raw !== TMAP_KEY_PLACEHOLDER) {
+      const runtime = window as unknown as { __uniConfig?: { qqMapKey?: string } }
+      if (runtime.__uniConfig) runtime.__uniConfig.qqMapKey = raw
+    }
+  } catch { /* 非浏览器环境忽略 */ }
+  // #endif
 })
 // #endif
 </script>
 
 <style>
+/* H5（浏览器/HBuilderX 预览）隐藏滚动条：原生 App 从不显示滚动条，
+   浏览器预览时那条竖条会破坏 App 观感。仅隐藏视觉，不影响滚动能力。
+   用条件编译限制在 H5，打包 App 端不需要。 */
+/* #ifdef H5 */
+html, body, uni-page-body, uni-page-wrapper {
+  scrollbar-width: none; /* Firefox */
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+uni-page-body::-webkit-scrollbar,
+uni-page-wrapper::-webkit-scrollbar {
+  display: none; /* Chrome / Safari / webview */
+  width: 0 !important;
+  height: 0 !important;
+}
+/* #endif */
+
 /* 主题变量：浅色值严格等于改造前的原始色值，确保浅色模式外观不变。
    页面根节点绑定 .theme-dark 后，整棵子树的变量自动切换为暗色值。 */
 page, uni-page-body {
