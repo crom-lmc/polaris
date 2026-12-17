@@ -166,6 +166,14 @@ page, uni-page-body {
   --nav-fg: #000000;
 }
 
+/* App 端：根容器背景透明，露出由主题服务 applyWindowBackground 同步的原生
+   webview 背景色。否则内容不满一屏时，uni-page-body 会露出写死的浅色底
+   （深色模式下底部 tabBar 上方出现浅色带）。App 逻辑层无 document，只能用
+   CSS 条件编译处理；H5 无原生背景，沿用上面的变量背景。 */
+/* #ifdef APP-PLUS */
+page, uni-page-body { background: transparent; }
+/* #endif */
+
 /* 深色：背景由浅到深，文字由深到浅，品牌/状态色保持语义不反色 */
 .theme-dark,
 page.theme-dark,
