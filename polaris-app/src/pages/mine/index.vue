@@ -54,6 +54,7 @@
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getTokenClaims, logout } from '@/auth/auth'
+import { unbindPush } from '@/services/push'
 import { fetchCurrentAccount } from '@/services/business-api'
 import { iconUri } from '@/services/icons'
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -120,6 +121,7 @@ function onAction(key: ActionKey) {
       content: '确定要退出当前账号吗？',
       success: (res) => {
         if (!res.confirm) return
+        unbindPush()
         logout()
         uni.reLaunch({ url: '/pages/login/index' })
       },

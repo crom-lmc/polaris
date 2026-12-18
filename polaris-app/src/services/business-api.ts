@@ -2022,8 +2022,20 @@ export async function fetchAttendanceRecords(month: string): Promise<AttendanceD
 
 /** 今日考勤卡片 + 当前月记录：顶部日期固定为今天，不受记录区选中月份影响。 */
 export async function fetchAttendanceSnapshot(): Promise<AttendanceSnapshot> {
-  const month = monthNow()
-  const today = dateNow()
+  // 「今日」按配置中心考勤日切点由后端换算（如凌晨 6 点前算前一天），
+  // 保证与打卡落库归日、日汇总口径一致；接口不可用时回退本地自然日。
+  let today = dateNow()
+  try {
+    const businessDate = await apiRequest<string>({
+      appCode: APP_CODE.ehr,
+      url: '/api/ehr/attendance/today',
+      offline: false,
+    })
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(businessDate || ''))) today = String(businessDate)
+  } catch {
+    // 配置中心/接口异常时按自然日兜底，不影响打卡页可用
+  }
+  const month = today.slice(0, 7)
   const rows = await apiRequest<AttendanceDailyVO[]>({
     appCode: APP_CODE.ehr,
     url: '/api/ehr/attendance/my',

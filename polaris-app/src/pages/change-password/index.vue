@@ -93,6 +93,7 @@ import { EYE_OPEN_URI, EYE_OFF_URI } from '@/services/icons'
 import AppNavbar from '@/components/AppNavbar.vue'
 import { themeClass } from '@/services/theme'
 import { logout } from '@/auth/auth'
+import { unbindPush } from '@/services/push'
 import { tokenStore } from '@/auth/token-store'
 import { request } from '@/core/network/http'
 import { changeMyPassword } from '@/services/business-api'
@@ -166,6 +167,7 @@ async function onSubmit() {
   try {
     await changeMyPassword(form.oldPassword, form.newPassword)
     await revokeSession()
+    unbindPush()
     logout()
     uni.hideLoading()
     toast('密码已修改，请使用新密码重新登录')

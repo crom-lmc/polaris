@@ -5,6 +5,7 @@ import { handleDeepLink } from '@/core/deeplink/router'
 import { authenticate } from '@/core/security/biometrics'
 import { readBiometricEnabled } from '@/services/security-prefs'
 import { tryAutoPunch } from '@/services/auto-punch'
+import { initPush, refreshPushBinding } from '@/services/push'
 import { initTheme, applyPageChrome } from '@/services/theme'
 
 /** setNavigationBarColor 只对当前页生效：每次路由切换后重新同步导航栏/窗口背景。
@@ -36,6 +37,8 @@ function handleScheme(url: string) {
 onLaunch(() => {
   initTheme()
   installRouteThemeSync()
+  // 系统通知：初始化 uni-push（取 clientId 上报绑定 + 监听通知点击深链）
+  initPush()
   const p = plus as unknown as {
     globalEvent?: { addEventListener?: (name: string, cb: (e: { url?: string }) => void) => void }
     runtime?: { arguments?: unknown }
@@ -76,6 +79,8 @@ onShow(() => {
   wasBackground = false
   // 自动打卡：冷启动/从后台恢复时静默检测一次（服务内部判断开关、登录态并节流）
   setTimeout(() => { void tryAutoPunch() }, 1500)
+  // 系统通知：登录态就绪后补齐 clientId 绑定（登录前取不到 cid 时在此重试）
+  setTimeout(() => { refreshPushBinding() }, 1800)
 })
 onHide(() => { wasBackground = true })
 // #endif

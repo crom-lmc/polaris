@@ -26,8 +26,17 @@
       <view class="punch-card" @tap="onOpenPunch">
         <view class="punch-info">
           <text class="punch-kicker">今日打卡</text>
-          <text class="punch-time">{{ punchTime }}</text>
-          <text class="punch-meta">{{ punchMeta }}</text>
+          <view class="punch-times">
+            <view class="punch-seg">
+              <text class="punch-seg-label">上班</text>
+              <text class="punch-seg-val" :class="{ missing: !clockIn }">{{ clockIn || '未打卡' }}</text>
+            </view>
+            <text class="punch-sep">·</text>
+            <view class="punch-seg">
+              <text class="punch-seg-label">下班</text>
+              <text class="punch-seg-val" :class="{ missing: !clockOut }">{{ clockOut || '未打卡' }}</text>
+            </view>
+          </view>
         </view>
         <view class="punch-btn">打卡</view>
       </view>
@@ -50,6 +59,7 @@
 
       <view v-if="showCommon" class="compact-section">
         <view class="section-head">
+          <view class="section-bar"></view>
           <text class="section-title">常用</text>
           <text class="section-count">{{ commonApps.length }} 项</text>
         </view>
@@ -65,6 +75,7 @@
 
       <view v-for="group in filteredGroups" :key="group.name" class="compact-section">
         <view class="section-head">
+          <view class="section-bar"></view>
           <text class="section-title">{{ groupShort(group.name) }}</text>
           <text class="section-count">{{ group.apps.length }} 项</text>
         </view>
@@ -149,15 +160,8 @@ const cleanTime = (v?: string) => {
   const t = String(v || '').trim()
   return t && t !== '--' && t !== '--:--' ? t : ''
 }
-const punchTime = computed(() => cleanTime(snapshot.value?.clockIn) || '--:--')
-const punchMeta = computed(() => {
-  const s = snapshot.value
-  if (!s) return '定位打卡 · 实时数据'
-  const clockIn = cleanTime(s.clockIn)
-  const clockOut = cleanTime(s.clockOut)
-  const out = clockOut ? `下班 ${clockOut}` : '下班未打卡'
-  return clockIn ? `上班已打卡 · ${out}` : `待上班打卡 · ${out}`
-})
+const clockIn = computed(() => cleanTime(snapshot.value?.clockIn))
+const clockOut = computed(() => cleanTime(snapshot.value?.clockOut))
 
 function onOpen(app: FeatureDef) {
   if (app.code === 'forum') {
@@ -221,11 +225,15 @@ onShow(() => {
 }
 .punch-info { display: flex; flex-direction: column; }
 .punch-kicker { font-size: 24rpx; color: var(--text-4); }
-.punch-time {
-  font-size: 72rpx; font-weight: 600; line-height: 1.15; letter-spacing: -2rpx;
-  font-variant-numeric: tabular-nums; color: var(--primary); margin: 8rpx 0;
+.punch-times { display: flex; align-items: baseline; margin-top: 10rpx; }
+.punch-seg { display: flex; align-items: baseline; }
+.punch-seg-label { font-size: 22rpx; color: var(--text-4); margin-right: 10rpx; }
+.punch-seg-val {
+  font-size: 40rpx; font-weight: 600; line-height: 1.1; letter-spacing: -1rpx;
+  font-variant-numeric: tabular-nums; color: var(--primary);
 }
-.punch-meta { font-size: 24rpx; color: var(--text-3); }
+.punch-seg-val.missing { font-size: 30rpx; font-weight: 500; color: var(--text-4); }
+.punch-sep { font-size: 30rpx; color: var(--text-5); margin: 0 20rpx; }
 .punch-btn {
   width: 104rpx; height: 104rpx; border-radius: 50%; flex-shrink: 0;
   background: var(--primary); color: #ffffff; font-size: 28rpx; font-weight: 600;
@@ -234,20 +242,20 @@ onShow(() => {
 
 .search-card {
   display: flex; align-items: center; gap: 16rpx;
-  background: var(--bg-soft); border-radius: 20rpx;
+  background: var(--bg-card); border: 2rpx solid var(--line); border-radius: 20rpx;
   padding: 18rpx 24rpx; margin-top: 24rpx;
 }
 .search-glass {
   width: 22rpx; height: 22rpx; flex-shrink: 0; position: relative;
-  border: 3rpx solid var(--text-5); border-radius: 50%;
+  border: 3rpx solid var(--text-3); border-radius: 50%;
 }
 .search-glass-handle {
   position: absolute; right: -9rpx; bottom: -4rpx;
   width: 11rpx; height: 3rpx; border-radius: 2rpx;
-  background: var(--text-5); transform: rotate(45deg);
+  background: var(--text-3); transform: rotate(45deg);
 }
 .search-input { flex: 1; font-size: 26rpx; color: var(--text-1); height: 44rpx; }
-.search-clear { font-size: 36rpx; color: var(--text-5); line-height: 1; }
+.search-clear { font-size: 36rpx; color: var(--text-4); line-height: 1; }
 
 .chips { white-space: nowrap; margin-top: 24rpx; }
 .chip {
@@ -257,14 +265,18 @@ onShow(() => {
 }
 .chip.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
 
-.compact-section { margin-top: 32rpx; }
-.section-head { display: flex; align-items: center; margin-bottom: 16rpx; }
+.compact-section {
+  background: var(--bg-card); border-radius: 20rpx; padding: 28rpx 28rpx 16rpx;
+  margin-top: 24rpx; box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
+}
+.section-head { display: flex; align-items: center; margin-bottom: 20rpx; }
+.section-bar { width: 8rpx; height: 30rpx; border-radius: 8rpx; background: var(--primary); margin-right: 14rpx; }
 .section-title { font-size: 28rpx; font-weight: 600; color: var(--text-1); }
 .section-count { margin-left: auto; font-size: 22rpx; color: var(--text-5); }
 .tile-grid { display: flex; flex-wrap: wrap; }
 .tile {
   width: calc(25% - 12rpx); display: flex; flex-direction: column; align-items: center;
-  padding: 20rpx 8rpx; margin: 0 6rpx 18rpx; box-sizing: border-box;
+  padding: 12rpx 8rpx; margin: 0 6rpx 8rpx; box-sizing: border-box;
 }
 .tile-icon { width: 96rpx; height: 96rpx; border-radius: 26rpx; display: flex; align-items: center; justify-content: center; }
 .tile-img { width: 52rpx; height: 52rpx; }

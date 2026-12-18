@@ -2,26 +2,29 @@
   <view class="page" :class="themeClass">
     <AppNavbar title="设置" :show-back="true" />
 
-    <view class="card">
-      <view class="row" @tap="openThemePicker">
-        <view class="row-left">
-          <view class="row-icon" style="background:#4b5563">
-            <image class="row-icon-img" :src="iconUri('theme')" mode="aspectFit" />
+    <view class="section">
+      <text class="section-head">通用</text>
+      <view class="card">
+        <view class="row" @tap="openThemePicker">
+          <view class="row-left">
+            <view class="row-icon" style="background:#4b5563">
+              <image class="row-icon-img" :src="iconUri('theme')" mode="aspectFit" />
+            </view>
+            <text class="row-label">主题模式</text>
           </view>
-          <text class="row-label">主题模式</text>
+          <text class="row-value">{{ currentModeLabel }}</text>
+          <text class="row-arrow">›</text>
         </view>
-        <text class="row-value">{{ currentModeLabel }}</text>
-        <text class="row-arrow">›</text>
-      </view>
-      <view class="row" @tap="openLayoutPicker">
-        <view class="row-left">
-          <view class="row-icon" style="background:#2f54eb">
-            <image class="row-icon-img" :src="iconUri('layout')" mode="aspectFit" />
+        <view class="row" @tap="openLayoutPicker">
+          <view class="row-left">
+            <view class="row-icon" style="background:#2f54eb">
+              <image class="row-icon-img" :src="iconUri('layout')" mode="aspectFit" />
+            </view>
+            <text class="row-label">工作台布局</text>
           </view>
-          <text class="row-label">工作台布局</text>
+          <text class="row-value">{{ currentLayoutLabel }}</text>
+          <text class="row-arrow">›</text>
         </view>
-        <text class="row-value">{{ currentLayoutLabel }}</text>
-        <text class="row-arrow">›</text>
       </view>
     </view>
 
