@@ -5,9 +5,6 @@
       <text>详情已失效，请返回列表重新打开</text>
     </view>
     <template v-else>
-      <view class="hero">
-        <text class="hero-title">{{ detail.title }}</text>
-      </view>
       <view class="card">
         <view v-for="row in detail.rows" :key="row.label" class="kv">
           <text class="k">{{ row.label }}</text>
@@ -22,7 +19,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { getInfoDetail, type InfoDetail } from '@/services/info-store'
 
 const detail = ref<InfoDetail | null>(null)
@@ -32,6 +30,8 @@ onLoad((options) => {
   detail.value = getInfoDetail(id) || null
   if (detail.value?.title) uni.setNavigationBarTitle({ title: detail.value.title })
 })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>
@@ -41,9 +41,7 @@ onLoad((options) => {
   min-height: 70vh; text-align: center; padding: 40rpx;
   font-size: 26rpx; color:var(--text-5);
 }
-.hero { background:var(--bg-card); padding: 32rpx 28rpx; margin-bottom: 20rpx; }
-.hero-title { font-size: 32rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
-.card { background:var(--bg-card); padding: 8rpx 28rpx 20rpx; }
+.card { background:var(--bg-card); padding: 8rpx 28rpx 20rpx; margin-top: 20rpx; }
 .kv { display: flex; align-items: center; gap: 20rpx; padding: 20rpx 0; border-bottom:2rpx solid var(--line); }
 .kv:last-child { border-bottom:none; }
 .k { width: 210rpx; flex-shrink: 0; font-size: 26rpx; color:var(--text-5); line-height: 1.5; }

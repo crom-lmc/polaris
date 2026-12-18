@@ -137,7 +137,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad, onReachBottom, onShow } from '@dcloudio/uni-app'
+import { onBackPress, onLoad, onReachBottom, onShow } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
@@ -267,6 +268,8 @@ function switchTab(next: ForumTab) {
   if (next === 'message') void messagesRef.value?.reload?.()
   if (next === 'mine') void mineRef.value?.reload?.()
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 
 onLoad(() => {
   void fetchForumBoards().then((rows) => { boards.value = rows || [] }).catch(() => { boards.value = [] })

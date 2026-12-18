@@ -53,7 +53,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { computed, onUnmounted, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import TicketDetailPanel from '@/components/TicketDetailPanel.vue'
 import { findFeature, optionsOf } from '@/services/features'
 import { getRecord, removeRecord } from '@/services/record-store'
@@ -205,6 +206,8 @@ function onReturn() {
 }
 
 onUnmounted(() => { record.value = null })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

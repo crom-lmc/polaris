@@ -23,7 +23,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { fetchMeetingDicts, fetchRooms, type DictItem, type RoomMeta } from '@/services/meeting-api'
 
 const roomId = ref('')
@@ -69,6 +70,8 @@ const deviceText = computed(() => {
   if (!list.length) return '暂无设备'
   return list.map((d) => `${label('meeting.device', d.deviceCode)} ×${d.qty}`).join('，')
 })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

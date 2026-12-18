@@ -64,7 +64,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { computed, onUnmounted, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { fieldRows, findFeature, optionsOf, rowLabel, type FormField } from '@/services/features'
 import { getRecord } from '@/services/record-store'
 import { loadFeatureContext, useFeatureContext, type FeatureContext } from '@/services/feature-context'
@@ -193,6 +194,8 @@ async function onSubmit() {
 }
 
 onUnmounted(() => { record.value = null })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

@@ -133,6 +133,7 @@ export interface MemberVO {
   threadsCount: number
   commentsCount?: number
   likesReceived: number
+  likedCount?: number
   avatarUrl?: string
   coverUrl?: string
   favoriteCount?: number
@@ -516,6 +517,33 @@ export function uploadForumAttachment(file: { name: string; type: string; base64
 }
 
 // 抽奖 / 兑换（功能开关控制）
+/** 社区明细通用行：经验/点赞/获赞/签到共用 */
+export interface ActivityItemVO {
+  kind: 'experience' | 'likedByMe' | 'likedMe' | 'checkin'
+  title: string
+  sub?: string
+  value?: string
+  time?: string
+  targetId?: string
+  targetType?: 'thread' | 'comment'
+}
+
+export function fetchExperienceLogs(): Promise<ActivityItemVO[]> {
+  return apiRequest({ appCode: FORUM_APP_CODE, url: '/api/forum/experience-logs' })
+}
+/** 我点赞的记录（含帖子+评论） */
+export function fetchLikedByMe(): Promise<ActivityItemVO[]> {
+  return apiRequest({ appCode: FORUM_APP_CODE, url: '/api/forum/likes/by-me' })
+}
+/** 谁给我点赞了（含帖子+评论） */
+export function fetchLikedMe(): Promise<ActivityItemVO[]> {
+  return apiRequest({ appCode: FORUM_APP_CODE, url: '/api/forum/likes/to-me' })
+}
+/** 我的签到记录（倒序） */
+export function fetchCheckinLogs(): Promise<ActivityItemVO[]> {
+  return apiRequest({ appCode: FORUM_APP_CODE, url: '/api/forum/checkin-logs' })
+}
+
 export interface ForumRewardConfig {
   mode: 'SQUARE' | 'WHEEL'
   prizes: PrizeVO[]
@@ -544,6 +572,7 @@ export interface ForumExchangeRecord {
   source?: 'EXCHANGE' | 'LOTTERY'
   status: 'PENDING_ISSUE' | 'SHIPPING' | 'ISSUED'
   createdAt: string
+  issuedAt?: string
 }
 
 export function fetchForumMyExchanges(): Promise<ForumExchangeRecord[]> {
@@ -607,7 +636,16 @@ export function forumMatchColumnTag(tags: string[], childNames: string[]): { col
 export function forumTime(value?: string): string {
   const raw = String(value || '')
   if (!raw) return ''
+  // 数据库零日期（造数漏填等），不截断成 00-00 00:00
+  if (/^0000-00-00/.test(raw)) return ''
   return raw.slice(5, 16).replace('T', ' ')
+}
+
+/** 兑换记录等需要跨年追溯的时间：YYYY-MM-DD HH:mm，零日期返回空。 */
+export function forumFullTime(value?: string): string {
+  const raw = String(value || '')
+  if (!raw || /^0000-00-00/.test(raw)) return ''
+  return raw.slice(0, 16).replace('T', ' ')
 }
 
 export function forumFileSize(size?: number): string {

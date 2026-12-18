@@ -37,7 +37,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
@@ -88,6 +89,8 @@ onLoad((options) => {
   if (!accountId.value) { loading.value = false; return }
   void load()
 })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

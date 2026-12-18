@@ -1525,19 +1525,20 @@ interface PayrollSelfDetail {
 
 const money = (v: unknown): string => (v === null || v === undefined ? '—' : `${Number(v).toFixed(2)} 元`)
 
-/** 工资条列表：年份为本地前缀过滤（后端 period 是 yyyy-MM，不支持按年） */
+/** 工资条列表：年份与关键字均下推后端，后端按 period 年份过滤并真分页。 */
 export async function fetchPayslips(params: PageParams): Promise<PageData<InfoRow>> {
   const raw = await apiRequest<RawPage<PayrollSelfVO>>({
     appCode: APP_CODE.ehr,
     url: '/api/ehr/payroll/self',
-    data: { page: params.page, size: params.size },
+    data: {
+      page: params.page, size: params.size,
+      year: params.type || undefined,
+      keyword: params.keyword || undefined,
+    },
   })
   const page = pageOf(raw)
-  const rows = params.type
-    ? page.list.filter((r) => (r.period || '').startsWith(params.type))
-    : page.list
   return {
-    list: rows.map((r) => ({
+    list: page.list.map((r) => ({
       id: String(r.id),
       title: `${r.period} 工资条`,
       subtitle: r.title || `薪资核算单 ${r.no || ''}`,
@@ -1546,8 +1547,13 @@ export async function fetchPayslips(params: PageParams): Promise<PageData<InfoRo
       category: (r.period || '').slice(0, 4),
       fields: [],
     })),
-    total: params.type ? rows.length : page.total,
+    total: page.total,
   }
+}
+
+/** 工资条可见年份（倒序），供 App 年份选择器使用。 */
+export function fetchPayslipYears(): Promise<string[]> {
+  return apiRequest<string[]>({ appCode: APP_CODE.ehr, url: '/api/ehr/payroll/self/years', offline: false })
 }
 
 /** 工资条详情：点击时按 id 拉明细，避免列表接口不带金额。 */
@@ -1589,8 +1595,18 @@ interface EmployeeVO {
   orgName?: string
   orgPathName?: string
   position?: string
+  gender?: number
   status?: number
   statusName?: string
+  /** 员工档案补充字段：通讯录详情展示，均为非敏感项（敏感字段后端已掩码且不下发展示） */
+  nationName?: string
+  educationName?: string
+  politicalStatusName?: string
+  maritalStatusName?: string
+  nativePlace?: string
+  hireDate?: string
+  seniorityYears?: string
+  accountUsername?: string
 }
 
 /** 当前登录人的员工档案（无档案时后端返回 null），给表单回填姓名/所属部门。 */
@@ -1636,11 +1652,21 @@ export async function fetchContacts(params: PageParams, orgId?: string | null): 
         mobile: r.mobile || '',
         fields: [
           { label: '姓名', value: r.name },
+          { label: '性别', value: r.gender === 1 ? '男' : r.gender === 2 ? '女' : '—' },
           { label: '部门', value: r.orgPathName || r.orgName || '—' },
           { label: '岗位', value: position || '—' },
+          { label: '在职状态', value: r.statusName || '—' },
           { label: '手机', value: r.mobile || '—' },
           { label: '邮箱', value: r.email || '—' },
           { label: '工号', value: r.empNo || '—' },
+          { label: '民族', value: r.nationName || '—' },
+          { label: '学历', value: r.educationName || '—' },
+          { label: '政治面貌', value: r.politicalStatusName || '—' },
+          { label: '婚姻状况', value: r.maritalStatusName || '—' },
+          { label: '籍贯', value: r.nativePlace || '—' },
+          { label: '入职日期', value: r.hireDate || '—' },
+          { label: '司龄', value: r.seniorityYears ? `${r.seniorityYears} 年` : '—' },
+          { label: '登录账号', value: r.accountUsername || '—' },
         ],
       }
     }),
@@ -2113,7 +2139,9 @@ export function resolvePunchAction(
 ): PunchAction {
   const fieldworkMode = !!config && config.configured && !config.withinRange && config.allowFieldwork
   const beforeNoon = now.getHours() < 12
-  const needIn = beforeNoon && !clockIn
+  // hhmm() 把无打卡记录归一为 '--'；占位符不是有效打卡，不能当成已打上班卡。
+  const hasClockIn = !!clockIn && clockIn !== '--' && clockIn !== '--:--'
+  const needIn = beforeNoon && !hasClockIn
   const type: 'IN' | 'OUT' = needIn ? 'IN' : 'OUT'
   if (!config || !config.configured) {
     return { label: '打卡', type, disabled: true, reason: '当前部门或城市未配置打卡地点' }

@@ -212,7 +212,8 @@ export const features: FeatureDef[] = [
     searchHint: '搜索工资月份',
     formTitle: '我的工资条',
     fields: [],
-    filters: [ALL, { value: '2026', label: '2026 年' }, { value: '2025', label: '2025 年' }],
+    // 年份改为工具栏右侧选择器（数据源 /api/ehr/payroll/self/years），不再固定两个年份
+    filters: [],
   },
   {
     code: 'contacts',

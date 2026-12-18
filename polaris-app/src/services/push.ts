@@ -30,6 +30,31 @@ function hasLogin(): boolean {
   return !!root && !!root.accessToken && !tokenStore.isExpired(root)
 }
 
+/**
+ * Android 13+ 主动申请通知权限（POST_NOTIFICATIONS）。
+ * HBuilderX 5.25+ 不再在启动时自动申请；不授权时个推能下发（code:0）但系统通知栏不弹，
+ * 表现为「消息列表能看到、通知栏没有」。仅 Android 13（API 33）以上需要，低版本静默返回。
+ * 用原生 plus.android.requestPermissions 而非 uni.requestSystemPermission，兼容所有基座版本。
+ */
+function requestNotificationPermission(): void {
+  // #ifdef APP-PLUS
+  try {
+    const os = plus.os as { name?: string }
+    if (os?.name !== 'Android') return
+    const Build = plus.android.importClass('android.os.Build') as { VERSION?: { SDK_INT?: number } }
+    const sdk = Build?.VERSION?.SDK_INT ?? 0
+    if (sdk < 33) return
+    plus.android.requestPermissions(
+      ['android.permission.POST_NOTIFICATIONS'],
+      () => { /* 已授权或此前已授权，无需处理 */ },
+      () => { /* 拒绝：不打扰用户，站内消息仍可用 */ },
+    )
+  } catch {
+    // 旧基座无原生权限 API：静默降级
+  }
+  // #endif
+}
+
 /** 上报 clientId 到后端绑定。 */
 async function bindClientId(cid: string): Promise<void> {
   if (!cid || !hasLogin()) return
@@ -89,6 +114,8 @@ export function initPush(): void {
   // #ifdef APP-PLUS
   if (inited) return
   inited = true
+  // 先申请通知权限，再取 cid：确保通知到达时系统允许展示通知栏
+  requestNotificationPermission()
   try {
     // 点击通知栏：从 payload 取深链参数跳转
     uni.onPushMessage((res) => {

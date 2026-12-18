@@ -1,15 +1,28 @@
 <template>
   <view class="panel">
     <view class="toolbar">
-      <view class="search">
-        <text class="search-icon">⌕</text>
-        <input
-          class="search-input"
-          v-model="keywordModel"
-          :placeholder="feature.searchHint || '搜索关键词'"
-          placeholder-class="ph"
-          confirm-type="search"
-        />
+      <view class="toolbar-row">
+        <view class="search">
+          <text class="search-icon">⌕</text>
+          <input
+            class="search-input"
+            v-model="keywordModel"
+            :placeholder="feature.searchHint || '搜索关键词'"
+            placeholder-class="ph"
+            confirm-type="search"
+          />
+        </view>
+        <!-- 工资条：年份选择器放右侧，默认今年；年份来自后端可见数据 -->
+        <picker
+          v-if="isPayslip"
+          class="year-picker"
+          mode="selector"
+          :range="yearOptions"
+          :value="yearIndex"
+          @change="onYearChange"
+        >
+          <view class="year-picker-inner">{{ selectedYear }} 年<text class="year-caret">▾</text></view>
+        </picker>
       </view>
       <!-- 通讯录：下拉选择组织树；其它信息类保留横向过滤器 -->
       <OrgTreePicker
@@ -18,7 +31,7 @@
         :model-value="selectedOrgId"
         @update:model-value="onOrgChange"
       />
-      <scroll-view v-else class="filters" scroll-x>
+      <scroll-view v-else-if="!isPayslip && feature.filters.length" class="filters" scroll-x>
         <view class="filter-row">
           <view
             v-for="f in feature.filters"
@@ -69,13 +82,25 @@
 import { computed, onMounted, ref } from 'vue'
 import { usePagedList, type PageData, type PageParams } from '@/shared/use-paged-list'
 import { fetchInfoRows as fetchDemo, findInfoRow, type InfoRow } from '@/services/demo-features'
-import { fetchInfoRows as fetchApi, fetchOrgTree, fetchPayslipDetail, type OrgTreeNode } from '@/services/business-api'
+import {
+  fetchInfoRows as fetchApi, fetchOrgTree, fetchPayslipDetail, fetchPayslipYears, type OrgTreeNode,
+} from '@/services/business-api'
 import OrgTreePicker from '@/components/OrgTreePicker.vue'
 import { putInfoDetail } from '@/services/info-store'
 import type { FeatureDef } from '@/services/features'
 
 const props = defineProps<{ feature: FeatureDef }>()
 const kind = props.feature.infoKind ?? 'payslip'
+const isPayslip = kind === 'payslip' && !!props.feature.api
+const currentYear = String(new Date().getFullYear())
+const yearOptions = ref<string[]>([currentYear])
+const selectedYear = computed(() => type.value || currentYear)
+const yearIndex = computed(() => Math.max(0, yearOptions.value.indexOf(selectedYear.value)))
+
+function onYearChange(e: { detail: { value: number } }) {
+  const year = yearOptions.value[Number(e?.detail?.value ?? 0)]
+  if (year) setType(year)
+}
 
 /** 通讯录组织树筛选：选中节点（含子树）按 orgId 下推后端 */
 const orgTree = ref<OrgTreeNode[]>([])
@@ -121,6 +146,15 @@ function onOrgChange(orgId: string) {
 }
 
 onMounted(() => {
+  if (isPayslip) {
+    // 默认查今年，年份选项取后端可见年份；接口异常时至少保留今年
+    type.value = currentYear
+    fetchPayslipYears().then((years) => {
+      const next = Array.from(new Set([currentYear, ...(years || [])]))
+        .filter((y) => /^\d{4}$/.test(y)).sort((a, b) => b.localeCompare(a))
+      if (next.length) yearOptions.value = next
+    }).catch(() => { /* 年份接口异常时保留今年 */ })
+  }
   reload()
   if (kind === 'contacts' && props.feature.api) {
     fetchOrgTree().then((tree) => { orgTree.value = tree }).catch(() => { /* 树不可用时下拉显示空态 */ })
@@ -141,10 +175,18 @@ defineExpose({ loadMore, reload })
   padding: 20rpx 28rpx 8rpx;
   box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
 }
+.toolbar-row { display: flex; align-items: center; gap: 16rpx; }
 .search {
+  flex: 1; min-width: 0;
   display: flex; align-items: center; height: 72rpx;
   background:var(--bg-page); border-radius:12rpx; padding: 0 20rpx;
 }
+.year-picker {
+  flex: 0 0 auto; height: 72rpx; display: flex; align-items: center;
+  padding: 0 20rpx; background:var(--bg-page); border-radius:12rpx;
+}
+.year-picker-inner { font-size: 26rpx; color:var(--text-1); white-space: nowrap; }
+.year-caret { margin-left: 8rpx; font-size: 22rpx; color:var(--text-4); }
 .search-icon { font-size: 32rpx; color:var(--text-5); margin-right: 12rpx; }
 .search-input { flex: 1; font-size: 26rpx; color:var(--text-1); }
 .ph { color:var(--text-5); }

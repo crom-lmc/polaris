@@ -163,7 +163,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onBackPress, onShow } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import {
   themeMode, themeClass, setTheme, applyPageChrome, type ThemeMode,
 } from '@/services/theme'
@@ -271,6 +272,8 @@ onShow(() => {
     biometricChecked.value = true
   })
 })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

@@ -24,26 +24,28 @@
   </view>
 </template>
 
-<script setup lang="ts">import { themeClass } from '@/services/theme'
+<script setup lang="ts">
+import { onBackPress } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
+import { themeClass } from '@/services/theme'
 
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ABOUT_DOC_TYPES } from '@/services/about-docs'
+import { checkAppUpdate, currentAppVersion, downloadAndInstall } from '@/services/app-update'
 
-const ENV = import.meta.env as Record<string, string | undefined>
-const version = ((ENV.VITE_APP_VERSION || '1.0.0').trim())
+const version = currentAppVersion()
 
-// 是否有新版本。当前未接入版本检测，默认无新版本，不展示 new 角标。
-const hasNewVersion = false
+const hasNewVersion = ref(false)
 
 const statusBarHeight = ref(0)
-const rows = [
-  { key: 'update', label: '检测更新', badge: hasNewVersion ? 'new' : '', value: '' },
+const rows = computed(() => [
+  { key: 'update', label: '检测更新', badge: hasNewVersion.value ? 'new' : '', value: '' },
   { key: 'release', label: '版本说明', badge: '', value: '' },
   { key: 'feedback', label: '帮助与反馈', badge: '', value: '' },
   { key: 'terms', label: '服务协议', badge: '', value: '' },
   { key: 'privacy', label: '隐私政策', badge: '', value: '' },
   { key: 'copyright', label: '版权信息', badge: '', value: '' },
-]
+])
 
 onMounted(() => {
   try {
@@ -51,6 +53,7 @@ onMounted(() => {
   } catch {
     statusBarHeight.value = 0
   }
+  void checkUpdate(true)
 })
 
 function goBack() {
@@ -60,13 +63,39 @@ function goBack() {
   })
 }
 
+async function checkUpdate(silent = false) {
+  const info = await checkAppUpdate()
+  hasNewVersion.value = !!info
+  if (!info) {
+    if (!silent) uni.showToast({ title: '当前已是最新版本', icon: 'none', duration: 1500 })
+    return
+  }
+  uni.showModal({
+    title: `发现新版本 ${info.versionName || ''}`,
+    content: info.changeLog || '修复若干问题，优化使用体验',
+    confirmText: '立即更新',
+    cancelText: '稍后',
+    success: async (res) => {
+      if (!res.confirm) return
+      uni.showLoading({ title: '下载中', mask: true })
+      try {
+        await downloadAndInstall(info)
+      } catch (error) {
+        uni.showToast({ title: error instanceof Error ? error.message : '更新失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    },
+  })
+}
+
 function onAction(key: string) {
   if (key === 'update') {
-    uni.showToast({ title: '当前已是最新版本', icon: 'none', duration: 1500 })
+    void checkUpdate()
     return
   }
   if (key === 'feedback') {
-    const menuName = rows.find((row) => row.key === key)?.label || ''
+    const menuName = rows.value.find((row) => row.key === key)?.label || ''
     uni.navigateTo({
       url: `/pages/feature/index?code=faq&title=${encodeURIComponent(menuName)}`,
     })
@@ -77,6 +106,8 @@ function onAction(key: string) {
     uni.navigateTo({ url: `/pages/doc/index?type=${key}` })
   }
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

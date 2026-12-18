@@ -52,7 +52,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onBackPress, onShow } from '@dcloudio/uni-app'
+import { handleTabBarBackPress } from '@/core/back-exit'
 import { getTokenClaims, logout } from '@/auth/auth'
 import { unbindPush } from '@/services/push'
 import { fetchCurrentAccount } from '@/services/business-api'
@@ -83,6 +84,9 @@ const featureRows: FeatureRow[] = [
 const claims = ref<Record<string, unknown>>({})
 /** 账号中心返回的姓名 / 登录账号，失败时回退到令牌 sub */
 const profile = ref<{ name: string; username: string; avatarUrl: string }>({ name: '', username: '', avatarUrl: '' })
+
+// tabBar 栈底页：物理返回键首次提示、再按退出，避免直接退到桌面
+onBackPress((options) => handleTabBarBackPress(options.from))
 
 onShow(() => {
   // 切回本页时重新应用导航栏配色（setNavigationBarColor 只作用于当前页）

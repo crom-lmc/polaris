@@ -43,7 +43,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import {
   fetchBookingConfig, fetchSchedule, pickRange,
   type Slot,
@@ -112,6 +113,8 @@ function goForm() {
   ].join('&')
   uni.navigateTo({ url: `/pages/booking-form/index?${q}` })
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

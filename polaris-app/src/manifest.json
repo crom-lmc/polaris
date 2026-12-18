@@ -81,7 +81,10 @@
                     "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/>",
                     "<uses-permission android:name=\"android.permission.CHANGE_WIFI_STATE\"/>",
                     "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
-                    "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>"
+                    /* Android 13+ 系统通知栏推送必需；不声明则个推能下发但通知被系统静默拦截 */
+                    "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>",
+                    "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
+                    "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>"
                 ],
                 /* 自定义 scheme：OAuth 回跳与业务深链 polaris:// */
                 "scheme" : [ "polaris" ]
@@ -113,6 +116,12 @@
                 "maps" : {
                     "tencent" : {
                         "key" : "2NFBZ-QAN6Q-NOT5P-4NIWM-CDIVQ-6MBEH"
+                    }
+                },
+                "push" : {
+                    "unipush" : {
+                        "version" : "2",
+                        "offline" : false
                     }
                 }
             }

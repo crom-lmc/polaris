@@ -18,7 +18,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { ref } from 'vue'
-import { onReachBottom, onShow } from '@dcloudio/uni-app'
+import { onBackPress, onReachBottom, onShow } from '@dcloudio/uni-app'
+import { handleTabBarBackPress } from '@/core/back-exit'
 import WorkListPanel from '@/components/WorkListPanel.vue'
 import type { WorkKind } from '@/services/worklist'
 
@@ -28,6 +29,9 @@ const tabs: Array<{ value: WorkKind; label: string }> = [
 ]
 const current = ref<WorkKind>('message')
 const panel = ref<{ loadMore: () => void } | null>(null)
+
+// tabBar 栈底页：物理返回键首次提示、再按退出，避免直接退到桌面
+onBackPress((options) => handleTabBarBackPress(options.from))
 
 onShow(() => { applyPageChrome() })
 onReachBottom(() => { panel.value?.loadMore() })

@@ -96,7 +96,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { computed, reactive, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import {
   fetchBookingDetail, fetchRooms, fetchSchedule, fetchMeetingMe,
   searchMeetingEmployees, fetchEmployeeNames, updateBooking,
@@ -301,6 +302,8 @@ async function submit() {
     uni.showToast({ title: (e as Error)?.message || '修改失败', icon: 'none' })
   } finally { saving.value = false }
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

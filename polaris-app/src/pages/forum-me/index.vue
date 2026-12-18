@@ -13,21 +13,21 @@
         <text class="fme-edit">编辑 ›</text>
       </view>
 
-      <!-- 积分 + 签到 -->
+      <!-- 经验 / 点赞 / 获赞 / 签到，点击看明细 -->
       <view class="fme-stats">
-        <view class="fme-stat">
-          <text class="fme-stat-num">{{ member?.points || 0 }}</text>
-          <text class="fme-stat-label">积分</text>
+        <view class="fme-stat" @tap="goMore('experience')">
+          <text class="fme-stat-num">{{ levelRoute?.totalExperience ?? member?.experience ?? 0 }}</text>
+          <text class="fme-stat-label">经验</text>
         </view>
-        <view class="fme-stat">
-          <text class="fme-stat-num">{{ member?.threadsCount || 0 }}</text>
-          <text class="fme-stat-label">帖子</text>
+        <view class="fme-stat" @tap="goMore('likedByMe')">
+          <text class="fme-stat-num">{{ likedCount }}</text>
+          <text class="fme-stat-label">点赞</text>
         </view>
-        <view class="fme-stat">
+        <view class="fme-stat" @tap="goMore('likedMe')">
           <text class="fme-stat-num">{{ member?.likesReceived || 0 }}</text>
           <text class="fme-stat-label">获赞</text>
         </view>
-        <view class="fme-stat">
+        <view class="fme-stat" @tap="goMore('checkins')">
           <text class="fme-stat-num">{{ checkinDays }}</text>
           <text class="fme-stat-label">签到天</text>
         </view>
@@ -84,7 +84,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onBackPress, onShow } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
@@ -97,10 +98,12 @@ import {
 } from '@/services/forum-api'
 
 type MoreKey = 'points' | 'ranking' | 'levels' | 'rewards' | 'threads' | 'favorites' | 'drafts' | 'badges'
+  | 'experience' | 'likedByMe' | 'likedMe' | 'checkins'
 const member = ref<MemberVO | null>(null)
 const levelRoute = ref<LevelRouteVO | null>(null)
 const checkedIn = ref(false)
 const checkinDays = ref(0)
+const likedCount = ref(0)
 
 const displayName = computed(() => member.value?.nickname || member.value?.displayName || member.value?.name || '')
 const accountAvatar = ref('')
@@ -131,6 +134,7 @@ async function loadProfile() {
     const [summary, route] = await Promise.all([fetchForumPointsSummary(), fetchForumLevelRoute()])
     checkedIn.value = !!summary.checkedIn
     checkinDays.value = Number(summary.checkinDays || 0)
+    likedCount.value = Number(summary.member?.likedCount || 0)
     if (member.value) member.value.points = summary.member?.points ?? member.value.points
     levelRoute.value = route
   } catch { /* 忽略 */ }
@@ -186,6 +190,8 @@ async function saveProfile() {
 }
 
 onShow(() => { void loadProfile() })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

@@ -272,6 +272,51 @@ export function deleteBizItem(type: string, id: string) {
   return request.delete(`/api/settings/biz/${type}/items/${id}`)
 }
 
+// ---------------- App 版本更新 ----------------
+
+export interface AppVersionInfo {
+  id: string
+  active?: number
+  versionName: string
+  versionCode: number
+  changeLog?: string
+  apkName?: string
+  apkSize?: number
+  sha256?: string
+  uploaderId?: string
+  uploaderName?: string
+  downloadUrl?: string
+  updatedAt?: string
+  createdAt?: string
+}
+
+export interface AppVersionPage {
+  records: AppVersionInfo[]
+  total: number
+  page: number
+  size: number
+}
+
+/** 管理端查当前生效版本；未配置时后端返回 null。 */
+export function fetchAppVersion() {
+  return request.get<never, AppVersionInfo | null>('/api/settings/app/version')
+}
+
+/** 管理端查发布历史（真分页，按上传时间倒序）。 */
+export function fetchAppVersionPage(page: number, size: number) {
+  return request.get<never, AppVersionPage>('/api/settings/app/version/list', { params: { current: page, size } })
+}
+
+/** 上传 APK 覆盖当前版本（上传即对所有 App 生效）。 */
+export function uploadAppVersion(form: FormData) {
+  return request.post<never, AppVersionInfo>('/api/settings/app/version', form)
+}
+
+/** 清空当前版本：紧急回滚开关，App 将不再提示更新。 */
+export function clearAppVersion() {
+  return request.delete<never, void>('/api/settings/app/version')
+}
+
 /** 当前账号可访问应用里指定编码的应用名（供布局标题用；取不到返回空串由调用方回退） */
 export async function fetchAppName(appCode: string): Promise<string> {
   try {

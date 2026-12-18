@@ -61,7 +61,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onBackPress, onShow } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import AppAvatar from '@/components/AppAvatar.vue'
 import { getAccountAvatar } from '@/auth/auth'
 import {
@@ -206,6 +207,8 @@ const accountRows = computed<Row[]>(() => [
   { label: '创建时间', value: fmtTime(account.value.createdAt) },
   { label: '最近登录', value: fmtTime(account.value.lastLoginAt) },
 ])
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

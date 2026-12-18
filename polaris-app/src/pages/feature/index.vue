@@ -42,7 +42,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { computed, ref } from 'vue'
-import { onLoad, onReady, onReachBottom } from '@dcloudio/uni-app'
+import { onBackPress, onLoad, onReady, onReachBottom } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import FeatureWorkspace from '@/components/FeatureWorkspace.vue'
 import InfoBrowser from '@/components/InfoBrowser.vue'
 import AttendancePunchPanel from '@/components/AttendancePunchPanel.vue'
@@ -112,6 +113,8 @@ onReachBottom(() => {
 function back() {
   uni.switchTab({ url: '/pages/index/index' })
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

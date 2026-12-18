@@ -1,4 +1,4 @@
-import { ApiOutlined, AuditOutlined, BellOutlined, ControlOutlined, DashboardOutlined, DatabaseOutlined, NumberOutlined, SafetyOutlined } from '@ant-design/icons-vue'
+import { ApiOutlined, AuditOutlined, BellOutlined, ControlOutlined, DashboardOutlined, DatabaseOutlined, MobileOutlined, NumberOutlined, SafetyOutlined } from '@ant-design/icons-vue'
 
 import type { MenuRoute } from '@shared/dynamicMenu'
 
@@ -24,4 +24,5 @@ export const SETTINGS_MENU_ROUTES: Record<string, MenuRoute> = {
   'notice:view': { path: '/notices', icon: BellOutlined },
   'embed:view': { path: '/embed-points', icon: ApiOutlined },
   'code:view': { path: '/code-rules', icon: NumberOutlined },
+  'settings:appversion:view': { path: '/app-version', icon: MobileOutlined },
 }

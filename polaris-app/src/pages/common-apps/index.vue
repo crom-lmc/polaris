@@ -37,7 +37,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onBackPress, onShow } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass, applyPageChrome } from '@/services/theme'
 import { MAX_COMMON_APPS, readCommonApps, saveCommonApps } from '@/services/home-prefs'
 import { filterVisibleGroups, initAppAccess } from '@/core/authz/app-access'
@@ -87,6 +88,8 @@ onShow(() => {
   initAppAccess()
   visibleGroups.value = filterVisibleGroups(groups)
 })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

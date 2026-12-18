@@ -1,0 +1,161 @@
+/**
+ * App 版本检测与 APK 安装（单版本 + 开屏强制更新）。
+ *
+ * - 服务端永远只有一个版本，未配置 / 已是最新 / 检测失败一律放行；
+ * - 下载链接每次现签，点更新时才下载，避免签名过期；
+ * - H5 端不做检测与安装，空实现直接放行。
+ */
+import { apiRequest } from '@/core/network/api-client'
+import { APP_CODE } from './business-api'
+
+export interface AppUpdateInfo {
+  hasUpdate: boolean
+  force?: boolean
+  versionName?: string
+  versionCode?: number
+  changeLog?: string
+  apkSize?: number
+  sha256?: string
+  downloadUrl?: string
+}
+
+/** 运行时版本：优先取 manifest 的 versionName，避免改包忘改 env 变量。 */
+export function currentAppVersion(): string {
+  // #ifdef APP-PLUS
+  try {
+    const v = uni.getAppBaseInfo?.().appVersion || plus.runtime.version || ''
+    if (v) return v
+  } catch {
+    /* 忽略：回退编译期版本 */
+  }
+  // #endif
+  return (import.meta.env.VITE_APP_VERSION || '1.0.0').trim()
+}
+
+/** 开屏 / 关于页共用：失败返回 null，让调用方走正常放行分支。 */
+export async function checkAppUpdate(): Promise<AppUpdateInfo | null> {
+  // #ifndef APP-PLUS
+  return null
+  // #endif
+  // #ifdef APP-PLUS
+  try {
+    const version = encodeURIComponent(currentAppVersion())
+    const data = await apiRequest<AppUpdateInfo>({
+      appCode: APP_CODE.settings,
+      url: `/api/settings/app/version/latest?current=${version}`,
+      method: 'GET',
+      offline: false,
+    })
+    if (!data || !data.hasUpdate || !data.downloadUrl) return null
+    return data
+  } catch {
+    return null
+  }
+  // #endif
+}
+
+/** 下载 → 摘要校验 → 安装 → 重启；失败向上抛，由页面提示重试。 */
+export async function downloadAndInstall(
+  info: AppUpdateInfo,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  // #ifndef APP-PLUS
+  throw new Error('当前平台不支持安装 APK')
+  // #endif
+  // #ifdef APP-PLUS
+  // 条件编译在 TS 视角下前面的 throw 是「不可达后续」分支，这里显式兜底避免类型推断失真
+  const url = info.downloadUrl || ''
+  if (!url) throw new Error('下载地址已失效，请重新检测')
+  const file = await downloadApk(url, onProgress)
+  const expected = info.sha256 || ''
+  if (expected) {
+    const matched = await verifySha256(file, expected)
+    if (matched === false) throw new Error('安装包校验失败，请重试')
+  }
+  await new Promise<void>((resolve, reject) => {
+    plus.runtime.install(
+      file,
+      { force: false },
+      () => {
+        plus.runtime.restart()
+        resolve()
+      },
+      (error: unknown) => reject(new Error(describe(error, '安装失败'))),
+    )
+  })
+  // #endif
+}
+
+// #ifdef APP-PLUS
+function downloadApk(url: string, onProgress?: (percent: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const task = uni.downloadFile({
+      url,
+      success: (res) => {
+        if (res.statusCode === 200 && res.tempFilePath) {
+          resolve(res.tempFilePath)
+        } else {
+          reject(new Error(`下载失败（HTTP ${res.statusCode}）`))
+        }
+      },
+      fail: (error) => reject(new Error(error.errMsg || '下载失败')),
+    })
+    task.onProgressUpdate?.((res) => onProgress?.(res.progress))
+  })
+}
+
+/**
+ * 返回 true/false 表示校验结果；null 表示当前环境无法读取字节或不支持 WebCrypto，
+ * 此时跳过校验，避免环境能力缺失把用户卡在强制更新弹窗。
+ */
+async function verifySha256(path: string, expected: string): Promise<boolean | null> {
+  try {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      plus.io.resolveLocalFileSystemURL(
+        path,
+        (entry) => {
+          // HTML5+ 类型定义把回调写成目录项，运行时按路径返回文件项
+          const fileEntry = entry as unknown as PlusIoFileEntry
+          fileEntry.file(
+            (file) => {
+              const reader = new plus.io.FileReader()
+              reader.onloadend = (event) => {
+                const target = event.target as unknown as { result?: string }
+                resolve(String(target?.result || ''))
+              }
+              reader.onerror = () => reject(new Error('读取安装包失败'))
+              reader.readAsDataURL(file)
+            },
+            () => reject(new Error('读取安装包失败')),
+          )
+        },
+        () => reject(new Error('安装包不存在')),
+      )
+    })
+    const subtle = globalThis.crypto?.subtle
+    if (!subtle || !dataUrl.includes(',')) return null
+    const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+    const digest = await subtle.digest('SHA-256', bytes)
+    const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('')
+    return hex.toLowerCase() === expected.toLowerCase()
+  } catch {
+    return null
+  }
+}
+// #endif
+
+function describe(error: unknown, fallback: string): string {
+  if (!error) return fallback
+  if (typeof error === 'string') return error
+  const obj = error as { errMsg?: string; message?: string }
+  return obj.errMsg || obj.message || fallback
+}
+
+/** 安装包大小展示（开屏弹窗）。 */
+export function formatApkSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return ''
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}

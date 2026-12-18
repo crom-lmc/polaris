@@ -113,7 +113,10 @@
   </view>
 </template>
 
-<script setup lang="ts">import { themeClass } from '@/services/theme'
+<script setup lang="ts">
+import { onBackPress } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
+import { themeClass } from '@/services/theme'
 
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { EYE_OPEN_URI, EYE_OFF_URI } from '@/services/icons'
@@ -123,6 +126,7 @@ import {
   loginWithEmail,
   sendEmailCode,
 } from '@/auth/auth'
+import { refreshPushBinding } from '@/services/push'
 
 const tab = ref<'password' | 'email'>('password')
 const checking = ref(true)
@@ -156,8 +160,8 @@ function switchTab(next: 'password' | 'email') {
 }
 
 function goHome() {
-  // 首页是 tabBar 页面，必须用 switchTab（reLaunch 无法跳转 tabBar 页）
-  uni.switchTab({ url: '/pages/index/index' })
+  // 回开屏页再走一次版本检测：冷启动未登录时拿不到 scope 令牌，检测会静默放行
+  uni.reLaunch({ url: '/pages/splash/index' })
 }
 
 onMounted(() => {
@@ -186,6 +190,9 @@ function startCountdown() {
 
 function afterLogin() {
   toast('登录成功')
+  // 冷启动时 initPush 取到 cid 但尚未登录、onShow 重试也早于登录完成，均错过绑定；
+  // 登录成功后令牌已落地，这里补一次绑定，否则 cid 永远绑不上（设备表空、收不到推送）。
+  refreshPushBinding()
   setTimeout(goHome, 400)
 }
 
@@ -239,6 +246,8 @@ function errorGuard(invalid: boolean, msg: string): boolean {
   error.value = msg
   return true
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

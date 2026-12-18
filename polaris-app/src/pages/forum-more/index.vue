@@ -109,8 +109,7 @@
           <view class="fmr-reward-card">
             <text class="fmr-reward-title">积分抽奖</text>
             <text class="fmr-reward-sub">每次消耗 {{ config?.lotteryCost || 0 }} 积分，今日剩余 {{ remaining }} 次</text>
-            <text class="fmr-btn primary" @tap="doDraw">{{ drawing ? '抽奖中…' : '立即抽奖' }}</text>
-            <view v-if="drawResult" class="fmr-draw-result">🎉 恭喜抽中：{{ drawResult.prize?.name }}</view>
+            <text class="fmr-btn primary" @tap="openLottery">立即抽奖</text>
           </view>
           <view class="fmr-head">积分兑换</view>
           <view v-if="!config?.gifts?.length" class="fmr-state">暂无可兑换礼品</view>
@@ -118,9 +117,13 @@
             <view v-for="g in config.gifts" :key="g.id" class="fmr-row">
               <view class="fmr-row-main">
                 <text class="fmr-row-title">{{ g.name }}</text>
-                <text class="fmr-row-sub">{{ g.points }} 积分 · 库存 {{ g.stock }}</text>
+                <text class="fmr-row-sub">{{ g.points }} 积分 · 库存 {{ g.stock }}<template v-if="g.minLevel && g.minLevel > 1"> · Lv.{{ g.minLevel }} 可兑换</template></text>
               </view>
-              <text class="fmr-btn" @tap="doExchange(g)">兑换</text>
+              <text
+                class="fmr-btn"
+                :class="{ 'is-locked': !!g.minLevel && myLevel < g.minLevel }"
+                @tap="doExchange(g)"
+              >{{ g.minLevel && myLevel < g.minLevel ? `Lv.${g.minLevel} 解锁` : '兑换' }}</text>
             </view>
           </view>
           <view class="fmr-head">我的兑换</view>
@@ -129,29 +132,63 @@
             <view v-for="e in exchanges" :key="e.id" class="fmr-row">
               <view class="fmr-row-main">
                 <text class="fmr-row-title">{{ e.giftName }}</text>
-                <text class="fmr-row-sub">{{ forumTime(e.createdAt) }} · {{ statusText(e.status) }}</text>
+                <text class="fmr-row-sub">{{ forumFullTime(e.createdAt) || forumFullTime(e.issuedAt) }} · {{ statusText(e.status) }}</text>
               </view>
               <text class="fmr-row-sub">-{{ e.points }}</text>
             </view>
           </view>
         </template>
       </template>
+
+      <!-- 经验 / 点赞 / 获赞 / 签到 明细 -->
+      <template v-else-if="type === 'experience' || type === 'likedByMe' || type === 'likedMe' || type === 'checkins'">
+        <view v-if="!activityItems.length" class="fmr-state">暂无记录</view>
+        <view v-else class="fmr-list">
+          <view
+            v-for="(a, i) in activityItems"
+            :key="`${a.kind}-${a.targetId || a.time || i}`"
+            class="fmr-row"
+            :class="{ 'is-clickable': a.kind === 'likedByMe' || a.kind === 'likedMe' }"
+            @tap="openActivity(a)"
+          >
+            <view class="fmr-row-main">
+              <text class="fmr-row-title">{{ a.title }}</text>
+              <text class="fmr-row-sub">{{ a.sub || '' }}{{ a.sub && a.time ? ' · ' : '' }}{{ a.time || '' }}</text>
+            </view>
+            <text v-if="a.value" class="fmr-delta" :class="{ plus: a.value.startsWith('+') }">{{ a.value }}</text>
+            <text v-else class="fmr-more-arrow">›</text>
+          </view>
+        </view>
+      </template>
     </view>
+
+    <LotteryModal
+      :visible="lotteryOpen"
+      :mode="config?.mode || 'SQUARE'"
+      :prizes="config?.prizes || []"
+      :cost="config?.lotteryCost || 0"
+      :remaining="remaining"
+      @close="lotteryOpen = false"
+      @drawn="onLotteryDrawn"
+    />
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
+import LotteryModal from '@/components/LotteryModal.vue'
 import {
   fetchForumMe, fetchForumMemberThreads, fetchForumFavorites, fetchForumDrafts, fetchForumBadges,
   publishForumDraft, fetchForumPointsSummary, fetchForumPointsRanking, fetchForumLevelRoute,
-  fetchForumFeatureFlags, fetchForumRewardConfig, forumDrawLottery, forumExchangeGift,
-  fetchForumMyExchanges, forumTime, forumPlainText,
+  fetchForumFeatureFlags, fetchForumRewardConfig, forumExchangeGift,
+  fetchForumMyExchanges, forumTime, forumFullTime, forumPlainText,
+  fetchExperienceLogs, fetchLikedByMe, fetchLikedMe, fetchCheckinLogs,
   type PointLogVO, type MemberVO, type LevelRouteVO, type ForumRewardConfig,
-  type PrizeVO, type GiftVO, type ForumExchangeRecord,
+  type PrizeVO, type GiftVO, type ForumExchangeRecord, type ActivityItemVO,
   type ThreadVO, type ForumDraftVO, type ForumBadgeVO,
 } from '@/services/forum-api'
 import { emit, EV_FORUM_CHANGED } from '@/shared/bus'
@@ -163,18 +200,20 @@ const ranking = ref<MemberVO[]>([])
 const route = ref<LevelRouteVO | null>(null)
 const featureEnabled = ref(false)
 const config = ref<ForumRewardConfig | null>(null)
+const myLevel = ref(0)
 const remaining = ref(0)
 const exchanges = ref<ForumExchangeRecord[]>([])
-const drawing = ref(false)
-const drawResult = ref<{ prize: PrizeVO } | null>(null)
+const lotteryOpen = ref(false)
 const myThreads = ref<ThreadVO[]>([])
 const myFavorites = ref<ThreadVO[]>([])
 const myDrafts = ref<ForumDraftVO[]>([])
 const myBadges = ref<ForumBadgeVO[]>([])
+const activityItems = ref<ActivityItemVO[]>([])
 
 const titleOf = (t: string) => ({
   threads: '我的帖子', favorites: '我的收藏', drafts: '草稿箱', badges: '我的徽章',
   points: '积分明细', ranking: '积分排行', levels: '我的等级', rewards: '抽奖兑换',
+  experience: '经验明细', likedByMe: '我的点赞', likedMe: '谁给我点赞', checkins: '签到记录',
 }[t] || '社区')
 const statusText = (s: string) => ({ PENDING_ISSUE: '待发放', SHIPPING: '发放中', ISSUED: '已发放' }[s] || s)
 
@@ -203,34 +242,55 @@ async function load() {
       const flags = await fetchForumFeatureFlags()
       featureEnabled.value = !!(flags?.lotteryEnabled || flags?.exchangeEnabled)
       if (featureEnabled.value) {
-        const [cfg, summary, ex] = await Promise.all([
-          fetchForumRewardConfig(), fetchForumPointsSummary(), fetchForumMyExchanges(),
+        // points/summary 返回的是 ForumMember 实体，只有 experience 没有 level；
+        // 等级必须从 /forum/me 的 MemberVO 取，否则 myLevel 恒为 0、全部礼品误显示解锁门槛。
+        const [cfg, summary, ex, me] = await Promise.all([
+          fetchForumRewardConfig(), fetchForumPointsSummary(), fetchForumMyExchanges(), fetchForumMe(),
         ])
         config.value = cfg
+        myLevel.value = Number(me?.member?.level || 0)
         remaining.value = Number(summary.lotteryRemaining || 0)
         exchanges.value = ex || []
       }
+    } else if (type.value === 'experience') {
+      activityItems.value = await fetchExperienceLogs()
+    } else if (type.value === 'likedByMe') {
+      activityItems.value = await fetchLikedByMe()
+    } else if (type.value === 'likedMe') {
+      activityItems.value = await fetchLikedMe()
+    } else if (type.value === 'checkins') {
+      activityItems.value = await fetchCheckinLogs()
     }
   } catch { /* 空态 */ } finally { loading.value = false }
 }
 
-async function doDraw() {
-  if (drawing.value) return
-  drawing.value = true
+function openLottery() {
+  if (!config.value?.prizes?.length) {
+    uni.showToast({ title: '抽奖奖项尚未配置', icon: 'none' })
+    return
+  }
+  if (remaining.value <= 0) {
+    uni.showToast({ title: '今日抽奖次数已用完', icon: 'none' })
+    return
+  }
+  lotteryOpen.value = true
+}
+
+/** 弹层抽完后刷新积分/次数/兑换记录（弹层已自行用 index 定位中奖格并展示）。 */
+async function onLotteryDrawn(res: { index: number; prize: PrizeVO; remaining: number }) {
+  remaining.value = res.remaining ?? Math.max(0, remaining.value - 1)
   try {
-    const res = await forumDrawLottery()
-    drawResult.value = { prize: res.prize }
-    remaining.value = res.remaining ?? Math.max(0, remaining.value - 1)
-    uni.showToast({ title: '抽奖成功', icon: 'success' })
     const [summary, ex] = await Promise.all([fetchForumPointsSummary(), fetchForumMyExchanges()])
     remaining.value = Number(summary.lotteryRemaining || 0)
     exchanges.value = ex || []
-  } catch (e) {
-    uni.showToast({ title: (e as Error)?.message || '抽奖失败', icon: 'none' })
-  } finally { drawing.value = false }
+  } catch { /* 刷新失败不影响中奖结果展示 */ }
 }
 
 async function doExchange(g: GiftVO) {
+  if (g.minLevel && myLevel.value < g.minLevel) {
+    uni.showToast({ title: `需 Lv.${g.minLevel} 及以上才能兑换`, icon: 'none' })
+    return
+  }
   try {
     const res = await forumExchangeGift(g.id)
     uni.showToast({ title: `兑换成功：${res.giftName || g.name}`, icon: 'success' })
@@ -239,6 +299,14 @@ async function doExchange(g: GiftVO) {
   } catch (e) {
     uni.showToast({ title: (e as Error)?.message || '兑换失败', icon: 'none' })
   }
+}
+
+function openActivity(a: ActivityItemVO) {
+  if (a.kind === 'likedByMe' || a.kind === 'likedMe') {
+    if (a.targetId) openThread(String(a.targetId))
+    return
+  }
+  // 经验/签到行不支持跳转
 }
 
 function openMember(accountId: string) {
@@ -265,6 +333,8 @@ onLoad((options) => {
   type.value = String(options?.type || 'points')
   void load()
 })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>
@@ -273,6 +343,7 @@ onLoad((options) => {
 .fmr-state { text-align:center; padding:80rpx 0; color:var(--text-3); font-size:26rpx; }
 .fmr-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; box-shadow:var(--card-shadow); overflow:hidden; }
 .fmr-row { display:flex; align-items:center; gap:16rpx; padding:24rpx; border-bottom:1rpx solid var(--line); }
+.fmr-row.is-clickable:active { background:var(--bg-soft); }
 .fmr-row:last-child { border-bottom:none; }
 .fmr-row-main { flex:1; display:flex; flex-direction:column; gap:8rpx; }
 .fmr-row-title { font-size:26rpx; color:var(--text-1); font-weight:500; }
@@ -291,6 +362,7 @@ onLoad((options) => {
 .fmr-reward-title { font-size:32rpx; font-weight:700; color:var(--text-1); }
 .fmr-reward-sub { display:block; font-size:23rpx; color:var(--text-3); margin:10rpx 0 22rpx; }
 .fmr-btn { display:inline-block; text-align:center; font-size:23rpx; padding:14rpx 26rpx; border-radius:14rpx; background:var(--bg-soft); color:var(--text-2); border:1rpx solid var(--line); }
+.fmr-btn.is-locked { opacity:.5; color:var(--text-5); }
 .fmr-btn.primary { background:var(--primary); color:#fff; display:block; border-color:var(--primary); font-weight:600; }
 .fmr-draw-result { margin-top:18rpx; font-size:26rpx; color:var(--warning); font-weight:600; }
 .fmr-head { font-size:28rpx; font-weight:700; color:var(--text-1); margin:28rpx 0 14rpx; padding-left:16rpx; position:relative; }

@@ -107,7 +107,8 @@ import AppNavbar from '@/components/AppNavbar.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
 
 import { computed, onUnmounted, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import {
   approveApprovalTask,
   fetchApprovalContext,
@@ -333,6 +334,8 @@ function onApprove() { onApproveAction(true) }
 function onReject() { onApproveAction(false) }
 
 onUnmounted(() => { detail.value = null; ctx.value = null })
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

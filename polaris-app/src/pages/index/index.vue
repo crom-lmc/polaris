@@ -96,7 +96,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onBackPress, onShow } from '@dcloudio/uni-app'
+import { handleTabBarBackPress } from '@/core/back-exit'
 import { themeClass, applyPageChrome } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
 import { iconUri } from '@/services/icons'
@@ -185,6 +186,9 @@ async function loadSnapshot() {
     snapshot.value = null
   }
 }
+
+// tabBar 栈底页：物理返回键首次提示、再按退出，避免直接退到桌面
+onBackPress((options) => handleTabBarBackPress(options.from))
 
 onShow(() => {
   applyPageChrome()

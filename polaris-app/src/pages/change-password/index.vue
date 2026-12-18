@@ -87,7 +87,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { onBackPress } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
+
 import { computed, reactive, ref } from 'vue'
 import { EYE_OPEN_URI, EYE_OFF_URI } from '@/services/icons'
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -179,6 +181,8 @@ async function onSubmit() {
     submitting.value = false
   }
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

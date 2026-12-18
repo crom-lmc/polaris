@@ -147,10 +147,12 @@ const supportsDraft = computed(() => props.feature.code !== 'correction')
 const localFeature = reactive<FeatureDef>({ ...props.feature, fields: props.feature.fields.map((f) => ({ ...f })) })
 const ctx: FeatureContext = useFeatureContext(props.feature)
 
-const tabs = [
-  { key: 'form', label: '发起申请' },
-  { key: 'records', label: '我的记录' },
-] as const
+/** 记录页签按业务具体化（我的加班/我的请假/我的报销/我的补卡）；服务台叫"我的工单"更贴切。 */
+const RECORD_TAB_LABEL: Record<string, string> = { ticket: '我的工单' }
+const tabs = computed(() => [
+  { key: 'form' as const, label: '发起申请' },
+  { key: 'records' as const, label: RECORD_TAB_LABEL[props.feature.code] || `我的${props.feature.name}` },
+])
 const tab = ref<'form' | 'records'>('form')
 const form = ref<Record<string, string>>(initialForm(props.feature))
 const rows = computed(() => fieldRows(localFeature.fields))

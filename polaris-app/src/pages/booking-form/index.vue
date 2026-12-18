@@ -62,7 +62,8 @@
 import AppNavbar from '@/components/AppNavbar.vue'
 
 import { computed, onMounted, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import {
   bookingEndDateTime, createBooking, fetchBookingConfig, fetchRooms, fetchSchedule,
   searchMeetingEmployees, selectedMinutes,
@@ -212,6 +213,8 @@ async function submit() {
     saving.value = false
   }
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>

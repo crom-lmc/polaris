@@ -7,6 +7,8 @@ const nextResults: unknown[] = []
 vi.mock('@/core/network/api-client', () => ({
   apiRequest: vi.fn(async (opts: { appCode: string; url: string; method?: string; data?: unknown }) => {
     calls.push(opts)
+    // 今日业务日由独立接口提供，不占用用例的 nextResults 队列
+    if (opts.url === '/api/ehr/attendance/today') return localToday()
     if (nextResults.length) return nextResults.shift()
     // 建单接口要返回 id 供第二步 submit 使用
     if (opts.method === 'POST' && /expenses$|tickets$/.test(opts.url)) return { id: 'new-1' }
@@ -506,7 +508,7 @@ describe('考勤记录与今日卡片', () => {
     expect(snapshot.date).toBe(localToday())
     expect(snapshot.clockIn).toBe('--')
     expect(snapshot.clockOut).toBe('--')
-    expect(calls[0]).toMatchObject({ appCode: 'ehr', url: '/api/ehr/attendance/my' })
+    expect(calls.some((c) => c.appCode === 'ehr' && c.url === '/api/ehr/attendance/my')).toBe(true)
   })
 
   it('当前月按到今天完整日期倒序展示，未生成当天也展示，休息日保留', async () => {
@@ -557,12 +559,15 @@ describe('移动打卡按钮状态', () => {
   const morning = new Date('2026-12-16T10:00:00')
   const afternoon = new Date('2026-12-16T13:00:00')
 
-  it('12 点前未打上班卡显示上班打卡', () => {
+  it('12 点前未打上班卡显示上班打卡（含后端占位符）', () => {
     expect(resolvePunchAction(base, '', morning)).toMatchObject({ label: '上班打卡', type: 'IN', disabled: false })
+    expect(resolvePunchAction(base, '--', morning)).toMatchObject({ label: '上班打卡', type: 'IN', disabled: false })
+    expect(resolvePunchAction(base, '--:--', morning)).toMatchObject({ label: '上班打卡', type: 'IN', disabled: false })
   })
 
   it('12 点后即使没有上班卡也只能下班打卡', () => {
     expect(resolvePunchAction(base, '', afternoon)).toMatchObject({ label: '下班打卡', type: 'OUT', disabled: false })
+    expect(resolvePunchAction(base, '--', afternoon)).toMatchObject({ label: '下班打卡', type: 'OUT', disabled: false })
   })
 
   it('范围外且未开启外勤打卡时按钮置灰', () => {

@@ -23,11 +23,12 @@
 <script setup lang="ts">import { themeClass } from '@/services/theme'
 
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { handlePageBackPress } from '@/core/back-exit'
 import { getAboutDoc, type AboutDoc, type AboutDocType } from '@/services/about-docs'
+import { currentAppVersion } from '@/services/app-update'
 
-const ENV = import.meta.env as Record<string, string | undefined>
-const version = (ENV.VITE_APP_VERSION || '1.0.0').trim()
+const version = currentAppVersion()
 
 const statusBarHeight = ref(0)
 const title = ref('说明')
@@ -51,6 +52,8 @@ function goBack() {
     fail: () => uni.reLaunch({ url: '/pages/about/index' }),
   })
 }
+
+onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
 <style scoped>
