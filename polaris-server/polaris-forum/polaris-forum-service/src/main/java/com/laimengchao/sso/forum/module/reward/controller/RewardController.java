@@ -4,6 +4,7 @@ import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.forum.module.forum.entity.ForumExchange;
 import com.laimengchao.sso.forum.module.reward.service.RewardService;
+import com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO;
 import com.laimengchao.sso.forum.module.reward.vo.GiftExchangeVO;
 import com.laimengchao.sso.forum.module.reward.vo.LotteryDrawVO;
 import com.laimengchao.sso.forum.module.reward.vo.RewardSummaryVO;
@@ -50,5 +51,25 @@ public class RewardController {
     @GetMapping("/exchanges")
     public R<List<ForumExchange>> exchanges() {
         return R.ok(rewardService.exchanges());
+    }
+
+    @GetMapping("/experience-logs")
+    public R<List<ActivityItemVO>> experienceLogs() {
+        return R.ok(rewardService.experienceLogs());
+    }
+
+    @GetMapping("/likes/by-me")
+    public R<List<ActivityItemVO>> likedByMe() {
+        return R.ok(rewardService.likedByMe());
+    }
+
+    @GetMapping("/likes/to-me")
+    public R<List<ActivityItemVO>> likedMe() {
+        return R.ok(rewardService.likedMe());
+    }
+
+    @GetMapping("/checkin-logs")
+    public R<List<ActivityItemVO>> checkinLogs() {
+        return R.ok(rewardService.checkinLogs());
     }
 }

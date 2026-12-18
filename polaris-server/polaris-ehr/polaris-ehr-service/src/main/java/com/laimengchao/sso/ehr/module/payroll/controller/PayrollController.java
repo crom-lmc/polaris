@@ -177,9 +177,18 @@ public class PayrollController {
     @Permit(PermissionCodes.PAYROLL_SELF_MENU)
     public R<R.Page<Map<String, Object>>> selfPage(
             @RequestParam(required = false) String period,
+            @RequestParam(required = false) String year,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "50") int size) {
-        return R.ok(service.selfPage(period, page, Math.min(size, 200)));
+        return R.ok(service.selfPage(period, year, keyword, page, Math.min(size, 200)));
+    }
+
+    /** 员工可见工资条年份（倒序），App 年份选择器数据源 */
+    @GetMapping("/self/years")
+    @Permit(PermissionCodes.PAYROLL_SELF_MENU)
+    public R<List<String>> selfYears() {
+        return R.ok(service.selfYears());
     }
 
     @GetMapping("/self/{id}")

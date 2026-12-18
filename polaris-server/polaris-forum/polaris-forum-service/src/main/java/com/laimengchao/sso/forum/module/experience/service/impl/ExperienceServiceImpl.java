@@ -5,6 +5,7 @@ import com.laimengchao.sso.forum.module.experience.service.ExperienceService;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.laimengchao.sso.common.BizException;
 import com.laimengchao.sso.common.ErrorCode;
+import com.laimengchao.sso.forum.module.forum.entity.ForumExperienceLog;
 import com.laimengchao.sso.forum.module.experience.dto.ExperienceRuleRequest;
 import com.laimengchao.sso.forum.module.experience.entity.ExperienceRule;
 import com.laimengchao.sso.forum.module.experience.mapper.ExperienceRuleMapper;
@@ -32,6 +33,14 @@ public class ExperienceServiceImpl implements ExperienceService {
         ExperienceRule rule = mapper.findByKey(ruleKey);
         if (rule == null || !rule.getEnabled() || rule.getExperience() == null || rule.getExperience() <= 0) return;
         forumMapper.increaseExperience(accountId, rule.getExperience());
+        ForumExperienceLog log = new ForumExperienceLog();
+        log.setId(IdWorker.getId());
+        log.setAccountId(accountId);
+        log.setRuleKey(ruleKey);
+        log.setExperience(rule.getExperience());
+        log.setBizId(bizId == null ? 0L : Long.parseLong(bizId));
+        log.setRemark("POST".equals(ruleKey) ? "发布内容" : "回复评论");
+        forumMapper.insertExperienceLog(log);
     }
 
     public List<ExperienceRuleVO> adminList() {

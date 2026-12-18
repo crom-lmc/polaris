@@ -1,0 +1,27 @@
+package com.laimengchao.sso.settings.module.appversion.controller;
+
+import com.laimengchao.sso.common.R;
+import com.laimengchao.sso.settings.module.appversion.service.AppVersionService;
+import com.laimengchao.sso.settings.module.appversion.vo.AppLatestVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * App 开屏检测：只需登录态（scope token），不挂管理权限。
+ * 未配置版本 / 版本一致一律放行，不让普通员工卡在开屏页。
+ */
+@RestController
+@RequestMapping("/api/settings/app/version")
+@RequiredArgsConstructor
+public class AppVersionController {
+
+    private final AppVersionService appVersionService;
+
+    @GetMapping("/latest")
+    public R<AppLatestVO> latest(@RequestParam(value = "current", required = false) String current) {
+        return R.ok(appVersionService.latest(current));
+    }
+}

@@ -25,7 +25,9 @@ VALUES
   (9200000000000000011,'service_attachment','服务台工单附件',20,
    'jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,txt','PRIVATE',1,1,'服务台工单截图/日志附件强制私有，按工单参与人权限预览；业务表只存 file_id',NOW()),
   (9200000000000000012,'asset_attachment','资产中心业务附件',20,
-   'jpg,jpeg,png,gif,webp,pdf,ofd,doc,docx,xls,xlsx,zip','PRIVATE',1,1,'资产入库验收/领用/维修/报废凭证附件强制私有，按单据权限预览；业务表只存 file_id',NOW());
+   'jpg,jpeg,png,gif,webp,pdf,ofd,doc,docx,xls,xlsx,zip','PRIVATE',1,1,'资产入库验收/领用/维修/报废凭证附件强制私有，按单据权限预览；业务表只存 file_id',NOW()),
+  (9200000000000000015,'app_apk','App 安装包',200,
+   'apk','PRIVATE',1,1,'App 版本更新 APK；私有存储，App 下载走短时效签名 URL，覆盖版本时清理旧文件',NOW());
 
 -- 水印配置种子（INSERT IGNORE 幂等）：默认给员工附件（含合同/档案）启用水印，其余业务可按需在页面新增
 -- 注：合同附件统一按 ehr_attachment 上传，不再单独配置 ehr_contract

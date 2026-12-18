@@ -42,7 +42,13 @@ public enum SettingsErrorCode implements IErrorCode {
     APPROVAL_SCENE_NOT_FOUND(8214, "业务场景未注册"),
     APPROVAL_PAGE_NOT_FOUND(8215, "页面配置不存在"),
     APPROVAL_TEMPLATE_IN_USE(8216, "该模板还有在途单，不能删除"),
-    APPROVAL_BIZ_POINT_IN_USE(8217, "业务点已被引用，不能删除");
+    APPROVAL_BIZ_POINT_IN_USE(8217, "业务点已被引用，不能删除"),
+
+    /* App 版本更新 */
+    APP_VERSION_INVALID(8301, "版本信息或 APK 文件不合法"),
+    APP_VERSION_TOO_LARGE(8302, "APK 文件不能超过 200MB"),
+    APP_VERSION_FILE_FAILED(8303, "APK 存入文件服务失败"),
+    APP_VERSION_DOWNGRADE(8304, "新版本不能低于当前版本");
 
     private final int code;
     private final String message;

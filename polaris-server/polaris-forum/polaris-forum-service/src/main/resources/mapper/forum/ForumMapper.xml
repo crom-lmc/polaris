@@ -339,4 +339,72 @@
         FROM forum_exchange e LEFT JOIN forum_member m ON m.account_id=e.account_id
         WHERE e.account_id=#{accountId} ORDER BY e.created_at DESC LIMIT 100
     </select>
+
+    <!-- ===== 社区明细：经验 / 点赞 / 签到 ===== -->
+    <insert id="insertExperienceLog">
+        INSERT INTO forum_experience_log(id,account_id,rule_key,experience,biz_id,remark,created_at)
+        VALUES(#{id},#{accountId},#{ruleKey},#{experience},COALESCE(#{bizId},0),#{remark},NOW())
+    </insert>
+
+    <select id="experienceLogs" resultType="com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO">
+        SELECT 'experience' AS kind,
+               CASE rule_key WHEN 'POST' THEN '发布内容' WHEN 'COMMENT' THEN '回复评论'
+                             WHEN 'MAKEUP' THEN '历史经验补录' ELSE '历史经验迁移' END AS title,
+               remark AS sub,
+               CONCAT('+',experience) AS value,
+               DATE_FORMAT(created_at,'%Y-%m-%d %H:%i:%s') AS time,
+               biz_id AS targetId
+        FROM forum_experience_log
+        WHERE account_id=#{accountId}
+        ORDER BY created_at DESC, id DESC LIMIT 200
+    </select>
+
+    <select id="likedByMe" resultType="com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO">
+        SELECT 'likedByMe' AS kind,
+               CASE l.target_type WHEN 'thread' THEN t.title ELSE CONCAT('评论：',LEFT(c.content,40)) END AS title,
+               CASE l.target_type WHEN 'thread' THEN COALESCE(NULLIF(ta.nickname,''),ta.username,'')
+                                  ELSE COALESCE(c.author_name,'') END AS sub,
+               '' AS value,
+               DATE_FORMAT(l.created_at,'%Y-%m-%d %H:%i:%s') AS time,
+               CASE l.target_type WHEN 'thread' THEN l.target_id ELSE c.thread_id END AS targetId,
+               l.target_type AS targetType
+        FROM forum_like l
+        LEFT JOIN forum_thread t ON l.target_type='thread' AND t.id=l.target_id
+        LEFT JOIN forum_member ta ON l.target_type='thread' AND ta.account_id=t.author_account_id
+        LEFT JOIN forum_comment c ON l.target_type='comment' AND c.id=l.target_id
+        WHERE l.account_id=#{accountId}
+        ORDER BY l.created_at DESC, l.id DESC LIMIT 200
+    </select>
+
+    <select id="likedMe" resultType="com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO">
+        SELECT 'likedMe' AS kind,
+               CASE l.target_type WHEN 'thread' THEN t.title ELSE CONCAT('评论：',LEFT(c.content,40)) END AS title,
+               COALESCE(NULLIF(actor.nickname,''),actor.username,'') AS sub,
+               '' AS value,
+               DATE_FORMAT(l.created_at,'%Y-%m-%d %H:%i:%s') AS time,
+               CASE l.target_type WHEN 'thread' THEN l.target_id ELSE c.thread_id END AS targetId,
+               l.target_type AS targetType
+        FROM forum_like l
+        LEFT JOIN forum_thread t ON l.target_type='thread' AND t.id=l.target_id
+        LEFT JOIN forum_comment c ON l.target_type='comment' AND c.id=l.target_id
+        LEFT JOIN forum_member actor ON actor.account_id=l.account_id
+        WHERE (l.target_type='thread' AND t.author_account_id=#{accountId})
+           OR (l.target_type='comment' AND c.author_account_id=#{accountId})
+        ORDER BY l.created_at DESC, l.id DESC LIMIT 200
+    </select>
+
+    <select id="checkinLogs" resultType="com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO">
+        SELECT 'checkin' AS kind,
+               '每日签到' AS title,
+               CONCAT('连续签到已计入统计') AS sub,
+               CONCAT('+',points) AS value,
+               DATE_FORMAT(checkin_date,'%Y-%m-%d') AS time
+        FROM forum_checkin
+        WHERE account_id=#{accountId}
+        ORDER BY checkin_date DESC LIMIT 200
+    </select>
+
+    <select id="countLikedByMe" resultType="int">
+        SELECT COUNT(*) FROM forum_like WHERE account_id=#{accountId}
+    </select>
 </mapper>

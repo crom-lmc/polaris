@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** 打卡地点配置实现：城市跟随 EHR 组织继承口径，定位判定用 Haversine 直线距离。 */
+/** 打卡地点配置实现：城市跟随 EHR 组织继承口径，定位判定用 Haversine 直线距离，任一点命中即在范围内。 */
 @Service
 @RequiredArgsConstructor
 public class AttendanceLocationServiceImpl implements AttendanceLocationService {
@@ -216,8 +216,13 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
         vo.setAllowFieldwork(rows.stream().anyMatch(r -> Integer.valueOf(1).equals(r.getAllowFieldwork())));
         if (longitude == null || latitude == null) return vo;
 
+        // 任一点命中即在范围内：每个打卡点用各自的半径判定，不能只拿最近点的半径一锤定音。
+        // 展示优先取「命中的点里距离最近」的那个，与实际打卡落点一致；都没命中时展示最近点，
+        // 供前端提示「距最近办公点 X 米」。
         AttendanceLocation nearest = null;
         int nearestDistance = Integer.MAX_VALUE;
+        AttendanceLocation matched = null;
+        int matchedDistance = Integer.MAX_VALUE;
         for (AttendanceLocation row : rows) {
             if (row.getLongitude() == null || row.getLatitude() == null) continue;
             int distance = distanceMeters(latitude.doubleValue(), longitude.doubleValue(),
@@ -226,15 +231,20 @@ public class AttendanceLocationServiceImpl implements AttendanceLocationService 
                 nearestDistance = distance;
                 nearest = row;
             }
+            if (distance <= nvl(row.getRadiusMeters()) && distance < matchedDistance) {
+                matchedDistance = distance;
+                matched = row;
+            }
         }
         if (nearest == null) return vo;
-        vo.setDistanceMeters(nearestDistance);
-        vo.setLocationName(nearest.getLocationName());
-        vo.setAddress(nearest.getAddress());
-        vo.setLongitude(nearest.getLongitude());
-        vo.setLatitude(nearest.getLatitude());
-        vo.setRadiusMeters(nearest.getRadiusMeters());
-        vo.setWithinRange(nearestDistance <= nvl(nearest.getRadiusMeters()));
+        AttendanceLocation shown = matched == null ? nearest : matched;
+        vo.setDistanceMeters(matched == null ? nearestDistance : matchedDistance);
+        vo.setLocationName(shown.getLocationName());
+        vo.setAddress(shown.getAddress());
+        vo.setLongitude(shown.getLongitude());
+        vo.setLatitude(shown.getLatitude());
+        vo.setRadiusMeters(shown.getRadiusMeters());
+        vo.setWithinRange(matched != null);
         return vo;
     }
 

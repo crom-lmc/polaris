@@ -1,7 +1,9 @@
 package com.laimengchao.sso.forum.module.forum.mapper;
 
 import com.laimengchao.sso.forum.module.forum.entity.ForumComment;
+import com.laimengchao.sso.forum.module.forum.entity.ForumExperienceLog;
 import com.laimengchao.sso.forum.module.forum.entity.ForumExchange;
+import com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO;
 import com.laimengchao.sso.forum.module.forum.entity.ForumGift;
 import com.laimengchao.sso.forum.module.forum.entity.ForumLotteryLog;
 import com.laimengchao.sso.forum.module.forum.entity.ForumMember;
@@ -76,6 +78,23 @@ public interface ForumMapper {
     int increaseMemberThreads(@Param("accountId") long accountId);
 
     int increaseExperience(@Param("accountId") long accountId, @Param("delta") int delta);
+
+    /** 经验流水：实时写入 + 明细查询 */
+    int insertExperienceLog(ForumExperienceLog values);
+
+    List<ActivityItemVO> experienceLogs(@Param("accountId") long accountId);
+
+    /** 我点赞的记录（帖子+评论） */
+    List<ActivityItemVO> likedByMe(@Param("accountId") long accountId);
+
+    /** 谁给我点赞了（我的帖子+我的评论收到的赞） */
+    List<ActivityItemVO> likedMe(@Param("accountId") long accountId);
+
+    /** 我的签到记录，倒序 */
+    List<ActivityItemVO> checkinLogs(@Param("accountId") long accountId);
+
+    /** 我点赞的记录数（帖子+评论） */
+    int countLikedByMe(@Param("accountId") long accountId);
 
     int insertPointLog(ForumPointLog values);
 

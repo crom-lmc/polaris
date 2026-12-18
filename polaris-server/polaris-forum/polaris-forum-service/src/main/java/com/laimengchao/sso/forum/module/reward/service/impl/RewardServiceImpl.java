@@ -15,10 +15,12 @@ import com.laimengchao.sso.forum.module.badge.service.BadgeService;
 import com.laimengchao.sso.forum.module.forum.entity.ForumExchange;
 import com.laimengchao.sso.forum.module.forum.entity.ForumGift;
 import com.laimengchao.sso.forum.module.forum.entity.ForumLotteryLog;
+import com.laimengchao.sso.forum.module.forum.entity.ForumMember;
 import com.laimengchao.sso.forum.module.forum.entity.ForumPointLog;
 import com.laimengchao.sso.forum.module.forum.mapper.ForumMapper;
 import com.laimengchao.sso.forum.module.level.service.LevelService;
 import com.laimengchao.sso.forum.module.lottery.service.LotteryService;
+import com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO;
 import com.laimengchao.sso.forum.module.reward.vo.FeatureFlagsVO;
 import com.laimengchao.sso.forum.module.reward.vo.GiftExchangeVO;
 import com.laimengchao.sso.forum.module.reward.vo.LotteryDrawVO;
@@ -88,7 +90,9 @@ public class RewardServiceImpl implements RewardService {
     public RewardSummaryVO summary() {
         SecurityUser user = requireUser();
         mapper.ensureMember(user.getAccountId(), user.getUsername());
-        return new RewardSummaryVO(mapper.findMember(user.getAccountId()), mapper.pointLogs(user.getAccountId()),
+        ForumMember member = mapper.findMember(user.getAccountId());
+        member.setLikedCount(mapper.countLikedByMe(user.getAccountId()));
+        return new RewardSummaryVO(member, mapper.pointLogs(user.getAccountId()),
                 mapper.checkedInToday(user.getAccountId()) > 0, mapper.checkinDays(user.getAccountId()),
                 Math.max(0, lotteryService.dailyLimit() - mapper.lotteryCountToday(user.getAccountId())));
     }
@@ -207,6 +211,26 @@ public class RewardServiceImpl implements RewardService {
         log.info("礼品兑换成功：accountId={} giftId={} gift={} points={}",
                 user.getAccountId(), giftId, gift.getName(), points);
         return new GiftExchangeVO(exchange.getId(), balance(user.getAccountId()), gift.getName());
+    }
+
+    @Override
+    public List<ActivityItemVO> experienceLogs() {
+        return mapper.experienceLogs(requireUser().getAccountId());
+    }
+
+    @Override
+    public List<ActivityItemVO> likedByMe() {
+        return mapper.likedByMe(requireUser().getAccountId());
+    }
+
+    @Override
+    public List<ActivityItemVO> likedMe() {
+        return mapper.likedMe(requireUser().getAccountId());
+    }
+
+    @Override
+    public List<ActivityItemVO> checkinLogs() {
+        return mapper.checkinLogs(requireUser().getAccountId());
     }
 
     private void changePoints(long accountId, int delta, String bizType, String bizId, String remark) {

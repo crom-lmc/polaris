@@ -313,6 +313,10 @@ public final class PermissionCodes {
     public static final String CODE_VIEW = "code:view";
     public static final String CODE_MANAGE = "code:manage";
 
+    /* App 版本更新（菜单 + 管理按钮） */
+    public static final String APP_VERSION_VIEW = "settings:appversion:view";
+    public static final String APP_VERSION_MANAGE = "settings:appversion:manage";
+
     /* 消息配置（NOTICE_VIEW 已在 SSO 组定义，值相同） */
     public static final String NOTICE_MANAGE = "notice:manage";
 

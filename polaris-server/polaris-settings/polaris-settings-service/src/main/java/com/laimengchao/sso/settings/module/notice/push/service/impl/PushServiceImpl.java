@@ -17,18 +17,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 
 /**
  * uni-push 2.0（个推 OpenAPI V2）在线通道推送。
  *
- * <p>只走「按 cid 列表批量单推」一个接口：token 缓存复用，title/content 弹系统通知栏，
- * payload 透传给 App 做深链跳转。凭证未配置（app-key 为空）时静默跳过，
- * 任何异常都只记日志——推送是站内通知的增强通道，绝不能影响主流程。
+ * <p>走个推 V2「按 cid 单推」接口 /push/single/cid：token 缓存复用，title/content 弹系统通知栏，
+ * 深链参数放 notification.payload + click_type=payload，App 点击通知回调里解析跳转。
+ * 注意个推 V2 的 notification / transmission / revoke 三选一，不能同时传。
+ * 凭证未配置（app-key 为空）时静默跳过，任何异常都只记日志——推送是站内通知的增强通道，绝不能影响主流程。
  */
 @Slf4j
 @Service
@@ -81,10 +81,9 @@ public class PushServiceImpl implements PushService {
             String token = token();
             if (!StringUtils.hasText(token)) return;
 
-            // 个推 /push/list/cid 单次最多 1000 个 cid，内部账号不会超过，仍做分片兜底
-            for (int from = 0; from < cids.size(); from += 1000) {
-                List<String> part = cids.subList(from, Math.min(from + 1000, cids.size()));
-                pushBatch(token, part, title, content, payload);
+            // 个推 V2 单推 /push/single/cid：一次只推一个 cid，逐个下发（内部账号设备数很少）
+            for (String cid : cids) {
+                pushSingle(token, cid, title, content, payload);
             }
         } catch (Exception e) {
             // 降级：推送失败不影响站内通知
@@ -92,28 +91,32 @@ public class PushServiceImpl implements PushService {
         }
     }
 
-    private void pushBatch(String token, List<String> cids, String title, String content, String payload) {
+    private void pushSingle(String token, String cid, String title, String content, String payload) {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("request_id", requestId());
+        ObjectNode settings = body.putObject("settings");
+        settings.put("ttl", 3 * 60 * 60 * 1000L); // 离线消息保留 3 小时
         ObjectNode audience = body.putObject("audience");
         ArrayNode cidArray = audience.putArray("cid");
-        cids.forEach(cidArray::add);
+        cidArray.add(cid);
 
+        // notification / transmission / revoke 三选一：深链参数放 notification.payload，
+        // click_type=payload 让点击通知时启动 App 并把 payload 交给 onPushMessage 回调解析跳转。
         ObjectNode pushMessage = body.putObject("push_message");
         ObjectNode notification = pushMessage.putObject("notification");
         notification.put("title", title == null ? "北极星" : title);
         notification.put("body", content == null ? "" : content);
-        // click_type=none：点击通知由 App 的 onPushMessage 统一处理深链，避免各端 intent 差异
-        notification.put("click_type", "none");
-        // transmission 透传 payload，App 点击回调里解析 targetUrl 跳转
         if (StringUtils.hasText(payload)) {
-            pushMessage.put("transmission", payload);
+            notification.put("click_type", "payload");
+            notification.put("payload", payload);
+        } else {
+            notification.put("click_type", "startapp");
         }
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("token", token);
-        String url = baseUrl + "/" + appId + "/push/list/cid";
+        String url = baseUrl + "/" + appId + "/push/single/cid";
         ResponseEntity<String> resp = restTemplate.exchange(url, HttpMethod.POST,
                 new HttpEntity<>(body.toString(), headers), String.class);
         String respBody = resp.getBody();
@@ -127,17 +130,17 @@ public class PushServiceImpl implements PushService {
             log.warn("推送接口返回错误：code={} msg={}", code, root.path("msg").asText());
             return;
         }
-        log.debug("系统通知推送成功：cidCount={} requestId={}", cids.size(), body.get("request_id").asText());
+        log.debug("系统通知推送成功：cid={} requestId={}", cid, body.get("request_id").asText());
     }
 
-    /** 获取并缓存鉴权 token。sign = HMAC-SHA256(appkey + timestamp, masterSecret) 的 16 进制小写。 */
+    /** 获取并缓存鉴权 token。sign = SHA256(appkey + timestamp + masterSecret) 的 16 进制小写（个推 V2 官方算法）。 */
     private String token() {
         long now = System.currentTimeMillis();
         if (StringUtils.hasText(cachedToken) && now < tokenExpireAt) return cachedToken;
         synchronized (this) {
             if (StringUtils.hasText(cachedToken) && now < tokenExpireAt) return cachedToken;
             String ts = String.valueOf(now);
-            String sign = hmacSha256(appKey + ts, masterSecret);
+            String sign = sha256(appKey + ts + masterSecret);
             ObjectNode body = objectMapper.createObjectNode();
             body.put("appkey", appKey);
             body.put("timestamp", ts);
@@ -166,16 +169,14 @@ public class PushServiceImpl implements PushService {
         return enabled && StringUtils.hasText(appId) && StringUtils.hasText(appKey) && StringUtils.hasText(masterSecret);
     }
 
-    private static String hmacSha256(String data, String key) {
+    private static String sha256(String data) {
         try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            byte[] bytes = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder(bytes.length * 2);
             for (byte b : bytes) sb.append(String.format("%02x", b & 0xff));
             return sb.toString();
-        } catch (Exception e) {
-            throw new IllegalStateException("HMAC-SHA256 计算失败", e);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 计算失败", e);
         }
     }
 

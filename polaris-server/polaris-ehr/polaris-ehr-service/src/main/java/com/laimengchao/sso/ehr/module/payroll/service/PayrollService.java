@@ -54,7 +54,10 @@ public interface PayrollService {
     void financeRetry(Long id);
 
     /* ---------- 员工自助：仅本人 ---------- */
-    R.Page<Map<String, Object>> selfPage(String period, int page, int size);
+    /** 员工自助工资条分页：year 按期间年份过滤，keyword 模糊匹配期间/标题/单号。 */
+    R.Page<Map<String, Object>> selfPage(String period, String year, String keyword, int page, int size);
+    /** 员工可见工资条的年份列表（倒序），供 App 年份选择器使用。 */
+    List<String> selfYears();
     Map<String, Object> selfDetail(Long id);
     /** 员工确认本人薪资明细；确认后关闭对应待办 */
     Map<String, Object> selfConfirm(Long id, String remark);

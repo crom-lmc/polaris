@@ -18,6 +18,8 @@ public class ForumMember {
     private Integer experience;
     private Integer threadsCount;
     private Integer likesReceived;
+    /** 我点赞的记录数（帖子+评论），由 summary 单独查询填充 */
+    private Integer likedCount;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long avatarAttachmentId;
     @JsonSerialize(using = ToStringSerializer.class)

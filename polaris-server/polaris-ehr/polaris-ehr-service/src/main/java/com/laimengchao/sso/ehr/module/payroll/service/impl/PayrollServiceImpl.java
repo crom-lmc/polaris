@@ -55,6 +55,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -860,7 +861,7 @@ public class PayrollServiceImpl implements PayrollService {
     /* ==================== 员工自助 ==================== */
 
     @Override
-    public R.Page<Map<String, Object>> selfPage(String period, int page, int size) {
+    public R.Page<Map<String, Object>> selfPage(String period, String year, String keyword, int page, int size) {
         Long employeeId = currentEmployeeId();
         if (employeeId == null) return R.Page.of(List.of(), 0);
         // 先找出包含该员工的薪资单
@@ -874,6 +875,16 @@ public class PayrollServiceImpl implements PayrollService {
                 .in(Payroll::getStatus, List.of(S_FINANCE, S_FINANCE_FAILED, S_PAID))
                 .orderByDesc(Payroll::getPeriod);
         if (period != null && !period.isBlank()) w.eq(Payroll::getPeriod, period.trim());
+        // 年份/关键字下推 SQL，保证分页 total 与筛选结果一致（不在前端本地切片）
+        if (year != null && year.matches("\\d{4}")) {
+            w.ge(Payroll::getPeriod, year + "-01").le(Payroll::getPeriod, year + "-12");
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.trim();
+            w.nested(k -> k.like(Payroll::getPeriod, kw)
+                    .or().like(Payroll::getTitle, kw)
+                    .or().like(Payroll::getNo, kw));
+        }
         com.baomidou.mybatisplus.extension.plugins.pagination.Page<Payroll> ip =
                 payrollMapper.selectPage(new Page<>(page, size), w);
         List<Long> pageIds = ip.getRecords().stream().map(Payroll::getId).collect(Collectors.toList());
@@ -898,6 +909,26 @@ public class PayrollServiceImpl implements PayrollService {
             return m;
         }).collect(Collectors.toList());
         return R.Page.of(rows, ip.getTotal());
+    }
+
+    @Override
+    public List<String> selfYears() {
+        Long employeeId = currentEmployeeId();
+        if (employeeId == null) return List.of();
+        LambdaQueryWrapper<PayrollItem> iw = new LambdaQueryWrapper<PayrollItem>()
+                .eq(PayrollItem::getEmployeeId, employeeId).select(PayrollItem::getPayrollId);
+        List<Long> payrollIds = itemMapper.selectList(iw).stream()
+                .map(PayrollItem::getPayrollId).distinct().collect(Collectors.toList());
+        if (payrollIds.isEmpty()) return List.of();
+        return payrollMapper.selectList(new LambdaQueryWrapper<Payroll>()
+                        .in(Payroll::getId, payrollIds)
+                        .in(Payroll::getStatus, List.of(S_FINANCE, S_FINANCE_FAILED, S_PAID))
+                        .select(Payroll::getPeriod))
+                .stream().map(Payroll::getPeriod)
+                .filter(p -> p != null && p.length() >= 4)
+                .map(p -> p.substring(0, 4))
+                .distinct().sorted(Comparator.reverseOrder())
+                .collect(Collectors.toList());
     }
 
     @Override

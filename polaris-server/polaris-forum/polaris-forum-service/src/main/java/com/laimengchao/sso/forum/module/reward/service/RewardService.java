@@ -2,6 +2,7 @@ package com.laimengchao.sso.forum.module.reward.service;
 
 
 import com.laimengchao.sso.forum.module.forum.entity.ForumExchange;
+import com.laimengchao.sso.forum.module.reward.vo.ActivityItemVO;
 import com.laimengchao.sso.forum.module.reward.vo.FeatureFlagsVO;
 import com.laimengchao.sso.forum.module.reward.vo.GiftExchangeVO;
 import com.laimengchao.sso.forum.module.reward.vo.LotteryDrawVO;
@@ -35,4 +36,16 @@ public interface RewardService {
     List<ForumExchange> exchanges();
 
     GiftExchangeVO exchange(long giftId);
+
+    /** 我的经验明细（经验流水，倒序）。 */
+    List<ActivityItemVO> experienceLogs();
+
+    /** 我点赞的记录（帖子+评论，倒序）。 */
+    List<ActivityItemVO> likedByMe();
+
+    /** 谁给我点赞了（我的帖子+评论收到的赞，倒序）。 */
+    List<ActivityItemVO> likedMe();
+
+    /** 我的签到记录（倒序）。 */
+    List<ActivityItemVO> checkinLogs();
 }
