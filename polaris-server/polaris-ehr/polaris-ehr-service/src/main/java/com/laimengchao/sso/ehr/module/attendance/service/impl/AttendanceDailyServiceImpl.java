@@ -2,6 +2,7 @@ package com.laimengchao.sso.ehr.module.attendance.service.impl;
 
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDailyService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceCalendarService;
+import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDayService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceLocationService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceRuleService;
 
@@ -106,6 +107,7 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
     private final ApproverResolver approverResolver;
     private final ObjectMapper objectMapper;
     private final AttendanceLocationService locationService;
+    private final AttendanceDayService dayService;
 
     /** 生成指定日期的全员日结果，并刷新当月汇总。 */
     @Transactional(rollbackFor = Exception.class)
@@ -265,8 +267,8 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         }
         w.in(AttendancePunch::getEmployeeId, ids);
         if (date != null) {
-            w.ge(AttendancePunch::getPunchTime, date.atStartOfDay())
-                    .lt(AttendancePunch::getPunchTime, date.plusDays(1).atStartOfDay());
+            w.ge(AttendancePunch::getPunchTime, dayService.dayStart(date))
+                    .lt(AttendancePunch::getPunchTime, dayService.dayEnd(date));
         }
         w.orderByDesc(AttendancePunch::getPunchTime).orderByDesc(AttendancePunch::getId);
         IPage<AttendancePunch> ip = punchMapper.selectPage(new Page<>(page, size), w);
@@ -320,9 +322,10 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         punch.setLocation("");
         punch.setRemark(req.getRemark() == null ? "" : req.getRemark());
         punchMapper.insert(punch);
-        // 同 selfPunch：只重算被补卡人当天的日结果与当月汇总，避免全员 generate 在
-        // 事务内锁住大量行导致 Lock wait timeout。已确认月份跳过。
-        LocalDate punchDate = req.getPunchTime().toLocalDate();
+        // 按考勤日切点归日（凌晨早于日切点的补卡归属前一考勤日），与打卡/汇总口径一致。
+        // 只重算被补卡人当天的日结果与当月汇总，避免全员 generate 在事务内锁住大量行
+        // 导致 Lock wait timeout。已确认月份跳过。
+        LocalDate punchDate = dayService.businessDate(req.getPunchTime());
         YearMonth punchMonth = YearMonth.from(punchDate);
         if (!monthConfirmed(emp.getId(), punchMonth)) {
             generateForEmployee(emp, punchDate);
@@ -336,8 +339,14 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         return locationService.current(longitude, latitude);
     }
 
+    @Override
+    public LocalDate currentBusinessDate() {
+        return dayService.currentBusinessDate();
+    }
+
     /**
-     * App 定位打卡：12 点前记上班卡，12 点及之后一律记下班卡（即使当天没有上班卡）。
+     * App 定位打卡：默认 12 点前记上班卡、12 点及之后记下班卡；配置考勤日切点（如 6 点）后，
+     * 早于日切点的打卡归属前一考勤日并记为下班卡（加班到次日凌晨的场景）。
      * 不在办公范围内且城市未开启外勤打卡时拒绝写入，服务端以服务器时间为准。
      */
     @Override
@@ -355,8 +364,11 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        boolean morning = now.toLocalTime().isBefore(java.time.LocalTime.NOON);
-        String punchType = morning ? "IN" : "OUT";
+        // 按考勤日切点归日：凌晨早于日切点的打卡归属前一考勤日，视为该日下班卡
+        LocalDate punchDate = dayService.businessDate(now);
+        boolean crossedToPrevDay = punchDate.isBefore(now.toLocalDate());
+        boolean inCard = !crossedToPrevDay && now.toLocalTime().isBefore(java.time.LocalTime.NOON);
+        String punchType = inCard ? "IN" : "OUT";
         boolean fieldwork = !config.isWithinRange();
         Employee emp = currentEmployee();
         AttendancePunch punch = new AttendancePunch();
@@ -370,12 +382,11 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
                 ? "外勤打卡（" + req.getLatitude().toPlainString() + "," + req.getLongitude().toPlainString() + "）"
                 : (config.getLocationName() == null ? "定位打卡" : config.getLocationName()));
         punch.setRemark(req.getRemark() == null || req.getRemark().isBlank()
-                ? (morning ? "移动端上班打卡" : "移动端下班打卡") : req.getRemark().trim());
+                ? (inCard ? "移动端上班打卡" : "移动端下班打卡") : req.getRemark().trim());
         punchMapper.insert(punch);
         // 只重算打卡人当天的日结果与当月汇总。原调用 generate(date) 会遍历全员逐人
         // upsert 日/月汇总，在打卡事务内锁住大量行，并发打卡或定时任务撞锁时会
         // Lock wait timeout，导致打卡失败（外勤打卡同样受影响）。单人重算只锁本人两行。
-        LocalDate punchDate = now.toLocalDate();
         YearMonth punchMonth = YearMonth.from(punchDate);
         if (!monthConfirmed(emp.getId(), punchMonth)) {
             generateForEmployee(emp, punchDate);
@@ -399,8 +410,8 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
 
         List<AttendancePunch> punches = punchMapper.selectList(new LambdaQueryWrapper<AttendancePunch>()
                 .eq(AttendancePunch::getEmployeeId, emp.getId())
-                .ge(AttendancePunch::getPunchTime, date.atStartOfDay())
-                .lt(AttendancePunch::getPunchTime, date.plusDays(1).atStartOfDay())
+                .ge(AttendancePunch::getPunchTime, dayService.dayStart(date))
+                .lt(AttendancePunch::getPunchTime, dayService.dayEnd(date))
                 .orderByAsc(AttendancePunch::getPunchTime));
 
         AttendancePunch inPunch = null;
@@ -564,8 +575,8 @@ public class AttendanceDailyServiceImpl implements AttendanceDailyService {
         }
         LocalDate first = ym.atDay(1);
         LocalDate last = ym.atEndOfMonth();
-        LocalDate today = LocalDate.now();
-        // 仅统计到今天：未来日期还没发生，不算实际出勤也不算缺勤
+        LocalDate today = dayService.currentBusinessDate();
+        // 仅统计到今天（按考勤日切点的业务今日）：未来日期还没发生，不算实际出勤也不算缺勤
         LocalDate actualLast = last.isBefore(today) ? last : today;
 
         Set<LocalDate> holidays = Set.copyOf(calendarMapper.holidays(first, last));

@@ -48,6 +48,9 @@ public interface AttendanceDailyService {
     /** App 当前登录人打卡配置与定位判定。 */
     AttendancePunchConfigVO punchConfig(java.math.BigDecimal longitude, java.math.BigDecimal latitude);
 
+    /** 当前考勤业务日（按配置中心日切点换算），供 App 对齐「今日打卡」日期口径。 */
+    LocalDate currentBusinessDate();
+
     /** App 定位打卡：服务端按 12 点规则定上下班、按城市配置判定范围/外勤。 */
     AttendancePunch selfPunch(AttendanceSelfPunchRequest req);
 

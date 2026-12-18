@@ -56,6 +56,13 @@ public class AttendanceDailyController {
         return R.ok(dailyService.punchConfig(longitude, latitude));
     }
 
+    /** 当前考勤业务日（按配置中心日切点换算，yyyy-MM-dd），供 App 对齐「今日打卡」日期口径。 */
+    @GetMapping("/today")
+    @Permit(PermissionCodes.ATTENDANCE_MY)
+    public R<String> today() {
+        return R.ok(dailyService.currentBusinessDate().toString());
+    }
+
     /** App 定位打卡：位置/外勤开关与上下班类型由服务端判定。 */
     @PostMapping("/punches/self")
     @Permit(PermissionCodes.ATTENDANCE_PUNCHES_CREATE)

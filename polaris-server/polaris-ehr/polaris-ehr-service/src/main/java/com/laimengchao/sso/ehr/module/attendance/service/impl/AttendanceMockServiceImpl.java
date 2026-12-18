@@ -2,6 +2,7 @@ package com.laimengchao.sso.ehr.module.attendance.service.impl;
 
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceMockService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDailyService;
+import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDayService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceRuleService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceService;
 
@@ -68,6 +69,7 @@ public class AttendanceMockServiceImpl implements AttendanceMockService {
     private final AttendanceService attendanceService;
     private final BizNoService bizNoService;
     private final EmbedPointReader embedPointReader;
+    private final AttendanceDayService dayService;
 
     /** 配置中心埋点：模拟考勤开关 */
     private static final String EMBED_MOCK_ENABLED = "ehr.attendance.mock.enabled";
@@ -137,6 +139,9 @@ public class AttendanceMockServiceImpl implements AttendanceMockService {
             LocalTime end = rule == null || rule.getWorkEnd() == null
                     ? LocalTime.of(18, 0) : rule.getWorkEnd();
 
+            // 当天已有上班卡（真实打卡/手工补录/外部导入等）时不再重复模拟 IN，仅补一条下班卡
+            boolean hasIn = hasPunchOnDate(emp.getId(), mockDate, "IN");
+
             if (absentIds.contains(emp.getId())) {
                 boolean late = ThreadLocalRandom.current().nextBoolean();
                 int offset = 1 + ThreadLocalRandom.current().nextInt(60);
@@ -149,15 +154,21 @@ public class AttendanceMockServiceImpl implements AttendanceMockService {
                     in = LocalDateTime.of(mockDate, start);
                     out = LocalDateTime.of(mockDate, end).minusMinutes(offset);
                 }
-                insertPunch(emp.getId(), in, "IN");
+                if (!hasIn) {
+                    insertPunch(emp.getId(), in, "IN");
+                    punchCount++;
+                }
                 insertPunch(emp.getId(), out, "OUT");
-                punchCount += 2;
-                details.add(emp.getName() + (late ? "迟到" : "早退") + offset + "分钟");
+                punchCount++;
+                details.add(emp.getName() + (late ? "迟到" : "早退") + offset + "分钟"
+                        + (hasIn ? "（已有上班卡，仅补下班卡）" : ""));
             } else {
                 int before = ThreadLocalRandom.current().nextInt(16);
                 int after = ThreadLocalRandom.current().nextInt(16);
-                insertPunch(emp.getId(), LocalDateTime.of(mockDate, start).minusMinutes(before), "IN");
-                punchCount++;
+                if (!hasIn) {
+                    insertPunch(emp.getId(), LocalDateTime.of(mockDate, start).minusMinutes(before), "IN");
+                    punchCount++;
+                }
                 if (missingDemo == null || !missingDemo.getId().equals(emp.getId())) {
                     insertPunch(emp.getId(), LocalDateTime.of(mockDate, end).plusMinutes(after), "OUT");
                     punchCount++;
@@ -198,6 +209,24 @@ public class AttendanceMockServiceImpl implements AttendanceMockService {
         writeLog(mockDate, punchCount, absent.size(), overtimeEmployees.size(), detail);
         dailyService.generate(mockDate);
         return punchCount;
+    }
+
+    /**
+     * 判断员工在指定日期是否已有有效打卡（@TableLogic 自动过滤软删除）。
+     * 用于避免模拟考勤对已有真实上班卡重复插入 IN。
+     */
+    private boolean hasPunchOnDate(Long employeeId, LocalDate date, String punchType) {
+        if (employeeId == null || date == null) {
+            return false;
+        }
+        LocalDateTime from = dayService.dayStart(date);
+        LocalDateTime to = dayService.dayEnd(date);
+        Long count = punchMapper.selectCount(new LambdaQueryWrapper<AttendancePunch>()
+                .eq(AttendancePunch::getEmployeeId, employeeId)
+                .eq(AttendancePunch::getPunchType, punchType)
+                .ge(AttendancePunch::getPunchTime, from)
+                .lt(AttendancePunch::getPunchTime, to));
+        return count != null && count > 0;
     }
 
     private void insertPunch(Long employeeId, LocalDateTime time, String type) {

@@ -3,6 +3,7 @@ package com.laimengchao.sso.ehr.module.attendance.service.impl;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceCalendarService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDailyService;
+import com.laimengchao.sso.ehr.module.attendance.service.AttendanceDayService;
 import com.laimengchao.sso.ehr.module.attendance.service.AttendanceRuleService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -117,6 +118,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final AttendanceDailyService dailyService;
     private final BizNoService bizNoService;
     private final NoticeApi noticeApi;
+    private final AttendanceDayService dayService;
 
     @Value("${ehr.self-base-url:http://127.0.0.1:9006}")
     private String selfBaseUrl;
@@ -253,9 +255,9 @@ public class AttendanceServiceImpl implements AttendanceService {
         // 自动判定类型（要在 punch 校验之前，因为工作日与休息日 punch 规则不同）
         String dayType = calendarService.resolveDayType(req.getWorkDate());
 
-        // punch 校验：同 validateOvertimePunch，只给 preview 一个 boolean
-        LocalDateTime dayStart = req.getWorkDate().atStartOfDay();
-        LocalDateTime dayEnd = req.getWorkDate().plusDays(1).atStartOfDay();
+        // punch 校验：同 validateOvertimePunch，只给 preview 一个 boolean（按考勤日切点区间）
+        LocalDateTime dayStart = dayService.dayStart(req.getWorkDate());
+        LocalDateTime dayEnd = dayService.dayEnd(req.getWorkDate());
         List<AttendancePunch> punches = punchMapper.selectList(new LambdaQueryWrapper<AttendancePunch>()
                 .eq(AttendancePunch::getEmployeeId, emp.getId())
                 .ge(AttendancePunch::getPunchTime, dayStart)
@@ -324,8 +326,8 @@ public class AttendanceServiceImpl implements AttendanceService {
      * - 休息日/节假日（REST / LEGAL_HOLIDAY）：整天都该在加班，加班时段 [start, end] 内必须有至少 1 条打卡。
      */
     private void validateOvertimePunch(Long employeeId, LocalDate workDate, LocalTime start, LocalTime end, String dayType) {
-        LocalDateTime dayStart = workDate.atStartOfDay();
-        LocalDateTime dayEnd = workDate.plusDays(1).atStartOfDay();
+        LocalDateTime dayStart = dayService.dayStart(workDate);
+        LocalDateTime dayEnd = dayService.dayEnd(workDate);
         List<AttendancePunch> punches = punchMapper.selectList(new LambdaQueryWrapper<AttendancePunch>()
                 .eq(AttendancePunch::getEmployeeId, employeeId)
                 .ge(AttendancePunch::getPunchTime, dayStart)
