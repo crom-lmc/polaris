@@ -397,7 +397,9 @@
                               :max="PLAIN_NUMBER_RANGE[currentCode]?.max ?? 1000000"
                               :step="PLAIN_NUMBER_STEP[currentCode] ?? 1" :disabled="isReadonly"
                               style="width: 220px" @change="syncPlainValue" />
-              <span class="muted switch-tip">取值范围由埋点定义，超限自动收敛；业务服务另有内置兜底值</span>
+              <span class="muted switch-tip">取值范围由埋点定义，超限自动收敛；业务服务另有内置兜底值
+                <template v-if="currentCode === ATTENDANCE_DAY_CUTOFF_KEY">；0=按自然日（0 点换日），如 6 表示凌晨 6 点前的打卡算到前一天</template>
+              </span>
             </a-form-item>
             <a-form-item v-else-if="plainKind === 'enum'" :label="current?.name || '选项'">
               <a-select v-model:value="plainEnum" :disabled="isReadonly" style="width: 220px"
@@ -634,6 +636,8 @@ const WIKI_APPROVAL_ENABLED_KEY = 'wiki.approval.enabled'
 const WIKI_COMMENT_ENABLED_KEY = 'wiki.comment.enabled'
 const WIKI_AUDIT_KEEP_KEY = 'wiki.audit.log-keep'
 const WIKI_PUBLISH_APPROVAL_KEY = 'wiki.publish.approval-amount'
+/** 考勤日切点小时：0-23，0=按自然日；如 6 表示凌晨 6 点前的打卡归属前一考勤日 */
+const ATTENDANCE_DAY_CUTOFF_KEY = 'ehr.attendance.day-cutoff.hour'
 
 /** plain 编辑器：按 key 决定控件类型与取值范围，保存裸 JSON 值（不包一层对象） */
 type PlainKind = 'bool' | 'number' | 'enum' | 'json'
@@ -664,7 +668,8 @@ const PLAIN_KEYS: Record<string, PlainKind> = {
   [FINANCE_CONTROL_MODE_KEY]: 'enum',
   [FINANCE_WRITEOFF_MODE_KEY]: 'enum',
   [FINANCE_AGING_BUCKETS_KEY]: 'json',
-  [CONTRACT_MATERIAL_PATTERN_KEY]: 'json'
+  [CONTRACT_MATERIAL_PATTERN_KEY]: 'json',
+  [ATTENDANCE_DAY_CUTOFF_KEY]: 'number'
 }
 const PLAIN_ENUM_OPTIONS: Record<string, string[]> = {
   [FINANCE_CONTROL_MODE_KEY]: ['REMIND', 'STRICT'],
@@ -685,7 +690,8 @@ const PLAIN_NUMBER_RANGE: Record<string, { min: number; max: number }> = {
   [ASSET_RECONCILE_TOLERANCE_KEY]: { min: 0, max: 1 },
   [SERVICE_TICKET_APPROVAL_KEY]: { min: 0, max: 100000000 },
   [WIKI_AUDIT_KEEP_KEY]: { min: 1, max: 3650 },
-  [WIKI_PUBLISH_APPROVAL_KEY]: { min: 0, max: 100000000 }
+  [WIKI_PUBLISH_APPROVAL_KEY]: { min: 0, max: 100000000 },
+  [ATTENDANCE_DAY_CUTOFF_KEY]: { min: 0, max: 23 }
 }
 /** 数值埋点步长：容差类需小数步进，其余整数 */
 const PLAIN_NUMBER_STEP: Record<string, number> = {
@@ -707,7 +713,8 @@ const PLAIN_NUMBER_DEFAULT: Record<string, number> = {
   [ASSET_RECONCILE_TOLERANCE_KEY]: 0.01,
   [SERVICE_TICKET_APPROVAL_KEY]: 50000,
   [WIKI_AUDIT_KEEP_KEY]: 180,
-  [WIKI_PUBLISH_APPROVAL_KEY]: 100000
+  [WIKI_PUBLISH_APPROVAL_KEY]: 100000,
+  [ATTENDANCE_DAY_CUTOFF_KEY]: 6
 }
 const COMMON_APP = '__common__'
 
