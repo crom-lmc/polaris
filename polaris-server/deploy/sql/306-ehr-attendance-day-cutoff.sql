@@ -6,14 +6,16 @@
 -- 影响打卡落库归日、日/月汇总捞流水区间、补卡归日、模拟打卡、App「今日打卡」口径。
 
 -- 幂等：先备份相关埋点行，再用固定 ID + code 唯一键 INSERT IGNORE
+-- 注意：固定 ID 需避开已占用段（...009~011 已被 forum 使用），本脚本用 ...012。
 CREATE TABLE IF NOT EXISTS settings.bak_306_embed_day_cutoff AS
   SELECT * FROM settings.cfg_embed_point WHERE code = 'ehr.attendance.day-cutoff.hour';
 
 INSERT IGNORE INTO settings.cfg_embed_point
   (`id`, `code`, `app_code`, `module`, `name`, `value`, `built_in`, `sort`, `deleted`, `created_at`, `updated_at`)
-VALUES
-  (2026111100000000009, 'ehr.attendance.day-cutoff.hour', 'ehr', '考勤管理',
-   '考勤日切点（点）', '6', 1, 9, 0, NOW(), NOW());
+SELECT 2026111100000000012, 'ehr.attendance.day-cutoff.hour', 'ehr', '考勤管理',
+   '考勤日切点（点）', '6', 1, 9, 0, NOW(), NOW()
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM settings.cfg_embed_point WHERE code = 'ehr.attendance.day-cutoff.hour');
 
 -- 验证
 SELECT id, code, app_code, module, name, value FROM settings.cfg_embed_point
