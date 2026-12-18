@@ -3,6 +3,7 @@ package com.laimengchao.sso.settings.module.notice.service.impl;
 import com.laimengchao.sso.settings.module.notice.service.NoticeService;
 import com.laimengchao.sso.settings.module.notice.service.NoticeAttachmentService;
 import com.laimengchao.sso.settings.module.notice.service.NoticeMailSender;
+import com.laimengchao.sso.settings.module.notice.push.service.PushNotifier;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -55,15 +56,17 @@ public class NoticeServiceImpl implements NoticeService {
     private final NoticeMailSender mailSender;
     private final ApprovalTemplateMapper templateMapper;
     private final NoticeAttachmentService attachmentService;
+    private final PushNotifier pushNotifier;
 
     public NoticeServiceImpl(NoticeRuleMapper ruleMapper, NoticeMessageMapper messageMapper,
                          NoticeMailSender mailSender, ApprovalTemplateMapper templateMapper,
-                         NoticeAttachmentService attachmentService) {
+                         NoticeAttachmentService attachmentService, PushNotifier pushNotifier) {
         this.ruleMapper = ruleMapper;
         this.messageMapper = messageMapper;
         this.mailSender = mailSender;
         this.templateMapper = templateMapper;
         this.attachmentService = attachmentService;
+        this.pushNotifier = pushNotifier;
     }
 
     /* ---------------- 发送 ---------------- */
@@ -121,6 +124,10 @@ public class NoticeServiceImpl implements NoticeService {
         msg.setApplicantName(safe(req.getApplicantName()));
         msg.setLink(safe(req.getLink()));
         messageMapper.insert(msg);
+        // 系统通知（方案B）：站内消息落库后异步推系统通知栏。钩子内部去重、失败降级，
+        // 且走独立线程池，绝不阻塞审批主链路（与站内信/邮件互不拖累）。
+        pushNotifier.notifyAsync(req.getAccountId(), title, content,
+                req.getBizType(), req.getBizId(), req.getBizNo(), msg.getKind(), req.getLink());
         // 附件只是已上传文件的关联，单独失败不影响消息本身送达
         if (req.getAttachments() != null && !req.getAttachments().isEmpty()) {
             try {

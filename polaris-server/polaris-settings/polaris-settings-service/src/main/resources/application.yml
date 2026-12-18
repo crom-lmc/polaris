@@ -96,6 +96,17 @@ approval:
       meeting: ${MEETING_URL:${MEETING_ROUTE:http://127.0.0.1:9013}}
       openapi: ${OPENAPI_URL:${OPENAPI_ROUTE:http://127.0.0.1:9010}}
 
+# 系统通知（方案B：uni-push 2.0 / 个推 OpenAPI 在线通道）
+# 凭证来自 DCloud 开发者中心 → uni-push → 应用信息（appId 即 __UNI__ 开头的 appid）。
+# 严禁明文提交：app-key / master-secret 一律走环境变量或 Nacos，默认 enabled=false 不推送。
+push:
+  unipush:
+    enabled: ${PUSH_UNIPUSH_ENABLED:false}
+    app-id: ${PUSH_UNIPUSH_APP_ID:}
+    app-key: ${PUSH_UNIPUSH_APP_KEY:}
+    master-secret: ${PUSH_UNIPUSH_MASTER_SECRET:}
+    base-url: ${PUSH_UNIPUSH_BASE_URL:https://restapi.getui.com/v2}
+
 # 跨服务内部接口：/internal/dicts/** 凭 X-Internal-Token（与 sso-account 共用同一个令牌）
 settings:
   internal-token: ${SSO_INTERNAL_TOKEN:}
