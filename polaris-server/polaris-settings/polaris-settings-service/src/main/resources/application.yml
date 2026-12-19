@@ -5,6 +5,11 @@ server:
 spring:
   application:
     name: settings
+  servlet:
+    multipart:
+      # APK 上传走 multipart，默认 1MB/10MB 会把正式包挡在门外；上限与 AppVersionServiceImpl 的 200MB 业务校验对齐
+      max-file-size: ${SETTINGS_MULTIPART_MAX_FILE:210MB}
+      max-request-size: ${SETTINGS_MULTIPART_MAX_REQUEST:210MB}
   config:
     # optional: 前缀不能省——没有 Nacos 时回退到本文件，服务照常启动
     import: "optional:nacos:settings.yaml?group=${SSO_NACOS_GROUP:SSO}&refreshEnabled=true"

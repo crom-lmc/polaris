@@ -19,7 +19,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
 
 import java.util.Base64;
 import java.util.List;
@@ -46,6 +49,32 @@ public class InternalFileController {
                 request.getOriginalName(), request.getContentType(), bytes,
                 request.getOwnerType(), request.getOwnerId(), request.getUploaderId());
         return R.ok(obj);
+    }
+
+    /**
+     * 二进制上传（multipart/form-data）：文件字节不经 base64，避免大文件被 Jackson
+     * maxStringLength(20MB 字符) 拦截及 base64 内存翻倍。与 FileApi.uploadBinary 契约一一对应。
+     */
+    @PostMapping(value = "/upload-binary", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @AuditLog(action = "FILE_INTERNAL_UPLOAD", targetType = "FILE")
+    public R<FileObject> uploadBinary(
+            @RequestPart("file") MultipartFile file,
+            @RequestParam("bizType") String bizType,
+            @RequestParam("visibility") String visibility,
+            @RequestParam("originalName") String originalName,
+            @RequestParam(value = "ownerType", required = false) String ownerType,
+            @RequestParam(value = "ownerId", required = false) String ownerId,
+            @RequestParam(value = "uploaderId", required = false) Long uploaderId) {
+        String name = (originalName != null && !originalName.isBlank())
+                ? originalName : file.getOriginalFilename();
+        String contentType = file.getContentType() == null ? "application/octet-stream" : file.getContentType();
+        try {
+            FileObject obj = fileService.upload(bizType, visibility, name, contentType,
+                    file.getBytes(), ownerType, ownerId, uploaderId);
+            return R.ok(obj);
+        } catch (java.io.IOException e) {
+            throw new com.laimengchao.sso.common.BizException(FileErrorCode.STORAGE_ERROR);
+        }
     }
 
     @GetMapping("/{id}")

@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: file
+  servlet:
+    multipart:
+      # 二进制上传（upload-binary）走 multipart；默认 10MB 会挡 APK，与 app_apk 策略 200MB 对齐留余量
+      max-file-size: ${FILE_MULTIPART_MAX_FILE:210MB}
+      max-request-size: ${FILE_MULTIPART_MAX_REQUEST:210MB}
   config:
     import: "optional:nacos:file.yaml?group=${SSO_NACOS_GROUP:SSO}&refreshEnabled=true"
   cloud:

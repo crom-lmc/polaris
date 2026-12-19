@@ -28,6 +28,7 @@ public class FileFeignConfig {
 
     @Bean
     public Request.Options fileRequestOptions() {
-        return new Request.Options(3_000, 30_000, true);
+        // 大文件二进制上传（如 APK）耗时远超普通查询，读超时放宽到 5 分钟，避免误判 ReadTimeout
+        return new Request.Options(5_000, 300_000, true);
     }
 }

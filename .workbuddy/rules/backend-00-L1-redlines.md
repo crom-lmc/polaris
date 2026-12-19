@@ -14,7 +14,7 @@ level: L1
 
 - MUST NOT 未经用户明确指令执行 `git commit` / `git push` / 部署 / 重启线上服务；本地编译、本地构建可以做。
 - MUST 提交备注（commit message）用中文，MUST NOT 使用英文 subject（如 `feat(xxx): launch ...`）；格式用 `类型(范围): 中文概述`，例如 `feat(finance): 报销接入审批引擎`、`fix(settings): 修复字典项 ID 冲突`。
-- MUST 前后端分开提交：一次任务同时改动 `polaris-server/` 与 `polaris-web/` 时，必须拆成至少两个 commit——后端代码及其平台侧配套（SQL / Nacos / 网关 / 部署配置）走一个后端提交，前端代码走一个前端提交；MUST NOT 混在一个 commit 里。只改一端时按实际范围提交即可。
+- MUST 三端分开提交：一次任务改动涉及 `polaris-server/`、`polaris-web/`、`polaris-app/` 中的多个时，每个端各自一个独立 commit，不得合并——后端代码及其平台侧配套（SQL / Nacos / 网关 / 部署配置）走 `feat(server)` / `fix(server)`；`polaris-web/` 走 `feat(web)` / `fix(web)`；`polaris-app/` 走 `feat(app)` / `fix(app)`。MUST NOT 把 web 与 app 合进同一个 commit（如 `feat(web/app)` 是违规的）；只改一端时按实际范围提交即可。
 - MUST 生产后端发布采用滚动重启：一次只重启 1 个服务，确认该服务 healthy/running 后再继续下一个，服务间隔 30 秒；MUST NOT 用 `docker compose up -d` 或一次性重启/拉起全部服务（4G 机器多容器冷启动会触发 swap 抖动甚至卡死）。使用 `deploy/rolling-restart.sh` 执行，失败立即停止，不继续后续服务。
 - MUST 每次改动在仓库外 `F:\code\迭代文档\polaris-server\update.md` 顶部追加记录（该文件不入库）。
 - MUST 最终回复列明需重启的应用；MUST NOT 把数据库密码、appSecret、内部令牌、私钥写入代码/文档/日志，用时从环境变量/Nacos/容器现取。

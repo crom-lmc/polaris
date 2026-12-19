@@ -52,8 +52,8 @@ WHERE NOT EXISTS (SELECT 1 FROM sso_ms.sso_permission WHERE code = 'settings:app
 
 INSERT IGNORE INTO sso_ms.sso_permission
   (`id`,`code`,`name`,`type`,`parent_id`,`sort`,`remark`,`created_at`,`updated_at`,`deleted`,`app_code`)
-SELECT 202612180000000002, 'settings:appversion:manage', '发布 / 清空版本', 2, 202612180000000001, 0,
-       '上传 APK 覆盖当前版本、清空版本', NOW(), NOW(), 0, 'settings'
+SELECT 202612180000000002, 'settings:appversion:manage', '上传新版本', 2, 202612180000000001, 0,
+       '上传新 APK 为草稿', NOW(), NOW(), 0, 'settings'
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sso_ms.sso_permission WHERE code = 'settings:appversion:manage');
 

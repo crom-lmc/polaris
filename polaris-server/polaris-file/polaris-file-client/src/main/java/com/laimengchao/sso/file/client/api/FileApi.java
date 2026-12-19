@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -32,9 +34,24 @@ import java.util.List;
         configuration = FileFeignConfig.class)
 public interface FileApi {
 
-    /** 上传文件，返回元数据 */
+    /** 上传文件，返回元数据（base64 内联，小文件用；大文件走 uploadBinary） */
     @PostMapping("/internal/files/upload")
     R<FileMeta> upload(@RequestBody FileUploadRequest request);
+
+    /**
+     * 二进制流式上传（multipart/form-data），字节不经 base64 编码，避免大文件被
+     * Jackson maxStringLength(20MB 字符) 拦截、以及 base64 带来的内存翻倍。大文件（如 APK）走此接口。
+     * 由 Spring Cloud OpenFeign 的 SpringMultipartEncoder 编码；file-service 的 multipart 上限需 ≥ 业务文件大小。
+     */
+    @PostMapping(value = "/internal/files/upload-binary", consumes = "multipart/form-data")
+    R<FileMeta> uploadBinary(
+            @RequestPart("file") MultipartFile file,
+            @RequestParam("bizType") String bizType,
+            @RequestParam("visibility") String visibility,
+            @RequestParam("originalName") String originalName,
+            @RequestParam(value = "ownerType", required = false) String ownerType,
+            @RequestParam(value = "ownerId", required = false) String ownerId,
+            @RequestParam(value = "uploaderId", required = false) Long uploaderId);
 
     /** 按 ID 查询元数据，不存在返回 data=null */
     @GetMapping("/internal/files/{id}")
