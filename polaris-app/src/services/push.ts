@@ -119,7 +119,34 @@ export function initPush(): void {
   try {
     // 点击通知栏：从 payload 取深链参数跳转
     uni.onPushMessage((res) => {
-      // 仅处理点击（'click'）；'receive' 到达事件不打扰用户
+      // #ifdef APP-PLUS
+      // UniPush 2.0 的 notification 在线时只走 receive 回调、不会自动弹系统通知栏，
+      // 这里主动创建本地通知，保证前台/后台保活时通知栏可见（App 被彻底杀死仍需厂商通道）。
+      if (res?.type === 'receive') {
+        try {
+          const raw = res.data as unknown
+          let title = '北极星'
+          let content = ''
+          let payload = ''
+          if (typeof raw === 'string') {
+            content = raw
+            try {
+              const parsed = JSON.parse(raw) as Record<string, unknown>
+              title = String(parsed.title || title)
+              content = String(parsed.content || parsed.body || content)
+              payload = String(parsed.payload || raw)
+            } catch { /* 非 JSON 字符串直接用原文作为内容 */ }
+          } else if (raw && typeof raw === 'object') {
+            const obj = raw as Record<string, unknown>
+            title = String(obj.title || title)
+            content = String(obj.content || obj.body || '')
+            payload = String(obj.payload || '')
+          }
+          if (content) plus.push.createMessage(content, payload || content, { title })
+        } catch { /* 本地通知创建失败不影响主流程 */ }
+        return
+      }
+      // #endif
       if (res?.type === 'click') {
         routePayload(parsePayload(res.data?.payload ?? res.data))
       }

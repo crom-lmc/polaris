@@ -12,31 +12,26 @@
       <text class="footer-text">正在进入…</text>
     </view>
 
-    <!-- 强制更新：无取消入口，遮罩与返回键均不可退出 -->
-    <view v-if="updateInfo" class="update-mask" @touchmove.stop.prevent>
-      <view class="update-card" @tap.stop>
-        <text class="update-title">发现新版本</text>
-        <text class="update-version">{{ updateInfo.versionName }}（{{ updateInfo.versionCode }}）</text>
-        <text v-if="updateInfo.apkSize" class="update-size">安装包 {{ formatApkSize(updateInfo.apkSize) }}</text>
-        <scroll-view class="update-log" scroll-y>
-          <text class="update-log-text">{{ updateInfo.changeLog || '修复若干问题，优化使用体验' }}</text>
-        </scroll-view>
-        <text v-if="downloading" class="update-progress">下载中 {{ progress }}%</text>
-        <text v-else-if="updateError" class="update-error">{{ updateError }}</text>
-        <button class="update-btn" :disabled="downloading" @tap="doInstall">
-          {{ downloading ? '正在下载…' : updateError ? '重试更新' : '立即更新' }}
-        </button>
-      </view>
-    </view>
+    <!-- 更新弹窗：无「稍后」入口，按返回键＝放弃更新并退出应用 -->
+    <AppUpdateModal
+      :visible="!!updateInfo"
+      :info="updateInfo"
+      :downloading="downloading"
+      :progress="progress"
+      :error="updateError"
+      force
+      @install="doInstall"
+    />
   </view>
 </template>
 
 <script setup lang="ts">import { onBackPress } from '@dcloudio/uni-app'
 import { handlePageBackPress } from '@/core/back-exit'
+import AppUpdateModal from '@/components/AppUpdateModal.vue'
 
 import { onMounted, onUnmounted, ref } from 'vue'
 import { isLoggedIn } from '@/auth/auth'
-import { checkAppUpdate, downloadAndInstall, formatApkSize, type AppUpdateInfo } from '@/services/app-update'
+import { checkAppUpdate, downloadAndInstall, type AppUpdateInfo } from '@/services/app-update'
 
 /** 开屏停留时长：给品牌一个短暂过渡，同时完成登录态分流。 */
 const SPLASH_DELAY = 900
@@ -47,20 +42,12 @@ const downloading = ref(false)
 const progress = ref(0)
 const updateError = ref('')
 
-/** 注册后不执行默认返回行为，强制更新期间按返回键不会退出。 */
-function enableBackGuard() {
+/** 放弃更新：退出应用。意图明确，直接退出不走双击确认。 */
+function quitApp() {
   // #ifdef APP-PLUS
-  plus.key.addEventListener('backbutton', blockBack)
+  plus.runtime.quit()
   // #endif
 }
-function disableBackGuard() {
-  // #ifdef APP-PLUS
-  plus.key.removeEventListener('backbutton', blockBack)
-  // #endif
-}
-// #ifdef APP-PLUS
-function blockBack() { /* 强制更新期间忽略返回键 */ }
-// #endif
 
 function navigate() {
   if (isLoggedIn()) {
@@ -75,7 +62,6 @@ async function start() {
   const info = await checkAppUpdate()
   if (info) {
     updateInfo.value = info
-    enableBackGuard()
     return
   }
   timer = setTimeout(navigate, SPLASH_DELAY)
@@ -98,10 +84,17 @@ async function doInstall() {
 onMounted(start)
 onUnmounted(() => {
   if (timer) clearTimeout(timer)
-  disableBackGuard()
 })
 
-onBackPress((options) => handlePageBackPress(options.from))
+onBackPress((options) => {
+  // 更新弹窗期间按返回＝用户放弃更新，直接退出应用；不再吞键卡死。
+  // 无更新弹窗时走通用逻辑（普通页栈底回工作台，不会误退）。
+  if (updateInfo.value) {
+    quitApp()
+    return true
+  }
+  return handlePageBackPress(options.from)
+})
 </script>
 
 <style scoped>
@@ -142,31 +135,5 @@ onBackPress((options) => handlePageBackPress(options.from))
   animation: spin 0.9s linear infinite;
 }
 .footer-text { margin-top: 20rpx; color:rgba(255, 255, 255, 0.7); font-size: 22rpx; }
-.update-mask {
-  position: fixed; left: 0; top: 0; right: 0; bottom: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(10, 18, 45, 0.72); z-index: 9999;
-}
-.update-card {
-  width: 600rpx; box-sizing: border-box; padding: 44rpx 40rpx 36rpx;
-  display: flex; flex-direction: column;
-  background: #fff; border-radius: 24rpx;
-  box-shadow: 0 24rpx 80rpx rgba(0, 0, 0, 0.24);
-}
-.update-title { color: #1d2129; font-size: 36rpx; font-weight: 600; }
-.update-version { margin-top: 14rpx; color: #4e5969; font-size: 26rpx; }
-.update-size { margin-top: 8rpx; color: #86909c; font-size: 22rpx; }
-.update-log {
-  margin-top: 28rpx; max-height: 340rpx; padding: 20rpx;
-  box-sizing: border-box; background: #f7f8fa; border-radius: 12rpx;
-}
-.update-log-text { color: #4e5969; font-size: 24rpx; line-height: 1.6; white-space: pre-wrap; }
-.update-progress { margin-top: 20rpx; color: #2f54eb; font-size: 24rpx; }
-.update-error { margin-top: 20rpx; color: #f53f3f; font-size: 24rpx; }
-.update-btn {
-  margin-top: 32rpx; height: 80rpx; line-height: 80rpx;
-  color: #fff; font-size: 28rpx; background: #2f54eb; border-radius: 12rpx;
-}
-.update-btn[disabled] { opacity: 0.6; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>

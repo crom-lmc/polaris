@@ -21,6 +21,16 @@
     </view>
 
     <view class="footer">北极星科技 · 保留所有权利</view>
+
+    <AppUpdateModal
+      :visible="showUpdate"
+      :info="updateInfo"
+      :downloading="downloading"
+      :progress="progress"
+      :error="updateError"
+      force
+      @install="doInstall"
+    />
   </view>
 </template>
 
@@ -28,14 +38,20 @@
 import { onBackPress } from '@dcloudio/uni-app'
 import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
+import AppUpdateModal from '@/components/AppUpdateModal.vue'
 
 import { computed, onMounted, ref } from 'vue'
 import { ABOUT_DOC_TYPES } from '@/services/about-docs'
-import { checkAppUpdate, currentAppVersion, downloadAndInstall } from '@/services/app-update'
+import { checkAppUpdate, currentAppVersion, downloadAndInstall, type AppUpdateInfo } from '@/services/app-update'
 
 const version = currentAppVersion()
 
 const hasNewVersion = ref(false)
+const showUpdate = ref(false)
+const updateInfo = ref<AppUpdateInfo | null>(null)
+const downloading = ref(false)
+const progress = ref(0)
+const updateError = ref('')
 
 const statusBarHeight = ref(0)
 const rows = computed(() => [
@@ -70,23 +86,24 @@ async function checkUpdate(silent = false) {
     if (!silent) uni.showToast({ title: '当前已是最新版本', icon: 'none', duration: 1500 })
     return
   }
-  uni.showModal({
-    title: `发现新版本 ${info.versionName || ''}`,
-    content: info.changeLog || '修复若干问题，优化使用体验',
-    confirmText: '立即更新',
-    cancelText: '稍后',
-    success: async (res) => {
-      if (!res.confirm) return
-      uni.showLoading({ title: '下载中', mask: true })
-      try {
-        await downloadAndInstall(info)
-      } catch (error) {
-        uni.showToast({ title: error instanceof Error ? error.message : '更新失败', icon: 'none' })
-      } finally {
-        uni.hideLoading()
-      }
-    },
-  })
+  updateInfo.value = info
+  updateError.value = ''
+  progress.value = 0
+  showUpdate.value = true
+}
+
+async function doInstall() {
+  if (!updateInfo.value || downloading.value) return
+  downloading.value = true
+  progress.value = 0
+  updateError.value = ''
+  try {
+    await downloadAndInstall(updateInfo.value, (p) => { progress.value = p })
+  } catch (error) {
+    updateError.value = error instanceof Error ? error.message : '更新失败'
+  } finally {
+    downloading.value = false
+  }
 }
 
 function onAction(key: string) {
@@ -107,7 +124,16 @@ function onAction(key: string) {
   }
 }
 
-onBackPress((options) => handlePageBackPress(options.from))
+/** 强制更新弹窗期间按返回＝放弃更新并退出应用，与开屏一致，不允许绕过。 */
+onBackPress((options) => {
+  if (showUpdate.value) {
+    // #ifdef APP-PLUS
+    plus.runtime.quit()
+    // #endif
+    return true
+  }
+  return handlePageBackPress(options.from)
+})
 </script>
 
 <style scoped>

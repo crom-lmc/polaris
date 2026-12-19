@@ -19,6 +19,34 @@ export interface AppUpdateInfo {
   downloadUrl?: string
 }
 
+/** 「关于 - 版本说明」单条发布记录（后端已按发布时间倒叙）。 */
+export interface AppReleaseNote {
+  versionName: string
+  versionCode: number
+  changeLog: string
+  publishedAt: string
+}
+
+/** 读取后台已发布版本说明，失败返回 null 让页面回退静态内容。 */
+export async function fetchReleaseNotes(): Promise<AppReleaseNote[] | null> {
+  // #ifndef APP-PLUS
+  return null
+  // #endif
+  // #ifdef APP-PLUS
+  try {
+    const data = await apiRequest<AppReleaseNote[]>({
+      appCode: APP_CODE.settings,
+      url: '/api/settings/app/version/releases',
+      method: 'GET',
+      offline: false,
+    })
+    return Array.isArray(data) ? data : null
+  } catch {
+    return null
+  }
+  // #endif
+}
+
 /** 运行时版本：优先取 manifest 的 versionName，避免改包忘改 env 变量。 */
 export function currentAppVersion(): string {
   // #ifdef APP-PLUS
@@ -93,7 +121,9 @@ function downloadApk(url: string, onProgress?: (percent: number) => void): Promi
       url,
       success: (res) => {
         if (res.statusCode === 200 && res.tempFilePath) {
-          resolve(res.tempFilePath)
+          // install 靠扩展名区分 APK 与 WGT：uni.downloadFile 的临时文件无后缀，
+          // 直接安装会被误判成 wgt 报 -1201「WGT/WGTU文件格式错误」，先落到 .apk 路径。
+          normalizeApkFile(res.tempFilePath).then(resolve, reject)
         } else {
           reject(new Error(`下载失败（HTTP ${res.statusCode}）`))
         }
@@ -101,6 +131,25 @@ function downloadApk(url: string, onProgress?: (percent: number) => void): Promi
       fail: (error) => reject(new Error(error.errMsg || '下载失败')),
     })
     task.onProgressUpdate?.((res) => onProgress?.(res.progress))
+  })
+}
+
+/** 下载临时文件复制到应用私有目录下带 .apk 后缀的文件，返回可被 install 识别的本地路径。 */
+function normalizeApkFile(tempPath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    // #ifdef APP-PLUS
+    const targetName = `polaris-update-${Date.now()}.apk`
+    plus.io.resolveLocalFileSystemURL(tempPath, (entry) => {
+      plus.io.resolveLocalFileSystemURL('_doc/', (dir) => {
+        (entry as unknown as PlusIoFileEntry).copyTo(
+          dir,
+          targetName,
+          (copied) => resolve((copied as unknown as PlusIoFileEntry).fullPath || targetName),
+          () => reject(new Error('安装包保存失败，请重试')),
+        )
+      }, () => reject(new Error('安装包目录不可用')))
+    }, () => reject(new Error('安装包不存在')))
+    // #endif
   })
 }
 
