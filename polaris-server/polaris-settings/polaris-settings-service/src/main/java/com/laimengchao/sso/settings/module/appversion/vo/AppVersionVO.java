@@ -13,8 +13,11 @@ public class AppVersionVO {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
-    /** 是否当前生效：1=生效（开屏强制更新指向它），0=历史版本 */
+    /** 是否当前上线：1=上线（开屏强制更新指向它），0=草稿/已下线 */
     private Integer active;
+
+    /** 发布状态：DRAFT=草稿 / ONLINE=已上线 / OFFLINE=已下线 */
+    private String status;
 
     private String versionName;
 

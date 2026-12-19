@@ -3,8 +3,11 @@ package com.laimengchao.sso.settings.module.appversion.controller;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.settings.module.appversion.service.AppVersionService;
 import com.laimengchao.sso.settings.module.appversion.vo.AppLatestVO;
+import com.laimengchao.sso.settings.module.appversion.vo.AppReleaseVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import java.util.List;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,5 +26,11 @@ public class AppVersionController {
     @GetMapping("/latest")
     public R<AppLatestVO> latest(@RequestParam(value = "current", required = false) String current) {
         return R.ok(appVersionService.latest(current));
+    }
+
+    /** 「关于 - 版本说明」：读取后台已发布版本的更新说明，按发布时间倒叙。 */
+    @GetMapping("/releases")
+    public R<List<AppReleaseVO>> releases() {
+        return R.ok(appVersionService.releases());
     }
 }

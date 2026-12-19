@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -51,7 +52,15 @@ public class AdminAppVersionController {
         return R.ok(appVersionService.upload(apk, versionName, versionCode, changeLog));
     }
 
-    /** 紧急回滚：清空版本后所有 App 开屏直接放行。 */
+    /** 上线指定版本：原上线版本自动转为已下线，全表始终最多一条生效版本。 */
+    @PostMapping("/{id}/launch")
+    @Permit(PermissionCodes.APP_VERSION_LAUNCH)
+    @AuditLog(action = "APP_VERSION_LAUNCH", targetType = "APP_VERSION")
+    public R<AppVersionVO> launch(@PathVariable("id") String id) {
+        return R.ok(appVersionService.launch(id));
+    }
+
+    /** 紧急回滚：下线当前版本后所有 App 开屏直接放行。 */
     @DeleteMapping
     @Permit(PermissionCodes.APP_VERSION_MANAGE)
     @AuditLog(action = "APP_VERSION_DELETE", targetType = "APP_VERSION")

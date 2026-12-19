@@ -8,31 +8,28 @@ import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.common.security.SecurityUtils;
 import com.laimengchao.sso.file.client.api.FileApi;
 import com.laimengchao.sso.file.client.dto.FileMeta;
-import com.laimengchao.sso.file.client.dto.FileUploadRequest;
 import com.laimengchao.sso.file.client.dto.SignUrlRequest;
 import com.laimengchao.sso.settings.common.SettingsErrorCode;
 import com.laimengchao.sso.settings.module.appversion.entity.AppVersion;
 import com.laimengchao.sso.settings.module.appversion.mapper.AppVersionMapper;
 import com.laimengchao.sso.settings.module.appversion.service.AppVersionService;
 import com.laimengchao.sso.settings.module.appversion.vo.AppLatestVO;
+import com.laimengchao.sso.settings.module.appversion.vo.AppReleaseVO;
 import com.laimengchao.sso.settings.module.appversion.vo.AppVersionVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.security.MessageDigest;
-import java.util.Base64;
-import java.util.HexFormat;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * App 版本管理：单一生效版本 + 发布历史。每次上传新增一条并置 active=1，旧版本归档 active=0；
- * 开屏检测只认生效版本，旧 APK 在新版本提交后清理。APK 字节统一走 file 服务，settings 只存 file_id 与摘要。
+ * App 版本管理：草稿 / 已上线 / 已下线三态 + 发布历史。
+ * 上传只留草稿并存入 APK，不自动生效；上线把原上线版本置为已下线，全表最多一条 ONLINE；
+ * 开屏检测只认上线版本。下线版本保留 APK，可再次上线，故不清理文件。
  */
 @Slf4j
 @Service
@@ -43,6 +40,11 @@ public class AppVersionServiceImpl implements AppVersionService {
     private static final String APK_OWNER_TYPE = "APP_VERSION";
     private static final long MAX_APK_BYTES = 200L * 1024 * 1024;
     private static final long SIGN_EXPIRE_SECONDS = 900L;
+
+    /** 发布状态：草稿 / 已上线 / 已下线 */
+    public static final String STATUS_DRAFT = "DRAFT";
+    public static final String STATUS_ONLINE = "ONLINE";
+    public static final String STATUS_OFFLINE = "OFFLINE";
 
     private final AppVersionMapper appVersionMapper;
     private final FileApi fileApi;
@@ -67,7 +69,8 @@ public class AppVersionServiceImpl implements AppVersionService {
     public AppLatestVO latest(String currentVersion) {
         AppLatestVO vo = new AppLatestVO();
         AppVersion entity = currentEntity();
-        if (entity == null || sameVersion(currentVersion, entity.getVersionName())) {
+        // 仅当线上版本高于当前版本才提示更新：版本相等或线上更低（如测试后回退基线）都不提示，避免降级误弹。
+        if (entity == null || compareVersion(entity.getVersionName(), currentVersion) <= 0) {
             vo.setHasUpdate(false);
             vo.setForce(false);
             return vo;
@@ -86,6 +89,23 @@ public class AppVersionServiceImpl implements AppVersionService {
         }
         vo.setDownloadUrl(url);
         return vo;
+    }
+
+    @Override
+    public List<AppReleaseVO> releases() {
+        List<AppVersion> rows = appVersionMapper.selectList(Wrappers.<AppVersion>lambdaQuery()
+                .in(AppVersion::getStatus, STATUS_ONLINE, STATUS_OFFLINE)
+                .eq(AppVersion::getDeleted, 0)
+                .orderByDesc(AppVersion::getCreatedAt));
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        return rows.stream().map(row -> {
+            AppReleaseVO vo = new AppReleaseVO();
+            vo.setVersionName(row.getVersionName());
+            vo.setVersionCode(row.getVersionCode());
+            vo.setChangeLog(row.getChangeLog());
+            vo.setPublishedAt(row.getCreatedAt() == null ? "" : row.getCreatedAt().format(fmt));
+            return vo;
+        }).collect(java.util.stream.Collectors.toList());
     }
 
     @Override
@@ -109,48 +129,30 @@ public class AppVersionServiceImpl implements AppVersionService {
             throw new BizException(SettingsErrorCode.APP_VERSION_INVALID, "更新说明最多 2000 字");
         }
 
-        AppVersion previous = currentEntity();
-        if (previous != null) {
-            if (versionCode < previous.getVersionCode()
-                    || compareVersion(versionName, previous.getVersionName()) < 0) {
-                throw new BizException(SettingsErrorCode.APP_VERSION_DOWNGRADE);
-            }
+        // 上传时以「当前上线版本」为基线校验，草稿之间可重复上传但不得低于已上线版本
+        AppVersion online = currentEntity();
+        if (online != null && isLower(versionName, versionCode, online)) {
+            throw new BizException(SettingsErrorCode.APP_VERSION_DOWNGRADE);
         }
 
         var user = SecurityUtils.currentUser()
                 .orElseThrow(() -> new BizException(ErrorCode.UNAUTHORIZED));
-        String content;
-        try {
-            content = Base64.getEncoder().encodeToString(apk.getBytes());
-        } catch (Exception ex) {
-            throw new BizException(SettingsErrorCode.APP_VERSION_INVALID, "读取 APK 失败：" + ex.getMessage());
-        }
-        FileUploadRequest request = new FileUploadRequest();
-        request.setBizType(APK_BIZ_TYPE);
-        request.setVisibility("PRIVATE");
-        request.setOriginalName(apkName);
-        request.setContentType("application/vnd.android.package-archive");
-        request.setContent(content);
-        request.setOwnerType(APK_OWNER_TYPE);
-        request.setOwnerId(versionName);
-        request.setUploaderId(user.getAccountId());
-
-        var uploadResp = fileApi.upload(request);
+        // 二进制流式转发：APK 字节经 multipart 直传 file 服务，不走 base64，
+        // 避免 Jackson 字符串上限(20MB 字符)与 base64 内存翻倍，正式包(17MB+)才能上传成功。
+        var uploadResp = fileApi.uploadBinary(apk, APK_BIZ_TYPE, "PRIVATE", apkName,
+                APK_OWNER_TYPE, versionName, user.getAccountId());
         if (uploadResp == null || !uploadResp.ok() || uploadResp.getData() == null
                 || !StringUtils.hasText(uploadResp.getData().getId())) {
             String msg = uploadResp == null ? "文件服务无响应" : uploadResp.getMessage();
             throw new BizException(SettingsErrorCode.APP_VERSION_FILE_FAILED, msg);
         }
         FileMeta meta = uploadResp.getData();
-        String sha256 = StringUtils.hasText(meta.getSha256()) ? meta.getSha256() : localSha256(content);
+        String sha256 = meta.getSha256();
 
-        // 旧生效版本归档为历史（保留记录供列表追溯），新版本另起一条并置为生效
-        if (previous != null) {
-            previous.setActive(0);
-            appVersionMapper.updateById(previous);
-        }
+        // 上传仅落草稿：当前上线版本不受影响，APK 保留等待上线动作
         AppVersion entity = new AppVersion();
-        entity.setActive(1);
+        entity.setActive(0);
+        entity.setStatus(STATUS_DRAFT);
         entity.setVersionName(versionName);
         entity.setVersionCode(versionCode);
         entity.setChangeLog(changeLog == null ? "" : changeLog.trim());
@@ -160,23 +162,46 @@ public class AppVersionServiceImpl implements AppVersionService {
         entity.setSha256(sha256);
         entity.setUploaderId(user.getAccountId());
         appVersionMapper.insert(entity);
-
-        // 新版本提交成功后才删旧文件：归档记录只留元数据，APK 字节不再保留
-        if (previous != null && StringUtils.hasText(previous.getFileId())
-                && !previous.getFileId().equals(meta.getId())) {
-            String oldFileId = previous.getFileId();
-            if (TransactionSynchronizationManager.isSynchronizationActive()) {
-                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        deleteFileQuietly(oldFileId);
-                    }
-                });
-            } else {
-                deleteFileQuietly(oldFileId);
-            }
-        }
         return toVO(entity);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AppVersionVO launch(String id) {
+        if (!StringUtils.hasText(id)) {
+            throw new BizException(SettingsErrorCode.APP_VERSION_INVALID, "请选择要上线的版本");
+        }
+        AppVersion target = appVersionMapper.selectById(id);
+        if (target == null) {
+            throw new BizException(SettingsErrorCode.APP_VERSION_INVALID, "版本不存在或已被删除");
+        }
+        if (STATUS_ONLINE.equals(target.getStatus())) {
+            // 重复上线幂等：已是上线版本直接返回，不改状态
+            return toVO(target);
+        }
+
+        AppVersion online = currentEntity();
+        if (online != null && !online.getId().equals(target.getId()) && isLower(target.getVersionName(), target.getVersionCode(), online)) {
+            throw new BizException(SettingsErrorCode.APP_VERSION_DOWNGRADE);
+        }
+
+        // 先把原上线版本置为已下线（保留 APK，可回滚重新上线），只更新状态列
+        if (online != null && !online.getId().equals(target.getId())) {
+            AppVersion offline = new AppVersion();
+            offline.setId(online.getId());
+            offline.setActive(0);
+            offline.setStatus(STATUS_OFFLINE);
+            appVersionMapper.updateById(offline);
+        }
+
+        AppVersion launched = new AppVersion();
+        launched.setId(target.getId());
+        launched.setActive(1);
+        launched.setStatus(STATUS_ONLINE);
+        appVersionMapper.updateById(launched);
+        target.setActive(1);
+        target.setStatus(STATUS_ONLINE);
+        return toVO(target);
     }
 
     @Override
@@ -186,18 +211,18 @@ public class AppVersionServiceImpl implements AppVersionService {
         if (entity == null) {
             return;
         }
-        // 归档为历史（保留发布记录），开屏不再有生效版本即放行；APK 字节清理
-        entity.setActive(0);
-        appVersionMapper.updateById(entity);
-        if (StringUtils.hasText(entity.getFileId())) {
-            deleteFileQuietly(entity.getFileId());
-        }
+        // 下线当前版本：开屏不再提示更新；APK 保留，可在列表重新上线
+        AppVersion offline = new AppVersion();
+        offline.setId(entity.getId());
+        offline.setActive(0);
+        offline.setStatus(STATUS_OFFLINE);
+        appVersionMapper.updateById(offline);
     }
 
-    /** 当前生效版本：active=1 且未逻辑删除；历史脏数据（多条 active=1）取最近一条，不报 TooManyResults。 */
+    /** 当前上线版本：status=ONLINE 且未逻辑删除；历史脏数据（多条 active=1）取最近一条。 */
     private AppVersion currentEntity() {
         List<AppVersion> rows = appVersionMapper.selectList(Wrappers.<AppVersion>lambdaQuery()
-                .eq(AppVersion::getActive, 1)
+                .eq(AppVersion::getStatus, STATUS_ONLINE)
                 .orderByDesc(AppVersion::getUpdatedAt));
         return rows.isEmpty() ? null : rows.get(0);
     }
@@ -206,6 +231,7 @@ public class AppVersionServiceImpl implements AppVersionService {
         AppVersionVO vo = new AppVersionVO();
         vo.setId(entity.getId());
         vo.setActive(entity.getActive());
+        vo.setStatus(entity.getStatus());
         vo.setVersionName(entity.getVersionName());
         vo.setVersionCode(entity.getVersionCode());
         vo.setChangeLog(entity.getChangeLog());
@@ -215,7 +241,7 @@ public class AppVersionServiceImpl implements AppVersionService {
         vo.setUploaderId(entity.getUploaderId());
         vo.setCreatedAt(entity.getCreatedAt());
         vo.setUpdatedAt(entity.getUpdatedAt());
-        // 历史版本 APK 已清理，签名只会得到死链，仅对生效版本签下载地址
+        // 仅上线版本签下载地址：草稿/已下线版本的签名没有使用方，避免无谓调用 file 服务
         if (Integer.valueOf(1).equals(entity.getActive())) {
             vo.setDownloadUrl(signedUrl(entity.getFileId(), "VIEW"));
         }
@@ -238,26 +264,10 @@ public class AppVersionServiceImpl implements AppVersionService {
         }
     }
 
-    private void deleteFileQuietly(String fileId) {
-        try {
-            var resp = fileApi.delete(fileId);
-            if (resp == null || !resp.ok()) {
-                log.warn("旧 APK 清理失败：fileId={} {}", fileId, resp == null ? "无响应" : resp.getMessage());
-            }
-        } catch (Exception ex) {
-            log.warn("旧 APK 清理失败：fileId={} {}", fileId, ex.getMessage());
-        }
-    }
-
-    private static String localSha256(String base64) {
-        try {
-            byte[] bytes = Base64.getDecoder().decode(base64);
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
-            return HexFormat.of().formatHex(digest);
-        } catch (Exception ex) {
-            log.warn("本地计算 APK 摘要失败：{}", ex.getMessage());
-            return null;
-        }
+    /** 候选版本是否低于基线：构建号或展示版本号任一更低即视为降级。 */
+    private static boolean isLower(String versionName, Integer versionCode, AppVersion baseline) {
+        return versionCode < baseline.getVersionCode()
+                || compareVersion(versionName, baseline.getVersionName()) < 0;
     }
 
     /** 版本号按点分数字逐段比较；非数字兜底字符串比较。 */
@@ -281,7 +291,4 @@ public class AppVersionServiceImpl implements AppVersionService {
         return 0;
     }
 
-    private static boolean sameVersion(String current, String server) {
-        return !StringUtils.hasText(current) || compareVersion(current, server) == 0;
-    }
 }

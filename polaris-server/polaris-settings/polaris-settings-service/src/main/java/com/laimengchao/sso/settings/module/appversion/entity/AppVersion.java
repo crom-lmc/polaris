@@ -11,8 +11,11 @@ import lombok.EqualsAndHashCode;
 @TableName("app_version")
 public class AppVersion extends BaseEntity {
 
-    /** 是否当前生效：1=生效（全表仅一条），0=被覆盖的历史版本或已清空 */
+    /** 是否当前上线：1=上线（全表仅一条），0=草稿或已下线；与 status 同步维护 */
     private Integer active;
+
+    /** 发布状态：DRAFT=草稿 / ONLINE=已上线 / OFFLINE=已下线（全表最多一条 ONLINE） */
+    private String status;
 
     /** 展示版本号，如 1.2.0 */
     private String versionName;
