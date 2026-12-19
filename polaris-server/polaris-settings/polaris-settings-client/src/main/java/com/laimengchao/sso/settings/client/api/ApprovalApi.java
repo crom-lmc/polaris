@@ -116,6 +116,11 @@ public interface ApprovalApi {
     R<JsonNode> pageRaw(@PathVariable("bizType") String bizType,
                         @RequestParam(value = "view", required = false) String view);
 
+    /** 常用审批意见（全局 + 业务所属应用），供账号中心代理给审批端 */
+    @GetMapping("/internal/approval/opinions")
+    R<JsonNode> opinionsRaw(@RequestParam("groupType") String groupType,
+                            @RequestParam(value = "bizType", required = false) String bizType);
+
     @GetMapping("/internal/approval/instances/{id}/context")
     R<JsonNode> contextRaw(@PathVariable("id") Long id,
                            @RequestParam(value = "view", required = false) String view,

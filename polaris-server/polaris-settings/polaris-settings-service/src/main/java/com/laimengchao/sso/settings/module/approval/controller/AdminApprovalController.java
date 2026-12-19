@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.laimengchao.sso.common.R;
 import com.laimengchao.sso.common.security.PermissionCodes;
 import com.laimengchao.sso.settings.module.approval.dto.ApprovalActionRequest;
+import com.laimengchao.sso.settings.module.approval.dto.ApprovalBizTypeOption;
 import com.laimengchao.sso.settings.module.approval.dto.ApprovalOptionsRequest;
 import com.laimengchao.sso.settings.module.approval.dto.BatchApprovalRequest;
 import com.laimengchao.sso.settings.module.approval.dto.ConditionValidateRequest;
@@ -64,6 +65,8 @@ public class AdminApprovalController {
     private final com.laimengchao.sso.settings.module.approval.service.InternalHttpClient internalHttpClient;
     private final com.laimengchao.sso.settings.module.approval.service.EntityDataClient entityDataClient;
     private final ApprovalTemplateMapper templateMapper;
+    private final com.laimengchao.sso.settings.module.approval.service.ApprovalMoveService moveService;
+    private final com.laimengchao.sso.settings.module.approval.service.ApprovalOpinionService opinionService;
     private final ApprovalOpsService opsService;
     private final com.laimengchao.sso.settings.module.approval.service.ValueSourceService valueSourceService;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
@@ -105,6 +108,75 @@ public class AdminApprovalController {
     @Permit(PermissionCodes.APPROVAL_VIEW)
     public R<com.fasterxml.jackson.databind.JsonNode> orgEmployees(@PathVariable Long orgId) {
         return R.ok(internalHttpClient.getData(ehrBaseUrl + "/internal/orgs/" + orgId + "/employees"));
+    }
+
+    // ============================================================ 转签配置
+
+    /**
+     * 审批类型下拉（转签配置「先选应用、再按应用过滤类型」用）。
+     * <p>
+     * 从场景注册表投影，替代前端硬编码的 5 个类型——业务方注册了新场景，这里立刻能看到。
+     * 权限与转签列表一致（DELEGATE_VIEW）：能配转签就能看类型，不再额外要 APPROVAL_VIEW。
+     */
+    @GetMapping("/biz-types")
+    @Permit(PermissionCodes.APPROVAL_DELEGATE_VIEW)
+    public R<List<ApprovalBizTypeOption>> bizTypes() {
+        List<ApprovalBizTypeOption> out = new ArrayList<>();
+        for (BizScene s : configService.scenes()) {
+            if (s.getBizType() == null || s.getBizType().isBlank()) {
+                continue;
+            }
+            out.add(new ApprovalBizTypeOption(s.getBizType(),
+                    s.getBizName() == null || s.getBizName().isBlank() ? s.getBizType() : s.getBizName(),
+                    s.getAppCode() == null || s.getAppCode().isBlank() ? null : s.getAppCode()));
+        }
+        return R.ok(out);
+    }
+
+    /** 转签配置列表（含停用） */
+    @GetMapping("/delegates")
+    @Permit(PermissionCodes.APPROVAL_DELEGATE_VIEW)
+    public R<List<com.laimengchao.sso.settings.module.approval.entity.ApprDelegate>> delegates() {
+        return R.ok(moveService.allDelegates());
+    }
+
+    /** 新增/编辑转签配置；有 id 更新，无 id 新增；同维度时段重叠会被拒绝 */
+    @PostMapping("/delegates")
+    @Permit(PermissionCodes.APPROVAL_DELEGATE_MANAGE)
+    public R<String> saveDelegate(@RequestBody com.laimengchao.sso.settings.module.approval.entity.ApprDelegate d) {
+        return R.ok(String.valueOf(moveService.upsertDelegate(d).getId()));
+    }
+
+    /** 删除转签配置 */
+    @DeleteMapping("/delegates/{id}")
+    @Permit(PermissionCodes.APPROVAL_DELEGATE_MANAGE)
+    public R<Void> deleteDelegate(@PathVariable Long id) {
+        moveService.deleteDelegate(id);
+        return R.ok();
+    }
+
+    // ============================================================ 常用审批意见配置
+
+    /** 常用意见列表 */
+    @GetMapping("/opinions")
+    @Permit(PermissionCodes.APPROVAL_OPINION_VIEW)
+    public R<List<com.laimengchao.sso.settings.module.approval.entity.ApprovalOpinion>> opinions() {
+        return R.ok(opinionService.all());
+    }
+
+    /** 新增/编辑常用意见 */
+    @PostMapping("/opinions")
+    @Permit(PermissionCodes.APPROVAL_OPINION_MANAGE)
+    public R<String> saveOpinion(@RequestBody com.laimengchao.sso.settings.module.approval.entity.ApprovalOpinion o) {
+        return R.ok(String.valueOf(opinionService.save(o).getId()));
+    }
+
+    /** 删除常用意见 */
+    @DeleteMapping("/opinions/{id}")
+    @Permit(PermissionCodes.APPROVAL_OPINION_MANAGE)
+    public R<Void> deleteOpinion(@PathVariable Long id) {
+        opinionService.delete(id);
+        return R.ok();
     }
 
     @GetMapping("/templates")

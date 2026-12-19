@@ -60,6 +60,7 @@ public class InternalApprovalController {
     private final ApprovalEngine engine;
     private final ApprovalQueryService queryService;
     private final ApprovalMoveService moveService;
+    private final com.laimengchao.sso.settings.module.approval.service.ApprovalOpinionService opinionService;
     private final ApprovalOpsService opsService;
     private final ApprovalConfigService configService;
     private final ApprovalContextService contextService;
@@ -518,5 +519,19 @@ public class InternalApprovalController {
                                            @RequestParam(required = false) Long viewerId,
                                            @RequestParam(defaultValue = "APPROVAL") String view) {
         return R.ok(contextService.contextForBiz(id, viewerId, view));
+    }
+
+    /** 常用审批意见：按分组 + 业务类型拉（全局 + 该业务所属应用），供账号中心代理给审批端 */
+    @GetMapping("/opinions")
+    public R<java.util.List<com.laimengchao.sso.settings.module.approval.entity.ApprovalOpinion>> opinions(
+            @RequestParam String groupType,
+            @RequestParam(required = false) String bizType) {
+        String appCode = null;
+        if (bizType != null && !bizType.isBlank()) {
+            BizScene scene = sceneMapper.selectOne(Wrappers.<BizScene>lambdaQuery()
+                    .eq(BizScene::getBizType, bizType).last("limit 1"));
+            appCode = scene == null ? null : scene.getAppCode();
+        }
+        return R.ok(opinionService.listForUse(groupType, appCode));
     }
 }

@@ -22,7 +22,12 @@ public class ApprDelegate extends BaseEntity {
     private String ownerName;
     private Long delegateId;
     private String delegateName;
-    /** 空 = 全部业务 */
+    /**
+     * 应用维度（appCode），空 = 全部应用。
+     * 匹配优先级：具体 bizType > 应用 appCode > 全局（都空）。
+     */
+    private String appCode;
+    /** 空 = 全部业务类型 */
     private String bizType;
     private LocalDateTime startTime;
     private LocalDateTime endTime;

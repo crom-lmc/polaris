@@ -43,6 +43,9 @@ public enum SettingsErrorCode implements IErrorCode {
     APPROVAL_PAGE_NOT_FOUND(8215, "页面配置不存在"),
     APPROVAL_TEMPLATE_IN_USE(8216, "该模板还有在途单，不能删除"),
     APPROVAL_BIZ_POINT_IN_USE(8217, "业务点已被引用，不能删除"),
+    APPROVAL_DELEGATE_OVERLAP(8218, "同一维度下已有时间重叠的转签配置"),
+    APPROVAL_OPINION_NOT_FOUND(8219, "常用审批意见不存在"),
+    APPROVAL_DELEGATE_BIZ_APP_MISMATCH(8220, "审批类型不属于所选应用"),
 
     /* App 版本更新 */
     APP_VERSION_INVALID(8301, "版本信息或 APK 文件不合法"),

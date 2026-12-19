@@ -54,6 +54,13 @@ public class ApprovalCenterController {
     }
 
     /** 单据详情（含步骤条、每个分支的审批人、表单快照、我的待办任务 ID） */
+    /** 常用审批意见（全局 + 业务所属应用），通过/驳回弹窗下拉用 */
+    @GetMapping("/opinions")
+    public R<JsonNode> opinions(@RequestParam String groupType,
+                                @RequestParam(required = false) String bizType) {
+        return R.ok(approvalClient.opinions(groupType, bizType));
+    }
+
     @GetMapping("/{id}")
     public R<JsonNode> detail(@PathVariable Long id) {
         return R.ok(approvalClient.detail(id, accountId()));

@@ -14,8 +14,10 @@ import com.laimengchao.sso.settings.module.approval.dto.ApprovalActionRequest;
 import com.laimengchao.sso.settings.module.approval.entity.ApprDelegate;
 import com.laimengchao.sso.settings.module.approval.entity.ApprInstance;
 import com.laimengchao.sso.settings.module.approval.entity.ApprTask;
+import com.laimengchao.sso.settings.module.approval.entity.BizScene;
 import com.laimengchao.sso.settings.module.approval.mapper.ApprDelegateMapper;
 import com.laimengchao.sso.settings.module.approval.mapper.ApprTaskMapper;
+import com.laimengchao.sso.settings.module.approval.mapper.BizSceneMapper;
 import com.laimengchao.sso.settings.module.notice.service.NoticeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +47,7 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
 
     private final ApprTaskMapper taskMapper;
     private final ApprDelegateMapper delegateMapper;
+    private final BizSceneMapper sceneMapper;
     private final ApprovalEngine engine;
     private final NoticeService noticeService;
 
@@ -172,12 +175,26 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
                 .orderByDesc(ApprDelegate::getCreatedAt));
     }
 
+    @Override
+    public List<ApprDelegate> allDelegates() {
+        return delegateMapper.selectList(Wrappers.<ApprDelegate>lambdaQuery()
+                .orderByDesc(ApprDelegate::getCreatedAt));
+    }
+
+    @Override
+    public void deleteDelegate(Long id) {
+        delegateMapper.deleteById(id);
+    }
+
 
     /**
-     * 业务侧登记委托（如部门负责人请假期间代审）。
+     * 登记委托（部门负责人请假期间代审，或管理端配转签）。
      * <p>
-     * 按 ownerId + remark 幂等：审批回调可能重复投递，重复时只更新时间段与被委托人，
-     * 不再插一条新的委托记录。
+     * 幂等键：管理端传 id 时按 id 更新；业务回调未传 id 时按 ownerId + remark 幂等，
+     * 重复回调只更新时间段与被委托人，不再插新记录。
+     * <p>
+     * 唯一性：同一 owner + 相同业务维度（bizType、appCode，空也算一类）+ 启用状态下，
+     * 时间段不得重叠——否则派单时同一层级会命中多笔，产生歧义。
      */
     @Transactional(rollbackFor = Exception.class)
     public ApprDelegate upsertDelegate(ApprDelegate d) {
@@ -188,19 +205,71 @@ public class ApprovalMoveServiceImpl implements ApprovalMoveService {
             throw new BizException(SettingsErrorCode.APPROVAL_STEP_INVALID, "委托时间段不合法");
         }
         d.setEnabled(d.getEnabled() == null ? 1 : d.getEnabled());
+        d.setBizType(blankToNull(d.getBizType()));
+        d.setAppCode(blankToNull(d.getAppCode()));
+        // 应用 + 类型同时指定时，类型必须属于该应用：防止「先选类型再换应用」或「换应用后类型没清」留下错配。
+        // 只选类型不选应用（PC 端「按审批类型」独立维度，优先级高于应用）保持原样放行，不破坏三级匹配。
+        if (d.getBizType() != null && d.getAppCode() != null) {
+            BizScene scene = sceneMapper.selectOne(Wrappers.<BizScene>lambdaQuery()
+                    .eq(BizScene::getBizType, d.getBizType()).last("limit 1"));
+            String sceneApp = scene == null ? null : blankToNull(scene.getAppCode());
+            if (sceneApp == null || !sceneApp.equals(d.getAppCode())) {
+                throw new BizException(SettingsErrorCode.APPROVAL_DELEGATE_BIZ_APP_MISMATCH,
+                        "审批类型「" + d.getBizType() + "」不属于所选应用");
+            }
+        }
         String remark = d.getRemark() == null ? "" : d.getRemark().trim();
-        ApprDelegate exist = remark.isEmpty() ? null : delegateMapper.selectOne(
-                Wrappers.<ApprDelegate>lambdaQuery()
-                        .eq(ApprDelegate::getOwnerId, d.getOwnerId())
-                        .eq(ApprDelegate::getRemark, remark)
-                        .last("limit 1"));
+
+        ApprDelegate exist;
+        if (d.getId() != null) {
+            exist = delegateMapper.selectById(d.getId());
+            if (exist == null) {
+                throw new BizException(SettingsErrorCode.APPROVAL_STEP_INVALID, "委托记录不存在");
+            }
+        } else {
+            exist = remark.isEmpty() ? null : delegateMapper.selectOne(
+                    Wrappers.<ApprDelegate>lambdaQuery()
+                            .eq(ApprDelegate::getOwnerId, d.getOwnerId())
+                            .eq(ApprDelegate::getRemark, remark)
+                            .last("limit 1"));
+        }
+
+        // 启用的委托才参与派单，才需要防重叠；停用配置允许任意重叠
+        if (Integer.valueOf(1).equals(d.getEnabled())) {
+            // 先按时间重叠粗筛（含 owner + 启用 + 排除自身），再在内存按维度精确比对
+            Long excludeId = exist == null ? null : exist.getId();
+            List<ApprDelegate> overlap = delegateMapper.selectList(Wrappers.<ApprDelegate>lambdaQuery()
+                    .eq(ApprDelegate::getOwnerId, d.getOwnerId())
+                    .eq(ApprDelegate::getEnabled, 1)
+                    .ne(excludeId != null, ApprDelegate::getId, excludeId)
+                    .le(ApprDelegate::getStartTime, d.getEndTime())
+                    .ge(ApprDelegate::getEndTime, d.getStartTime()));
+            for (ApprDelegate o : overlap) {
+                if (sameDimension(o, d)) {
+                    throw new BizException(SettingsErrorCode.APPROVAL_DELEGATE_OVERLAP,
+                            "同一委托人在该维度（业务类型/应用）下已有时间重叠的转签配置");
+                }
+            }
+        }
+
         if (exist == null) {
+            d.setId(null);
             delegateMapper.insert(d);
         } else {
             d.setId(exist.getId());
             delegateMapper.updateById(d);
         }
         return d;
+    }
+
+    /** 两条委托是否属于同一匹配维度；空 bizType / 空 appCode 各算一类。 */
+    private boolean sameDimension(ApprDelegate a, ApprDelegate b) {
+        return java.util.Objects.equals(blankToNull(a.getBizType()), blankToNull(b.getBizType()))
+                && java.util.Objects.equals(blankToNull(a.getAppCode()), blankToNull(b.getAppCode()));
+    }
+
+    private String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
 

@@ -407,7 +407,17 @@ public class ApprovalEngine {
         notifyApprover(inst, task);
     }
 
-    /** 委托代收：owner 在有效期内把审批权交给 delegate，任务直接落到被委托人身上 */
+    /**
+     * 委托代收：owner 在有效期内把审批权交给 delegate，任务直接落到被委托人身上。
+     * <p>
+     * 匹配优先级（命中即停，避免同一时段多笔委托歧义）：
+     * <ol>
+     *   <li>具体业务类型 bizType 精确命中；</li>
+     *   <li>应用维度 appCode 命中（bizType 为空）；</li>
+     *   <li>全局兜底（bizType 与 appCode 都为空）。</li>
+     * </ol>
+     * 每一级内保存时已保证「同 owner + 同维度 + 时段不重叠」，故最多一笔命中。
+     */
     private void applyDelegate(ApprInstance inst, ApprTask task, ApproverRef person) {
         task.setApproverId(person.getId());
         task.setApproverName(nullToEmpty(person.getName()));
@@ -418,17 +428,57 @@ public class ApprovalEngine {
                 .eq(ApprDelegate::getEnabled, 1)
                 .le(ApprDelegate::getStartTime, now)
                 .ge(ApprDelegate::getEndTime, now));
-        for (ApprDelegate d : ds) {
-            if (!isBlank(d.getBizType()) && !d.getBizType().equals(inst.getBizType())) {
-                continue;
-            }
-            task.setApproverId(d.getDelegateId());
-            task.setApproverName(nullToEmpty(d.getDelegateName()));
-            task.setApproverSource("DELEGATE");
-            task.setDelegateOwnerId(person.getId());
-            task.setDelegateOwnerName(nullToEmpty(person.getName()));
+        if (ds.isEmpty()) {
             return;
         }
+        String instAppCode = resolveAppCodeOfBiz(inst.getBizType());
+        ApprDelegate hit = pickDelegate(ds, inst.getBizType(), instAppCode);
+        if (hit == null) {
+            return;
+        }
+        task.setApproverId(hit.getDelegateId());
+        task.setApproverName(nullToEmpty(hit.getDelegateName()));
+        task.setApproverSource("DELEGATE");
+        task.setDelegateOwnerId(person.getId());
+        task.setDelegateOwnerName(nullToEmpty(person.getName()));
+    }
+
+    /** 按 具体类型 > 应用 > 全局 的优先级挑一笔委托；同级因保存期唯一性校验最多一笔。 */
+    private ApprDelegate pickDelegate(List<ApprDelegate> ds, String bizType, String appCode) {
+        // 1. 具体业务类型
+        if (!isBlank(bizType)) {
+            for (ApprDelegate d : ds) {
+                if (bizType.equals(d.getBizType())) {
+                    return d;
+                }
+            }
+        }
+        // 2. 应用维度（未指定业务类型）
+        if (!isBlank(appCode)) {
+            for (ApprDelegate d : ds) {
+                if (isBlank(d.getBizType()) && appCode.equals(d.getAppCode())) {
+                    return d;
+                }
+            }
+        }
+        // 3. 全局兜底
+        for (ApprDelegate d : ds) {
+            if (isBlank(d.getBizType()) && isBlank(d.getAppCode())) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    /** 由 bizType 反查所属应用；查不到返回空（该单只匹配全局委托）。 */
+    private String resolveAppCodeOfBiz(String bizType) {
+        if (isBlank(bizType)) {
+            return null;
+        }
+        BizScene scene = sceneMapper.selectOne(Wrappers.<BizScene>lambdaQuery()
+                .eq(BizScene::getBizType, bizType)
+                .last("limit 1"));
+        return scene == null ? null : scene.getAppCode();
     }
 
     // =================================================================== 审批

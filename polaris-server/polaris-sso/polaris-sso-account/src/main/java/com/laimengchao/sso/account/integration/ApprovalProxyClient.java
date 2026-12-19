@@ -89,6 +89,12 @@ public class ApprovalProxyClient {
                 "/internal/approval/instances/" + instanceId + "/context/biz");
     }
 
+    /** 常用审批意见：按分组 + 业务类型（全局 + 业务所属应用） */
+    public JsonNode opinions(String groupType, String bizType) {
+        return call(() -> approvalApi.opinionsRaw(groupType, bizType),
+                "/internal/approval/opinions");
+    }
+
     /* ---------------- 动作 ---------------- */
 
     /** 全量组织树（扁平，前端组树）：转办 / 加签按组织选人用，转自 EHR */

@@ -329,6 +329,14 @@ public final class PermissionCodes {
     public static final String APPROVAL_VIEW = "approval:view";
     public static final String APPROVAL_MANAGE = "approval:manage";
 
+    /* 审批转签配置（菜单 + 管理按钮） */
+    public static final String APPROVAL_DELEGATE_VIEW = "approval:delegate:view";
+    public static final String APPROVAL_DELEGATE_MANAGE = "approval:delegate:manage";
+
+    /* 常用审批意见配置（菜单 + 管理按钮） */
+    public static final String APPROVAL_OPINION_VIEW = "approval:opinion:view";
+    public static final String APPROVAL_OPINION_MANAGE = "approval:opinion:manage";
+
     /* 字典 */
     public static final String DICT_VIEW = "dict:view";
     public static final String DICT_TYPE_MANAGE = "dict:type:manage";
