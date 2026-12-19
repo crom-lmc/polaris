@@ -10,6 +10,7 @@
       <text v-else-if="error" class="update-error">{{ error }}</text>
       <view class="update-actions">
         <button v-if="!force" class="update-btn update-btn-later" @tap="emit('close')">稍后</button>
+        <button v-else class="update-btn update-btn-later" @tap="emit('quit')">退出应用</button>
         <button class="update-btn update-btn-primary" :disabled="downloading" @tap="emit('install')">
           {{ downloading ? '正在下载…' : error ? '重试更新' : '立即更新' }}
         </button>
@@ -39,6 +40,7 @@ withDefaults(defineProps<{
 const emit = defineEmits<{
   (e: 'install'): void
   (e: 'close'): void
+  (e: 'quit'): void
 }>()
 </script>
 

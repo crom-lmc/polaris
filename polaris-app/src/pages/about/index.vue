@@ -30,6 +30,7 @@
       :error="updateError"
       force
       @install="doInstall"
+      @quit="quitApp"
     />
   </view>
 </template>
@@ -77,6 +78,13 @@ function goBack() {
     delta: 1,
     fail: () => uni.reLaunch({ url: '/pages/mine/index' }),
   })
+}
+
+/** 强制更新弹窗「退出应用」：与返回键一致，直接退出。 */
+function quitApp() {
+  // #ifdef APP-PLUS
+  plus.runtime.quit()
+  // #endif
 }
 
 async function checkUpdate(silent = false) {

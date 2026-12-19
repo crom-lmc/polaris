@@ -21,6 +21,7 @@
       :error="updateError"
       force
       @install="doInstall"
+      @quit="quitApp"
     />
   </view>
 </template>

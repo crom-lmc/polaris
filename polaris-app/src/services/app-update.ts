@@ -100,15 +100,33 @@ export async function downloadAndInstall(
     const matched = await verifySha256(file, expected)
     if (matched === false) throw new Error('安装包校验失败，请重试')
   }
+  // MIUI 等 ROM 会在系统安装器里拦截静默安装，此时 plus.runtime.install 的 success/error
+  // 都不回调，Promise 永久挂起、界面卡在「正在下载…」。用超时兜底，超时后让调用方
+  // 显示错误并提供「重试/退出」，避免强制更新陷入死循环。
+  const INSTALL_TIMEOUT_MS = 60_000
   await new Promise<void>((resolve, reject) => {
+    let settled = false
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      reject(new Error('安装未完成，请在系统弹窗中确认；若被拦截，请退出后重试'))
+    }, INSTALL_TIMEOUT_MS)
     plus.runtime.install(
       file,
       { force: false },
       () => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
         plus.runtime.restart()
         resolve()
       },
-      (error: unknown) => reject(new Error(describe(error, '安装失败'))),
+      (error: unknown) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        reject(new Error(describe(error, '安装失败')))
+      },
     )
   })
   // #endif
