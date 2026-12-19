@@ -550,6 +550,18 @@ export function fetchApps() {
   return request.get<never, AppBrief[]>('/api/settings/approval/apps')
 }
 
+/** 审批类型下拉项（转签配置「先选应用、再按应用过滤类型」用，从场景注册表投影） */
+export interface ApprovalBizType {
+  bizType: string
+  bizName: string
+  appCode: string | null
+}
+
+/** 全量审批类型清单：按 appCode 前端过滤，替代硬编码类型 */
+export function fetchBizTypes() {
+  return request.get<never, ApprovalBizType[]>('/api/settings/approval/biz-types')
+}
+
 /** 角色精简信息（全量、不按应用过滤） */
 export interface RoleBrief {
   id: string
@@ -696,4 +708,56 @@ export interface ValueOption {
  */
 export function fetchValueOptions(source: ValueSource, params: { keyword?: string; values?: string; limit?: number }) {
   return request.post<never, ValueOption[]>('/api/settings/approval/options', { source, ...params })
+}
+
+/* ============================ 转签配置 ============================ */
+
+export interface ApprDelegate {
+  id?: string
+  ownerId: string
+  ownerName?: string
+  delegateId: string
+  delegateName?: string
+  appCode?: string | null
+  bizType?: string | null
+  startTime: string
+  endTime: string
+  enabled?: number
+  remark?: string
+  createdAt?: string
+}
+
+export function listDelegates() {
+  return request.get<never, ApprDelegate[]>('/api/settings/approval/delegates')
+}
+
+export function saveDelegate(body: ApprDelegate) {
+  return request.post<never, string>('/api/settings/approval/delegates', body)
+}
+
+export function deleteDelegate(id: string) {
+  return request.delete<never, void>(`/api/settings/approval/delegates/${id}`)
+}
+
+/* ============================ 常用审批意见 ============================ */
+
+export interface ApprovalOpinion {
+  id?: string
+  groupType: 'APPROVE' | 'REJECT'
+  appCode?: string | null
+  content: string
+  sort?: number
+  enabled?: number
+}
+
+export function listOpinions() {
+  return request.get<never, ApprovalOpinion[]>('/api/settings/approval/opinions')
+}
+
+export function saveOpinion(body: ApprovalOpinion) {
+  return request.post<never, string>('/api/settings/approval/opinions', body)
+}
+
+export function deleteOpinion(id: string) {
+  return request.delete<never, void>(`/api/settings/approval/opinions/${id}`)
 }

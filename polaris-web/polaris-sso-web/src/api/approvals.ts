@@ -218,3 +218,18 @@ export function exportApprovals(type: 'pending' | 'instances', params: ApprovalO
     params: { ...params, type }
   })
 }
+
+/** 常用审批意见：通过/驳回弹窗下拉用 */
+export interface ApprovalOpinion {
+  id: string
+  groupType: 'APPROVE' | 'REJECT'
+  appCode?: string | null
+  content: string
+  sort?: number
+}
+
+export function fetchApprovalOpinions(groupType: 'APPROVE' | 'REJECT', bizType?: string) {
+  return request.get<never, { data: ApprovalOpinion[] }>('/api/accounts/approvals/opinions', {
+    params: { groupType, bizType }
+  })
+}

@@ -119,6 +119,22 @@
         <!-- 操作区：只有「审批」模式且当前登录人在本单有待办才出现；点「查看」时整块隐藏 -->
         <section v-if="props.mode === 'approve' && myTaskId" class="card action-card">
           <div class="card-title">我的处理</div>
+          <a-select
+            v-model:value="pickedOpinion"
+            class="common-opinion-select"
+            placeholder="常用意见（选择后填入，可再编辑）"
+            allow-clear
+            show-search
+            option-filter-prop="label"
+            @change="onOpinionPick"
+          >
+            <a-select-option-group label="通过常用语">
+              <a-select-option v-for="o in approveOpinions" :key="o.id" :value="o.content" :label="o.content">{{ o.content }}</a-select-option>
+            </a-select-option-group>
+            <a-select-option-group label="驳回常用语">
+              <a-select-option v-for="o in rejectOpinions" :key="o.id" :value="o.content" :label="o.content">{{ o.content }}</a-select-option>
+            </a-select-option-group>
+          </a-select>
           <a-textarea
             v-model:value="note"
             :rows="3"
@@ -208,8 +224,10 @@ import {
   approveTask,
   fetchApprovalContext,
   fetchApprovalDetail,
+  fetchApprovalOpinions,
   transferTask,
-  withdrawApproval
+  withdrawApproval,
+  type ApprovalOpinion
 } from '@/api/approvals'
 import { useUserStore } from '@/stores/user'
 import { fmtTime } from '@/utils/time'
@@ -233,6 +251,24 @@ const submitting = ref(false)
 const note = ref('')
 const detail = ref<ApprovalInstance | null>(null)
 const ctx = ref<ApprovalContext | null>(null)
+const pickedOpinion = ref<string | undefined>(undefined)
+const approveOpinions = ref<ApprovalOpinion[]>([])
+const rejectOpinions = ref<ApprovalOpinion[]>([])
+
+function onOpinionPick(v: string | undefined) {
+  if (v) note.value = v
+}
+
+async function loadOpinions(bizType?: string) {
+  try {
+    const [a, r] = await Promise.all([
+      fetchApprovalOpinions('APPROVE', bizType),
+      fetchApprovalOpinions('REJECT', bizType),
+    ])
+    approveOpinions.value = a.data || []
+    rejectOpinions.value = r.data || []
+  } catch { approveOpinions.value = []; rejectOpinions.value = [] }
+}
 
 /** 转办 / 加签弹窗 */
 const moveOpen = ref(false)
@@ -510,6 +546,7 @@ async function load() {
     ])
     detail.value = d.data
     ctx.value = c ? c.data : null
+    void loadOpinions(detail.value?.bizType)
   } catch (e) {
     detail.value = null
     ctx.value = null
@@ -765,6 +802,10 @@ watch(() => [props.open, props.instanceId], ([o, id]) => {
   display: flex;
   gap: 10px;
   margin-top: 12px;
+}
+.common-opinion-select {
+  width: 100%;
+  margin-bottom: 8px;
 }
 .muted {
   color: var(--muted);

@@ -225,6 +225,41 @@ body {
   align-items: center;
   justify-content: center;
 }
+/* 独立铺满空态：无数据时用 v-if 把 a-table 整体换成这个容器，不依赖 AntDV 的
+   tr/td 高度链（table 布局下 tr/td 的 height:100% 常被忽略，空态会挤在表头下）。
+   它作为 .panel-body.table-body 的直接 flex 子项，flex:1 撑满剩余高度并垂直居中。 */
+.tbl-empty-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* 空态时保留表头：用静态表头行替代 a-table 的 thead，列标题与列定义一致，
+   视觉上跟数据表头对齐；表头固定高度，下面的空态区 flex:1 铺满剩余空间。 */
+.tbl-empty-head {
+  display: flex;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--panel-border, #f0f0f0);
+}
+.tbl-empty-head-cell {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1, #333);
+  background: var(--panel-bg, #fff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tbl-empty-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 /* 空数据时给 .panel-body.table-body 加 .empty-fill：让表格容器链撑满卡片内容区，
    否则上面各层 100% 没有高度基准，空态仍挤在表头下。 */
 .panel-body.table-body.empty-fill {
@@ -256,6 +291,10 @@ body {
   max-height: 100%;
   min-height: 0;
   overflow: hidden;
+  /* 留白规范：统一由外层 .content 的 16px padding 提供（上下 32 已计入上面的 96）。
+     .page-container 全局的那层 16px 对受控高度页是重复的——不抹掉会变 32px 双重留白，
+     且 panel 高度比 96 的基准少 32px、底部空一截。当前仅转签/常用意见两页用 ft-page。 */
+  padding: 0;
 }
 .ft-grow {
   flex: 1 1 0%;

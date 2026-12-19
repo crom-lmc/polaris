@@ -20,6 +20,8 @@ export const SETTINGS_MENU_ROUTES: Record<string, MenuRoute> = {
   'approval:template': { path: '/approvals', icon: AuditOutlined },
   'approval:scene': { path: '/approval-scenes', icon: AuditOutlined },
   'approval:bizpoint': { path: '/biz-points', icon: AuditOutlined },
+  'approval:delegate:view': { path: '/approval-delegates', icon: AuditOutlined },
+  'approval:opinion:view': { path: '/approval-opinions', icon: AuditOutlined },
   'security:view': { path: '/security', icon: SafetyOutlined },
   'notice:view': { path: '/notices', icon: BellOutlined },
   'embed:view': { path: '/embed-points', icon: ApiOutlined },
