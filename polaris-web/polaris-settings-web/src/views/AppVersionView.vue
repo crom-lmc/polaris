@@ -17,7 +17,7 @@
 
         <div class="panel-body table-body version-scroll ft-table" v-top-scrollbar
              :class="{ 'empty-fill': !loading && !rows.length }"
-             style="--ft-min-width: 1120px">
+             style="--ft-min-width: 1340px">
           <a-table
             :columns="columns"
             :data-source="rows"
@@ -154,7 +154,7 @@ const columns = [
   { title: '安装包大小', key: 'apkSize', dataIndex: 'apkSize', width: 110 },
   { title: '上传人', key: 'uploader', dataIndex: 'uploaderName', width: 110 },
   { title: '发布时间', key: 'createdAt', width: 160 },
-  { title: '更新说明', key: 'changeLog' },
+  { title: '更新说明', key: 'changeLog', width: 360 },
   { title: '操作', key: 'action', width: 110, class: 'action-col' },
 ]
 
@@ -301,6 +301,10 @@ onMounted(load)
 .cell-ellipsis { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 /* 应用名列固定 160px，文字限 150px；更新说明列自适应占满剩余宽度，不锁 150px */
 .version-scroll :deep(.ant-table-cell .apk-name) { max-width: 150px; }
+/* 列宽强制生效：AntDV 给 table 内联了 style="table-layout:auto"，auto 下 changeLog
+   长文本会撑开整表、其余列压成竖排；用 !important 覆盖内联样式切 fixed，
+   让上面各列 width 严格生效，超长文本交给 cell-ellipsis 省略。 */
+.version-scroll :deep(.ant-table table) { table-layout: fixed !important; }
 .table-pagination {
   flex: 0 0 auto;
   display: flex;
