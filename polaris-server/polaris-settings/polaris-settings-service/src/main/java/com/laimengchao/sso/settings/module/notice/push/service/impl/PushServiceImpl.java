@@ -25,8 +25,9 @@ import java.util.List;
 /**
  * uni-push 2.0（个推 OpenAPI V2）在线通道推送。
  *
- * <p>走个推 V2「按 cid 单推」接口 /push/single/cid：token 缓存复用，title/content 弹系统通知栏，
- * 深链参数放 notification.payload + click_type=payload，App 点击通知回调里解析跳转。
+ * <p>走个推 V2「按 cid 单推」接口 /push/single/cid：token 缓存复用，用 transmission 透传下发
+ * {title,content,payload} JSON 字符串。不用 notification 的原因：uni-push 2.0 的 notification 在 App 在线时
+ * 不走 JS receive 回调、不会弹系统通知栏；透传必定进 receive，由 App 端 createMessage 主动弹本地通知栏并解析 payload 跳转。
  * 注意个推 V2 的 notification / transmission / revoke 三选一，不能同时传。
  * 凭证未配置（app-key 为空）时静默跳过，任何异常都只记日志——推送是站内通知的增强通道，绝不能影响主流程。
  */
@@ -100,18 +101,16 @@ public class PushServiceImpl implements PushService {
         ArrayNode cidArray = audience.putArray("cid");
         cidArray.add(cid);
 
-        // notification / transmission / revoke 三选一：深链参数放 notification.payload，
-        // click_type=payload 让点击通知时启动 App 并把 payload 交给 onPushMessage 回调解析跳转。
+        // notification / transmission / revoke 三选一。必须用 transmission 透传：
+        // uni-push 2.0 的 notification 在 App 在线时不走 JS receive 回调、不弹通知栏（实测），
+        // 透传必定进 receive，App 端 createMessage 弹本地通知栏并解析 payload 跳转。
+        // 透传内容是一个 JSON 字符串：{title, content, payload}，与 App 端 push.ts 解析约定一致。
         ObjectNode pushMessage = body.putObject("push_message");
-        ObjectNode notification = pushMessage.putObject("notification");
-        notification.put("title", title == null ? "北极星" : title);
-        notification.put("body", content == null ? "" : content);
-        if (StringUtils.hasText(payload)) {
-            notification.put("click_type", "payload");
-            notification.put("payload", payload);
-        } else {
-            notification.put("click_type", "startapp");
-        }
+        ObjectNode message = objectMapper.createObjectNode();
+        message.put("title", title == null ? "北极星" : title);
+        message.put("content", content == null ? "" : content);
+        message.put("payload", payload == null ? "" : payload);
+        pushMessage.put("transmission", message.toString());
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
