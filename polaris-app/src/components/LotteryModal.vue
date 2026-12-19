@@ -13,9 +13,9 @@
           v-for="cell in 9"
           :key="cell"
           class="lt-cell"
-          :class="{ center: cell === 4, active: activeCell === cell }"
+          :class="{ center: cell === 5, active: activeCell === cell }"
         >
-          <template v-if="cell === 4">
+          <template v-if="cell === 5">
             <text class="lt-go" @tap.stop="startDraw">{{ running ? '···' : '抽奖' }}</text>
             <text class="lt-go-cost">-{{ cost }}</text>
           </template>
@@ -45,7 +45,7 @@
         </view>
       </view>
 
-      <view v-if="result" class="lt-result">🎉 恭喜抽中：{{ result.name }}</view>
+      <view v-if="result" class="lt-result">🎉 {{ resultText }}</view>
       <text v-if="remaining <= 0 && !running" class="lt-tip">今日抽奖次数已用完</text>
       <text class="lt-close-btn" @tap.stop="close">关闭</text>
     </view>
@@ -68,8 +68,11 @@ const emit = defineEmits<{
   drawn: [res: { index: number; prize: PrizeVO; remaining: number }]
 }>()
 
-// 九宫格外圈顺时针位置（grid 编号 1-9，中心 5 为按钮）
-const RING = [1, 2, 3, 6, 9, 8, 7, 4]
+// 对齐 PC 端 LotteryView.vue 的九宫格逻辑（grid 编号 1-9，中心 5 为按钮）：
+// - 奖项按行优先落在外圈 8 格（跳过中心），与 PC 端 GRID_POSITIONS=[0,1,2,3,5,6,7,8] 一一对应
+// - 跑马灯沿外圈顺时针高亮，与 PC 端 SPIN_RING=[0,1,2,5,8,7,6,3] 一一对应（仅编号 +1）
+const GRID_POSITIONS = [1, 2, 3, 4, 6, 7, 8, 9]
+const SPIN_RING = [1, 2, 3, 6, 9, 8, 7, 4]
 const running = ref(false)
 const activeCell = ref(-1)
 const rotation = ref(0)
@@ -78,7 +81,7 @@ const timers: ReturnType<typeof setTimeout>[] = []
 
 const cellPrize = computed(() => {
   const map = new Map<number, PrizeVO>()
-  props.prizes.forEach((p, i) => { if (i < RING.length) map.set(RING[i], p) })
+  props.prizes.forEach((p, i) => { if (i < GRID_POSITIONS.length) map.set(GRID_POSITIONS[i], p) })
   return map
 })
 function prizeAtCell(cell: number): PrizeVO | null {
@@ -87,6 +90,14 @@ function prizeAtCell(cell: number): PrizeVO | null {
 function prizeLabel(p: PrizeVO): string {
   return p.prizeType === 'GIFT' ? (p.giftName || p.name) : `+${p.points || 0} 积分`
 }
+/** 与 PC 端 LotteryView 同口径：礼品奖提示去兑换记录查看发放，积分奖展示名称与积分值。 */
+const resultText = computed(() => {
+  const p = result.value
+  if (!p) return ''
+  return p.prizeType === 'GIFT'
+    ? `获得礼品「${p.giftName || p.name}」，可在兑换记录查看发放进度`
+    : `抽中${p.name}${(p.points || 0) > 0 ? `，+${p.points} 积分` : ''}`
+})
 
 const wheelGradient = computed(() => {
   const n = props.prizes.length
@@ -118,21 +129,28 @@ function finish(res: { index: number; prize: PrizeVO; remaining: number }) {
   result.value = res.prize
   running.value = false
   emit('drawn', res)
-  uni.showToast({ title: `抽中：${res.prize?.name || '奖品'}`, icon: 'none' })
+  uni.showToast({ title: resultText.value || `抽中：${res.prize?.name || '奖品'}`, icon: 'none', duration: 2500 })
 }
 
-/** 九宫格跑马灯：沿有效奖项格顺时针循环，减速后停在后端 index 对应的格子。 */
+/** 九宫格跑马灯：对齐 PC 端 playSquare——沿外圈顺时针转≥5圈，缓动减速后精确停在目标奖品格。 */
 function runSquare(target: number, done: () => void) {
   const n = props.prizes.length
   if (!n) { done(); return }
-  const total = n * 3 + target // 至少 3 圈，最后一步落在目标格
+  const targetCell = GRID_POSITIONS[target] ?? GRID_POSITIONS[0]
+  const targetPos = Math.max(0, SPIN_RING.indexOf(targetCell))
+  let steps = 40 - (40 % SPIN_RING.length) + targetPos
+  if (steps <= 40) steps += SPIN_RING.length
   let step = 0
   const tick = () => {
-    activeCell.value = RING[step % n]
-    step++
-    if (step > total) { done(); return }
-    const left = total - step
-    const delay = left > n * 1.5 ? 70 : left > n ? 110 : left > 4 ? 180 : 300
+    activeCell.value = SPIN_RING[step % SPIN_RING.length]
+    if (step >= steps) {
+      activeCell.value = targetCell
+      done()
+      return
+    }
+    const progress = step / steps
+    const delay = 40 + Math.pow(progress, 3) * 360
+    step += 1
     later(tick, delay)
   }
   tick()

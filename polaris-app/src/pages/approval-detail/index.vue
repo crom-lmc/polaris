@@ -94,10 +94,42 @@
     <!-- 底部固定操作栏：审批人可通过/驳回，发起人可在审批中撤回 -->
     <view v-if="footerVisible" class="footer">
       <block v-if="canApprove">
-        <text class="btn ghost" :class="{ disabled: acting }" @tap="onReject">驳回</text>
-        <text class="btn primary" :class="{ disabled: acting }" @tap="onApprove">{{ acting ? '处理中…' : '通过' }}</text>
+        <text v-if="canRejectBtn" class="btn ghost" :class="{ disabled: acting }" @tap="onReject">驳回</text>
+        <text v-if="canApproveBtn" class="btn primary" :class="{ disabled: acting }" @tap="onApprove">{{ acting ? '处理中…' : '通过' }}</text>
       </block>
       <text v-else-if="canWithdraw" class="btn danger" :class="{ disabled: acting }" @tap="onWithdraw">撤回申请</text>
+    </view>
+
+    <!-- 通过/驳回自定义弹层：常用意见快捷选用 + 意见输入 -->
+    <view v-if="actionOpen" class="act-mask" @tap.self="actionOpen = false">
+      <view class="act-panel">
+        <view class="act-title">{{ actionPass ? '通过审批' : '驳回审批' }}</view>
+        <view class="act-opinions">
+          <view class="act-hint-row">
+            <text class="act-hint">常用意见（点击填入）</text>
+            <text v-if="canManageOpinion" class="act-manage" @tap="goManageOpinion">管理 ›</text>
+          </view>
+          <view class="act-chips">
+            <text
+              v-for="o in (actionPass ? approveOpinions : rejectOpinions)"
+              :key="o.id"
+              class="act-chip"
+              @tap="pickOpinion(o.content)"
+            >{{ o.content }}</text>
+            <text v-if="!(actionPass ? approveOpinions : rejectOpinions).length" class="act-empty">暂无常用意见</text>
+          </view>
+        </view>
+        <textarea
+          v-model="actionNote"
+          class="act-textarea"
+          :placeholder="actionPass ? '审批意见（可选）' : '请填写驳回原因'"
+          maxlength="500"
+        />
+        <view class="act-actions">
+          <text class="act-btn cancel" @tap="actionOpen = false">取消</text>
+          <text class="act-btn ok" :class="{ disabled: acting }" @tap="confirmAction">{{ acting ? '处理中…' : '确认' }}</text>
+        </view>
+      </view>
     </view>
   </view>
 </template>
@@ -113,7 +145,9 @@ import {
   approveApprovalTask,
   fetchApprovalContext,
   fetchApprovalDetail,
+  fetchApprovalOpinions,
   withdrawApproval,
+  type ApprovalOpinion,
   type ApprovalContext,
   type ApprovalInstance,
   type ApprovalPageField,
@@ -138,6 +172,16 @@ import {
   type ValueRow,
 } from '@/services/approval-render'
 import { emit, EV_APPROVAL_CHANGED } from '@/shared/bus'
+import { initElementAccess, isElementVisible } from '@/core/authz/element-access'
+
+// 按钮级权限预留：默认全放行，后续服务端下发权限码即可控制显隐，无需改模板结构
+const canApproveBtn = computed(() => isElementVisible('approval:todo:approve'))
+const canRejectBtn = computed(() => isElementVisible('approval:todo:reject'))
+const canManageOpinion = computed(() => isElementVisible('approval:opinion:manage'))
+function goManageOpinion() {
+  actionOpen.value = false
+  uni.navigateTo({ url: '/pages/opinion-config/index' })
+}
 
 const instanceId = ref('')
 const detail = ref<ApprovalInstance | null>(null)
@@ -146,6 +190,7 @@ const loading = ref(false)
 const error = ref('')
 
 onLoad((options) => {
+  initElementAccess()
   instanceId.value = (options?.id as string) || ''
   load()
 })
@@ -304,31 +349,47 @@ function onWithdraw() {
   })
 }
 
-/** 通过 / 驳回：需审批意见时弹窗输入，驳回必须填意见 */
+/** 通过 / 驳回：自定义弹层，可快捷选常用意见，驳回必须填意见 */
+const actionOpen = ref(false)
+const actionPass = ref(true)
+const actionNote = ref('')
+const approveOpinions = ref<ApprovalOpinion[]>([])
+const rejectOpinions = ref<ApprovalOpinion[]>([])
+
 function onApproveAction(pass: boolean) {
-  const taskId = detail.value?.myTaskId
-  if (acting.value || !taskId) return
-  uni.showModal({
-    title: pass ? '通过审批' : '驳回审批',
-    editable: true,
-    placeholderText: pass ? '审批意见（可选）' : '请填写驳回原因',
-    success: (res) => {
-      if (!res.confirm) return
-      const note = (res.content || '').trim()
-      if (!pass && !note) {
-        uni.showToast({ title: '驳回需填写原因', icon: 'none' })
-        return
-      }
-      acting.value = true
-      void approveApprovalTask(taskId, pass, note).then(() => {
-        emit(EV_APPROVAL_CHANGED, instanceId.value)
-        uni.showToast({ title: pass ? '已通过' : '已驳回', icon: 'none' })
-        setTimeout(() => uni.navigateBack(), 600)
-      }).catch((e) => {
-        uni.showToast({ title: (e as Error)?.message || '操作失败', icon: 'none' })
-      }).finally(() => { acting.value = false })
-    },
+  if (acting.value || !detail.value?.myTaskId) return
+  actionPass.value = pass
+  actionNote.value = ''
+  actionOpen.value = true
+  // 拉常用意见（按当前单业务类型定位应用），失败不影响手工输入
+  void Promise.all([
+    fetchApprovalOpinions('APPROVE', detail.value?.bizType).catch(() => []),
+    fetchApprovalOpinions('REJECT', detail.value?.bizType).catch(() => []),
+  ]).then(([a, r]) => {
+    approveOpinions.value = a
+    rejectOpinions.value = r
   })
+}
+function pickOpinion(text: string) {
+  actionNote.value = actionNote.value ? `${actionNote.value}；${text}` : text
+}
+function confirmAction() {
+  const taskId = detail.value?.myTaskId
+  if (!taskId || acting.value) return
+  const note = actionNote.value.trim()
+  if (!actionPass.value && !note) {
+    uni.showToast({ title: '驳回需填写原因', icon: 'none' })
+    return
+  }
+  acting.value = true
+  void approveApprovalTask(taskId, actionPass.value, note).then(() => {
+    actionOpen.value = false
+    emit(EV_APPROVAL_CHANGED, instanceId.value)
+    uni.showToast({ title: actionPass.value ? '已通过' : '已驳回', icon: 'none' })
+    setTimeout(() => uni.navigateBack(), 600)
+  }).catch((e) => {
+    uni.showToast({ title: (e as Error)?.message || '操作失败', icon: 'none' })
+  }).finally(() => { acting.value = false })
 }
 function onApprove() { onApproveAction(true) }
 function onReject() { onApproveAction(false) }
@@ -414,4 +475,20 @@ onBackPress((options) => handlePageBackPress(options.from))
 .btn.ghost { background:var(--bg-card); color:#cf1322; border:2rpx solid #cf1322; }
 .btn.danger { background:#cf1322; }
 .btn.disabled { opacity: 0.6; }
+
+.act-mask { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:300; display:flex; align-items:center; justify-content:center; }
+.act-panel { width:600rpx; background:var(--bg-card); border-radius:24rpx; padding:32rpx; }
+.act-title { font-size:30rpx; font-weight:600; color:var(--text-1); text-align:center; margin-bottom:24rpx; }
+.act-hint { font-size:23rpx; color:var(--text-5); }
+.act-hint-row { display:flex; align-items:center; justify-content:space-between; }
+.act-manage { font-size:23rpx; color:var(--primary, #2f54eb); padding-left:16rpx; }
+.act-chips { display:flex; flex-wrap:wrap; gap:12rpx; margin:14rpx 0 20rpx; }
+.act-chip { font-size:23rpx; color:#2f54eb; background:var(--tint-brand); padding:10rpx 20rpx; border-radius:24rpx; }
+.act-empty { font-size:23rpx; color:var(--text-5); }
+.act-textarea { width:100%; box-sizing:border-box; height:160rpx; padding:18rpx 20rpx; background:var(--bg-soft); border:1rpx solid var(--line); border-radius:12rpx; font-size:25rpx; color:var(--text-1); }
+.act-actions { display:flex; justify-content:flex-end; gap:20rpx; margin-top:24rpx; }
+.act-btn { padding:16rpx 48rpx; font-size:26rpx; border-radius:36rpx; }
+.act-btn.cancel { color:var(--text-2); background:var(--bg-soft); }
+.act-btn.ok { color:#fff; background:#2f54eb; }
+.act-btn.disabled { opacity:0.6; }
 </style>

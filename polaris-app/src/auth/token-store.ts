@@ -18,6 +18,10 @@ export interface JwtClaims {
   app?: string
   /** 客户端来源：web / app */
   ct?: string
+  /** 登录账号（服务端签发） */
+  uname?: string
+  /** 昵称 / 姓名（服务端签发） */
+  nick?: string
   sid?: string
   jti?: string
   apps?: string[]

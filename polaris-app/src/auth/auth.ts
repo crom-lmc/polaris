@@ -7,6 +7,7 @@
  * 后端契约：/login 与 /email/* 返回 R<TokenResponse>；/token 与 /scope-exchange 为裸 OAuth2 JSON。
  */
 import { config } from '@/config'
+import { clearCachedProfile } from '@/services/account-profile'
 import { formBody, request, withQuery, ApiError } from '@/core/network/http'
 import { challengeS256, generateState, generateVerifier } from './pkce'
 import {
@@ -268,4 +269,5 @@ export function getAccountAvatar(): string {
 /** 退出：清本地全部令牌（服务端会话作废由认证域统一处理，本期 App 侧 best effort） */
 export function logout(): void {
   tokenStore.clearAll()
+  clearCachedProfile()
 }

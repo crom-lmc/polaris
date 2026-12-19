@@ -28,6 +28,30 @@
       </view>
     </view>
 
+    <view v-if="canApprovalConfig" class="section">
+      <text class="section-head">审批配置</text>
+      <view class="card">
+        <view v-if="canDelegateView" class="row" @tap="openDelegateConfig">
+          <view class="row-left">
+            <view class="row-icon" style="background:#2f54eb">
+              <image class="row-icon-img" :src="iconUri('delegate')" mode="aspectFit" />
+            </view>
+            <text class="row-label">{{ elementName('approval:delegate:view', '转签配置') }}</text>
+          </view>
+          <text class="row-arrow">›</text>
+        </view>
+        <view v-if="canOpinionView" class="row" @tap="openOpinionConfig">
+          <view class="row-left">
+            <view class="row-icon" style="background:#13a8a8">
+              <image class="row-icon-img" :src="iconUri('opinion')" mode="aspectFit" />
+            </view>
+            <text class="row-label">{{ elementName('approval:opinion:view', '常用审批语') }}</text>
+          </view>
+          <text class="row-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
     <view class="section">
       <text class="section-head">考勤</text>
       <view class="card">
@@ -38,7 +62,7 @@
             </view>
             <view class="row-text">
               <text class="row-label">自动打卡</text>
-              <text class="row-desc">到打卡范围内自动完成上下班打卡（仅范围内生效）</text>
+              <text class="row-desc">打卡范围内自动完成上下班打卡</text>
             </view>
           </view>
           <view class="switch" :class="{ on: autoPunchEnabled }"><view class="switch-knob" /></view>
@@ -178,7 +202,14 @@ import { readAutoPunchEnabled, saveAutoPunchEnabled } from '@/services/auto-punc
 import { isBiometricAvailable } from '@/core/security/biometrics'
 import { invalidateCache } from '@/core/network/api-client'
 import { iconUri } from '@/services/icons'
+import { elementName, isElementVisible } from '@/core/authz/element-access'
 import AppNavbar from '@/components/AppNavbar.vue'
+
+const canDelegateView = computed(() => isElementVisible('approval:delegate:view'))
+const canOpinionView = computed(() => isElementVisible('approval:opinion:view'))
+const canApprovalConfig = computed(() => canDelegateView.value || canOpinionView.value)
+function openDelegateConfig() { uni.navigateTo({ url: '/pages/delegate-config/index' }) }
+function openOpinionConfig() { uni.navigateTo({ url: '/pages/opinion-config/index' }) }
 
 type ThemeOption = { value: ThemeMode; label: string; mark: string; desc: string }
 const themeOptions: ThemeOption[] = [

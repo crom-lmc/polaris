@@ -7,6 +7,7 @@ import { readBiometricEnabled } from '@/services/security-prefs'
 import { tryAutoPunch } from '@/services/auto-punch'
 import { initPush, refreshPushBinding } from '@/services/push'
 import { initTheme, applyPageChrome } from '@/services/theme'
+import { initElementAccess } from '@/core/authz/element-access'
 
 /** setNavigationBarColor 只对当前页生效：每次路由切换后重新同步导航栏/窗口背景。
  *  App 与 H5 均注册；H5 上这些原生 API 为 no-op，不影响页面内部 CSS 变量方案。 */
@@ -36,6 +37,7 @@ function handleScheme(url: string) {
 
 onLaunch(() => {
   initTheme()
+  initElementAccess()
   installRouteThemeSync()
   // 系统通知：初始化 uni-push（取 clientId 上报绑定 + 监听通知点击深链）
   initPush()

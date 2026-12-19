@@ -429,6 +429,25 @@ export async function fetchApprovalContext(instanceId: string): Promise<Approval
   })
 }
 
+/** 常用审批意见：通过/驳回弹窗快捷选用（返回体是 R 壳里的 data 数组） */
+export interface ApprovalOpinion {
+  id: string
+  groupType: 'APPROVE' | 'REJECT'
+  appCode?: string | null
+  content: string
+  sort?: number
+}
+
+export async function fetchApprovalOpinions(groupType: 'APPROVE' | 'REJECT', bizType?: string): Promise<ApprovalOpinion[]> {
+  const res = await apiRequest<{ data?: ApprovalOpinion[] } | ApprovalOpinion[]>({
+    appCode: APP_CODE.account,
+    url: withQuery('/api/accounts/approvals/opinions', { groupType, bizType }),
+    offline: false,
+  })
+  if (Array.isArray(res)) return res
+  return res?.data || []
+}
+
 /** 发起人撤回在途审批：各业务域的终审回调负责同步本地单据状态。 */
 export async function withdrawApproval(instanceId: string): Promise<void> {
   await apiRequest({
@@ -2325,4 +2344,99 @@ export function toggleWikiLike(id: string): Promise<boolean> {
 export function wikiCategoryText(category: string | undefined, options: DictOption[]): string {
   if (!category) return '-'
   return options.find((o) => o.value === category)?.label || category
+}
+
+// ---------------------------------------------------------------------------
+// 审批配置：转签 + 常用审批语（App 管理端，走 settings admin 接口，静默换 settings 票）
+// ---------------------------------------------------------------------------
+
+/** 转签配置（对应 settings ApprDelegate） */
+export interface ApprDelegateConfig {
+  id?: string
+  ownerId: string
+  ownerName?: string
+  delegateId: string
+  delegateName?: string
+  appCode?: string | null
+  bizType?: string | null
+  startTime: string
+  endTime: string
+  enabled?: number
+  remark?: string
+  createdAt?: string
+}
+
+/** 审批配置权限码 */
+export const APPROVAL_CFG_PERM = {
+  delegateView: 'approval:delegate:view',
+  delegateManage: 'approval:delegate:manage',
+  opinionView: 'approval:opinion:view',
+  opinionManage: 'approval:opinion:manage',
+} as const
+
+function cfgList<T>(raw: unknown): T[] {
+  if (Array.isArray(raw)) return raw as T[]
+  const box = raw as { data?: T[] } | null
+  return box?.data || []
+}
+
+/** 启用中的应用清单（归属应用下拉用） */
+export interface AppBrief { code: string; name: string }
+export async function fetchApprovalApps(): Promise<AppBrief[]> {
+  const raw = await apiRequest<unknown>({ appCode: APP_CODE.settings, url: '/api/settings/approval/apps', offline: false })
+  return cfgList<AppBrief>(raw)
+}
+
+/** 审批类型（场景注册表投影）：bizType 编码 + bizName 名称 + appCode 归属应用 */
+export interface ApprovalBizType { bizType: string; bizName: string; appCode?: string | null }
+export async function fetchApprovalBizTypes(): Promise<ApprovalBizType[]> {
+  const raw = await apiRequest<unknown>({ appCode: APP_CODE.settings, url: '/api/settings/approval/biz-types', offline: false })
+  return cfgList<ApprovalBizType>(raw)
+}
+
+/** 转签配置列表 */
+export async function fetchDelegates(): Promise<ApprDelegateConfig[]> {
+  const raw = await apiRequest<unknown>({ appCode: APP_CODE.settings, url: '/api/settings/approval/delegates', offline: false })
+  return cfgList<ApprDelegateConfig>(raw).map((d) => ({ ...d, id: String(d.id) }))
+}
+
+/** 新增/编辑转签；同维度时段重叠后端拒绝（8218） */
+export async function saveDelegateConfig(body: ApprDelegateConfig): Promise<string> {
+  const res = await apiRequest<unknown>({
+    appCode: APP_CODE.settings, url: '/api/settings/approval/delegates', method: 'POST',
+    data: { ...body }, offline: false,
+  })
+  return typeof res === 'string' ? res : String((res as { data?: unknown })?.data || '')
+}
+
+export async function deleteDelegateConfig(id: string): Promise<void> {
+  await apiRequest({ appCode: APP_CODE.settings, url: `/api/settings/approval/delegates/${id}`, method: 'DELETE', offline: false })
+}
+
+/** 常用审批语（对应 settings ApprovalOpinion） */
+export interface ApprovalOpinionConfig {
+  id?: string
+  groupType: 'APPROVE' | 'REJECT'
+  appCode?: string | null
+  content: string
+  sort?: number
+  enabled?: number
+}
+
+/** 常用审批语列表（管理端全量） */
+export async function fetchOpinions(): Promise<ApprovalOpinionConfig[]> {
+  const raw = await apiRequest<unknown>({ appCode: APP_CODE.settings, url: '/api/settings/approval/opinions', offline: false })
+  return cfgList<ApprovalOpinionConfig>(raw).map((o) => ({ ...o, id: String(o.id) }))
+}
+
+export async function saveOpinionConfig(body: ApprovalOpinionConfig): Promise<string> {
+  const res = await apiRequest<unknown>({
+    appCode: APP_CODE.settings, url: '/api/settings/approval/opinions', method: 'POST',
+    data: { ...body }, offline: false,
+  })
+  return typeof res === 'string' ? res : String((res as { data?: unknown })?.data || '')
+}
+
+export async function deleteOpinionConfig(id: string): Promise<void> {
+  await apiRequest({ appCode: APP_CODE.settings, url: `/api/settings/approval/opinions/${id}`, method: 'DELETE', offline: false })
 }

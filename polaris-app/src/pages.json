@@ -97,6 +97,24 @@
       }
     },
     {
+      "path": "pages/delegate-config/index",
+      "style": {
+        "navigationBarTitleText": "转签配置"
+      }
+    },
+    {
+      "path": "pages/opinion-config/index",
+      "style": {
+        "navigationBarTitleText": "常用审批语"
+      }
+    },
+    {
+      "path": "pages/person-picker/index",
+      "style": {
+        "navigationBarTitleText": "选择人员"
+      }
+    },
+    {
       "path": "pages/common-apps/index",
       "style": {
         "navigationBarTitleText": "常用应用"
@@ -154,6 +172,12 @@
       "path": "pages/forum-me/index",
       "style": {
         "navigationBarTitleText": "我的社区"
+      }
+    },
+    {
+      "path": "pages/forum-profile-edit/index",
+      "style": {
+        "navigationBarTitleText": "个人资料"
       }
     },
     {

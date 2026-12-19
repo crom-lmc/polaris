@@ -61,23 +61,6 @@
         </view>
       </view>
 
-      <!-- 资料编辑弹层 -->
-      <view v-if="editOpen" class="fme-mask" @tap.self="editOpen = false">
-        <view class="fme-dialog">
-          <view class="fme-dialog-head">编辑资料</view>
-          <view class="fme-dialog-body">
-            <view class="fme-field-label">昵称</view>
-            <input v-model="editForm.nickname" class="fme-field-input" maxlength="30" placeholder="你的昵称" />
-            <view class="fme-field-label">个人简介</view>
-            <textarea v-model="editForm.bio" class="fme-field-textarea" maxlength="200" placeholder="介绍一下自己" />
-            <view class="fme-field-label">所在地</view>
-            <input v-model="editForm.location" class="fme-field-input" maxlength="30" placeholder="城市" />
-            <view class="fme-field-label">个人主页</view>
-            <input v-model="editForm.website" class="fme-field-input" placeholder="https://" />
-            <text class="fme-btn primary block" @tap="saveProfile">{{ savingProfile ? '保存中…' : '保存' }}</text>
-          </view>
-        </view>
-      </view>
     </view>
   </view>
 </template>
@@ -93,7 +76,7 @@ import { iconUri } from '@/services/icons'
 import { fetchCurrentAccount } from '@/services/business-api'
 import {
   fetchForumMe, fetchForumPointsSummary, forumCheckin, fetchForumLevelRoute,
-  updateForumProfile, fetchForumProfile, forumAssetUrl,
+  forumAssetUrl,
   type MemberVO, type LevelRouteVO,
 } from '@/services/forum-api'
 
@@ -157,36 +140,8 @@ async function doCheckin() {
   }
 }
 
-const editOpen = ref(false)
-const savingProfile = ref(false)
-const editForm = ref({ nickname: '', bio: '', location: '', website: '' })
-
-async function goProfileEdit() {
-  try {
-    const p = await fetchForumProfile()
-    editForm.value = {
-      nickname: p.nickname || p.displayName || p.name || '',
-      bio: p.bio || '', location: p.location || '', website: p.website || '',
-    }
-    editOpen.value = true
-  } catch (e) {
-    uni.showToast({ title: (e as Error)?.message || '资料加载失败', icon: 'none' })
-  }
-}
-
-async function saveProfile() {
-  if (savingProfile.value) return
-  savingProfile.value = true
-  try {
-    const updated = await updateForumProfile({ ...editForm.value })
-    member.value = { ...(member.value || {} as MemberVO), ...updated }
-    editOpen.value = false
-    uni.showToast({ title: '已保存', icon: 'success' })
-  } catch (e) {
-    uni.showToast({ title: (e as Error)?.message || '保存失败', icon: 'none' })
-  } finally {
-    savingProfile.value = false
-  }
+function goProfileEdit() {
+  uni.navigateTo({ url: '/pages/forum-profile-edit/index' })
 }
 
 onShow(() => { void loadProfile() })
@@ -227,12 +182,4 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fme-grid-icon { font-size:46rpx; }
 .fme-grid-label { font-size:22rpx; color:var(--text-2); }
 .fme-grid-badge { position:absolute; top:10rpx; right:36rpx; font-size:18rpx; color:#fff; background:var(--danger); border-radius:12rpx; padding:2rpx 8rpx; }
-.fme-mask { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:200; display:flex; align-items:center; justify-content:center; }
-.fme-dialog { width:620rpx; background:var(--bg-card); border-radius:24rpx; overflow:hidden; }
-.fme-dialog-head { font-size:30rpx; font-weight:600; padding:28rpx; text-align:center; border-bottom:1rpx solid var(--line); }
-.fme-dialog-body { padding:24rpx; }
-.fme-field-label { font-size:23rpx; color:var(--text-3); margin:16rpx 0 8rpx; }
-.fme-field-input { width:100%; box-sizing:border-box; height:76rpx; padding:0 20rpx; background:var(--bg-soft); border:1rpx solid var(--line); border-radius:12rpx; font-size:25rpx; color:var(--text-1); }
-.fme-field-textarea { width:100%; box-sizing:border-box; height:140rpx; padding:18rpx 20rpx; background:var(--bg-soft); border:1rpx solid var(--line); border-radius:12rpx; font-size:25rpx; color:var(--text-1); }
-.fme-btn.primary.block { display:block; text-align:center; margin-top:24rpx; }
 </style>

@@ -7,7 +7,7 @@
       <view class="glow glow-b"></view>
       <view class="hero-inner">
         <view class="avatar-wrap">
-          <AppAvatar class="avatar" :avatar-url="profile.avatarUrl" :seed="accountId || profile.name || '北'" :size="112" />
+          <AppAvatar class="avatar" :avatar-url="avatarUrl" :seed="accountId || profile.name || '北'" :size="112" />
           <view class="avatar-dot"></view>
         </view>
         <view class="hero-meta">
@@ -57,6 +57,7 @@ import { handleTabBarBackPress } from '@/core/back-exit'
 import { getTokenClaims, logout } from '@/auth/auth'
 import { unbindPush } from '@/services/push'
 import { fetchCurrentAccount } from '@/services/business-api'
+import { readCachedProfile, saveCachedProfile } from '@/services/account-profile'
 import { iconUri } from '@/services/icons'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
@@ -81,9 +82,29 @@ const featureRows: FeatureRow[] = [
 ]
 
 /** 令牌声明：sub 为账号 ID，app 为应用编码，ct 为来源，均为服务端签发字段。 */
-const claims = ref<Record<string, unknown>>({})
-/** 账号中心返回的姓名 / 登录账号，失败时回退到令牌 sub */
-const profile = ref<{ name: string; username: string; avatarUrl: string }>({ name: '', username: '', avatarUrl: '' })
+const claims = ref<Record<string, unknown>>((getTokenClaims() as Record<string, unknown>) || {})
+const accountId = computed(() => {
+  const sub = claims.value.sub
+  return typeof sub === 'string' && sub ? sub : ''
+})
+
+/**
+ * 首屏同步取资料，杜绝首进「我的」时先闪一下 seed 卡通头像和「用户 xxxx/账号 xxxx」假文案。
+ * 数据源优先级：本地缓存（改过资料后的最新值） > 令牌 claim（nick/uname/avatar，登录即签发） > 空。
+ * 令牌 claim 是同步可解码的，首次进入无缓存也能拿到真实昵称/账号/头像，零闪烁。
+ */
+const cached = readCachedProfile(accountId.value)
+const claimName = typeof claims.value.nick === 'string' ? claims.value.nick : ''
+const claimAccount = typeof claims.value.uname === 'string' ? claims.value.uname : ''
+const claimAvatar = typeof claims.value.avatar === 'string' ? claims.value.avatar : ''
+const profile = ref<{ name: string; username: string; avatarUrl: string }>({
+  name: cached?.name || claimName,
+  username: cached?.username || claimAccount,
+  avatarUrl: cached?.avatarUrl || claimAvatar,
+})
+/** 是否已拿到真实资料：缓存命中或令牌含昵称即视为就绪，未就绪时留空文案不展示假账号 */
+const profileReady = ref(!!cached || !!claimName)
+const avatarUrl = computed(() => profile.value.avatarUrl)
 
 // tabBar 栈底页：物理返回键首次提示、再按退出，避免直接退到桌面
 onBackPress((options) => handleTabBarBackPress(options.from))
@@ -94,25 +115,20 @@ onShow(() => {
   claims.value = (getTokenClaims() as Record<string, unknown>) || {}
   void fetchCurrentAccount()
     .then((me) => {
-      profile.value = {
+      const next = {
         name: me.nickname || '',
         username: me.username || '',
         avatarUrl: me.avatarUrl || '',
       }
+      profile.value = next
+      profileReady.value = true
+      saveCachedProfile(accountId.value, next)
     })
-    .catch(() => { /* 账号信息拿不到时保留令牌兜底展示 */ })
+    .catch(() => { profileReady.value = true })
 })
 
-const accountId = computed(() => {
-  const sub = claims.value.sub
-  return typeof sub === 'string' && sub ? sub : ''
-})
-const displayName = computed(() => profile.value.name || (accountId.value ? `用户 ${shortId(accountId.value)}` : '北极星用户'))
-const accountText = computed(() => profile.value.username || (accountId.value ? `账号 ${accountId.value}` : '已登录'))
-
-function shortId(id: string): string {
-  return id.length > 8 ? `${id.slice(0, 4)}…${id.slice(-4)}` : id
-}
+const displayName = computed(() => profile.value.name || (profileReady.value ? '北极星用户' : ''))
+const accountText = computed(() => profile.value.username || (profileReady.value ? '已登录' : ''))
 
 function onAction(key: ActionKey) {
   if (key === 'settings') {
