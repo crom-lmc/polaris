@@ -5,22 +5,19 @@
         <div class="panel-head ft-head">
           <span>
             App 版本
-            <span class="muted head-sub">· 仅「生效」版本推送给 App 开屏强制更新，历史版本可追溯</span>
+            <span class="muted head-sub">· 上传后为草稿，点击「上线」才推送给 App 开屏强制更新；同一时间仅一个上线版本</span>
           </span>
           <a-space :size="8">
             <a-button @click="load">刷新</a-button>
             <a-button v-if="canManage" type="primary" @click="openUpload">
-              {{ store.permName('settings:appversion:manage', '发布新版本') }}
-            </a-button>
-            <a-button v-if="canManage && hasActive" danger @click="confirmClear">
-              {{ store.permName('settings:appversion:manage', '清空版本') }}
+              {{ store.permName('settings:appversion:manage', '上传新版本') }}
             </a-button>
           </a-space>
         </div>
 
         <div class="panel-body table-body version-scroll ft-table" v-top-scrollbar
              :class="{ 'empty-fill': !loading && !rows.length }"
-             style="--ft-min-width: 960px">
+             style="--ft-min-width: 1120px">
           <a-table
             :columns="columns"
             :data-source="rows"
@@ -31,20 +28,23 @@
             :class="{ 'tbl-empty-mode': !loading && !rows.length }"
           >
             <template #emptyText>
-              <div class="tbl-empty"><a-empty v-if="!loading" description="尚未发布 App 版本，开屏检测将直接放行" /></div>
+              <div class="tbl-empty"><a-empty v-if="!loading" description="尚未上传 App 版本，开屏检测将直接放行" /></div>
             </template>
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'version'">
                 <span class="version-name">{{ record.versionName || '-' }}</span>
                 <span v-if="record.active === 1" class="active-tag">生效</span>
               </template>
+              <template v-else-if="column.key === 'status'">
+                <a-tag :color="statusColor(record.status)">{{ statusText(record.status) }}</a-tag>
+              </template>
               <template v-else-if="column.key === 'versionCode'">{{ record.versionCode }}</template>
               <template v-else-if="column.key === 'apk'">
                 <a-tooltip :title="record.apkName">
                   <span class="cell-ellipsis apk-name">{{ record.apkName || '-' }}</span>
                 </a-tooltip>
-                <span class="cell-sub">{{ formatSize(record.apkSize) }}</span>
               </template>
+              <template v-else-if="column.key === 'apkSize'">{{ formatSize(record.apkSize) }}</template>
               <template v-else-if="column.key === 'uploader'">{{ record.uploaderName || '-' }}</template>
               <template v-else-if="column.key === 'createdAt'">{{ formatTime(record.createdAt || record.updatedAt) }}</template>
               <template v-else-if="column.key === 'changeLog'">
@@ -54,9 +54,12 @@
                 <span v-else class="muted">-</span>
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-space :size="10">
-                  <a v-if="record.active === 1 && record.downloadUrl" :href="record.downloadUrl" target="_blank">下载</a>
-                  <span v-else class="muted">-</span>
+                <a-space :size="10" class="action-links">
+                  <a v-if="canLaunch && record.status !== 'ONLINE'" @click="confirmLaunch(record)">
+                    {{ store.permName('settings:appversion:launch', '上线') }}
+                  </a>
+                  <a v-if="record.status === 'ONLINE' && record.downloadUrl" :href="record.downloadUrl" target="_blank">下载</a>
+                  <span v-if="!canLaunch && record.status !== 'ONLINE'" class="muted">-</span>
                 </a-space>
               </template>
             </template>
@@ -81,7 +84,7 @@
 
     <a-modal
       v-model:open="uploadOpen"
-      title="发布新版本"
+      title="上传新版本（草稿）"
       :width="520"
       :confirm-loading="saving"
       centered
@@ -97,7 +100,9 @@
         <a-form-item label="更新说明" name="changeLog">
           <a-textarea v-model:value="form.changeLog" :rows="4" placeholder="展示在 App 强制更新弹窗" />
         </a-form-item>
-        <a-form-item label="APK 文件" name="apkFile" :rules="[{ required: true, message: '请选择 APK 文件' }]">
+        <!-- 用 submitUpload 里的 apkFile 手动校验兜底，不走 form 的 name 校验：
+             apkFile 是独立 ref，不在 form model 里，配 name+required 会导致选了文件也校验失败 -->
+        <a-form-item label="APK 文件">
           <input ref="fileInput" type="file" accept=".apk" class="apk-input" @change="onFileChange" />
         </a-form-item>
       </a-form>
@@ -111,8 +116,8 @@ import { Modal, message } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
 
 import {
-  clearAppVersion,
   fetchAppVersionPage,
+  launchAppVersion,
   uploadAppVersion,
   type AppVersionInfo,
 } from '@/api/settings'
@@ -120,6 +125,7 @@ import { useUserStore } from '@/stores/user'
 
 const store = useUserStore()
 const canManage = computed(() => store.can('settings:appversion:manage'))
+const canLaunch = computed(() => store.can('settings:appversion:launch'))
 
 const loading = ref(false)
 const saving = ref(false)
@@ -127,16 +133,29 @@ const rows = ref<AppVersionInfo[]>([])
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(20)
-const hasActive = computed(() => rows.value.some((r) => r.active === 1))
+
+const statusMap: Record<string, { text: string; color: string }> = {
+  DRAFT: { text: '草稿', color: 'default' },
+  ONLINE: { text: '已上线', color: 'green' },
+  OFFLINE: { text: '已下线', color: 'red' },
+}
+function statusText(s?: AppVersionInfo['status']): string {
+  return statusMap[s || 'DRAFT']?.text || s || '-'
+}
+function statusColor(s?: AppVersionInfo['status']): string {
+  return statusMap[s || 'DRAFT']?.color || 'default'
+}
 
 const columns = [
   { title: '版本号', key: 'version', dataIndex: 'versionName', width: 140 },
   { title: '构建号', key: 'versionCode', dataIndex: 'versionCode', width: 90 },
-  { title: '安装包', key: 'apk', width: 180 },
+  { title: '状态', key: 'status', width: 100 },
+  { title: '应用名', key: 'apk', dataIndex: 'apkName', width: 160 },
+  { title: '安装包大小', key: 'apkSize', dataIndex: 'apkSize', width: 110 },
   { title: '上传人', key: 'uploader', dataIndex: 'uploaderName', width: 110 },
   { title: '发布时间', key: 'createdAt', width: 160 },
   { title: '更新说明', key: 'changeLog' },
-  { title: '操作', key: 'action', width: 90 },
+  { title: '操作', key: 'action', width: 110, class: 'action-col' },
 ]
 
 const uploadOpen = ref(false)
@@ -173,7 +192,8 @@ function onPageSizeChange() {
 }
 
 function openUpload() {
-  const active = rows.value.find((r) => r.active === 1)
+  // 以当前上线版本为基线预填（草稿不作为基线，避免版本号倒退被后端拒绝）
+  const active = rows.value.find((r) => r.status === 'ONLINE' || r.active === 1)
   form.versionName = active?.versionName || ''
   form.versionCode = active ? active.versionCode + 1 : undefined
   form.changeLog = ''
@@ -207,8 +227,8 @@ async function submitUpload() {
     data.append('apk', file, file.name)
     await uploadAppVersion(data)
     uploadOpen.value = false
-    message.success('已发布，所有用户开屏将强制更新到此版本')
-    // 发布后回到第一页，确保新版本（最新）可见
+    message.success('已上传为草稿，点击操作列「上线」后才会推送给 App')
+    // 上传后回到第一页，确保新草稿（最新）可见
     pageNum.value = 1
     await load()
   } finally {
@@ -216,15 +236,14 @@ async function submitUpload() {
   }
 }
 
-function confirmClear() {
+function confirmLaunch(record: AppVersionInfo) {
   Modal.confirm({
-    title: '清空当前生效版本？',
-    content: '清空后所有用户开屏不再提示更新，作为 APK 出问题时紧急回滚开关；该版本会归档为历史。',
-    okType: 'danger',
+    title: `上线版本 ${record.versionName}？`,
+    content: '上线后所有用户开屏将强制更新到此版本，当前已上线版本会自动转为已下线。',
     centered: true,
     onOk: async () => {
-      await clearAppVersion()
-      message.success('已清空版本')
+      await launchAppVersion(record.id)
+      message.success('已上线，所有用户开屏将强制更新到此版本')
       await load()
     },
   })
@@ -276,9 +295,12 @@ onMounted(load)
   border-radius: 10px;
 }
 .head-sub { font-weight: 400; }
+.action-links { flex-wrap: nowrap; }
+.action-links > * { flex: 0 0 auto; white-space: nowrap; }
+.version-scroll :deep(.action-col) { white-space: nowrap; }
 .cell-ellipsis { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-.cell-sub { display: block; color: var(--text-2b, #999); font-size: 12px; }
-.version-scroll :deep(.ant-table-cell .cell-ellipsis) { max-width: 160px; }
+/* 应用名列固定 160px，文字限 150px；更新说明列自适应占满剩余宽度，不锁 150px */
+.version-scroll :deep(.ant-table-cell .apk-name) { max-width: 150px; }
 .table-pagination {
   flex: 0 0 auto;
   display: flex;

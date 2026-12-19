@@ -277,6 +277,8 @@ export function deleteBizItem(type: string, id: string) {
 export interface AppVersionInfo {
   id: string
   active?: number
+  /** DRAFT=草稿 / ONLINE=已上线 / OFFLINE=已下线 */
+  status?: 'DRAFT' | 'ONLINE' | 'OFFLINE'
   versionName: string
   versionCode: number
   changeLog?: string
@@ -307,14 +309,14 @@ export function fetchAppVersionPage(page: number, size: number) {
   return request.get<never, AppVersionPage>('/api/settings/app/version/list', { params: { current: page, size } })
 }
 
-/** 上传 APK 覆盖当前版本（上传即对所有 App 生效）。 */
+/** 上传 APK 存为草稿，不自动上线，也不影响当前上线版本。 */
 export function uploadAppVersion(form: FormData) {
   return request.post<never, AppVersionInfo>('/api/settings/app/version', form)
 }
 
-/** 清空当前版本：紧急回滚开关，App 将不再提示更新。 */
-export function clearAppVersion() {
-  return request.delete<never, void>('/api/settings/app/version')
+/** 上线指定版本：原上线版本自动转为已下线。 */
+export function launchAppVersion(id: string) {
+  return request.post<never, AppVersionInfo>(`/api/settings/app/version/${encodeURIComponent(id)}/launch`)
 }
 
 /** 当前账号可访问应用里指定编码的应用名（供布局标题用；取不到返回空串由调用方回退） */
