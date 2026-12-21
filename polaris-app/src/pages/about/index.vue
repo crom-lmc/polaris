@@ -25,11 +25,8 @@
     <AppUpdateModal
       :visible="showUpdate"
       :info="updateInfo"
-      :downloading="downloading"
-      :progress="progress"
-      :error="updateError"
       force
-      @install="doInstall"
+      @install="doUpdate"
       @quit="quitApp"
     />
   </view>
@@ -43,16 +40,13 @@ import AppUpdateModal from '@/components/AppUpdateModal.vue'
 
 import { computed, onMounted, ref } from 'vue'
 import { ABOUT_DOC_TYPES } from '@/services/about-docs'
-import { checkAppUpdate, currentAppVersion, downloadAndInstall, type AppUpdateInfo } from '@/services/app-update'
+import { checkAppUpdate, currentAppVersion, openDownloadInBrowser, type AppUpdateInfo } from '@/services/app-update'
 
 const version = currentAppVersion()
 
 const hasNewVersion = ref(false)
 const showUpdate = ref(false)
 const updateInfo = ref<AppUpdateInfo | null>(null)
-const downloading = ref(false)
-const progress = ref(0)
-const updateError = ref('')
 
 const statusBarHeight = ref(0)
 const rows = computed(() => [
@@ -95,23 +89,13 @@ async function checkUpdate(silent = false) {
     return
   }
   updateInfo.value = info
-  updateError.value = ''
-  progress.value = 0
   showUpdate.value = true
 }
 
-async function doInstall() {
-  if (!updateInfo.value || downloading.value) return
-  downloading.value = true
-  progress.value = 0
-  updateError.value = ''
-  try {
-    await downloadAndInstall(updateInfo.value, (p) => { progress.value = p })
-  } catch (error) {
-    updateError.value = error instanceof Error ? error.message : '更新失败'
-  } finally {
-    downloading.value = false
-  }
+/** 立即更新：拉系统浏览器下载 APK 完成安装。 */
+function doUpdate() {
+  if (!updateInfo.value) return
+  openDownloadInBrowser(updateInfo.value)
 }
 
 function onAction(key: string) {

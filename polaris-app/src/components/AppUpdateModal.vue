@@ -6,14 +6,11 @@
       <scroll-view class="update-log" scroll-y>
         <text class="update-log-text">{{ info.changeLog || '修复若干问题，优化使用体验' }}</text>
       </scroll-view>
-      <text v-if="downloading" class="update-progress">下载中 {{ progress }}%</text>
-      <text v-else-if="error" class="update-error">{{ error }}</text>
+      <text class="update-tip">点击后将打开浏览器下载安装包，下载完成后请点击安装</text>
       <view class="update-actions">
         <button v-if="!force" class="update-btn update-btn-later" @tap="emit('close')">稍后</button>
         <button v-else class="update-btn update-btn-later" @tap="emit('quit')">退出应用</button>
-        <button class="update-btn update-btn-primary" :disabled="downloading" @tap="emit('install')">
-          {{ downloading ? '正在下载…' : error ? '重试更新' : '立即更新' }}
-        </button>
+        <button class="update-btn update-btn-primary" @tap="emit('install')">立即更新</button>
       </view>
     </view>
   </view>
@@ -24,18 +21,16 @@
  * 版本更新弹窗（开屏强制 + 关于页检测共用）。
  * - 标题内展示版本号，不展示构建号；
  * - 更新说明最多 6 行，超出在卡片内滚动；
- * - force=true 时无「稍后」入口（强制更新）。
+ * - force=true 时无「稍后」入口（强制更新）；
+ * - 安装统一走系统浏览器下载，绕开国产 ROM 对应用内静默安装的拦截。
  */
 import { formatApkSize, type AppUpdateInfo } from '@/services/app-update'
 
 withDefaults(defineProps<{
   visible: boolean
   info: AppUpdateInfo | null
-  downloading?: boolean
-  progress?: number
-  error?: string
   force?: boolean
-}>(), { downloading: false, progress: 0, error: '', force: false })
+}>(), { force: false })
 
 const emit = defineEmits<{
   (e: 'install'): void
@@ -66,8 +61,7 @@ const emit = defineEmits<{
   box-sizing: border-box; background: #f7f8fa; border-radius: 12rpx;
 }
 .update-log-text { color: #4e5969; font-size: 24rpx; line-height: 1.6; white-space: pre-wrap; }
-.update-progress { margin-top: 20rpx; color: #2f54eb; font-size: 24rpx; }
-.update-error { margin-top: 20rpx; color: #f53f3f; font-size: 24rpx; }
+.update-tip { margin-top: 20rpx; color: #86909c; font-size: 22rpx; line-height: 1.5; }
 .update-actions { display: flex; flex-direction: row; gap: 20rpx; margin-top: 32rpx; }
 .update-btn {
   flex: 1; height: 80rpx; line-height: 80rpx; margin: 0;

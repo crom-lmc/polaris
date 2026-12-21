@@ -1,8 +1,10 @@
 /**
- * App 版本检测与 APK 安装（单版本 + 开屏强制更新）。
+ * App 版本检测与安装（单版本 + 开屏强制更新）。
  *
  * - 服务端永远只有一个版本，未配置 / 已是最新 / 检测失败一律放行；
- * - 下载链接每次现签，点更新时才下载，避免签名过期；
+ * - 下载链接每次现签，点更新时才取链接，避免签名过期；
+ * - 安装统一走系统浏览器下载 APK，绕开国产 ROM（MIUI/HyperOS）对应用内静默安装的
+ *   FileProvider 跨进程授权拦截（「解析软件包时出现问题(11)」/ not exported）；
  * - H5 端不做检测与安装，空实现直接放行。
  */
 import { apiRequest } from '@/core/network/api-client'
@@ -82,142 +84,49 @@ export async function checkAppUpdate(): Promise<AppUpdateInfo | null> {
   // #endif
 }
 
-/** 下载 → 摘要校验 → 安装 → 重启；失败向上抛，由页面提示重试。 */
-export async function downloadAndInstall(
-  info: AppUpdateInfo,
-  onProgress?: (percent: number) => void,
-): Promise<void> {
+/**
+ * 用系统浏览器打开下载链接完成安装，彻底绕开 MIUI/HyperOS 对应用内静默安装的拦截。
+ * 浏览器下载 APK 后需用户在系统弹窗确认安装，并给浏览器授予「安装未知应用」权限（一次授权即可）。
+ * 下载链接每次现签、有时效，故在点击瞬间取 info.downloadUrl，不缓存。
+ */
+export function openDownloadInBrowser(info: AppUpdateInfo): void {
   // #ifndef APP-PLUS
-  throw new Error('当前平台不支持安装 APK')
+  uni.showToast({ title: '请在浏览器中打开下载链接安装', icon: 'none' })
   // #endif
   // #ifdef APP-PLUS
-  // 条件编译在 TS 视角下前面的 throw 是「不可达后续」分支，这里显式兜底避免类型推断失真
   const url = info.downloadUrl || ''
-  if (!url) throw new Error('下载地址已失效，请重新检测')
-  const file = await downloadApk(url, onProgress)
-  const expected = info.sha256 || ''
-  if (expected) {
-    const matched = await verifySha256(file, expected)
-    if (matched === false) throw new Error('安装包校验失败，请重试')
+  if (!url) {
+    uni.showToast({ title: '下载地址已失效，请重新检测', icon: 'none' })
+    return
   }
-  // MIUI 等 ROM 会在系统安装器里拦截静默安装，此时 plus.runtime.install 的 success/error
-  // 都不回调，Promise 永久挂起、界面卡在「正在下载…」。用超时兜底，超时后让调用方
-  // 显示错误并提供「重试/退出」，避免强制更新陷入死循环。
-  const INSTALL_TIMEOUT_MS = 60_000
-  await new Promise<void>((resolve, reject) => {
-    let settled = false
-    const timer = setTimeout(() => {
-      if (settled) return
-      settled = true
-      reject(new Error('安装未完成，请在系统弹窗中确认；若被拦截，请退出后重试'))
-    }, INSTALL_TIMEOUT_MS)
-    plus.runtime.install(
-      file,
-      { force: false },
-      () => {
-        if (settled) return
-        settled = true
-        clearTimeout(timer)
-        plus.runtime.restart()
-        resolve()
-      },
-      (error: unknown) => {
-        if (settled) return
-        settled = true
-        clearTimeout(timer)
-        reject(new Error(describe(error, '安装失败')))
-      },
-    )
-  })
-  // #endif
-}
-
-// #ifdef APP-PLUS
-function downloadApk(url: string, onProgress?: (percent: number) => void): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const task = uni.downloadFile({
-      url,
-      success: (res) => {
-        if (res.statusCode === 200 && res.tempFilePath) {
-          // install 靠扩展名区分 APK 与 WGT：uni.downloadFile 的临时文件无后缀，
-          // 直接安装会被误判成 wgt 报 -1201「WGT/WGTU文件格式错误」，先落到 .apk 路径。
-          normalizeApkFile(res.tempFilePath).then(resolve, reject)
-        } else {
-          reject(new Error(`下载失败（HTTP ${res.statusCode}）`))
-        }
-      },
-      fail: (error) => reject(new Error(error.errMsg || '下载失败')),
-    })
-    task.onProgressUpdate?.((res) => onProgress?.(res.progress))
-  })
-}
-
-/** 下载临时文件复制到应用私有目录下带 .apk 后缀的文件，返回可被 install 识别的本地路径。 */
-function normalizeApkFile(tempPath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    // #ifdef APP-PLUS
-    const targetName = `polaris-update-${Date.now()}.apk`
-    plus.io.resolveLocalFileSystemURL(tempPath, (entry) => {
-      plus.io.resolveLocalFileSystemURL('_doc/', (dir) => {
-        (entry as unknown as PlusIoFileEntry).copyTo(
-          dir,
-          targetName,
-          (copied) => resolve((copied as unknown as PlusIoFileEntry).fullPath || targetName),
-          () => reject(new Error('安装包保存失败，请重试')),
-        )
-      }, () => reject(new Error('安装包目录不可用')))
-    }, () => reject(new Error('安装包不存在')))
-    // #endif
-  })
-}
-
-/**
- * 返回 true/false 表示校验结果；null 表示当前环境无法读取字节或不支持 WebCrypto，
- * 此时跳过校验，避免环境能力缺失把用户卡在强制更新弹窗。
- */
-async function verifySha256(path: string, expected: string): Promise<boolean | null> {
-  try {
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      plus.io.resolveLocalFileSystemURL(
-        path,
-        (entry) => {
-          // HTML5+ 类型定义把回调写成目录项，运行时按路径返回文件项
-          const fileEntry = entry as unknown as PlusIoFileEntry
-          fileEntry.file(
-            (file) => {
-              const reader = new plus.io.FileReader()
-              reader.onloadend = (event) => {
-                const target = event.target as unknown as { result?: string }
-                resolve(String(target?.result || ''))
-              }
-              reader.onerror = () => reject(new Error('读取安装包失败'))
-              reader.readAsDataURL(file)
-            },
-            () => reject(new Error('读取安装包失败')),
-          )
-        },
-        () => reject(new Error('安装包不存在')),
+  // 小米/HyperOS 默认 openURL 常打不开下载链接（「下载地址不可用/创建任务失败」），
+  // 指定浏览器包名逐个尝试：com.android.browser（国内系统默认，已实测可拉起）→
+  // 夸克 → 国际版 → Chrome → 最后不带包名放开。errorCB 触发才试下一个，成功则不打断。
+  const candidates = [
+    'com.android.browser',
+    'com.quark.browser',
+    'com.mi.globalbrowser',
+    'com.android.chrome',
+    '',
+  ]
+  const tryOpen = (index: number) => {
+    if (index >= candidates.length) {
+      uni.showToast({ title: '无法打开浏览器，请手动复制下载链接安装', icon: 'none' })
+      return
+    }
+    const identity = candidates[index]
+    try {
+      plus.runtime.openURL(
+        url,
+        () => tryOpen(index + 1),
+        identity || undefined,
       )
-    })
-    const subtle = globalThis.crypto?.subtle
-    if (!subtle || !dataUrl.includes(',')) return null
-    const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
-    const bytes = new Uint8Array(binary.length)
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-    const digest = await subtle.digest('SHA-256', bytes)
-    const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('')
-    return hex.toLowerCase() === expected.toLowerCase()
-  } catch {
-    return null
+    } catch {
+      tryOpen(index + 1)
+    }
   }
-}
-// #endif
-
-function describe(error: unknown, fallback: string): string {
-  if (!error) return fallback
-  if (typeof error === 'string') return error
-  const obj = error as { errMsg?: string; message?: string }
-  return obj.errMsg || obj.message || fallback
+  tryOpen(0)
+  // #endif
 }
 
 /** 安装包大小展示（开屏弹窗）。 */

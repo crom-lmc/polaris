@@ -16,11 +16,8 @@
     <AppUpdateModal
       :visible="!!updateInfo"
       :info="updateInfo"
-      :downloading="downloading"
-      :progress="progress"
-      :error="updateError"
       force
-      @install="doInstall"
+      @install="doUpdate"
       @quit="quitApp"
     />
   </view>
@@ -32,16 +29,13 @@ import AppUpdateModal from '@/components/AppUpdateModal.vue'
 
 import { onMounted, onUnmounted, ref } from 'vue'
 import { isLoggedIn } from '@/auth/auth'
-import { checkAppUpdate, downloadAndInstall, type AppUpdateInfo } from '@/services/app-update'
+import { checkAppUpdate, openDownloadInBrowser, type AppUpdateInfo } from '@/services/app-update'
 
 /** 开屏停留时长：给品牌一个短暂过渡，同时完成登录态分流。 */
 const SPLASH_DELAY = 900
 let timer: ReturnType<typeof setTimeout> | null = null
 
 const updateInfo = ref<AppUpdateInfo | null>(null)
-const downloading = ref(false)
-const progress = ref(0)
-const updateError = ref('')
 
 /** 放弃更新：退出应用。意图明确，直接退出不走双击确认。 */
 function quitApp() {
@@ -68,18 +62,10 @@ async function start() {
   timer = setTimeout(navigate, SPLASH_DELAY)
 }
 
-async function doInstall() {
-  if (!updateInfo.value || downloading.value) return
-  downloading.value = true
-  progress.value = 0
-  updateError.value = ''
-  try {
-    await downloadAndInstall(updateInfo.value, (p) => { progress.value = p })
-  } catch (error) {
-    updateError.value = error instanceof Error ? error.message : '更新失败，请重试'
-  } finally {
-    downloading.value = false
-  }
+/** 立即更新：拉系统浏览器下载 APK 完成安装。 */
+function doUpdate() {
+  if (!updateInfo.value) return
+  openDownloadInBrowser(updateInfo.value)
 }
 
 onMounted(start)

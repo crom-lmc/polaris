@@ -121,9 +121,9 @@
               </view>
               <text
                 class="fmr-btn"
-                :class="{ 'is-locked': !!g.minLevel && myLevel < g.minLevel }"
+                :class="{ 'is-locked': (!!g.minLevel && myLevel < g.minLevel) || myPoints < g.points }"
                 @tap="doExchange(g)"
-              >{{ g.minLevel && myLevel < g.minLevel ? `Lv.${g.minLevel} 解锁` : '兑换' }}</text>
+              >{{ g.minLevel && myLevel < g.minLevel ? `Lv.${g.minLevel} 解锁` : (myPoints < g.points ? '积分不足' : '兑换') }}</text>
             </view>
           </view>
           <view class="fmr-head">我的兑换</view>
@@ -201,7 +201,9 @@ const route = ref<LevelRouteVO | null>(null)
 const featureEnabled = ref(false)
 const config = ref<ForumRewardConfig | null>(null)
 const myLevel = ref(0)
+const myPoints = ref(0)
 const remaining = ref(0)
+const exchanging = ref(false)
 const exchanges = ref<ForumExchangeRecord[]>([])
 const lotteryOpen = ref(false)
 const myThreads = ref<ThreadVO[]>([])
@@ -249,6 +251,7 @@ async function load() {
         ])
         config.value = cfg
         myLevel.value = Number(me?.member?.level || 0)
+        myPoints.value = Number(summary.member?.points || 0)
         remaining.value = Number(summary.lotteryRemaining || 0)
         exchanges.value = ex || []
       }
@@ -287,17 +290,27 @@ async function onLotteryDrawn(res: { index: number; prize: PrizeVO; remaining: n
 }
 
 async function doExchange(g: GiftVO) {
+  if (exchanging.value) return
   if (g.minLevel && myLevel.value < g.minLevel) {
     uni.showToast({ title: `需 Lv.${g.minLevel} 及以上才能兑换`, icon: 'none' })
     return
   }
+  if (myPoints.value < g.points) {
+    uni.showToast({ title: '积分不足', icon: 'none' })
+    return
+  }
+  exchanging.value = true
   try {
-    const res = await forumExchangeGift(g.id)
-    uni.showToast({ title: `兑换成功：${res.giftName || g.name}`, icon: 'success' })
-    const ex = await fetchForumMyExchanges()
+    await forumExchangeGift(g.id)
+    // 文案保持简短：icon:'success' 下长文案会在 App 端折行重叠
+    uni.showToast({ title: '兑换成功', icon: 'success' })
+    const [ex, summary] = await Promise.all([fetchForumMyExchanges(), fetchForumPointsSummary()])
     exchanges.value = ex || []
+    myPoints.value = Number(summary.member?.points || 0)
   } catch (e) {
     uni.showToast({ title: (e as Error)?.message || '兑换失败', icon: 'none' })
+  } finally {
+    exchanging.value = false
   }
 }
 
