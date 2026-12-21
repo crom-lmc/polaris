@@ -71,7 +71,9 @@ public class FileDownloadController {
         return inline(bytes, obj);
     }
 
-    @GetMapping("/secure/download")
+    // 兼容两种路径：旧链接 /secure/download；新链接 /secure/download/{fileName}.apk。
+    // 文件名只是给浏览器看的保存名片段，验签只依赖 id/purpose/expires/sign，故路径段不参与校验。
+    @GetMapping({"/secure/download", "/secure/download/{fileName}"})
     public ResponseEntity<byte[]> download(@RequestParam("id") String id,
                                            @RequestParam("expires") long expires,
                                            @RequestParam("purpose") String purpose,
@@ -109,11 +111,16 @@ public class FileDownloadController {
     }
 
     private ResponseEntity<byte[]> attachment(byte[] bytes, FileObject obj) {
-        String name = URLEncoder.encode(obj.getOriginalName() == null ? "file" : obj.getOriginalName(),
-                StandardCharsets.UTF_8);
+        String rawName = obj.getOriginalName() == null ? "file" : obj.getOriginalName();
+        String name = URLEncoder.encode(rawName, StandardCharsets.UTF_8);
+        // filename* 走 RFC 5987（现代浏览器），filename 走 ASCII 兼容（Android 系统浏览器等只认这个）。
+        // 两者同时下发，避免浏览器按 URL 末段把 APK 存成 download.bin。
+        // filename 里的非 ASCII 字符与引号替换为下划线，防止请求头编码异常；中文名仍由 filename* 正确表达。
+        String asciiName = rawName.replaceAll("[^\\x20-\\x7E]", "_").replace("\"", "_");
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + name)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + name)
                 .body(bytes);
     }
 

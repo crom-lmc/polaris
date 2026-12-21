@@ -1,5 +1,7 @@
 package com.laimengchao.sso.file.module.file.service.impl;
 
+import com.laimengchao.sso.file.module.file.entity.FileObject;
+import com.laimengchao.sso.file.module.file.service.FileService;
 import com.laimengchao.sso.file.module.file.service.SignUrlService;
 import com.laimengchao.sso.file.module.file.service.AttachmentSettingService;
 
@@ -8,10 +10,12 @@ import com.laimengchao.sso.file.common.FileErrorCode;
 import com.laimengchao.sso.file.config.FileProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -28,6 +32,9 @@ public class SignUrlServiceImpl implements SignUrlService {
 
     private final FileProperties props;
     private final AttachmentSettingService settings;
+    // FileServiceImpl 依赖 SignUrlService，直接注入 FileService 会构造期循环依赖；
+    // 用 ObjectProvider 延迟到调用时取，避免启动失败。
+    private final ObjectProvider<FileService> fileServiceProvider;
 
     /** 生成签名 URL 与过期时间（epoch 秒）。 */
     public String[] sign(String fileId, String purpose, Long expiresSeconds) {
@@ -42,10 +49,48 @@ public class SignUrlServiceImpl implements SignUrlService {
         String base = props.getPublicBaseUrl() == null || props.getPublicBaseUrl().isBlank()
                 ? "" : props.getPublicBaseUrl();
         String path = "/api/file/" + ("DOWNLOAD".equals(purpose) ? "secure/download" : "public/view");
+        // 下载 APK 时把文件名拼到 path 末段，让浏览器按 URL 末段命名成 .apk。
+        // 部分 Android 系统浏览器忽略 Content-Disposition 的 filename，只认 URL 最后一段；
+        // 签名串只含 id:purpose:expires，不含 path，故追加文件名不影响验签。
+        if ("DOWNLOAD".equals(purpose)) {
+            String apkPath = apkDownloadPath(fileId, path);
+            if (apkPath != null) {
+                path = apkPath;
+            }
+        }
         // HMAC 结果已是 URL-safe base64（无 + / =），可直接作为查询参数，无需二次编码
         String url = base + path + "?id=" + fileId + "&expires=" + expiresAt + "&purpose=" + purpose
                 + "&sign=" + signature;
         return new String[]{url, String.valueOf(expiresAt)};
+    }
+
+    /**
+     * APK 下载链接在 path 末段补上文件名（如 polaris-v1.0.3.apk），让忽略 Content-Disposition
+     * 的 Android 系统浏览器按 URL 末段命名。非 APK、无元数据、取文件名异常时返回 null 保持原路径。
+     */
+    private String apkDownloadPath(String fileId, String basePath) {
+        try {
+            FileService fileService = fileServiceProvider.getIfAvailable();
+            if (fileService == null) {
+                return null;
+            }
+            FileObject obj = fileService.meta(fileId);
+            if (obj == null || obj.getOriginalName() == null || !obj.getOriginalName().toLowerCase().endsWith(".apk")) {
+                return null;
+            }
+            // 只保留文件名，做 URL 编码避免中文/空格破坏链接；path 段用 %20 表示空格
+            String name = obj.getOriginalName().replace('\\', '/');
+            int slash = name.lastIndexOf('/');
+            if (slash >= 0) {
+                name = name.substring(slash + 1);
+            }
+            String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
+            return basePath + "/" + encoded;
+        } catch (Exception e) {
+            // 文件名仅影响浏览器默认保存名，取不到时降级为原路径，不能让签名失败
+            log.warn("拼接 APK 下载文件名失败，使用默认路径：fileId={} {}", fileId, e.getMessage());
+            return null;
+        }
     }
 
     /** 校验签名；过期或签名不符抛 403。 */
