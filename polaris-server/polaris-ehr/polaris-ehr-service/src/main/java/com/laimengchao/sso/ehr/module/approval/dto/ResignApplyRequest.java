@@ -33,4 +33,13 @@ public class ResignApplyRequest {
 
     /** 确实无在办事项、无需交接时置 true（会写 handoverStatus=2，跳过交接环节） */
     private Boolean noHandover;
+
+    /** true=只保存草稿不发起审批（草稿不校验必填、不改员工档案状态） */
+    private Boolean draft;
+
+    /** 草稿续提交：编辑草稿后提交时带原草稿ID，后端校验归属后删旧建新 */
+    private String draftId;
+
+    /** 驳回/撤销单重提：保留原单号与ID，改内容后重新发起审批 */
+    private String resubmitId;
 }

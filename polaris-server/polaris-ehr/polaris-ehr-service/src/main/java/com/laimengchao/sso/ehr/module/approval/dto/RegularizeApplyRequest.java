@@ -31,4 +31,13 @@ public class RegularizeApplyRequest {
     /** 转正后的工作目标与计划 */
     @Size(max = 1000, message = "转正后工作目标不能超过 1000 字")
     private String nextPlan;
+
+    /** true=只保存草稿不发起审批（草稿不校验必填、不打员工标记） */
+    private Boolean draft;
+
+    /** 草稿续提交：编辑草稿后提交时带原草稿ID，后端校验归属后删旧建新 */
+    private String draftId;
+
+    /** 驳回/撤销单重提：保留原单号与ID，改内容后重新发起审批 */
+    private String resubmitId;
 }

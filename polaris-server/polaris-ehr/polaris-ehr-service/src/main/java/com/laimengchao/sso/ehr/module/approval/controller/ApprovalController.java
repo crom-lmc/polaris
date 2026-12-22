@@ -26,6 +26,7 @@ import com.laimengchao.sso.settings.client.dto.ApprovalActionRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -254,6 +255,14 @@ public class ApprovalController {
         return R.ok(resignApplyService.cancel(id));
     }
 
+    /** 删除本人离职草稿（仅 status=9 草稿可删） */
+    @DeleteMapping("/resigns/{id}")
+    @Permit({PermissionCodes.RESIGN_APPLY})
+    public R<Void> deleteResignDraft(@PathVariable Long id) {
+        resignApplyService.deleteDraft(id);
+        return R.ok(null);
+    }
+
     /** 单据详情（含交接清单），审批弹窗用 */
     @GetMapping("/resigns/{id}")
     @Permit({PermissionCodes.APPROVAL_RESIGN, PermissionCodes.APPROVAL_HANDOVER,
@@ -354,5 +363,13 @@ public class ApprovalController {
     @Permit({PermissionCodes.EMPLOYEE_EDIT, PermissionCodes.REGULARIZE_APPLY, PermissionCodes.REGULARIZE_VIEW_ALL})
     public R<RegularizeApplyVO> cancelRegularize(@PathVariable Long id) {
         return R.ok(regularizeApplyService.cancel(id));
+    }
+
+    /** 删除本人转正草稿（仅 status=9 草稿可删） */
+    @DeleteMapping("/regularizes/{id}")
+    @Permit({PermissionCodes.REGULARIZE_APPLY})
+    public R<Void> deleteRegularizeDraft(@PathVariable Long id) {
+        regularizeApplyService.deleteDraft(id);
+        return R.ok(null);
     }
 }

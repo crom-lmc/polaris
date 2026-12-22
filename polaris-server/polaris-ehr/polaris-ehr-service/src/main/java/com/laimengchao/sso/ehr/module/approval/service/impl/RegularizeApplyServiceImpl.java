@@ -74,11 +74,15 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
     /** 单号规则对应的业务表名：配置中心「单号规则」按表名识别 */
     private static final String TABLE_REGULARIZE = "ehr_regularize_apply";
 
+    /** 草稿状态码：未发起审批、未打员工标记，可编辑后续提交 */
+    public static final int STATUS_DRAFT = 9;
+
     private static final Map<Integer, String> STATUS_NAMES = Map.of(
             0, "审批中",
             1, "已通过",
             2, "已驳回",
-            3, "已撤销");
+            3, "已撤销",
+            STATUS_DRAFT, "草稿");
 
     private final RegularizeApplyMapper mapper;
     private final EmployeeMapper employeeMapper;
@@ -107,19 +111,10 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
         if (emp == null) {
             throw new BizException(EhrErrorCode.EMP_NOT_FOUND);
         }
-        if (!EmployeeStatus.PROBATION.equals(EmployeeStatus.of(emp.getStatus()))) {
-            throw new BizException(EhrErrorCode.EMP_STATUS_INVALID, "只有「试用期」员工可以提交转正申请");
-        }
-        if (approvalLauncher.hasRunning(String.valueOf(emp.getId()), null)) {
-            throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED, "该员工已有在审批中的单据，请先处理完再提交转正申请");
-        }
-        long pending = mapper.selectCount(new LambdaQueryWrapper<RegularizeApply>()
-                .eq(RegularizeApply::getEmployeeId, employeeId)
-                .eq(RegularizeApply::getStatus, 0));
-        if (pending > 0) {
-            throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED,
-                    "该员工已有一张审批中的转正申请，请先处理完再提交");
-        }
+        boolean draft = req != null && Boolean.TRUE.equals(req.getDraft());
+        String draftId = req == null ? null : req.getDraftId();
+        String resubmitId = req == null ? null : req.getResubmitId();
+
         // 只有本人能提交。
         // <p>
         // 转正申请的核心内容是自评、业绩、理由——这些只能由员工本人写，
@@ -128,6 +123,37 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
         boolean self = user.getAccountId() != null && user.getAccountId().equals(emp.getAccountId());
         if (!self) {
             throw new BizException(ErrorCode.FORBIDDEN, "转正申请只能由员工本人提交");
+        }
+
+        // 转正只能成功一次；已转正不支持再次提交。
+        // 判据是「当前员工是否处于试用期」：转正通过会把档案状态置为在职 ACTIVE(40)，
+        // 再次提交在这里被拦；复职 reinstateByApproval 会把状态重新置回试用期 PROBATION(30)，
+        // 新一轮试用期因此天然允许再次提交转正——无需新增"转正次数/复职批次"字段，也不误伤复职场景。
+        // 该校验对所有路径生效（新建 / 草稿续提交 / 驳回重提），堵住重提绕过状态校验的口子。
+        if (!EmployeeStatus.PROBATION.equals(EmployeeStatus.of(emp.getStatus()))) {
+            throw new BizException(EhrErrorCode.EMP_STATUS_INVALID, "只有「试用期」员工可以提交转正申请，已转正员工不可再次提交");
+        }
+
+        // 草稿续提交 / 驳回重提：定位原单，校验归属与状态，复用原单（保号）或删旧建新
+        RegularizeApply existing = null;
+        if (draftId != null && !draftId.isBlank()) {
+            existing = requireDraftForSubmit(draftId, user);
+        } else if (resubmitId != null && !resubmitId.isBlank()) {
+            existing = requireResubmitForSubmit(resubmitId, user);
+        }
+
+        // 新建正式单才查在途重复单；草稿不占额度、不拦重名
+        if (!draft && existing == null) {
+            if (approvalLauncher.hasRunning(String.valueOf(emp.getId()), null)) {
+                throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED, "该员工已有在审批中的单据，请先处理完再提交转正申请");
+            }
+            long pending = mapper.selectCount(new LambdaQueryWrapper<RegularizeApply>()
+                    .eq(RegularizeApply::getEmployeeId, employeeId)
+                    .eq(RegularizeApply::getStatus, 0));
+            if (pending > 0) {
+                throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED,
+                        "该员工已有一张审批中的转正申请，请先处理完再提交");
+            }
         }
 
         LocalDate regularizeDate = parseDate(req == null ? null : req.getRegularizeDate());
@@ -142,11 +168,15 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
         }
 
         OrgNode org = emp.getOrgId() == null ? null : orgMapper.selectById(emp.getOrgId());
-        RegularizeApply apply = new RegularizeApply();
+        // 重提复用原单（保号保ID）；草稿续提交与新建都用新对象
+        boolean resubmit = resubmitId != null && !resubmitId.isBlank();
+        RegularizeApply apply = (existing != null && resubmit) ? existing : new RegularizeApply();
         apply.setEmployeeId(emp.getId());
         apply.setEmpNo(emp.getEmpNo());
-        // 申请单号：提交前调用配置中心「单号规则」取号，未配置时留空不阻断
-        apply.setApplyNo(nextApplyNo(TABLE_REGULARIZE));
+        // 申请单号：新建/草稿取号；重提保留原单号（不重复取号）
+        if (apply.getApplyNo() == null || apply.getApplyNo().isBlank()) {
+            apply.setApplyNo(nextApplyNo(TABLE_REGULARIZE));
+        }
         apply.setEmployeeName(emp.getName());
         apply.setOrgId(emp.getOrgId());
         apply.setOrgCode(emp.getOrgCode());
@@ -162,12 +192,32 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
         apply.setWorkSummary(trim(req == null ? null : req.getWorkSummary(), 1000));
         apply.setReason(trim(req == null ? null : req.getReason(), 500));
         apply.setNextPlan(trim(req == null ? null : req.getNextPlan(), 1000));
-        apply.setStatus(0);
+        apply.setStatus(draft ? STATUS_DRAFT : 0);
         apply.setApplicantAccountId(user.getAccountId());
         apply.setApplicantName(applicantName(user));
 
         // ① 本地写入先独立提交：settings 的同步回调发生时这张单一定可见
-        approvalLauncher.inTx(() -> mapper.insert(apply));
+        final RegularizeApply draftToDelete = (draftId != null && !draftId.isBlank()) ? existing : null;
+        approvalLauncher.inTx(() -> {
+            // 草稿续提交：校验归属后删除旧草稿，再落正式单（不保号，与请假一致）
+            if (draftToDelete != null) {
+                mapper.deleteById(draftToDelete.getId());
+            }
+            if (resubmit) {
+                // 重提复用原单：清掉旧实例号，改内容后 update
+                apply.setApprovalInstanceId(null);
+                mapper.updateById(apply);
+            } else {
+                mapper.insert(apply);
+            }
+        });
+
+        // 草稿不发起审批、不打员工标记
+        if (draft) {
+            RegularizeApply fresh = mapper.selectById(apply.getId());
+            log.info("转正草稿已保存 applyId={} 员工={}", apply.getId(), emp.getName());
+            return toVO(fresh == null ? apply : fresh, user);
+        }
 
         // ② 员工档案打「转正审批中」标记（与老逻辑一致，人员列表据此显示状态）
         approvalLauncher.inTx(() -> employeeMapper.update(null, new LambdaUpdateWrapper<Employee>()
@@ -463,6 +513,49 @@ public class RegularizeApplyServiceImpl implements RegularizeApplyService {
             throw new BizException(ErrorCode.NOT_FOUND, "转正申请不存在");
         }
         return apply;
+    }
+
+    /** 草稿续提交校验：必须是本人草稿 */
+    private RegularizeApply requireDraftForSubmit(String draftId, SecurityUser user) {
+        RegularizeApply apply;
+        try {
+            apply = mapper.selectById(Long.valueOf(draftId.trim()));
+        } catch (NumberFormatException e) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "草稿不存在或无权提交");
+        }
+        if (apply == null || (apply.getStatus() != null && apply.getStatus() != STATUS_DRAFT)
+                || !user.getAccountId().equals(apply.getApplicantAccountId())) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "草稿不存在或无权提交");
+        }
+        return apply;
+    }
+
+    /** 重提校验：必须是本人、且状态为已驳回(2)或已撤销(3) */
+    private RegularizeApply requireResubmitForSubmit(String resubmitId, SecurityUser user) {
+        RegularizeApply apply;
+        try {
+            apply = mapper.selectById(Long.valueOf(resubmitId.trim()));
+        } catch (NumberFormatException e) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "该申请不支持重新提交");
+        }
+        if (apply == null || (apply.getStatus() != 2 && apply.getStatus() != 3)
+                || !user.getAccountId().equals(apply.getApplicantAccountId())) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "该申请不支持重新提交");
+        }
+        return apply;
+    }
+
+    /** 删除本人草稿：只有草稿态可删 */
+    public void deleteDraft(Long id) {
+        SecurityUser user = currentUser();
+        RegularizeApply apply = require(id);
+        if (!user.getAccountId().equals(apply.getApplicantAccountId())) {
+            throw new BizException(EhrErrorCode.APPROVAL_NOT_APPLICANT, "只能删除自己的草稿");
+        }
+        if (apply.getStatus() == null || apply.getStatus() != STATUS_DRAFT) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "只有草稿可以删除");
+        }
+        mapper.deleteById(id);
     }
 
     private String applicantName(SecurityUser user) {

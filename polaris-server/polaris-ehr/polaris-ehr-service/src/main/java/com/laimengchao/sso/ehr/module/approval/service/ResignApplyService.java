@@ -43,6 +43,9 @@ public interface ResignApplyService {
      */
     ResignApplyVO cancel(Long id);
 
+    /** 删除本人草稿：只有草稿态(status=9)可删 */
+    void deleteDraft(Long id);
+
     /** 单据详情：审批弹窗要展开交接清单，单独取一次比列表里塞全量更省 */
     ResignApplyVO detail(Long id);
 

@@ -37,6 +37,9 @@ public interface RegularizeApplyService {
      */
     RegularizeApplyVO cancel(Long id);
 
+    /** 删除本人草稿：只有草稿态(status=9)可删 */
+    void deleteDraft(Long id);
+
     RegularizeApplyVO detail(Long id);
 
     /** scope=mine 我提交的；scope=all 全部（需人员编辑权限） */

@@ -86,13 +86,16 @@ public class ResignApplyServiceImpl implements ResignApplyService {
 
     /** 待人事中心审批（老链路中间态，保留兼容历史数据；新流程不再产生） */
     public static final int STATUS_PENDING_HR = 4;
+    /** 草稿状态码：未发起审批、未改员工档案状态，可编辑后续提交 */
+    public static final int STATUS_DRAFT = 9;
 
     private static final Map<Integer, String> STATUS_NAMES = Map.of(
             0, "待交接",
             1, "已通过",
             2, "已驳回",
             3, "已撤销",
-            STATUS_PENDING_HR, "待人事中心审批");
+            STATUS_PENDING_HR, "待人事中心审批",
+            STATUS_DRAFT, "草稿");
 
     private static final Map<Integer, String> HANDOVER_STATUS_NAMES = Map.of(
             0, "待交接",
@@ -155,24 +158,39 @@ public class ResignApplyServiceImpl implements ResignApplyService {
     }
 
     private ResignApplyVO doSubmit(Employee emp, String source, ResignApplyRequest req, SecurityUser user) {
-        if (emp.getStatus() != null && emp.getStatus() == EmployeeStatus.LEFT.getCode()) {
-            throw new BizException(EhrErrorCode.EMP_STATUS_INVALID, "该员工已是离职状态，无需再提交");
+        boolean draft = req != null && Boolean.TRUE.equals(req.getDraft());
+        String draftId = req == null ? null : req.getDraftId();
+        String resubmitId = req == null ? null : req.getResubmitId();
+
+        // 草稿续提交 / 驳回重提：定位原单，校验归属与状态
+        ResignApply existing = null;
+        if (draftId != null && !draftId.isBlank()) {
+            existing = requireDraftForSubmit(draftId, user);
+        } else if (resubmitId != null && !resubmitId.isBlank()) {
+            existing = requireResubmitForSubmit(resubmitId, user);
         }
-        // 减员/离职只针对在岗人员：待入职(10)/审批中(20/25) 应走删除或撤回入职，不占减员通道
-        EmployeeStatus cur = EmployeeStatus.of(emp.getStatus());
-        if (cur == null || !cur.isWorking()) {
-            throw new BizException(EhrErrorCode.EMP_STATUS_INVALID,
-                    "只有试用期或在职员工才能办理离职/减员");
-        }
-        if (approvalLauncher.hasRunning(String.valueOf(emp.getId()), null)) {
-            throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED, "该员工已有在审批中的单据，请先处理完再提交离职/减员");
-        }
-        Long pending = mapper.selectCount(new LambdaQueryWrapper<ResignApply>()
-                .eq(ResignApply::getEmployeeId, emp.getId())
-                .in(ResignApply::getStatus, 0, STATUS_PENDING_HR));
-        if (pending != null && pending > 0) {
-            throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED,
-                    "该员工已有一张在审批中的离职/减员申请，请先处理完再提交");
+
+        // 正式提交（非草稿、非重提）才校验员工状态与重复单；草稿不占名额、不改档案
+        if (!draft && existing == null) {
+            if (emp.getStatus() != null && emp.getStatus() == EmployeeStatus.LEFT.getCode()) {
+                throw new BizException(EhrErrorCode.EMP_STATUS_INVALID, "该员工已是离职状态，无需再提交");
+            }
+            // 减员/离职只针对在岗人员：待入职(10)/审批中(20/25) 应走删除或撤回入职，不占减员通道
+            EmployeeStatus cur = EmployeeStatus.of(emp.getStatus());
+            if (cur == null || !cur.isWorking()) {
+                throw new BizException(EhrErrorCode.EMP_STATUS_INVALID,
+                        "只有试用期或在职员工才能办理离职/减员");
+            }
+            if (approvalLauncher.hasRunning(String.valueOf(emp.getId()), null)) {
+                throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED, "该员工已有在审批中的单据，请先处理完再提交离职/减员");
+            }
+            Long pending = mapper.selectCount(new LambdaQueryWrapper<ResignApply>()
+                    .eq(ResignApply::getEmployeeId, emp.getId())
+                    .in(ResignApply::getStatus, 0, STATUS_PENDING_HR));
+            if (pending != null && pending > 0) {
+                throw new BizException(EhrErrorCode.APPROVAL_DUPLICATED,
+                        "该员工已有一张在审批中的离职/减员申请，请先处理完再提交");
+            }
         }
         LocalDate resignDate = parseDate(req == null ? null : req.getResignDate());
         if (resignDate == null) {
@@ -186,11 +204,15 @@ public class ResignApplyServiceImpl implements ResignApplyService {
         }
 
         OrgNode org = emp.getOrgId() == null ? null : orgMapper.selectById(emp.getOrgId());
-        ResignApply apply = new ResignApply();
+        boolean resubmit = resubmitId != null && !resubmitId.isBlank();
+        // 重提复用原单（保号保ID）；草稿续提交与新建都用新对象
+        ResignApply apply = (existing != null && resubmit) ? existing : new ResignApply();
         apply.setEmployeeId(emp.getId());
         apply.setEmpNo(emp.getEmpNo());
-        // 申请单号：提交前调用配置中心「单号规则」取号，未配置时留空不阻断
-        apply.setApplyNo(nextApplyNo(TABLE_RESIGN));
+        // 申请单号：新建/草稿取号；重提保留原单号（不重复取号）
+        if (apply.getApplyNo() == null || apply.getApplyNo().isBlank()) {
+            apply.setApplyNo(nextApplyNo(TABLE_RESIGN));
+        }
         apply.setEmployeeName(emp.getName());
         apply.setOrgId(emp.getOrgId());
         apply.setOrgCode(emp.getOrgCode());
@@ -201,21 +223,41 @@ public class ResignApplyServiceImpl implements ResignApplyService {
         apply.setResignDate(resignDate);
         apply.setReason(req == null || req.getReason() == null ? "" : req.getReason().trim());
         apply.setHandover(req == null || req.getHandover() == null ? "" : req.getHandover().trim());
-        apply.setStatus(0);
+        apply.setStatus(draft ? STATUS_DRAFT : 0);
         // 记下提交前的状态：驳回/撤销要按这个还原，避免人卡在「离职中」
         apply.setPrevStatus(emp.getStatus());
-        // 交接：选交接人 + 至少一条交接项；确实没有在办事项时显式 noHandover=true 才能跳过
-        List<String> items = bindHandover(apply, emp, req);
+        // 交接：草稿宽松（有什么存什么、不强制校验），正式提交才要求交接人 + 至少一条交接项
+        List<String> items = bindHandover(apply, emp, req, draft);
         // ① 本地写入（申请单 + 交接项 + 档案置离职中）先独立提交：
         //    settings 的同步回调发生时，这条申请单一定可见
+        final ResignApply draftToDelete = (draftId != null && !draftId.isBlank()) ? existing : null;
         approvalLauncher.inTx(() -> {
-            mapper.insert(apply);
+            // 草稿续提交：删旧草稿再落正式单
+            if (draftToDelete != null) {
+                handoverService.replaceItems(draftToDelete.getId(), draftToDelete.getEmployeeId(), List.of());
+                mapper.deleteById(draftToDelete.getId());
+            }
+            if (resubmit) {
+                apply.setApprovalInstanceId(null);
+                mapper.updateById(apply);
+            } else {
+                mapper.insert(apply);
+            }
             handoverService.replaceItems(apply.getId(), apply.getEmployeeId(), items);
-            // 提交即进入「离职中」：审批 + 交接期间档案不再算在职
-            employeeMapper.update(null, new LambdaUpdateWrapper<Employee>()
-                    .eq(Employee::getId, emp.getId())
-                    .set(Employee::getStatus, EmployeeStatus.OFFBOARDING.getCode()));
+            // 草稿不改员工档案状态；正式提交才进入「离职中」
+            if (!draft) {
+                employeeMapper.update(null, new LambdaUpdateWrapper<Employee>()
+                        .eq(Employee::getId, emp.getId())
+                        .set(Employee::getStatus, EmployeeStatus.OFFBOARDING.getCode()));
+            }
         });
+
+        // 草稿不发起审批
+        if (draft) {
+            ResignApply fresh = mapper.selectById(apply.getId());
+            log.info("离职草稿已保存：id={} 员工={} 交接项={}", apply.getId(), emp.getName(), items.size());
+            return toVO(fresh == null ? apply : fresh, user);
+        }
 
         // ② 无需交接：立刻发起审批；否则等交接人全部确认后再发起（confirmHandover 里触发）
         if (apply.getHandoverStatus() != null && apply.getHandoverStatus() == 2) {
@@ -234,18 +276,29 @@ public class ResignApplyServiceImpl implements ResignApplyService {
      *
      * @return 校验、去重后的交接项目内容（按顺序）
      */
-    private List<String> bindHandover(ResignApply apply, Employee emp, ResignApplyRequest req) {
+    private List<String> bindHandover(ResignApply apply, Employee emp, ResignApplyRequest req, boolean draft) {
         if (req != null && Boolean.TRUE.equals(req.getNoHandover())) {
             apply.setHandoverStatus(2);
             return List.of();
         }
         Long confirmerId = parseId(req == null ? null : req.getHandoverEmployeeId());
+        // 草稿允许只填部分：没选交接人时留空，不强制校验
         if (confirmerId == null) {
+            if (draft) {
+                List<String> draftItems = handoverService.normalize(req == null ? null : req.getItems());
+                apply.setHandoverStatus(0);
+                return draftItems;
+            }
             throw new BizException(EhrErrorCode.HANDOVER_CONFIRMER_INVALID,
                     "请选择交接人：离职/减员必须指定由谁接手工作");
         }
         Employee confirmer = employeeMapper.selectById(confirmerId);
         if (confirmer == null) {
+            if (draft) {
+                List<String> draftItems = handoverService.normalize(req == null ? null : req.getItems());
+                apply.setHandoverStatus(0);
+                return draftItems;
+            }
             throw new BizException(EhrErrorCode.HANDOVER_CONFIRMER_INVALID, "交接人不存在");
         }
         if (confirmer.getId().equals(emp.getId())) {
@@ -260,8 +313,8 @@ public class ResignApplyServiceImpl implements ResignApplyService {
                     "交接人「" + confirmer.getName() + "」还没有统一账号，无法登录确认交接；"
                             + "请先为其开户，或换一位交接人");
         }
-        List<String> items = handoverService.normalize(req.getItems());
-        if (items.isEmpty()) {
+        List<String> items = handoverService.normalize(req == null ? null : req.getItems());
+        if (items.isEmpty() && !draft) {
             throw new BizException(EhrErrorCode.HANDOVER_ITEM_INVALID,
                     "请至少填写一项交接内容（确实没有在办事项，可勾选「无需交接」）");
         }
@@ -690,6 +743,50 @@ public class ResignApplyServiceImpl implements ResignApplyService {
             throw new BizException(ErrorCode.NOT_FOUND, "申请不存在");
         }
         return apply;
+    }
+
+    /** 草稿续提交校验：必须是本人草稿 */
+    private ResignApply requireDraftForSubmit(String draftId, SecurityUser user) {
+        ResignApply apply;
+        try {
+            apply = mapper.selectById(Long.valueOf(draftId.trim()));
+        } catch (NumberFormatException e) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "草稿不存在或无权提交");
+        }
+        if (apply == null || (apply.getStatus() != null && apply.getStatus() != STATUS_DRAFT)
+                || !user.getAccountId().equals(apply.getApplicantAccountId())) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "草稿不存在或无权提交");
+        }
+        return apply;
+    }
+
+    /** 重提校验：必须是本人、且状态为已驳回(2)或已撤销(3) */
+    private ResignApply requireResubmitForSubmit(String resubmitId, SecurityUser user) {
+        ResignApply apply;
+        try {
+            apply = mapper.selectById(Long.valueOf(resubmitId.trim()));
+        } catch (NumberFormatException e) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "该申请不支持重新提交");
+        }
+        if (apply == null || (apply.getStatus() != 2 && apply.getStatus() != 3)
+                || !user.getAccountId().equals(apply.getApplicantAccountId())) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "该申请不支持重新提交");
+        }
+        return apply;
+    }
+
+    /** 删除本人草稿：只有草稿态可删 */
+    public void deleteDraft(Long id) {
+        SecurityUser user = currentUser();
+        ResignApply apply = require(id);
+        if (!user.getAccountId().equals(apply.getApplicantAccountId())) {
+            throw new BizException(EhrErrorCode.APPROVAL_NOT_APPLICANT, "只能删除自己的草稿");
+        }
+        if (apply.getStatus() == null || apply.getStatus() != STATUS_DRAFT) {
+            throw new BizException(EhrErrorCode.APPROVAL_STATE_INVALID, "只有草稿可以删除");
+        }
+        handoverService.replaceItems(apply.getId(), apply.getEmployeeId(), List.of());
+        mapper.deleteById(id);
     }
 
     /** 当前账号对应的员工档案 ID；超管/没建档的账号为 null */
