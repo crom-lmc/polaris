@@ -960,7 +960,14 @@ export interface HandoverCandidate {
 }
 
 export function fetchHandoverCandidates() {
-  return request.get<never, HandoverCandidate[]>('/api/ehr/approvals/handover-candidates')
+  // 后端该接口返回分页对象 {records,total,page,size}（R 壳经拦截器解包后即此对象）。
+  // 历史上前端误按数组声明，导致 candidates 被赋成对象、下拉 filter 抛错变「暂无数据」。
+  // 这里统一解包：既是数组（旧版）也兼容，分页对象则取 records。
+  return request
+    .get<never, HandoverCandidate[] | { records: HandoverCandidate[]; total: number }>(
+      '/api/ehr/approvals/handover-candidates'
+    )
+    .then((res) => (Array.isArray(res) ? res : res?.records || []))
 }
 
 /** 确认交接项：不传 itemIds = 全部确认 */
