@@ -1,10 +1,10 @@
 # Polaris Server（后端）
 
-Polaris 一体化企业平台后端，提供统一认证、账号与权限、人力管理、配置与审批、内容管理、门户聚合、**北极星桥·接口中心**、**北极星轨·调度中心**、**北极星云·存储中心**、**北极星眼·审计平台**、**北极星会·会议管理**、**北极星账·财务中心**、**北极星契·合同平台**和**北极星卷·知识库**能力。
+Polaris 一体化企业平台后端，提供统一认证、账号与权限、人力管理、配置与审批、内容管理、门户聚合、**北极星桥·接口中心**、**北极星轨·调度中心**、**北极星云·存储中心**、**北极星眼·审计平台**、**北极星会·会议管理**、**北极星账·财务中心**、**北极星契·合同平台**、**北极星卷·知识库**、**北极星驿·服务台**、**北极星仓·资产中心**，以及面向移动端的 **App 版本分发与 uni-push 在线推送**能力。
 
 技术栈：Java 17 + Spring Boot 3.2.5 + Spring Cloud 2023.0.1 + MyBatis-Plus 3.5.7 + MySQL 5.7+ + Redis。Gateway 是统一入口，MySQL 按业务分库，Redis 用于令牌吊销和缓存。Nacos 配置中心/注册中心均为可选项，本地开发可不安装。
 
-> 本仓库是前后端一体化仓库：`polaris/` 下包含 `polaris-server/`（后端，本文）与 `polaris-web/`（前端，见 [前端 README](../polaris-web/README.md)）。只需 clone 一次即可拿到全部代码。
+> 本仓库是前后端一体化仓库：`polaris/` 下包含 `polaris-server/`（后端，本文）、`polaris-web/`（前端，见 [前端 README](../polaris-web/README.md)）与 `polaris-app/`（移动 App，见 [App README](../polaris-app/README.md)）。只需 clone 一次即可拿到全部代码。
 
 ---
 
@@ -416,7 +416,8 @@ polaris/
 - **组织与员工**：`AdminOrg` 组织树、`AdminEmployee`/`EmployeeProfile` 员工档案（敏感字段脱敏）、`EmployeeLookup` 人员检索、`Attachment` 附件。
 - **合同与假期**：`Contract` 合同、`AdminSeniority` 司龄、`AnnualLeave`/`LeaveQuota`/`LeaveRule` 年假与假期规则、`WorkCalendar` 工作日历。
 - **考勤假勤**：`Attendance` 打卡、`AttendanceDaily` 日报、`AttendanceRule` 规则、`AttendanceCorrection` 补卡、`AttendanceMock` 模拟数据。
-- **请假与异动**：`AdminLeave`/`Leave` 请假、`MyRegularize`/`MyResign` 转正离职、`EmpChangeApproval` 异动审批。
+- **请假与异动**：`AdminLeave`/`Leave` 请假、`MyRegularize`/`MyResign` 转正离职、`EmpChangeApproval` 异动审批。**转正与离职申请已支持草稿保存、删除、驳回重提、撤回与转正资格校验**（仅试用期员工可发起，复职后档案重置为试用期可再次提交；交接人下拉按服务端分页结果数组解析）；审批接口同步提供草稿态与重提入口，迁移见 `deploy/sql/313-ehr-regularize-resign-draft.sql`。
+- **考勤与工资条**：`Attendance` 打卡支持历史月份回溯（当前月之前任意月份，可回溯至 1970-01）与入职日期前不判缺卡；考勤统一按日切点归日（凌晨打卡归前一考勤日），打卡重算按单人执行避免外勤打卡 Lock wait timeout；工资条年份同样放开回溯。
 - **招聘**：`Recruit`/`PublicRecruit` 社招与公开职位门户。
 - **协同与台账**：`Approval` 审批、`AdminAnnouncement`/`Announcement` 公告、`Reminder` 提醒、`HrLedger` 人力台账、`Dashboard` 指标、`ImportExport` 模板导入与 Excel 导出、`AuditLog` 审计日志。
 - **内部接口**：`InternalOrg`/`InternalEntity` 供开放平台与 settings 查询组织和人员，`InternalApprovalCallback` 接收审批回调。
@@ -436,6 +437,20 @@ polaris/
 **消息配置怎么用**（面向配置管理员，`/notices`，`notice:view` 查看 / `notice:manage` 增删改）：这是按**事件编码**驱动的规则表（`cfg_notice_rule`），不是按人配的通讯录。运营维护 `title_tpl/content_tpl`、`channel`（1=Web 待办、2=Web 消息，互斥）、`email`（叠加）、`enabled`；业务按 `ruleCode + accountId + vars` 调 `NoticeApi.send` 触发，规则停用则直接跳过。内置规则 `built_in=1` 禁删、只能停用；模板变量未传渲染为空，未识别的 `{xxx}` 抹空。消息落 `notice_message`，用户到统一账号中心铃铛查看；业务办结调 `biz-handled` 统一关待办。完整步骤、事件编码清单、变量表、内部接口与避坑见 [**消息配置使用指南**](../docs/MESSAGE-CONFIG-GUIDE.md)；审批配置见 [审批模块使用指南](../docs/APPROVAL-GUIDE.md)。
 
 **埋点配置怎么用**（`/embed-points`，`embed:view` 查看 / `embed:manage` 改值）：`cfg_embed_point` 是 **key → 合法 JSON 值**的业务旋钮表，控制开关、阈值、审批金额分流、提醒收件人、城市假期政策等；页面不改 key、不能新增或删除，保存写 `cfg_embed_point_history` 快照。读取有两条路径：EHR / 论坛 / 会议室经 `SettingsClient.embedPoint()`（60 秒本地缓存），财务 / 合同经 `EmbedPointApi.get()`（内部令牌直读，即时生效）；读不到或值非法时业务走内置默认值，fail-closed 开关（超预算默认拦截、付款前验收默认必须）不能缺失兜底。金额埋点只决定 default / senior 模板，不是「是否审批」开关。新增埋点必须同时补种子 SQL（含 `deploy/sql/` 幂等迁移，生产 `sql.init.mode=never`）、业务常量与兜底、前端 `EDITOR_BY_CODE` 登记。完整 key 清单、编辑器对照、审批分流、开发侧接口与避坑见 [**埋点配置使用指南**](../docs/EMBED-POINT-GUIDE.md)。
+
+**App 版本分发（`appversion` 模块）**：为移动端提供单一生效版本与发布历史。上传 `POST /api/settings/app/version`（`multipart/form-data`：`apk` + `versionName` + `versionCode` + `changeLog`）仅落 **DRAFT** 草稿，APK 经 `FileApi` 以 `bizType=app_apk` 存入统一文件服务（上限 200 MB，记录 SHA-256 与字节数，签名链接有效期 900 秒）；`POST /{id}/launch` 上线指定版本并把原上线版本自动转为 **OFFLINE**，全表始终最多一条 **ONLINE**；`DELETE /api/settings/app/version` 紧急回滚（下线当前版本后开屏直接放行）。App 开屏调 `GET /api/settings/app/version/latest?current=`（仅当线上版本高于当前版本才返回 `hasUpdate=true, force=true` 与临时签名下载地址）和 `GET /releases`（倒序更新说明）。权限码 `settings:appversion:view` / `settings:appversion:manage` / `settings:appversion:launch`；迁移见 `deploy/sql/` 中 `app_version` 相关 SQL。
+
+| App 版本管理（生产实测） | App·消息中心（浅色） | App·消息中心（深色） |
+|:---:|:---:|:---:|
+| ![App 版本管理](../docs/screenshots/147-settings-app-version.png) | ![消息中心](../docs/screenshots/app/02-message-center.png) | ![深色消息中心](../docs/screenshots/app/13-message-center-dark.png) |
+
+**uni-push 2.0 在线推送（`notice/push` 包）**：设备绑定 `/api/settings/push/bind` 上报 `uni.getPushClientId()` 的 `clientId`，登出 `/unbind` 清空当前账号全部绑定，`accountId` 一律取当前登录身份；表 `push_device`（迁移 `deploy/sql/307-push-device-binding.sql`）。系统通知落库后由 `PushNotifier` 异步调 `PushServiceImpl` 走个推 OpenAPI V2 下发**透传消息**（`{title,content,payload}`，不用 notification，避免 App 在线时不走 JS receive 回调、不弹通知栏），App 前台组装通知栏并做去重；凭证由 `PUSH_UNIPUSH_ENABLED` / `PUSH_UNIPUSH_APP_ID` / `PUSH_UNIPUSH_APP_KEY` / `PUSH_UNIPUSH_MASTER_SECRET` 注入，默认关闭，严禁明文入库。
+
+**审批转签与常用审批语**：`AdminApprovalController` 提供 `/api/settings/approval/delegates`（GET/POST/DELETE）与 `/api/settings/approval/opinions`（GET/POST/DELETE），实体 `ApprDelegate` / `ApprovalOpinion`。转签按「应用 + 业务类型」维度配置委托人与被委托人、生效时间与备注，审批优先级 `具体类型 > 应用 > 全局`；常用意见分「通过意见 / 驳回意见」，按归属应用与排序生效，App 与 Web 共用。
+
+| 审批转签配置 | 常用审批语 |
+|:---:|:---:|
+| ![审批转签配置](../docs/screenshots/148-settings-approval-delegates.png) | ![常用审批语](../docs/screenshots/149-settings-approval-opinions.png) |
 
 ### 5.5 CMS / Portal
 
@@ -586,7 +601,7 @@ polaris/
 - **采购到合同**：`PurchasePlanController` 维护采购计划与明细，可由计划直接转采购合同；`ContractController` 维护采购/销售合同台账，状态为流程结果（`草稿 → 审批中 → 已生效 → 执行中 → 可付款 → 完成`，可终止），由审批回调与业务动作自动推进。
 - **清单与验收**：合同清单在合同详情内维护；`ContractItemController` 支持仅草稿增删改，验收仅在已生效/执行中开放，采购结果「合格/不合格」、销售结果「通过/不通过」，到货/客户验收日期必填。
 - **收付款节点化**：`PaymentPlanController` / `PaymentTermController` 管理付款与收款计划，节点阶段 PREPAY/GOODS/ACCEPT/WARRANTY、比例合计 100%；申请按节点阶段差异化门槛与可用余额控制，存量无节点沿用全验收口径。
-- **供应商黑名单**：`contract_partner_blacklist` 存 HMD 单号、永久或起止日期、状态、归属组织与附件；`PartnerBlacklistController` 提供分页、详情、审批反查、草稿保存、提交移入与申请移出，`InternalApprovalCallbackController` 按 `contract.partner.blacklist` / `contract.partner.blacklist.release` 分流终态。权限码为 `contract:blacklist:list|edit|submit|release`，菜单 `contract:overview:view`；迁移 `deploy/sql/106-contract-partner-blacklist.sql` 幂等登记模板 9031/9032、业务场景、单号规则与授权。**黑名单只拦新合同/采购计划引用**（`PartnerServiceImpl` 的 `excludeBlacklisted` 与 `ContractServiceImpl` 保存/提交校验），执行中合同及其下游收款、付款、应收、应付不受影响。
+- **供应商黑名单**：`contract_partner_blacklist` 存 HMD 单号、永久或起止日期、状态、归属组织与附件；`PartnerBlacklistController` 提供分页、详情、审批反查、草稿保存、提交移入与申请移出，`InternalApprovalCallbackController` 按 `contract.partner.blacklist` / `contract.partner.blacklist.release` 分流终态。权限码为 `contract:blacklist:list` / `contract:blacklist:edit` / `contract:blacklist:submit` / `contract:blacklist:release`，菜单 `contract:overview:view`；迁移 `deploy/sql/106-contract-partner-blacklist.sql` 幂等登记模板 9031/9032、业务场景、单号规则与授权。**黑名单只拦新合同/采购计划引用**（`PartnerServiceImpl` 的 `excludeBlacklisted` 与 `ContractServiceImpl` 保存/提交校验），执行中合同及其下游收款、付款、应收、应付不受影响。
 - **到期自动解除**：按日期拉黑的结束日一到，`status` 由 `ACTIVE` 自动归档为 `RELEASED`（`release_reason=期限届满自动解除`），无需人工申请移出。实现为 `PartnerBlacklistServiceImpl.expireByDate()` + `BlacklistExpireJob`（handler `contractBlacklistExpire`），由任务中心每天 01:05 派发，注册见 `deploy/sql/112-blacklist-expire-scheduler.sql`。业务拦截查询本身也带 `start_date/end_date` 动态判断，即使调度未跑也不会误拦；`ensureNoDuplicate` 忽略已过期的 ACTIVE，允许同一供应商到期后重新拉黑。
 - **主数据**：`PartnerController` 维护供应商/客户（与财务往来单位分工明确），列表/下拉支持 `type` 与 `excludeBlacklisted` 服务端筛选；物料分类与物料分表维护（`contract_material_category` 三级树 + `contract_material`），`ProjectController` 维护项目；组织/人员真相源为 EHR，业务表存名称与 `org_code`。
 - **跨服闭环**：通过 `polaris-finance-client` 引用预算科目、创建应收/应付并接收结算回调；通过 `polaris-ehr-client` 查组织与人员；所有 `/internal/**` 用 `X-Internal-Token` 准入，外部请求按 `contract:*` 权限码 + 组织数据范围双层拦截。
@@ -682,6 +697,7 @@ polaris/
 | `SERVICE_DB_*`、`SERVICE_SQL_INIT_MODE`、`SERVICE_PORT` | 服务台库 `polaris_service`（生产 `never`）、端口默认 9017 |
 | `SSO_SERVICE_APP_CODE` / `SSO_SERVICE_APP_SECRET` | 服务台向 sso-auth 换票用的应用凭证 |
 | `FILE_SERVICE_URL`、`AUDIT_SERVICE_URL`、`CONTRACT_URL`、`FINANCE_URL`、`SETTINGS_URL`、`EHR_URL`、`SSO_ACCOUNT_URL` | 服务间 Feign 直连基址；跨机部署必须指向对端内网 IP，不能用 `127.0.0.1` |
+| `PUSH_UNIPUSH_ENABLED` / `PUSH_UNIPUSH_APP_ID` / `PUSH_UNIPUSH_APP_KEY` / `PUSH_UNIPUSH_MASTER_SECRET` / `PUSH_UNIPUSH_BASE_URL` | uni-push 2.0（个推 OpenAPI V2）在线推送开关与凭证，默认 `false` 不推送；严禁明文入库 |
 
 完整列表以各服务 `application.yml` 为准。
 
