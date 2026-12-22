@@ -79,7 +79,7 @@ onMounted(() => { void load() })
 <style scoped>
 .fn-body { padding:16rpx 24rpx 0; }
 .fn-tabs { display:flex; gap:16rpx; background:var(--bg-card); padding:16rpx 28rpx; border-bottom:2rpx solid var(--line); border-radius:0; box-shadow:var(--card-shadow); }
-.fn-tabs text { flex:1; text-align:center; font-size:28rpx; color:var(--text-4); padding:10rpx 0; border-radius:16rpx; }
+.fn-tabs text { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; font-size:28rpx; color:var(--text-4); padding:10rpx 0; border-radius:16rpx; }
 .fn-tabs text.on { color:var(--primary); background:var(--tint-brand); font-weight:600; }
 .fn-toolbar { display:flex; justify-content:flex-end; padding:20rpx 4rpx; }
 .fn-mark { font-size:24rpx; color:var(--primary); }

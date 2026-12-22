@@ -161,7 +161,7 @@ function remove() {
 <style scoped>
 .page { display: flex; flex-direction: column; height: 100vh; background: var(--bg-page); }
 .tabs { display: flex; gap: 16rpx; padding: 16rpx 28rpx; background: var(--bg-card); border-bottom: 2rpx solid var(--line); }
-.tab { flex: 1; text-align: center; font-size: 28rpx; color: var(--text-5); padding: 10rpx 0; border-radius: 16rpx; position: relative; }
+.tab { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 28rpx; color: var(--text-5); padding: 10rpx 0; border-radius: 16rpx; position: relative; }
 .tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
 .tab.active::after { display: none; content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 4rpx; background: var(--primary); border-radius: 2rpx; }
 .body { flex: 1; padding: 24rpx; }

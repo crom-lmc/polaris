@@ -402,7 +402,8 @@ defineExpose({ loadMore, reload })
   background:var(--bg-card); border-bottom: 2rpx solid var(--line);
 }
 .tab {
-  flex: 1; text-align: center; height: 60rpx; font-size: 28rpx; color:var(--text-4);
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  text-align: center; height: 60rpx; font-size: 28rpx; color:var(--text-4);
   background: transparent; border-radius: 16rpx; white-space: nowrap;
 }
 .tab.active { color:var(--primary); background:var(--tint-brand); font-weight: 600; }

@@ -406,6 +406,9 @@ uni-page-body .theme-dark {
 }
 .ds-seg-item {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   font-size: var(--fs-t3);
   font-weight: var(--fw-medium);

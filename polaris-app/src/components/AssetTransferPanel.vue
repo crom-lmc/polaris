@@ -361,7 +361,7 @@ defineExpose({ loadMore, reload })
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
   margin: -20rpx -24rpx 20rpx;
 }
-.tab { flex: 1; text-align: center; height: 60rpx; border-radius: 16rpx; font-weight: 500; font-size: 28rpx; color:var(--text-4); position: relative; }
+.tab { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; height: 60rpx; border-radius: 16rpx; font-weight: 500; font-size: 28rpx; color:var(--text-4); position: relative; }
 .tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
 .tab.active::after { display: none;
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;

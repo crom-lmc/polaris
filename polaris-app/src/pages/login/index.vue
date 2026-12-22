@@ -322,6 +322,9 @@ onBackPress((options) => handlePageBackPress(options.from))
 
 .tab {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   padding: 10rpx 0; border-radius: 16rpx;
   font-size: 28rpx;
