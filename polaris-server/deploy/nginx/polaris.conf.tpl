@@ -54,9 +54,13 @@ server {
     location = /download/polaris.apk {
         default_type application/vnd.android.package-archive;
         add_header Content-Disposition 'attachment; filename="polaris.apk"' always;
-        add_header Cache-Control "no-cache" always;
+        add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+        add_header Pragma "no-cache" always;
+        add_header Expires "0" always;
         try_files $uri =404;
     }
+    # 其余 /download/* 路径直接 404，避免 SPA 兜底返回登录页
+    location ^~ /download/ { return 404; }
 
     # 默认经雷池 tengine(8443)；回滚时用 polaris-direct.inc 覆盖对应片段（直连静态）
     location / {
