@@ -78,7 +78,7 @@ function onBack() {
   z-index: 2;
 }
 .nav-back-placeholder { position: absolute; left: 0; width: 1rpx; }
-.back-arrow { font-size: 56rpx; line-height: 1; color: var(--nav-fg); margin-top: -6rpx; }
+.back-arrow { font-size: 44rpx; line-height: 1; color: var(--nav-fg); margin-top: -6rpx; }
 .back-text { font-size: 28rpx; color: var(--nav-fg); margin-left: 2rpx; }
 .nav-title {
   max-width: 60%;

@@ -229,10 +229,10 @@ defineExpose({ reload: loadAll })
   padding: 10rpx 22rpx; font-size: 24rpx; color:var(--text-4);
   background:var(--bg-page); border-radius:28rpx;
 }
-.date-chip.active, .type-chip.active { color:#fff; background:var(--primary); }
+.date-chip.active, .type-chip.active { color:var(--on-accent); background:var(--primary); }
 
 .alert {
-  margin: 16rpx 24rpx 0; padding: 16rpx 20rpx; font-size: 22rpx; color:#ad4e00;
+  margin: 16rpx 24rpx 0; padding: 16rpx 20rpx; font-size: 22rpx; color:var(--fg-warn);
   background:var(--tint-warn); border-radius:10rpx;
 }
 .alert.error { color:var(--danger); background:var(--tint-danger); }
@@ -261,8 +261,8 @@ defineExpose({ reload: loadAll })
 .rc-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10rpx; min-width: 0; }
 .rc-name { font-size: 28rpx; font-weight: 600; color:var(--text-1); }
 .tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius:20rpx; }
-.tag.orange { color:#d46b08; background:var(--tint-warn); }
-.tag.blue { color:#0958d9; background:var(--tint-brand); }
+.tag.orange { color:var(--fg-warn); background:var(--tint-warn); }
+.tag.blue { color:var(--fg-brand); background:var(--tint-brand); }
 .rc-link { flex: 0 0 auto; font-size: 22rpx; color:var(--primary); }
 .rc-sub { font-size: 22rpx; color:var(--text-4); margin: 10rpx 0 16rpx; }
 .rc-slots {
@@ -271,14 +271,14 @@ defineExpose({ reload: loadAll })
 }
 .rc-slot { height: 30rpx; background:var(--bg-card); }
 .rc-slot.FREE { background:var(--tint-success); }
-.rc-slot.MINE { background:#13a8a8; }
-.rc-slot.OTHERS { background:#4c8dff; }
+.rc-slot.MINE { background:var(--fg-success); }
+.rc-slot.OTHERS { background:var(--fg-brand); }
 .rc-slot.PAST { background:repeating-linear-gradient(45deg, var(--slot-past) 0 4rpx, var(--slot-past-alt) 4rpx 8rpx); }
 .rc-slot.DISABLED, .rc-slot.UNSELECTABLE { background:var(--slot-disabled); }
 .rc-legend { display: flex; gap: 24rpx; margin-top: 16rpx; font-size: 20rpx; color:var(--text-5); }
 .rc-legend text { display: inline-flex; align-items: center; gap: 6rpx; }
 .dot { width: 14rpx; height: 14rpx; border-radius:4rpx; display: inline-block; }
-.dot.free { background:var(--tint-success); } .dot.mine { background:#13a8a8; }
-.dot.others { background:#4c8dff; }
+.dot.free { background:var(--tint-success); } .dot.mine { background:var(--fg-success); }
+.dot.others { background:var(--fg-brand); }
 .dot.past { background:repeating-linear-gradient(45deg, var(--slot-past) 0 3rpx, var(--slot-past-alt) 3rpx 6rpx); }
 </style>

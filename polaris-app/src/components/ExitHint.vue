@@ -24,7 +24,7 @@ import { exitHintVisible as visible } from '@/core/back-exit'
 }
 .exit-hint-text {
   font-size: 26rpx;
-  color: #fff;
+  color: var(--on-accent);
   line-height: 1;
   padding: 20rpx 36rpx;
   border-radius: 44rpx;

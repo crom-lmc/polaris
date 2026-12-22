@@ -416,7 +416,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
 .hero-title { flex: 1; font-size: 34rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
-.status { font-size: 22rpx; padding: 6rpx 16rpx; border-radius:20rpx; color:#13a8a8; background:var(--tint-success); white-space: nowrap; }
+.status { font-size: 22rpx; padding: 6rpx 16rpx; border-radius:20rpx; color:var(--fg-success); background:var(--tint-success); white-space: nowrap; }
 .status.s2 { color:var(--danger); background:var(--tint-danger); }
 .status.s3, .status.s4 { color:var(--text-4); background:var(--bg-fill); }
 .hero-meta { display: flex; flex-direction: column; gap: 8rpx; margin-top: 18rpx; }
@@ -452,7 +452,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .group-name { font-size: 26rpx; font-weight: 600; color:var(--text-1); }
 .tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius:20rpx; background:var(--tint-brand); color:var(--primary); }
 .tag.branch { background:var(--tint-purple); color:var(--fg-purple); }
-.tag.wait { background:var(--tint-warn); color:#d46b08; }
+.tag.wait { background:var(--tint-warn); color:var(--fg-warn); }
 .tag.delegate { background:var(--tint-purple); color:var(--fg-purple); margin-left: 10rpx; }
 .task { background:var(--bg-soft); border-radius:12rpx; padding: 20rpx 24rpx; margin-bottom: 12rpx; }
 .task-top { display: flex; align-items: center; gap: 16rpx; }
@@ -460,7 +460,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .who-main { flex: 1; min-width: 0; }
 .name { font-size: 26rpx; color:var(--text-1); }
 .meta { display: flex; align-items: center; gap: 16rpx; margin-top: 6rpx; }
-.task-state { font-size: 22rpx; color:#13a8a8; }
+.task-state { font-size: 22rpx; color:var(--fg-success); }
 .time { font-size: 22rpx; color:var(--text-5); }
 .opinion { display: block; font-size: 24rpx; color:var(--text-4); margin-top: 12rpx; line-height: 1.5; }
 
@@ -470,7 +470,7 @@ onBackPress((options) => handlePageBackPress(options.from))
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   display: flex; justify-content: flex-end; gap: 20rpx;
 }
-.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; font-weight: 600; color:#fff; background:var(--primary); border-radius:var(--radius-btn);  display: flex; align-items: center; justify-content: center; }
+.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; font-weight: 600; color:var(--on-accent); background:var(--primary); border-radius:var(--radius-btn);  display: flex; align-items: center; justify-content: center; }
 .btn.primary { background:var(--primary); }
 .btn.ghost { background:var(--bg-card); color:var(--danger); border:2rpx solid var(--danger); }
 .btn.danger { background:var(--danger); }
@@ -489,6 +489,6 @@ onBackPress((options) => handlePageBackPress(options.from))
 .act-actions { display:flex; justify-content:flex-end; gap:20rpx; margin-top:24rpx; }
 .act-btn { padding:16rpx 48rpx; font-size:26rpx; border-radius:20rpx; }
 .act-btn.cancel { color:var(--text-2); background:var(--bg-soft); }
-.act-btn.ok { color:#fff; background:var(--primary); }
+.act-btn.ok { color:var(--on-accent); background:var(--primary); }
 .act-btn.disabled { opacity:0.6; }
 </style>

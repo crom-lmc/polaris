@@ -233,7 +233,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .f-textarea { width: 100%; box-sizing: border-box; min-height: 140rpx; padding: 14rpx 18rpx; background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx; font-size: 28rpx; }
 .ph { color:var(--text-5); }
-.f-warn { display: block; margin-top: 10rpx; font-size: 22rpx; color:#ad4e00; }
+.f-warn { display: block; margin-top: 10rpx; font-size: 22rpx; color:var(--fg-warn); }
 .emp-results { margin-top: 12rpx; max-height: 400rpx; overflow: auto; border:2rpx solid var(--line); border-radius:12rpx; }
 .emp-row { display: flex; align-items: center; justify-content: space-between; padding: 20rpx 18rpx; font-size: 26rpx; border-bottom:2rpx solid var(--line); }
 .emp-row.picked { color:var(--primary); background:var(--tint-brand); }
@@ -249,6 +249,6 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .btn { height: 88rpx; border-radius:20rpx; font-size: 28rpx; display: flex; align-items: center; justify-content: center; }
 .btn.ghost { flex: 0 0 28%; background:var(--bg-page); color:var(--text-3); }
-.btn.primary { flex: 1; background:var(--primary); color:#fff; font-weight: 600; }
+.btn.primary { flex: 1; background:var(--primary); color:var(--on-accent); font-weight: 600; }
 .btn.disabled { opacity: 0.6; }
 </style>

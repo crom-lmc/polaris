@@ -342,10 +342,10 @@ onBackPress((options) => handlePageBackPress(options.from))
 .row-desc { font-size: 22rpx; color: var(--text-5); margin-top: 4rpx; }
 .switch { width: 84rpx; height: 48rpx; border-radius: 999rpx; background: var(--line); position: relative; transition: background 160ms ease-out; }
 .switch.on { background: var(--primary); }
-.switch-knob { position: absolute; top: 4rpx; left: 4rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background: #ffffff; box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.15); transition: left 160ms ease-out; }
+.switch-knob { position: absolute; top: 4rpx; left: 4rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background: var(--bg-card); box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.15); transition: left 160ms ease-out; }
 .switch.on .switch-knob { left: 40rpx; }
 .row-value { font-size: 26rpx; color: var(--text-5); margin-left: auto; margin-right: 12rpx; }
-.row-arrow { font-size: 36rpx; color: var(--text-6); }
+.row-arrow { font-size: 34rpx; color: var(--text-6); }
 
 .section-head { display: block; font-size: 26rpx; color: var(--text-3); margin: 36rpx 32rpx 12rpx; }
 
@@ -358,10 +358,10 @@ onBackPress((options) => handlePageBackPress(options.from))
 .picker-option { display: flex; align-items: center; padding: 24rpx; border-bottom: 2rpx solid var(--line); }
 .picker-option:last-child { border-bottom: none; }
 .picker-option.active { background: var(--tint-brand); }
-.picker-option-icon { width: 56rpx; height: 56rpx; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 34rpx; color: #fff; background: #6b7280; }
-.picker-option:nth-child(1) .picker-option-icon { background: #f5a623; }
+.picker-option-icon { width: 56rpx; height: 56rpx; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 34rpx; color: var(--on-accent); background: var(--text-4); }
+.picker-option:nth-child(1) .picker-option-icon { background: var(--fg-warn); }
 .picker-option:nth-child(2) .picker-option-icon { background: var(--primary); }
-.picker-option:nth-child(3) .picker-option-icon { background: #13a8a8; }
+.picker-option:nth-child(3) .picker-option-icon { background: var(--fg-success); }
 .picker-option-icon.layout-icon { background: var(--primary); }
 .picker-option-text { display: flex; flex-direction: column; margin-left: 20rpx; flex: 1; }
 .picker-option-label { font-size: 28rpx; color: var(--text-2); }
@@ -378,7 +378,7 @@ onBackPress((options) => handlePageBackPress(options.from))
   padding: 32rpx 36rpx; border-radius: 20rpx;
   background: rgba(17, 24, 39, 0.88);
 }
-.cache-toast-check { color: #fff; font-size: 56rpx; line-height: 56rpx; font-weight: 600; }
+.cache-toast-check { color: var(--on-accent); font-size: 44rpx; line-height: 56rpx; font-weight: 600; }
 /* toast 文案强制单行，避免「当前设备不支持生物识别」等长文案在 flex 列容器里被压成两行 */
-.cache-toast-text { color: #fff; font-size: 28rpx; margin-top: 16rpx; white-space: nowrap; }
+.cache-toast-text { color: var(--on-accent); font-size: 28rpx; margin-top: 16rpx; white-space: nowrap; }
 </style>

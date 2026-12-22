@@ -211,7 +211,7 @@ function onAction(key: ActionKey) {
 .hero-meta { display: flex; flex-direction: column; margin-left: 24rpx; flex: 1; min-width: 0; }
 .hero-title { font-size: 34rpx; font-weight: 600; color: var(--text-1); }
 .hero-sub { font-size: 24rpx; color: var(--text-4); margin-top: 8rpx; }
-.hero-arrow { font-size: 36rpx; color: var(--text-6); }
+.hero-arrow { font-size: 34rpx; color: var(--text-6); }
 
 .card {
   margin: 24rpx 28rpx 0;
@@ -235,6 +235,6 @@ function onAction(key: ActionKey) {
 .row-label.danger { color: var(--fg-danger); }
 .row-sub { font-size: 22rpx; color: var(--text-5); margin-top: 6rpx; }
 .row-value { font-size: 26rpx; color: var(--text-5); margin-left: auto; margin-right: 12rpx; }
-.row-arrow { font-size: 36rpx; color: var(--text-6); }
+.row-arrow { font-size: 34rpx; color: var(--text-6); }
 
 </style>

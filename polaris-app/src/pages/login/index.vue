@@ -315,26 +315,27 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 
 .tabs {
-  display: flex;
-  border-bottom:2rpx solid var(--line);
+  display: flex; gap: 16rpx; padding: 16rpx 28rpx;
+  background: var(--bg-card); border-radius: var(--radius-btn);
   margin-bottom: 40rpx;
 }
 
 .tab {
   flex: 1;
   text-align: center;
-  padding: 16rpx 0 24rpx;
+  padding: 10rpx 0; border-radius: 16rpx;
   font-size: 28rpx;
   color:var(--text-4);
   position: relative;
 }
 
 .tab.active {
+  background: var(--tint-brand);
   color:var(--primary);
   font-weight: 600;
 }
 
-.tab.active::after {
+.tab.active::after { display: none;
   content: '';
   position: absolute;
   left: 25%;

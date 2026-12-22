@@ -461,7 +461,7 @@ defineExpose({
   position: sticky;
   top: var(--nav-total-height);
   z-index: 20;
-  display: flex; height: 92rpx; flex: 0 0 92rpx; box-sizing: border-box;
+  display: flex; padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
 }
 /* 拦截态整页不滚动（.page-blocked 设了 overflow:hidden），sticky 的 top 会把页签
@@ -471,11 +471,11 @@ defineExpose({
   top: 0;
 }
 .tab {
-  flex: 1; text-align: center; line-height: 90rpx;
+  flex: 1; text-align: center; padding: 10rpx 0; border-radius: 16rpx; font-weight: 500;
   font-size: 28rpx; color:var(--text-4); position: relative;
 }
-.tab.active { color:var(--primary); font-weight: 600; }
-.tab.active::after {
+.tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
+.tab.active::after { display: none;
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
   height: 4rpx; border-radius:4rpx; background:var(--primary);
 }
@@ -502,10 +502,10 @@ defineExpose({
 .block-badge {
   display: flex; align-items: center; justify-content: center; gap: 10rpx;
   width: 196rpx; height: 48rpx; margin: 0 auto;
-  border-radius: 999rpx; background:var(--tint-warn); color:#ad4e00;
+  border-radius: 999rpx; background:var(--tint-warn); color:var(--fg-warn);
   font-size: 22rpx; font-weight: 600;
 }
-.block-dot { width: 10rpx; height: 10rpx; border-radius: 50%; background:#fa8c16; }
+.block-dot { width: 10rpx; height: 10rpx; border-radius: 50%; background:var(--warning); }
 .block-icon {
   width: 152rpx; height: 152rpx; border-radius:40rpx;
   display: flex; align-items: center; justify-content: center;
@@ -548,7 +548,7 @@ defineExpose({
 .arrow { color:var(--text-5); font-size: 26rpx; }
 .ph { color:var(--text-5); }
 .form-warn {
-  margin-top: 24rpx; font-size: 22rpx; color:#ad4e00;
+  margin-top: 24rpx; font-size: 22rpx; color:var(--fg-warn);
   background:var(--tint-warn); padding: 16rpx 20rpx; border-radius:10rpx;
 }
 .form-footer {
@@ -565,7 +565,7 @@ defineExpose({
 }
 .submit {
   flex: 1; margin-top: 0; height: 88rpx; border-radius:20rpx;
-  background:var(--primary); color:#fff; font-size: 28rpx; font-weight: 600;
+  background:var(--primary); color:var(--on-accent); font-size: 28rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft.disabled, .submit.disabled { opacity: 0.6; }

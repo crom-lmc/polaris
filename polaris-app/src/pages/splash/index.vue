@@ -93,34 +93,27 @@ onBackPress((options) => {
   justify-content: center;
   height: 100vh;
   overflow: hidden;
-  background:linear-gradient(135deg, var(--primary) 0%, #1d39c4 55%, #16309e 100%);
+  background: linear-gradient(160deg, #2b3a67 0%, #1c2747 45%, #111a30 100%);
 }
-.glow { position: absolute; border-radius:50%; pointer-events: none; }
-.glow-a {
-  width: 600rpx; height: 600rpx; right: -180rpx; top: -220rpx;
-  background:radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
-}
-.glow-b {
-  width: 520rpx; height: 520rpx; left: -200rpx; bottom: -240rpx;
-  background:radial-gradient(circle, rgba(99, 179, 237, 0.32) 0%, rgba(99, 179, 237, 0) 70%);
-}
+/* 启动页按设计稿：深蓝渐变底 + 圆角品牌 logo，不叠加柔光 */
+.glow { display: none; }
 .brand { position: relative; display: flex; flex-direction: column; align-items: center; }
 .logo {
-  width: 176rpx; height: 176rpx;
-  box-shadow: 0 0 0 12rpx rgba(255, 255, 255, 0.08), 0 20rpx 48rpx rgba(0, 0, 0, 0.18);
+  width: 124rpx; height: 124rpx; border-radius: 32rpx;
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.25);
 }
-.brand-name { margin-top: 44rpx; color:#fff; font-size: 44rpx; font-weight: 600; letter-spacing: 4rpx; }
-.brand-sub { margin-top: 16rpx; color:rgba(255, 255, 255, 0.8); font-size: 26rpx; letter-spacing: 2rpx; }
+.brand-name { margin-top: 28rpx; color:var(--on-accent); font-size: 44rpx; font-weight: 600; letter-spacing: 0; }
+.brand-sub { margin-top: 8rpx; color:rgba(255, 255, 255, 0.72); font-size: 24rpx; letter-spacing: 0; }
 .footer {
-  position: absolute; bottom: 120rpx;
+  position: absolute; bottom: 68rpx;
   display: flex; flex-direction: column; align-items: center;
 }
 .spinner {
   width: 44rpx; height: 44rpx; border-radius:50%;
   border:4rpx solid rgba(255, 255, 255, 0.3);
-  border-top-color:#fff;
+  border-top-color:var(--on-accent);
   animation: spin 0.9s linear infinite;
 }
-.footer-text { margin-top: 20rpx; color:rgba(255, 255, 255, 0.7); font-size: 22rpx; }
+.footer-text { margin-top: 20rpx; color:rgba(255, 255, 255, 0.65); font-size: 22rpx; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>

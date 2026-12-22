@@ -164,13 +164,13 @@ defineExpose({ loadMore, reload })
 <style scoped>
 .page { min-height: 100vh; background:var(--bg-page); padding-bottom: 32rpx; }
 .sticky-head { position: sticky; top: var(--nav-total-height); z-index: 20; background:var(--bg-page); box-shadow: 0 6rpx 16rpx rgba(0,0,0,0.05); }
-.hero { background:linear-gradient(135deg, var(--primary) 0%, #1d39c4 100%); padding: 36rpx 32rpx 32rpx; color:#fff; }
+.hero { background:var(--primary); padding: 36rpx 32rpx 32rpx; color:var(--on-accent); }
 .hero-title { font-size: 44rpx; font-weight: 600; }
 .hero-sub { margin-top: 12rpx; font-size: 24rpx; opacity: 0.86; line-height: 1.5; }
 /* tab 切换放进蓝色头部内：半透明白底 + 白字，选中实心白底蓝字，与头部统一 */
 .tabs { display: flex; gap: 16rpx; margin-top: 24rpx; }
 .tab { padding: 12rpx 32rpx; border-radius:32rpx; background:rgba(255,255,255,0.16); color:rgba(255,255,255,0.88); font-size: 26rpx; }
-.tab.active { background:#fff; color:var(--primary); font-weight: 600; }
+.tab.active { background:var(--bg-card); color:var(--primary); font-weight: 600; }
 .search-row { display: flex; align-items: center; margin-top: 24rpx; background:var(--bg-card); border-radius:var(--radius-card); padding: 0 24rpx; height: 76rpx; }
 .search-icon { font-size: 24rpx; color:var(--primary); font-weight: 600; margin-right: 16rpx; }
 .search-input { flex: 1; font-size: 26rpx; color:var(--text-1b); }

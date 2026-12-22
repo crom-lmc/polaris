@@ -230,7 +230,7 @@ onUnmounted(clearTimers)
   background:var(--primary); border-color:var(--primary);
   border-radius:20rpx;
 }
-.lt-go { font-size: 34rpx; font-weight: 700; color:#fff; }
+.lt-go { font-size: 34rpx; font-weight: 700; color:var(--on-accent); }
 .lt-go-cost { font-size: 20rpx; color:rgba(255, 255, 255, 0.85); }
 .lt-prize-name { font-size: 24rpx; font-weight: 600; color:var(--text-1); text-align: center; line-height: 1.3; }
 .lt-prize-pts { font-size: 22rpx; color:var(--warning); }
@@ -240,7 +240,7 @@ onUnmounted(clearTimers)
 .lt-pointer {
   position: absolute; z-index: 3; left: 50%; top: -6rpx; transform: translateX(-50%);
   width: 0; height: 0; border-left: 20rpx solid transparent; border-right: 20rpx solid transparent;
-  border-top: 40rpx solid #e5484d;
+  border-top: 40rpx solid var(--fg-danger);
 }
 .lt-wheel {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 50%;
@@ -249,7 +249,7 @@ onUnmounted(clearTimers)
 }
 .lt-wheel-label {
   position: absolute; transform: translate(-50%, -50%); width: 150rpx; text-align: center;
-  font-size: 22rpx; font-weight: 600; color:#fff; text-shadow: 0 1rpx 3rpx rgba(0, 0, 0, 0.55);
+  font-size: 22rpx; font-weight: 600; color:var(--on-accent); text-shadow: 0 1rpx 3rpx rgba(0, 0, 0, 0.55);
   line-height: 1.2;
 }
 .lt-hub {

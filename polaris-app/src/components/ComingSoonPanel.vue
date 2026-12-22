@@ -33,8 +33,8 @@ defineProps<{ feature: FeatureDef }>()
 .page { min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .hero {
   display: flex; flex-direction: column; align-items: center;
-  background:linear-gradient(135deg, var(--primary) 0%, #1d39c4 100%);
-  padding: 90rpx 40rpx 80rpx; color:#fff;
+  background:var(--primary);
+  padding: 90rpx 40rpx 80rpx; color:var(--on-accent);
 }
 .scan-frame {
   position: relative; width: 200rpx; height: 200rpx;
@@ -45,7 +45,7 @@ defineProps<{ feature: FeatureDef }>()
 .tr { top: 0; right: 0; border-left:none; border-bottom:none; border-top-right-radius:12rpx; }
 .bl { bottom: 0; left: 0; border-right:none; border-top:none; border-bottom-left-radius:12rpx; }
 .br { bottom: 0; right: 0; border-left:none; border-top:none; border-bottom-right-radius:12rpx; }
-.scan-mark { font-size: 76rpx; font-weight: 700; opacity: 0.92; }
+.scan-mark { font-size: 44rpx; font-weight: 700; opacity: 0.92; }
 .hero-title { margin-top: 32rpx; font-size: 44rpx; font-weight: 600; }
 .hero-sub { margin-top: 12rpx; font-size: 24rpx; opacity: 0.82; }
 

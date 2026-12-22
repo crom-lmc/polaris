@@ -374,13 +374,13 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fmr-level-name { font-size:34rpx; font-weight:700; color:var(--text-1); }
 .fmr-level-sub { display:block; font-size:24rpx; color:var(--text-3); margin-top:10rpx; }
 .fmr-progress { height:14rpx; background:var(--bg-fill); border-radius:7rpx; margin-top:20rpx; overflow:hidden; }
-.fmr-progress-in { height:100%; background:linear-gradient(90deg,var(--primary),#7a8cff); border-radius:7rpx; }
+.fmr-progress-in { height:100%; background:var(--primary); border-radius:7rpx; }
 .fmr-reward-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); padding:30rpx; box-shadow:var(--card-shadow); }
 .fmr-reward-title { font-size:34rpx; font-weight:700; color:var(--text-1); }
 .fmr-reward-sub { display:block; font-size:24rpx; color:var(--text-3); margin:10rpx 0 22rpx; }
 .fmr-btn { display:inline-block; text-align:center; font-size:24rpx; padding:14rpx 26rpx; border-radius:20rpx; background:var(--bg-soft); color:var(--text-2); border:1rpx solid var(--line); }
 .fmr-btn.is-locked { opacity:.5; color:var(--text-5); }
-.fmr-btn.primary { background:var(--primary); color:#fff; display:block; border-color:var(--primary); font-weight:600; }
+.fmr-btn.primary { background:var(--primary); color:var(--on-accent); display:block; border-color:var(--primary); font-weight:600; }
 .fmr-draw-result { margin-top:18rpx; font-size:26rpx; color:var(--warning); font-weight:600; }
 .fmr-head { font-size:28rpx; font-weight:700; color:var(--text-1); margin:28rpx 0 14rpx; padding-left:16rpx; position:relative; }
 .fmr-head::before { content:''; position:absolute; left:0; top:6rpx; bottom:6rpx; width:6rpx; border-radius:3rpx; background:var(--primary); }

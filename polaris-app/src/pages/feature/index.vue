@@ -183,6 +183,6 @@ onBackPress((options) => handlePageBackPress(options.from))
 .missing-sub { margin-top: 10rpx; font-size: 24rpx; color:var(--text-5); }
 .missing-btn {
   margin-top: 40rpx; padding: 16rpx 48rpx; border-radius:20rpx;
-  background:var(--primary); color:#fff; font-size: 26rpx;
+  background:var(--primary); color:var(--on-accent); font-size: 26rpx;
 }
 </style>

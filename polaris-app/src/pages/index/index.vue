@@ -247,7 +247,7 @@ onShow(() => {
 .punch-sep { font-size: 28rpx; color: var(--text-5); margin: 0 20rpx; }
 .punch-btn {
   padding: 0 36rpx; height: 72rpx; border-radius: var(--radius-btn); flex-shrink: 0;
-  background: var(--primary); color: #ffffff; font-size: 26rpx; font-weight: 600;
+  background: var(--primary); color: var(--on-accent); font-size: 26rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 
@@ -267,7 +267,7 @@ onShow(() => {
   background: var(--text-5); transform: rotate(45deg);
 }
 .search-input { flex: 1; font-size: 26rpx; color: var(--text-1); height: 44rpx; }
-.search-clear { font-size: 36rpx; color: var(--text-4); line-height: 1; }
+.search-clear { font-size: 34rpx; color: var(--text-4); line-height: 1; }
 
 .chips { white-space: nowrap; margin-top: 24rpx; }
 .chip {

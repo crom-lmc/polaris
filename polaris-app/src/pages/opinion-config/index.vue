@@ -160,10 +160,10 @@ function remove() {
 
 <style scoped>
 .page { display: flex; flex-direction: column; height: calc(100vh - var(--nav-total-height, 64px)); background: var(--bg-page); }
-.tabs { display: flex; background: var(--bg-card); border-bottom: 1rpx solid var(--line); }
-.tab { flex: 1; text-align: center; font-size: 28rpx; color: var(--text-5); padding: 24rpx 0; position: relative; }
-.tab.active { color: var(--primary); font-weight: 600; }
-.tab.active::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 4rpx; background: var(--primary); border-radius: 2rpx; }
+.tabs { display: flex; gap: 16rpx; padding: 16rpx 28rpx; background: var(--bg-card); border-bottom: 2rpx solid var(--line); }
+.tab { flex: 1; text-align: center; font-size: 28rpx; color: var(--text-5); padding: 10rpx 0; border-radius: 16rpx; position: relative; }
+.tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
+.tab.active::after { display: none; content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 4rpx; background: var(--primary); border-radius: 2rpx; }
 .body { flex: 1; padding: 24rpx; }
 .card { background: var(--bg-card); border-radius: 28rpx; overflow: hidden; }
 .item { padding: 24rpx; border-bottom: 1rpx solid var(--line); }
@@ -193,7 +193,7 @@ function remove() {
 .sheet-foot { display: flex; gap: 16rpx; padding: 24rpx 32rpx; border-top: 1rpx solid var(--line); }
 .btn { flex: 1; text-align: center; font-size: 28rpx; padding: 0 32rpx; height: 88rpx; border-radius: 12rpx;  display: flex; align-items: center; justify-content: center; }
 .btn.cancel { color: var(--text-2); background: var(--bg-soft); }
-.btn.primary { color: #fff; background: var(--primary); }
+.btn.primary { color: var(--on-accent); background: var(--primary); }
 .btn.danger { color: var(--danger, var(--danger)); background: var(--bg-soft); }
 .btn.disabled { opacity: 0.6; }
 </style>

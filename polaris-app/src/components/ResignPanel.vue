@@ -236,12 +236,12 @@ defineExpose({
 .page-form { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 .tabs {
   position: sticky; top: var(--nav-total-height); z-index: 20;
-  display: flex; height: 92rpx; box-sizing: border-box;
+  display: flex; padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
   background: var(--bg-card); border-bottom: 2rpx solid var(--line);
 }
-.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 28rpx; color: var(--text-4); position: relative; }
-.tab.active { color: var(--primary); font-weight: 600; }
-.tab.active::after {
+.tab { flex: 1; text-align: center; padding: 10rpx 0; border-radius: 16rpx; font-weight: 500; font-size: 28rpx; color: var(--text-4); position: relative; }
+.tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
+.tab.active::after { display: none;
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
   height: 4rpx; border-radius: 4rpx; background: var(--primary);
 }
@@ -269,7 +269,7 @@ defineExpose({
 .switch-desc { flex: 1; font-size: 24rpx; color: var(--text-4); }
 .switch { width: 88rpx; height: 48rpx; border-radius: 24rpx; background: var(--line); position: relative; transition: background .2s; }
 .switch.on { background: var(--primary); }
-.switch-knob { position: absolute; top: 4rpx; left: 4rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background: #fff; transition: left .2s; }
+.switch-knob { position: absolute; top: 4rpx; left: 4rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background: var(--on-accent); transition: left .2s; }
 .switch.on .switch-knob { left: 44rpx; }
 .handover-row { display: flex; align-items: center; gap: 12rpx; margin-bottom: 16rpx; }
 .handover-no { width: 36rpx; height: 36rpx; border-radius: 50%; background: var(--tint-brand); color: var(--primary); font-size: 22rpx; text-align: center; line-height: 36rpx; flex-shrink: 0; }
@@ -288,6 +288,6 @@ defineExpose({
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft { background: var(--bg-card); color: var(--primary); border: 2rpx solid var(--primary); box-sizing: border-box; }
-.submit { background: var(--primary); color: #fff; }
+.submit { background: var(--primary); color: var(--on-accent); }
 .btn-draft.disabled, .submit.disabled { opacity: .6; }
 </style>

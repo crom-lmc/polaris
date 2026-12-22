@@ -107,7 +107,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fmb-name { font-size:34rpx; font-weight:700; color:var(--text-1); }
 .fmb-level { font-size:22rpx; color:var(--warning); font-weight:600; }
 .fmb-meta { font-size:22rpx; color:var(--text-5); }
-.fmb-follow { display:inline-block; text-align:center; font-size:24rpx; line-height:56rpx; height:56rpx; padding:0 30rpx; border-radius:28rpx; background:var(--primary); color:#fff; font-weight:600; box-shadow:0 4rpx 12rpx rgba(47,84,235,.25); }
+.fmb-follow { display:inline-block; text-align:center; font-size:24rpx; line-height:56rpx; height:56rpx; padding:0 30rpx; border-radius:28rpx; background:var(--primary); color:var(--on-accent); font-weight:600; box-shadow:0 4rpx 12rpx rgba(47,84,235,.25); }
 .fmb-follow.on { background:var(--bg-fill); color:var(--text-3); box-shadow:none; }
 .fmb-bio { font-size:26rpx; color:var(--text-2); line-height:1.65; padding:24rpx 28rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; margin-top:20rpx; box-shadow:var(--card-shadow); }
 .fmb-extra { display:flex; gap:24rpx; font-size:22rpx; color:var(--text-5); padding:18rpx 12rpx; }

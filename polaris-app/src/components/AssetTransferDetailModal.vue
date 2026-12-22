@@ -149,11 +149,11 @@ async function doConfirm() {
 .td-field:last-child { border-bottom:none; }
 .td-k { flex: 0 0 170rpx; font-size: 26rpx; color:var(--text-5); }
 .td-v { flex: 1; min-width: 0; font-size: 26rpx; color:var(--text-2); text-align: right; word-break: break-all; }
-.td-tip { margin-top: 20rpx; font-size: 24rpx; color:#1d39c4; line-height: 1.6; background:var(--tint-brand); padding: 20rpx 24rpx; border-radius:12rpx; }
+.td-tip { margin-top: 20rpx; font-size: 24rpx; color:var(--primary); line-height: 1.6; background:var(--tint-brand); padding: 20rpx 24rpx; border-radius:12rpx; }
 .td-footer { display: flex; justify-content: flex-end; gap: 16rpx; padding: 20rpx 32rpx 0; }
 .td-btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; font-weight: 600; border-radius:var(--radius-btn); text-align: center;  display: flex; align-items: center; justify-content: center; }
 .td-btn.ghost { color:var(--text-4); background:var(--bg-card); border:2rpx solid var(--line); }
-.td-btn.primary { color:#fff; background:var(--primary); }
-.td-btn.danger { color:#fff; background:var(--danger); }
+.td-btn.primary { color:var(--on-accent); background:var(--primary); }
+.td-btn.danger { color:var(--on-accent); background:var(--danger); }
 .td-btn.disabled { opacity: .6; }
 </style>

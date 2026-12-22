@@ -187,8 +187,8 @@ async function submit(action: 'CONFIRM' | 'CANCEL') {
 .scan-page { background: var(--bg-page); padding-bottom: 40rpx; }
 .hero {
   display: flex; flex-direction: column; align-items: center;
-  background: linear-gradient(135deg, var(--primary) 0%, #1d39c4 100%);
-  padding: 80rpx 40rpx 70rpx; color: #fff;
+  background: var(--primary);
+  padding: 80rpx 40rpx 70rpx; color: var(--on-accent);
 }
 .scan-frame { position: relative; width: 180rpx; height: 180rpx; display: flex; align-items: center; justify-content: center; }
 .corner { position: absolute; width: 40rpx; height: 40rpx; border: 6rpx solid rgba(255,255,255,0.9); }
@@ -196,7 +196,7 @@ async function submit(action: 'CONFIRM' | 'CANCEL') {
 .tr { top: 0; right: 0; border-left: none; border-bottom: none; border-top-right-radius: 12rpx; }
 .bl { bottom: 0; left: 0; border-right: none; border-top: none; border-bottom-left-radius: 12rpx; }
 .br { bottom: 0; right: 0; border-left: none; border-top: none; border-bottom-right-radius: 12rpx; }
-.scan-mark { font-size: 72rpx; font-weight: 700; opacity: 0.92; }
+.scan-mark { font-size: 44rpx; font-weight: 700; opacity: 0.92; }
 .hero-title { margin-top: 28rpx; font-size: 34rpx; font-weight: 600; }
 .hero-sub { margin-top: 10rpx; font-size: 22rpx; opacity: 0.82; text-align: center; }
 
@@ -205,9 +205,9 @@ async function submit(action: 'CONFIRM' | 'CANCEL') {
 .info-row { display: flex; justify-content: space-between; padding: 18rpx 0; border-bottom: 2rpx solid var(--line); }
 .info-label { font-size: 26rpx; color: var(--text-5); }
 .info-value { font-size: 26rpx; color: var(--text-2); }
-.info-value.expired { color: #d4380d; }
+.info-value.expired { color: var(--fg-warn); }
 .tip { display: block; font-size: 22rpx; color: var(--text-5); line-height: 1.6; margin: 24rpx 0; }
-.expired-tip { display: block; font-size: 22rpx; color: #d4380d; line-height: 1.6; margin: 16rpx 0 24rpx; }
+.expired-tip { display: block; font-size: 22rpx; color: var(--fg-warn); line-height: 1.6; margin: 16rpx 0 24rpx; }
 .empty-title { display: block; font-size: 28rpx; font-weight: 600; color: var(--text-1); }
 .empty-desc { display: block; font-size: 24rpx; color: var(--text-5); line-height: 1.6; margin: 16rpx 0 32rpx; }
 .result-icon {
@@ -220,9 +220,9 @@ async function submit(action: 'CONFIRM' | 'CANCEL') {
 
 .primary {
   width: 100%; height: 84rpx; line-height: 84rpx; border-radius: 20rpx;
-  background: var(--primary); color: #fff; font-size: 28rpx; border: none;
+  background: var(--primary); color: var(--on-accent); font-size: 28rpx; border: none;
 }
-.primary.disabled { background: #c8c9cc; color: #f7f7f7; }
+.primary.disabled { background: var(--text-6); color: var(--bg-fill); }
 .ghost {
   width: 100%; height: 84rpx; line-height: 84rpx; margin-top: 20rpx; border-radius: 20rpx;
   background: var(--bg-soft); color: var(--text-3); font-size: 28rpx; border: 2rpx solid var(--line);

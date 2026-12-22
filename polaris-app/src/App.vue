@@ -191,6 +191,7 @@ page, uni-page-body {
   --line-brand: #e3eaff;
 
   /* 品牌语义色（社区/论坛等场景统一取用，浅色与深色同值保持品牌识别） */
+  --on-accent: #ffffff; /* 品牌蓝/危险色底上的前景色，深浅主题恒为白（设计稿 --d-on-accent） */
   --primary: #2f54eb;
   --primary-deep: #1b3fa8;
   --danger: #f54a45;
@@ -305,6 +306,7 @@ uni-page-body .theme-dark {
   --line-brand: #35406b;
 
   /* 品牌语义色：深色下略提亮以保证对比度 */
+  --on-accent: #ffffff;
   --primary: #5b7cfa;
   --primary-deep: #2f54eb;
   --danger: #ff4d4f;
@@ -374,42 +376,47 @@ uni-page-body .theme-dark {
   font-size: var(--fs-t3);
   font-weight: var(--fw-semibold);
   line-height: 1;
+  white-space: nowrap;
   box-sizing: border-box;
 }
 .ds-btn.md { height: var(--btn-h-md); padding: 0 28rpx; font-size: var(--fs-b1); }
 .ds-btn.sm { height: var(--btn-h-sm); padding: 0 24rpx; font-size: var(--fs-b2); }
-.ds-btn.primary { background: var(--primary); color: #ffffff; }
+.ds-btn.primary { background: var(--primary); color: var(--on-accent); }
 .ds-btn.ghost   { background: var(--bg-fill); color: var(--text-2); }
 .ds-btn.soft    { background: var(--tint-brand); color: var(--fg-brand); }
 .ds-btn.outline { background: transparent; color: var(--fg-brand); border: 2rpx solid var(--line-brand); }
-.ds-btn.danger  { background: var(--fg-danger); color: #ffffff; }
+.ds-btn.danger  { background: var(--fg-danger); color: var(--on-accent); }
 .ds-btn.disabled { opacity: .5; }
-/* 分段选择器：选中态浅蓝底 + 品牌蓝字 */
+/* 分段/页签栏：四周留白 8px/14px（上下一致），胶囊选中态 5px 0 / 8px 圆角 */
 .ds-seg {
   display: flex;
   gap: var(--sp-2);
-  padding: 0 var(--space-page) var(--sp-3);
+  padding: 16rpx 28rpx;
+  background: var(--bg-card);
+  border-bottom: 2rpx solid var(--line);
+  align-items: center;
 }
 .ds-seg-item {
   flex: 1;
   text-align: center;
   font-size: var(--fs-t3);
   font-weight: var(--fw-medium);
-  padding: 14rpx 0;
+  padding: 10rpx 0;
   border-radius: var(--radius-seg);
   color: var(--text-4);
 }
 .ds-seg-item.active {
   background: var(--tint-brand);
-  color: var(--fg-brand);
+  color: var(--primary);
   font-weight: var(--fw-semibold);
 }
-/* 搜索框 / 输入框：38px 高，10px 圆角，左右 12px 内边距 */
+/* 输入框 / 搜索栏：38px 高，10px 圆角，浅底描边，左右 12px 内边距 */
 .ds-search {
   display: flex;
   align-items: center;
   height: var(--input-h);
-  background: var(--bg-card);
+  background: var(--bg-soft);
+  border: 2rpx solid var(--line);
   border-radius: var(--radius-btn);
   padding: 0 24rpx;
   gap: var(--sp-2);

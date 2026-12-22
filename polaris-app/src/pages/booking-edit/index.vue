@@ -326,19 +326,19 @@ onBackPress((options) => handlePageBackPress(options.from))
 .f-input { width: 100%; box-sizing: border-box; min-height: 76rpx; padding: 14rpx 18rpx; background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx; font-size: 28rpx; }
 .f-textarea { width: 100%; box-sizing: border-box; min-height: 140rpx; padding: 14rpx 18rpx; background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx; font-size: 28rpx; }
 .ph { color:var(--text-5); }
-.f-warn { display: block; margin-top: 10rpx; font-size: 22rpx; color:#ad4e00; }
-.range-val { font-size: 28rpx; color:#13a8a8; font-weight: 600; }
+.f-warn { display: block; margin-top: 10rpx; font-size: 22rpx; color:var(--fg-warn); }
+.range-val { font-size: 28rpx; color:var(--fg-success); font-weight: 600; }
 .slot-hint { font-size: 22rpx; color:var(--text-5); margin-top: 8rpx; line-height: 1.5; }
 .slot-list { max-height: 460rpx; }
 .slot-row { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 4rpx; border-bottom:2rpx solid var(--line); font-size: 26rpx; }
 .slot-row.FREE { color:var(--text-1); }
 .slot-row:not(.FREE):not(.chosen) { color:var(--text-5); }
 .slot-row.chosen { background:rgba(19,168,168,0.08); }
-.slot-row.chosen .time { color:#13a8a8; font-weight: 600; }
+.slot-row.chosen .time { color:var(--fg-success); font-weight: 600; }
 .dot { width: 14rpx; height: 14rpx; border-radius:50%; background:var(--slot-disabled); flex: 0 0 auto; }
-.slot-row.FREE .dot { background:#52c41a; }
-.slot-row.MINE .dot { background:#13a8a8; }
-.slot-row.OTHERS .dot { background:#4c8dff; }
+.slot-row.FREE .dot { background:var(--fg-success); }
+.slot-row.MINE .dot { background:var(--fg-success); }
+.slot-row.OTHERS .dot { background:var(--fg-brand); }
 .time { width: 96rpx; flex: 0 0 auto; }
 .label { flex: 1; text-align: right; padding-right: 20rpx; font-size: 22rpx; color:var(--text-5); overflow: hidden; white-space: nowrap; }
 .emp-results { margin-top: 12rpx; max-height: 400rpx; overflow: auto; border:2rpx solid var(--line); border-radius:12rpx; }
@@ -350,6 +350,6 @@ onBackPress((options) => handlePageBackPress(options.from))
 .footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background:var(--bg-card); box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06); padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom)); display: flex; gap: 20rpx; }
 .btn { height: 88rpx; border-radius:20rpx; font-size: 28rpx; display: flex; align-items: center; justify-content: center; }
 .btn.ghost { flex: 0 0 28%; background:var(--bg-page); color:var(--text-3); }
-.btn.primary { flex: 1; background:var(--primary); color:#fff; font-weight: 600; }
+.btn.primary { flex: 1; background:var(--primary); color:var(--on-accent); font-weight: 600; }
 .btn.disabled { opacity: 0.6; }
 </style>

@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
   font-size: 26rpx; color:var(--text-3); background:var(--bg-card);
   border-radius: 8rpx; border:2rpx solid var(--line);
 }
-.tool.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.tool.active { background:var(--primary); color:var(--on-accent); border-color:var(--primary); }
 .editor {
   min-height: 220rpx; box-sizing: border-box;
   background:var(--bg-soft); border:2rpx solid var(--line); border-radius:0 0 12rpx 12rpx;

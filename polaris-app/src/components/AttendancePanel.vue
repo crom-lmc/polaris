@@ -173,10 +173,10 @@ defineExpose({ reload: load })
   background:var(--tint-warn); border-radius:20rpx; padding: 22rpx 24rpx;
 }
 .notice-mark {
-  width: 36rpx; height: 36rpx; border-radius:50%; background:#fa8c16; color:#fff;
+  width: 36rpx; height: 36rpx; border-radius:50%; background:var(--warning); color:var(--on-accent);
   font-size: 22rpx; font-weight: 700; text-align: center; line-height: 36rpx; margin-right: 16rpx;
 }
-.notice-text { flex: 1; font-size: 24rpx; color:#ad4e00; line-height: 1.5; }
+.notice-text { flex: 1; font-size: 24rpx; color:var(--fg-warn); line-height: 1.5; }
 
 .section {
   margin: 0 28rpx; background:var(--bg-card); border-radius:var(--radius-card);
@@ -200,7 +200,7 @@ defineExpose({ reload: load })
 .table-row:last-child { border-bottom:none; }
 .col { flex: 1; text-align: center; }
 .col.day { flex: 1.4; font-size: 22rpx; }
-.col.status { flex: 0.8; color:#13a8a8; }
+.col.status { flex: 0.8; color:var(--fg-success); }
 .col.status.warn { color:var(--danger); }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;

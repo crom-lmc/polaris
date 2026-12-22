@@ -222,7 +222,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .submit {
   width: 100%; height: 92rpx; line-height: 92rpx; margin-top: 40rpx;
   border-radius: 12rpx; font-size: 28rpx; font-weight: 600;
-  color: #fff; background: var(--primary); border: none;
+  color: var(--on-accent); background: var(--primary); border: none;
 }
 .submit[disabled] { opacity: 0.6; }
 </style>

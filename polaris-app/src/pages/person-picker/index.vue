@@ -119,5 +119,5 @@ function pick(u: InfoRow) {
 .person-main { flex: 1; display: flex; flex-direction: column; }
 .person-name { font-size: 28rpx; color: var(--text-1); }
 .person-sub { font-size: 24rpx; color: var(--text-5); margin-top: 6rpx; }
-.person-arrow { font-size: 36rpx; color: var(--text-6); }
+.person-arrow { font-size: 34rpx; color: var(--text-6); }
 </style>

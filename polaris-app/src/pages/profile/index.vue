@@ -215,8 +215,8 @@ onBackPress((options) => handlePageBackPress(options.from))
 .page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .hero {
   position: relative; overflow: hidden;
-  background:linear-gradient(120deg, var(--primary) 0%, #1d39c4 55%, #16309e 100%);
-  padding: 56rpx 40rpx 96rpx; color:#fff;
+  background:var(--primary);
+  padding: 56rpx 40rpx 96rpx; color:var(--on-accent);
 }
 .glow {
   position: absolute; border-radius:50%; pointer-events: none;
@@ -249,7 +249,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .builtin-item { padding:6rpx; border:4rpx solid transparent; border-radius:50%; }
 .builtin-item.active { border-color:var(--primary); }
 .avatar-actions { display:flex; gap:24rpx; padding: 20rpx 0 8rpx; }
-.avatar-btn { font-size:26rpx; color:#fff; background:var(--primary); padding:14rpx 32rpx; border-radius:32rpx; }
+.avatar-btn { font-size:26rpx; color:var(--on-accent); background:var(--primary); padding:14rpx 32rpx; border-radius:32rpx; }
 .avatar-btn.ghost { color:var(--text-2); background:var(--bg-page); }
 .kv { display: flex; align-items: center; gap: 20rpx; padding: 20rpx 0; border-bottom:2rpx solid var(--line); }
 .kv:last-child { border-bottom:none; }

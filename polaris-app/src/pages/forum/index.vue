@@ -363,7 +363,7 @@ onPullDownRefresh(async () => {
 .fm-time { font-size:22rpx; color:var(--text-5); }
 
 /* 悬浮发帖 */
-.fm-fab { position:fixed; right:36rpx; bottom:200rpx; width:104rpx; height:104rpx; border-radius:50%; background:var(--primary); color:#fff; font-size:56rpx; font-weight:300; line-height:96rpx; text-align:center; box-shadow:0 8rpx 24rpx rgba(47,84,235,.28); z-index:20; }
+.fm-fab { position:fixed; right:36rpx; bottom:200rpx; width:104rpx; height:104rpx; border-radius:50%; background:var(--primary); color:var(--on-accent); font-size: 44rpx; font-weight:300; line-height:96rpx; text-align:center; box-shadow:0 8rpx 24rpx rgba(47,84,235,.28); z-index:20; }
 
 /* 底部导航 */
 .fm-tabbar { position:fixed; left:0; right:0; bottom:0; height:120rpx; display:flex; background:var(--bg-card); border-top:1rpx solid var(--line); z-index:30; padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -4rpx 20rpx rgba(17,24,39,.03); }

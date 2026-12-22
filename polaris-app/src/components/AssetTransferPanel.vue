@@ -357,17 +357,17 @@ defineExpose({ loadMore, reload })
 .page { min-height: 100vh; background:var(--bg-page); padding: 20rpx 24rpx 40rpx; }
 .tabs {
   position: -webkit-sticky; position: sticky; top: var(--nav-total-height); z-index: 20;
-  display: flex; height: 92rpx; box-sizing: border-box;
+  display: flex; padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
   margin: -20rpx -24rpx 20rpx;
 }
-.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 28rpx; color:var(--text-4); position: relative; }
-.tab.active { color:var(--primary); font-weight: 600; }
-.tab.active::after {
+.tab { flex: 1; text-align: center; padding: 10rpx 0; border-radius: 16rpx; font-weight: 500; font-size: 28rpx; color:var(--text-4); position: relative; }
+.tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
+.tab.active::after { display: none;
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
   height: 4rpx; border-radius:4rpx; background:var(--primary);
 }
-.notice { background:var(--tint-brand); color:#1d39c4; font-size: 24rpx; line-height: 1.6; padding: 20rpx 24rpx; border-radius:20rpx; margin-bottom: 20rpx; }
+.notice { background:var(--tint-brand); color:var(--primary); font-size: 24rpx; line-height: 1.6; padding: 20rpx 24rpx; border-radius:20rpx; margin-bottom: 20rpx; }
 .card { background:var(--bg-card); border-radius:20rpx; padding: 26rpx 28rpx; margin-bottom: 20rpx; box-shadow: 0 4rpx 18rpx rgba(0,0,0,0.03); }
 .card-head { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 18rpx; }
 .ph { color:var(--text-5); }
@@ -387,13 +387,13 @@ defineExpose({ loadMore, reload })
 .picked-item-main { flex: 1; min-width: 0; }
 .picked-name { font-size: 26rpx; color:var(--text-1b); font-weight: 600; }
 .picked-sub { font-size: 22rpx; color:var(--text-5); margin-top: 6rpx; }
-.picked-remove { color:#ef4444; font-size: 36rpx; line-height: 36rpx; padding: 0 8rpx; }
+.picked-remove { color:var(--fg-danger); font-size: 34rpx; line-height: 36rpx; padding: 0 8rpx; }
 .field { display: flex; align-items: center; justify-content: space-between; padding: 18rpx 0; border-bottom:2rpx solid var(--line); }
 .label { font-size: 26rpx; color:var(--text-2); min-width: 160rpx; }
 .input { flex: 1; font-size: 26rpx; color:var(--text-1b); text-align: right; }
 .picker-value { font-size: 26rpx; color:var(--text-1b); }
 .arrow { color:var(--text-5); margin-left: 10rpx; }
-.submit { margin-top: 28rpx; text-align: center; padding: 22rpx; border-radius:20rpx; background:var(--primary); color:#fff; font-size: 28rpx; font-weight: 600; }
+.submit { margin-top: 28rpx; text-align: center; padding: 22rpx; border-radius:20rpx; background:var(--primary); color:var(--on-accent); font-size: 28rpx; font-weight: 600; }
 .submit.disabled { opacity: .6; }
 .hint { font-size: 24rpx; color:var(--text-5); padding: 24rpx 8rpx; line-height: 1.6; }
 .hint.center { text-align: center; }
@@ -402,7 +402,7 @@ defineExpose({ loadMore, reload })
   min-height: 60vh; text-align: center;
 }
 .hint.small { font-size: 22rpx; }
-.hint.error { color:#ef4444; }
+.hint.error { color:var(--fg-danger); }
 .record { background:var(--bg-card); border-radius:20rpx; padding: 24rpx 28rpx; margin-bottom: 16rpx; }
 .record-top { display: flex; align-items: center; justify-content: space-between; }
 .record-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); }

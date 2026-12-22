@@ -84,19 +84,19 @@ onPullDownRefresh(async () => {
   position: sticky;
   top: var(--nav-total-height);
   z-index: 20;
-  display: flex; align-items: center; gap: 12rpx;
-  box-sizing: border-box; padding: 20rpx 28rpx 16rpx;
+  display: flex; align-items: center; gap: 16rpx;
+  box-sizing: border-box; padding: 16rpx 28rpx;
   background: var(--bg-card); border-bottom: 2rpx solid var(--line);
 }
 .tab {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 6rpx;
-  height: 64rpx; border-radius: 20rpx;
+  height: 60rpx; border-radius: 16rpx;
   font-size: 28rpx; color: var(--text-4); font-weight: 500;
 }
 .tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
 .tab-badge {
   min-width: 28rpx; height: 28rpx; line-height: 28rpx; text-align: center;
-  padding: 0 6rpx; border-radius: 20rpx; background:var(--dot-unread); color:#fff;
+  padding: 0 6rpx; border-radius: 20rpx; background:var(--dot-unread); color:var(--on-accent);
   font-size: 20rpx; font-weight: 600;
 }
 </style>

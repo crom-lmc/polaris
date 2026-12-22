@@ -89,8 +89,8 @@ try {
 .scroll { height: calc(100vh - var(--nav-total-height, 88rpx)); }
 .notice-banner { margin: 24rpx 24rpx 0; padding: 24rpx; background:var(--tint-success); border-radius:20rpx; }
 .notice-banner.warn { background:var(--tint-warn); }
-.banner-title { display: block; font-size: 28rpx; font-weight: 600; color:#0d8a5b; }
-.notice-banner.warn .banner-title { color:#d46b08; }
+.banner-title { display: block; font-size: 28rpx; font-weight: 600; color:var(--fg-success); }
+.notice-banner.warn .banner-title { color:var(--fg-warn); }
 .banner-desc { display: block; font-size: 24rpx; color:var(--text-3); line-height: 1.7; margin-top: 10rpx; }
 .section-head { display: block; font-size: 24rpx; color:var(--text-5); padding: 28rpx 28rpx 12rpx; font-weight: 600; }
 .card { background:var(--bg-card); border-radius:var(--radius-card); margin: 0 24rpx; padding: 0 28rpx; box-shadow:var(--card-shadow); }
@@ -101,7 +101,7 @@ try {
 .row-sub { display: block; font-size: 22rpx; color:var(--text-5); margin-top: 6rpx; line-height: 1.5; }
 .switch { width: 84rpx; height: 48rpx; border-radius: 24rpx; background:var(--line); position: relative; flex: 0 0 84rpx; transition: background .2s; }
 .switch.on { background:var(--primary); }
-.switch-knob { position: absolute; top: 4rpx; left: 4rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background:#fff; box-shadow: 0 2rpx 6rpx rgba(0,0,0,.2); transition: left .2s; }
+.switch-knob { position: absolute; top: 4rpx; left: 4rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background:var(--on-accent); box-shadow: 0 2rpx 6rpx rgba(0,0,0,.2); transition: left .2s; }
 .switch.on .switch-knob { left: 40rpx; }
 .foot-tip { font-size: 22rpx; color:var(--text-5); text-align: center; padding: 30rpx 40rpx 0; line-height: 1.6; }
 .bottom-space { height: 40rpx; }

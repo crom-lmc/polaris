@@ -91,8 +91,8 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .hero {
   flex: none;
-  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, var(--primary) 100%);
-  color:#fff;
+  background:var(--primary);
+  color:var(--on-accent);
 }
 .nav {
   position: relative; height: 88rpx;

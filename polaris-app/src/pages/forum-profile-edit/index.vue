@@ -202,7 +202,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fpe-btn { display: inline-block; text-align: center; font-size: 26rpx; line-height: 76rpx; height: 76rpx; padding: 0 28rpx; border-radius: 20rpx; font-weight: 600; box-sizing: border-box; }
 .fpe-btn.ghost { background: var(--bg-soft); color: var(--text-2); border: 1rpx solid var(--line); }
 .fpe-btn.ghost.danger { color: var(--danger); }
-.fpe-btn.primary { background: var(--primary); color: #fff; border: 1rpx solid var(--primary); }
+.fpe-btn.primary { background: var(--primary); color: var(--on-accent); border: 1rpx solid var(--primary); }
 .fpe-btn.block { display: block; width: 100%; }
 .fpe-btn.disabled { opacity: .6; }
 .fpe-msg { display: block; font-size: 22rpx; color: var(--text-4); text-align: center; margin-top: 16rpx; }

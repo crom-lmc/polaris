@@ -263,7 +263,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fp-arrow { float:right; color:var(--text-5); }
 .fp-column-chips { display:flex; flex-wrap:wrap; gap:14rpx; }
 .fp-column-chip { padding:10rpx 26rpx; border-radius:28rpx; font-size:24rpx; color:var(--text-2); background:var(--bg-soft); border:1rpx solid var(--line); }
-.fp-column-chip.on { color:#fff; border-color:var(--primary); background:var(--primary); font-weight:600; box-shadow:0 4rpx 12rpx rgba(47,84,235,.22); }
+.fp-column-chip.on { color:var(--on-accent); border-color:var(--primary); background:var(--primary); font-weight:600; box-shadow:0 4rpx 12rpx rgba(47,84,235,.22); }
 .fp-editor { border:1rpx solid var(--line); border-radius:20rpx; overflow:hidden; }
 .fp-hint { font-size:22rpx; color:var(--text-5); padding:12rpx 0; }
 .fp-attach-tools { display:flex; align-items:center; gap:16rpx; }
@@ -274,11 +274,11 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fp-poll { margin-top:16rpx; }
 .fp-poll-mode { display:flex; gap:12rpx; margin-bottom:14rpx; }
 .fp-poll-mode text { font-size:24rpx; color:var(--text-3); padding:10rpx 24rpx; border-radius:24rpx; background:var(--bg-soft); border:1rpx solid var(--line); }
-.fp-poll-mode text.on { color:#fff; background:var(--primary); border-color:var(--primary); font-weight:600; }
+.fp-poll-mode text.on { color:var(--on-accent); background:var(--primary); border-color:var(--primary); font-weight:600; }
 .fp-poll .fp-input { margin-bottom:12rpx; }
 .fp-error { color:var(--danger); font-size:24rpx; margin-top:20rpx; }
 .fp-actions { display:flex; gap:20rpx; margin-top:32rpx; }
 .fp-btn { flex:1; text-align:center; padding:24rpx 0; border-radius:20rpx; font-size:28rpx; font-weight:600; }
-.fp-btn.primary { background:linear-gradient(135deg,var(--primary),#5b7cfa); color:#fff; box-shadow:0 8rpx 20rpx rgba(47,84,235,.28); }
+.fp-btn.primary { background:var(--primary); color:var(--on-accent); box-shadow:0 8rpx 20rpx rgba(47,84,235,.28); }
 .fp-btn.ghost { background:var(--bg-card); color:var(--text-2); border:1rpx solid var(--line); }
 </style>

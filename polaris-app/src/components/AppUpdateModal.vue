@@ -50,24 +50,24 @@ const emit = defineEmits<{
   display: flex; flex-direction: column;
   /* 整体限高：内容再多也不撑爆屏幕，多余高度由 .update-log 内部滚动消化 */
   max-height: 72vh;
-  background: #fff; border-radius: 24rpx;
+  background: var(--bg-card); border-radius: 24rpx;
   box-shadow: 0 24rpx 80rpx rgba(0, 0, 0, 0.24);
 }
-.update-title { color: #1d2129; font-size: 34rpx; font-weight: 600; }
-.update-size { margin-top: 12rpx; color: #86909c; font-size: 22rpx; }
+.update-title { color: var(--text-1); font-size: 34rpx; font-weight: 600; }
+.update-size { margin-top: 12rpx; color: var(--text-5); font-size: 22rpx; }
 .update-log {
   /* 更新内容可能很长：固定上限 + 内部滚动，约 6 行可见，绝不无限撑高 */
   margin-top: 28rpx; max-height: 270rpx; min-height: 0; padding: 20rpx;
-  box-sizing: border-box; background: #f7f8fa; border-radius: 12rpx;
+  box-sizing: border-box; background: var(--bg-fill); border-radius: 12rpx;
 }
-.update-log-text { color: #4e5969; font-size: 24rpx; line-height: 1.6; white-space: pre-wrap; }
-.update-tip { margin-top: 20rpx; color: #86909c; font-size: 22rpx; line-height: 1.5; }
+.update-log-text { color: var(--text-2); font-size: 24rpx; line-height: 1.6; white-space: pre-wrap; }
+.update-tip { margin-top: 20rpx; color: var(--text-5); font-size: 22rpx; line-height: 1.5; }
 .update-actions { display: flex; flex-direction: row; gap: 20rpx; margin-top: 32rpx; }
 .update-btn {
   flex: 1; height: 80rpx; line-height: 80rpx; margin: 0;
-  color: #fff; font-size: 28rpx; border-radius: 12rpx;
+  color: var(--on-accent); font-size: 28rpx; border-radius: 12rpx;
 }
 .update-btn-primary { background: var(--primary); }
-.update-btn-later { color: #4e5969; background: var(--bg-fill); }
+.update-btn-later { color: var(--text-2); background: var(--bg-fill); }
 .update-btn[disabled] { opacity: 0.6; }
 </style>

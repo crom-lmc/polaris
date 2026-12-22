@@ -139,11 +139,11 @@ onBackPress((options) => handlePageBackPress(options.from))
 .slot-row.FREE { color:var(--text-1); }
 .slot-row:not(.FREE):not(.chosen) { color:var(--text-5); }
 .slot-row.chosen { background:rgba(19,168,168,0.08); }
-.slot-row.chosen .time { color:#13a8a8; font-weight: 600; }
+.slot-row.chosen .time { color:var(--fg-success); font-weight: 600; }
 .dot { width: 14rpx; height: 14rpx; border-radius:50%; background:var(--slot-disabled); flex: 0 0 auto; }
-.slot-row.FREE .dot { background:#52c41a; }
-.slot-row.MINE .dot { background:#13a8a8; }
-.slot-row.OTHERS .dot { background:#4c8dff; }
+.slot-row.FREE .dot { background:var(--fg-success); }
+.slot-row.MINE .dot { background:var(--fg-success); }
+.slot-row.OTHERS .dot { background:var(--fg-brand); }
 .time { width: 96rpx; flex: 0 0 auto; }
 .label { flex: 1; text-align: right; padding-right: 20rpx; font-size: 22rpx; color:var(--text-5); overflow: hidden; white-space: nowrap; }
 .alert { margin: 12rpx 28rpx; padding: 14rpx 18rpx; font-size: 22rpx; color:var(--danger); background:var(--tint-danger); border-radius:10rpx; }
@@ -155,6 +155,6 @@ onBackPress((options) => handlePageBackPress(options.from))
   display: flex; align-items: center; gap: 24rpx;
 }
 .picked { flex: 1; font-size: 24rpx; color:var(--text-4); }
-.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; color:#fff; background:var(--primary); border-radius:var(--radius-btn); font-weight: 600;  display: flex; align-items: center; justify-content: center; }
+.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; color:var(--on-accent); background:var(--primary); border-radius:var(--radius-btn); font-weight: 600;  display: flex; align-items: center; justify-content: center; }
 .btn.disabled { opacity: 0.5; }
 </style>

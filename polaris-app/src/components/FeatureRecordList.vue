@@ -218,7 +218,7 @@ defineExpose({ loadMore, reload })
   padding: 10rpx 26rpx; font-size: 24rpx; color:var(--text-4);
   background:var(--bg-page); border-radius:28rpx;
 }
-.filter.active { color:#fff; background:var(--primary); }
+.filter.active { color:var(--on-accent); background:var(--primary); }
 
 .list { padding: 20rpx 28rpx 0; }
 .item {
@@ -235,7 +235,7 @@ defineExpose({ loadMore, reload })
 .summary { display: block; font-size: 24rpx; color:var(--text-4); margin-top: 8rpx; line-height: 1.5; }
 .bill-no { display: block; font-size: 22rpx; color:var(--text-5); margin-top: 8rpx; }
 .item-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
-.status { font-size: 22rpx; color:#13a8a8; }
+.status { font-size: 22rpx; color:var(--fg-success); }
 .actions { display: flex; align-items: center; gap: 20rpx; }
 .action { font-size: 22rpx; color:var(--text-4); white-space: nowrap; }
 .action.danger { color:var(--danger); }

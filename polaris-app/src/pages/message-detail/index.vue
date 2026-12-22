@@ -105,7 +105,7 @@ function goApproval() {
 
 .link-card { margin-top: 28rpx; padding: 24rpx; background:var(--bg-soft); border:2rpx solid var(--line-brand); border-radius:var(--radius-card); }
 .link-head { display: flex; align-items: center; gap: 18rpx; padding-bottom: 18rpx; border-bottom: 1rpx solid var(--line); }
-.avatar { width: 72rpx; height: 72rpx; border-radius: 50%; background:var(--primary); color:#fff; font-size: 28rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 72rpx; }
+.avatar { width: 72rpx; height: 72rpx; border-radius: 50%; background:var(--primary); color:var(--on-accent); font-size: 28rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 72rpx; }
 .link-head-main { flex: 1; min-width: 0; }
 .link-name { display: block; font-size: 28rpx; font-weight: 600; color:var(--text-1); }
 .link-sub { display: block; font-size: 22rpx; color:var(--text-5); margin-top: 6rpx; }
@@ -117,5 +117,5 @@ function goApproval() {
 .foot { display: flex; gap: 20rpx; padding: 20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom)); background:var(--bg-card); border-top: 1rpx solid var(--line); }
 .btn { flex: 1; text-align: center; padding: 22rpx 0; border-radius: 20rpx; font-size: 28rpx; }
 .btn.ghost { color:var(--text-2); background:var(--bg-page); }
-.btn.primary { color:#fff; background:var(--primary); font-weight: 600; }
+.btn.primary { color:var(--on-accent); background:var(--primary); font-weight: 600; }
 </style>

@@ -367,7 +367,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fd-poll-check { font-size:26rpx; color:var(--text-1); }
 .fd-poll-votes { font-size:22rpx; color:var(--text-3); float:right; }
 .fd-poll-bar { height:8rpx; background:var(--line); border-radius:4rpx; margin-top:12rpx; }
-.fd-poll-bar-in { height:100%; background:linear-gradient(90deg,var(--primary),#7a8cff); border-radius:4rpx; }
+.fd-poll-bar-in { height:100%; background:var(--primary); border-radius:4rpx; }
 .fd-poll-foot { margin-top:16rpx; }
 .fd-muted { font-size:22rpx; color:var(--text-5); }
 .fd-tags { display:flex; flex-wrap:wrap; gap:12rpx; margin-top:22rpx; }
@@ -381,7 +381,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fd-composer { margin-top:16rpx; }
 .fd-composer-editor { border:1rpx solid var(--line); border-radius:20rpx; overflow:hidden; }
 .fd-btn { font-size:24rpx; padding:14rpx 28rpx; border-radius:20rpx; display:inline-block; font-weight:500; }
-.fd-btn.primary { background:var(--primary); color:#fff; }
+.fd-btn.primary { background:var(--primary); color:var(--on-accent); }
 .fd-btn.ghost { background:var(--bg-soft); color:var(--text-2); border:1rpx solid var(--line); }
 .fd-btn.block { display:block; text-align:center; margin-top:16rpx; }
 .fd-comment { padding:24rpx 0; border-bottom:1rpx solid var(--line); }

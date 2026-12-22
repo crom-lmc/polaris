@@ -189,7 +189,7 @@ onMounted(() => { void loadProfile() })
 <style scoped>
 .fme-body { flex:1; display:flex; flex-direction:column; padding:16rpx 24rpx 0; }
 .fme-profile { display:flex; align-items:center; gap:20rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); padding:28rpx; box-shadow:var(--card-shadow); }
-.fme-avatar { width:100rpx; height:100rpx; border-radius:50%; background:linear-gradient(135deg,var(--primary),#7a8cff); color:#fff; font-size:44rpx; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; box-shadow:0 6rpx 16rpx rgba(47,84,235,.25); }
+.fme-avatar { width:100rpx; height:100rpx; border-radius:50%; background:var(--primary); color:var(--on-accent); font-size:44rpx; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; box-shadow:0 6rpx 16rpx rgba(47,84,235,.25); }
 .fme-avatar image { width:100%; height:100%; }
 .fme-profile-meta { flex:1; display:flex; flex-direction:column; gap:6rpx; }
 .fme-name { font-size:34rpx; font-weight:700; color:var(--text-1); }
@@ -201,9 +201,9 @@ onMounted(() => { void loadProfile() })
 .fme-stat:not(:last-child)::after { content:''; position:absolute; right:0; top:10%; height:80%; width:1rpx; background:var(--line); }
 .fme-stat-num { font-size:44rpx; font-weight:700; color:var(--text-1); }
 .fme-stat-label { font-size:22rpx; color:var(--text-5); margin-top:8rpx; }
-.fme-checkin { display:flex; align-items:center; justify-content:space-between; background:linear-gradient(100deg,var(--tint-brand),var(--bg-card)); border:1rpx solid var(--line-brand); border-radius:20rpx; margin-top:20rpx; padding:24rpx 28rpx; }
+.fme-checkin { display:flex; align-items:center; justify-content:space-between; background:var(--primary); border:1rpx solid var(--line-brand); border-radius:20rpx; margin-top:20rpx; padding:24rpx 28rpx; }
 .fme-level-text { font-size:24rpx; color:var(--text-1); font-weight:500; }
-.fme-btn { display:inline-block; text-align:center; font-size:24rpx; line-height:48rpx; padding:0 26rpx; height:48rpx; border-radius:24rpx; background:var(--primary); color:#fff; font-weight:600; }
+.fme-btn { display:inline-block; text-align:center; font-size:24rpx; line-height:48rpx; padding:0 26rpx; height:48rpx; border-radius:24rpx; background:var(--primary); color:var(--on-accent); font-weight:600; }
 .fme-btn.done { background:var(--bg-fill); color:var(--text-5); }
 .fme-more-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); margin-top:20rpx; overflow:hidden; box-shadow:var(--card-shadow); }
 .fme-more-row { display:flex; align-items:center; justify-content:space-between; padding:22rpx 28rpx; border-bottom:2rpx solid var(--line); }
@@ -212,12 +212,12 @@ onMounted(() => { void loadProfile() })
 .fme-more-icon { width:56rpx; height:56rpx; border-radius:22rpx; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 .fme-more-icon-img { width:36rpx; height:36rpx; }
 .fme-more-label { font-size:28rpx; color:var(--text-2); margin-left:20rpx; }
-.fme-more-arrow { font-size:36rpx; color:var(--text-6); }
+.fme-more-arrow { font-size: 34rpx; color:var(--text-6); }
 .fme-grid { display:flex; flex-wrap:wrap; background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); margin-top:20rpx; padding:18rpx 0; box-shadow:var(--card-shadow); }
 .fme-grid-item { width:25%; display:flex; flex-direction:column; align-items:center; gap:12rpx; padding:18rpx 0; position:relative; }
-.fme-grid-icon { font-size:46rpx; }
+.fme-grid-icon { font-size: 44rpx; }
 .fme-grid-label { font-size:22rpx; color:var(--text-2); }
-.fme-grid-badge { position:absolute; top:10rpx; right:36rpx; font-size:20rpx; color:#fff; background:var(--danger); border-radius:12rpx; padding:2rpx 8rpx; }
+.fme-grid-badge { position:absolute; top:10rpx; right:36rpx; font-size:20rpx; color:var(--on-accent); background:var(--danger); border-radius:12rpx; padding:2rpx 8rpx; }
 .fme-mask { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:200; display:flex; align-items:center; justify-content:center; }
 .fme-dialog { width:620rpx; background:var(--bg-card); border-radius:24rpx; overflow:hidden; }
 .fme-dialog-head { font-size:28rpx; font-weight:600; padding:28rpx; text-align:center; border-bottom:1rpx solid var(--line); }

@@ -135,8 +135,8 @@ onBackPress((options) => {
   background:var(--bg-page);
 }
 .hero {
-  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, var(--primary) 100%);
-  color:#fff;
+  background:var(--primary);
+  color:var(--on-accent);
 }
 .nav {
   position: relative; height: 88rpx;
@@ -164,10 +164,10 @@ onBackPress((options) => {
 .row-label { font-size: 28rpx; color:var(--text-1b); }
 .badge {
   margin-left: 12rpx; padding: 4rpx 10rpx; border-radius:20rpx;
-  background:#fa541c; color:#fff; font-size: 20rpx; line-height: 24rpx;
+  background:var(--fg-danger); color:var(--on-accent); font-size: 20rpx; line-height: 24rpx;
 }
 .row-value { margin-left: auto; font-size: 24rpx; color:var(--text-5); }
-.row-arrow { margin-left: 12rpx; font-size: 36rpx; color:var(--text-6); }
+.row-arrow { margin-left: 12rpx; font-size: 34rpx; color:var(--text-6); }
 
 .footer {
   margin-top: auto; padding: 72rpx 0 56rpx;

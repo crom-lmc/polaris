@@ -194,7 +194,7 @@ defineExpose({ loadMore, reload })
   padding: 10rpx 26rpx; font-size: 24rpx; color:var(--text-4);
   background:var(--bg-page); border-radius:28rpx;
 }
-.filter.active { color:#fff; background:var(--primary); }
+.filter.active { color:var(--on-accent); background:var(--primary); }
 
 .list { padding: 20rpx 28rpx 0; }
 .item {
@@ -205,7 +205,7 @@ defineExpose({ loadMore, reload })
 .title { font-size: 28rpx; font-weight: 600; color:var(--text-1); }
 .badge {
   font-size: 20rpx; padding: 6rpx 16rpx; border-radius:20rpx;
-  color:#13a8a8; background:var(--tint-success);
+  color:var(--fg-success); background:var(--tint-success);
 }
 .subtitle { display: block; font-size: 24rpx; color:var(--text-4); margin-top: 10rpx; line-height: 1.5; }
 .contact-line { display: block; font-size: 24rpx; color:var(--text-4); margin-top: 8rpx; }

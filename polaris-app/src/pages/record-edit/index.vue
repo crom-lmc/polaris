@@ -272,7 +272,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .submit {
   flex: 1; height: 88rpx; border-radius:20rpx;
-  background:var(--primary); color:#fff; font-size: 28rpx; font-weight: 600;
+  background:var(--primary); color:var(--on-accent); font-size: 28rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft.disabled, .submit.disabled { opacity: 0.6; }

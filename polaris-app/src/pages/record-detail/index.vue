@@ -225,7 +225,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .hero { background:var(--bg-card); padding: 28rpx; }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
 .hero-title { flex: 1; font-size: 34rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
-.status { flex: 0 0 auto; font-size: 22rpx; color:#13a8a8; background:rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius:20rpx; }
+.status { flex: 0 0 auto; font-size: 22rpx; color:var(--fg-success); background:rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius:20rpx; }
 .hero-meta { margin-top: 16rpx; display: flex; flex-direction: column; gap: 8rpx; }
 .hero-meta text { font-size: 22rpx; color:var(--text-5); }
 .card { background:var(--bg-card); margin-top: 20rpx; padding: 8rpx 28rpx 20rpx; }
@@ -242,7 +242,7 @@ onBackPress((options) => handlePageBackPress(options.from))
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   display: flex; justify-content: flex-end; gap: 20rpx;
 }
-.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; font-weight: 600; color:#fff; background:var(--primary); border-radius:var(--radius-btn);  display: flex; align-items: center; justify-content: center; }
+.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; font-weight: 600; color:var(--on-accent); background:var(--primary); border-radius:var(--radius-btn);  display: flex; align-items: center; justify-content: center; }
 .btn.primary { background:var(--primary); }
 .btn.ghost { background:var(--bg-card); color:var(--danger); border:2rpx solid var(--danger); }
 .btn.danger { background:var(--danger); }

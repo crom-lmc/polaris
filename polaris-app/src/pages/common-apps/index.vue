@@ -109,7 +109,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .app-img { width: 44rpx; height: 44rpx; }
 .app-name { font-size: 22rpx; color: var(--text-4); margin-top: 12rpx; text-align: center; }
 .app-item.on .app-name { color: var(--text-2); }
-.app-check { position: absolute; top: -8rpx; right: 10rpx; width: 32rpx; height: 32rpx; border-radius: 50%; background: var(--primary); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 20rpx; line-height: 1; }
+.app-check { position: absolute; top: -8rpx; right: 10rpx; width: 32rpx; height: 32rpx; border-radius: 50%; background: var(--primary); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: 20rpx; line-height: 1; }
 
 .footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
@@ -121,6 +121,6 @@ onBackPress((options) => handlePageBackPress(options.from))
 .save-btn {
   flex: 1; height: var(--input-h); border-radius: 20rpx;
   display: flex; align-items: center; justify-content: center;
-  background: var(--primary); color: #ffffff; font-size: 28rpx; font-weight: 600;
+  background: var(--primary); color: var(--on-accent); font-size: 28rpx; font-weight: 600;
 }
 </style>

@@ -46,6 +46,6 @@ const boxStyle = computed(() => ({
 </script>
 
 <style scoped>
-.app-avatar { border-radius: 50%; overflow: hidden; background: #eef1f6; }
+.app-avatar { border-radius: 50%; overflow: hidden; background: var(--bg-fill); }
 .app-avatar-img { width: 100%; height: 100%; display: block; }
 </style>

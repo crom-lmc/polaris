@@ -396,14 +396,14 @@ defineExpose({ loadMore, reload })
 <style scoped>
 .page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 40rpx; }
 .tabs {
-  position: sticky; z-index: 12; display: flex; gap: 8rpx; padding: 12rpx 24rpx;
+  position: sticky; z-index: 12; display: flex; gap: 16rpx; padding: 16rpx 28rpx;
   background:var(--bg-card); box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
 }
 .tab {
-  flex: 1; text-align: center; padding: 14rpx 0; font-size: 26rpx; color:var(--text-4);
-  background:var(--bg-page); border-radius: 30rpx; white-space: nowrap;
+  flex: 1; text-align: center; padding: 10rpx 0; font-size: 28rpx; color:var(--text-4);
+  background:var(--tint-brand); border-radius: 16rpx; white-space: nowrap;
 }
-.tab.active { color:#fff; background:var(--primary); font-weight: 600; }
+.tab.active { color:var(--primary); background:var(--tint-brand); font-weight: 600; }
 .tab-cnt { font-size: 20rpx; margin-left: 6rpx; opacity: 0.85; }
 
 .filterbar {
@@ -444,10 +444,10 @@ defineExpose({ loadMore, reload })
 .c-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
 .c-room { font-size: 28rpx; font-weight: 600; color:var(--text-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-tag { flex: 0 0 auto; font-size: 20rpx; padding: 4rpx 14rpx; border-radius: 20rpx; }
-.st-blue { color:#0958d9; background:var(--tint-brand); }
+.st-blue { color:var(--fg-brand); background:var(--tint-brand); }
 .st-green { color:var(--fg-lime); background:var(--tint-success); }
 .st-default { color:var(--text-4); background:var(--bg-fill); }
-.st-orange { color:#d46b08; background:var(--tint-warn); }
+.st-orange { color:var(--fg-warn); background:var(--tint-warn); }
 .st-red { color:var(--danger); background:var(--tint-danger); }
 .c-time { font-size: 24rpx; color:var(--text-3); margin-top: 10rpx; }
 .c-title { font-size: 26rpx; color:var(--text-1b); margin-top: 8rpx; line-height: 1.4; }
@@ -480,7 +480,7 @@ defineExpose({ loadMore, reload })
 .footer-right { display: flex; gap: 16rpx; }
 .sbtn { font-size: 28rpx; padding: 16rpx 32rpx; border-radius:20rpx; }
 .sbtn.ghost { color:var(--text-4); background:var(--bg-fill); }
-.sbtn.primary { color:#fff; background:var(--primary); font-weight: 600; }
+.sbtn.primary { color:var(--on-accent); background:var(--primary); font-weight: 600; }
 .sbtn.disabled { opacity: 0.6; }
 
 .extend-cur { font-size: 26rpx; color:var(--text-3); padding-bottom: 14rpx; }

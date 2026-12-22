@@ -363,7 +363,7 @@ onUnmounted(() => { stopLocationRefresh() })
 .page { min-height: 100vh; box-sizing: border-box; background:var(--bg-page); padding: 28rpx 0 40rpx; }
 .hero {
   margin: 0 28rpx 28rpx; padding: 36rpx 28rpx 32rpx; border-radius:20rpx;
-  background:linear-gradient(135deg, var(--primary) 0%, #1d39c4 100%); color:#fff;
+  background:var(--primary); color:var(--on-accent);
 }
 .hero-label { font-size: 26rpx; opacity: 0.9; }
 .clocks { display: flex; margin-top: 36rpx; }
@@ -412,6 +412,6 @@ onUnmounted(() => { stopLocationRefresh() })
 .legend-item { display: flex; align-items: center; gap: 8rpx; }
 .legend-dot { width: 16rpx; height: 16rpx; border-radius:50%; }
 .legend-dot.office { background:var(--primary); }
-.legend-dot.current { background:#e5484d; }
+.legend-dot.current { background:var(--fg-danger); }
 .legend-radius { margin-left: auto; }
 </style>

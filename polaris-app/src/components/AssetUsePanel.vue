@@ -272,12 +272,12 @@ defineExpose({
 .page-form { padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
 .tabs {
   position: -webkit-sticky; position: sticky; top: var(--nav-total-height); z-index: 20;
-  display: flex; height: 92rpx; box-sizing: border-box;
+  display: flex; padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
 }
-.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 28rpx; color:var(--text-4); position: relative; }
-.tab.active { color:var(--primary); font-weight: 600; }
-.tab.active::after {
+.tab { flex: 1; text-align: center; padding: 10rpx 0; border-radius: 16rpx; font-weight: 500; font-size: 28rpx; color:var(--text-4); position: relative; }
+.tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
+.tab.active::after { display: none;
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
   height: 4rpx; border-radius:4rpx; background:var(--primary);
 }
@@ -315,7 +315,7 @@ defineExpose({
   background:var(--bg-card); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
 }
 .submit {
-  height: 88rpx; border-radius:20rpx; background:var(--primary); color:#fff;
+  height: 88rpx; border-radius:20rpx; background:var(--primary); color:var(--on-accent);
   font-size: 28rpx; font-weight: 600; display: flex; align-items: center; justify-content: center;
 }
 .submit.disabled { opacity: 0.6; }

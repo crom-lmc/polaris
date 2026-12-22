@@ -103,5 +103,5 @@ function open(file: TicketAttachmentVO) {
   padding: 10rpx 0; border-bottom: 2rpx solid var(--line);
 }
 .name { flex: 1; font-size: 26rpx; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.remove { margin-left: 16rpx; font-size: 24rpx; color: #e05252; }
+.remove { margin-left: 16rpx; font-size: 24rpx; color: var(--fg-danger); }
 </style>

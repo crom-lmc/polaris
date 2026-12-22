@@ -193,5 +193,5 @@ function close() {
 }
 .picker-cancel, .picker-confirm { font-size: 28rpx; padding: 16rpx 28rpx; border-radius:20rpx; }
 .picker-cancel { color:var(--text-4); background:var(--bg-fill); }
-.picker-confirm { color:#fff; background:var(--primary); font-weight: 600; }
+.picker-confirm { color:var(--on-accent); background:var(--primary); font-weight: 600; }
 </style>
