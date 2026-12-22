@@ -159,7 +159,7 @@ function remove() {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; height: calc(100vh - var(--nav-total-height, 64px)); background: var(--bg-page); }
+.page { display: flex; flex-direction: column; height: 100vh; background: var(--bg-page); }
 .tabs { display: flex; gap: 16rpx; padding: 16rpx 28rpx; background: var(--bg-card); border-bottom: 2rpx solid var(--line); }
 .tab { flex: 1; text-align: center; font-size: 28rpx; color: var(--text-5); padding: 10rpx 0; border-radius: 16rpx; position: relative; }
 .tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }

@@ -135,11 +135,13 @@ onLaunch(() => {
   height: 0 !important;
 }
 
-/* 自定义导航栏已在文档流占位（状态栏 + 44px），内容根容器按「视口 - 导航栏」铺满。
-   否则 .page 的 min-height/height:100vh 与占位叠加，内容再少也超过一屏、默认带滚动条。
-   无导航栏的页面（login / about / doc / splash）在各自组件内覆盖回 100vh。 */
+/* 自定义导航栏的占位（状态栏 + 44px）在 .page 内部，因此 .page 自身按 100vh 铺满即可；
+   若再减一次 --nav-total-height，内容不满一屏时整页会少一个导航栏高度，
+   底部露出白色 WebView 底色（扫一扫、修改密码等短页面尤其明显）。
+   全局滚动条已隐藏，铺满不会带来可见滚动条。 */
 .page {
-  min-height: calc(100vh - var(--nav-total-height, 64px)) !important;
+  min-height: 100vh !important;
+  box-sizing: border-box;
 }
 
 /* 主题变量：浅色值严格等于改造前的原始色值，确保浅色模式外观不变。

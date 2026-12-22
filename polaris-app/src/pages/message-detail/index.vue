@@ -89,7 +89,7 @@ function goApproval() {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; height: calc(100vh - var(--nav-total-height, 64px)); background:var(--bg-page); }
+.page { display: flex; flex-direction: column; height: 100vh; background:var(--bg-page); }
 .scroll { flex: 1; height: 0; }
 .wk-state { padding: 80rpx 40rpx; text-align: center; color:var(--text-5); font-size: 28rpx; }
 .card { margin: 24rpx; padding: 28rpx; background:var(--bg-card); border-radius:var(--radius-lg); box-shadow: var(--card-shadow); }

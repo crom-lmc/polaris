@@ -320,7 +320,7 @@ function remove(r: ApprDelegateConfig) {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; height: calc(100vh - var(--nav-total-height, 64px)); background: var(--bg-page); }
+.page { display: flex; flex-direction: column; height: 100vh; background: var(--bg-page); }
 .body { flex: 1; padding: 24rpx; }
 .hint { font-size: 24rpx; color: var(--text-5); background: var(--bg-soft); border-radius: 12rpx; padding: 20rpx 24rpx; line-height: 1.6; margin-bottom: 20rpx; }
 .group-head { display: flex; align-items: center; gap: 12rpx; margin: 24rpx 4rpx 14rpx; }

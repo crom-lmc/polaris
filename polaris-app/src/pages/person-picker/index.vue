@@ -107,7 +107,7 @@ function pick(u: InfoRow) {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; height: calc(100vh - var(--nav-total-height, 64px)); background: var(--bg-page); }
+.page { display: flex; flex-direction: column; height: 100vh; background: var(--bg-page); }
 .search-bar { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 24rpx; background: var(--bg-card); }
 .search-input { flex: 1; height: 72rpx; background: var(--bg-soft); border-radius: 12rpx; padding: 0 24rpx; font-size: 28rpx; color: var(--text-1); }
 .search-btn { font-size: 28rpx; color: var(--primary); padding: 0 8rpx; }
