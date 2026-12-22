@@ -56,7 +56,7 @@ function onBack() {
   padding-top: var(--status-bar-height, 20px);
   background: var(--nav-bg);
   color: var(--nav-fg);
-  box-shadow: 0 1rpx 0 var(--line);
+  border-bottom: 2rpx solid var(--line);
 }
 /* 文档流占位：高度 = 状态栏 + 44px，保证内容不被 fixed 导航栏遮挡 */
 .navbar-placeholder {
@@ -82,7 +82,7 @@ function onBack() {
 .back-text { font-size: 28rpx; color: var(--nav-fg); margin-left: 2rpx; }
 .nav-title {
   max-width: 60%;
-  font-size: 32rpx; font-weight: 600;
+  font-size: 34rpx; font-weight: 600;
   color: var(--nav-fg);
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }

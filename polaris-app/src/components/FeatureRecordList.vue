@@ -1,6 +1,10 @@
 <template>
   <view class="panel">
-    <view class="toolbar" :style="{ top: stickyTop || 'var(--nav-total-height)' }">
+    <view
+      class="toolbar"
+      :class="{ 'no-filters': !feature.filters.length }"
+      :style="{ top: stickyTop || 'var(--nav-total-height)' }"
+    >
       <view class="search">
         <text class="search-icon">⌕</text>
         <input
@@ -11,7 +15,7 @@
           confirm-type="search"
         />
       </view>
-      <scroll-view class="filters" scroll-x>
+      <scroll-view v-if="feature.filters.length" class="filters" scroll-x>
         <view class="filter-row">
           <view
             v-for="f in feature.filters"
@@ -40,6 +44,7 @@
             <view v-if="feature.api" class="actions" @tap.stop>
               <text v-if="item.approvalInstanceId" class="action" @tap.stop="onApproval(item)">查看审批</text>
               <text v-if="canWithdraw(item)" class="action" @tap.stop="onWithdraw(item)">撤回审批</text>
+              <text v-if="canEdit(item)" class="action" @tap.stop="onEdit(item)">编辑</text>
               <text v-if="item.draft" class="action danger" @tap.stop="onDelete(item)">删除</text>
               <text class="detail-tip" @tap.stop="onOpen(item)">查看 ›</text>
             </view>
@@ -73,6 +78,7 @@ import {
   deleteFeatureRecord,
   fetchFeatureRecords as fetchApi,
   withdrawApproval,
+  isEditableRecord,
 } from '@/services/business-api'
 import type { FeatureDef } from '@/services/features'
 
@@ -134,6 +140,19 @@ function onWithdraw(item: FeatureRecord) {
   })
 }
 
+/** 草稿/驳回/撤销单可编辑重提：离职走专用面板，其余走通用编辑页 */
+function canEdit(item: FeatureRecord): boolean {
+  return isEditableRecord(props.feature.code, item.rawStatus, item.draft)
+}
+function onEdit(item: FeatureRecord) {
+  putRecord({ ...item, featureCode: props.feature.code }, props.feature.code)
+  if (props.feature.code === 'resign') {
+    uni.navigateTo({ url: `/pages/feature/index?code=resign&editId=${encodeURIComponent(item.id)}` })
+  } else {
+    uni.navigateTo({ url: `/pages/record-edit/index?id=${encodeURIComponent(item.id)}` })
+  }
+}
+
 function onDelete(item: FeatureRecord) {
   if (acting.value || !item.draft) return
   uni.showModal({
@@ -185,11 +204,12 @@ defineExpose({ loadMore, reload })
   padding: 20rpx 28rpx 8rpx;
   box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
 }
+.toolbar.no-filters { padding-bottom: 20rpx; }
 .search {
   display: flex; align-items: center; height: 72rpx;
-  background:var(--bg-page); border-radius:12rpx; padding: 0 20rpx;
+  background:var(--bg-page); border-radius:12rpx; padding: 0 24rpx;
 }
-.search-icon { font-size: 32rpx; color:var(--text-5); margin-right: 12rpx; }
+.search-icon { font-size: 34rpx; color:var(--text-5); margin-right: 12rpx; }
 .search-input { flex: 1; font-size: 26rpx; color:var(--text-1); }
 .ph { color:var(--text-5); }
 .filters { margin-top: 16rpx; white-space: nowrap; }
@@ -198,17 +218,17 @@ defineExpose({ loadMore, reload })
   padding: 10rpx 26rpx; font-size: 24rpx; color:var(--text-4);
   background:var(--bg-page); border-radius:28rpx;
 }
-.filter.active { color:#fff; background:#2f54eb; }
+.filter.active { color:#fff; background:var(--primary); }
 
 .list { padding: 20rpx 28rpx 0; }
 .item {
-  background:var(--bg-card); border-radius:16rpx; padding: 24rpx 26rpx;
+  background:var(--bg-card); border-radius:var(--radius-card); padding: 24rpx 26rpx;
   margin-bottom: 20rpx; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.03);
 }
 .item-top { display: flex; align-items: center; justify-content: space-between; }
 .badge {
   font-size: 20rpx; padding: 6rpx 16rpx; border-radius:20rpx;
-  color:#2f54eb; background:var(--tint-brand);
+  color:var(--primary); background:var(--tint-brand);
 }
 .time { font-size: 22rpx; color:var(--text-5); }
 .title { display: block; font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-top: 16rpx; }
@@ -218,23 +238,25 @@ defineExpose({ loadMore, reload })
 .status { font-size: 22rpx; color:#13a8a8; }
 .actions { display: flex; align-items: center; gap: 20rpx; }
 .action { font-size: 22rpx; color:var(--text-4); white-space: nowrap; }
-.action.danger { color:#cf1322; }
-.detail-tip { font-size: 22rpx; color:#2f54eb; white-space: nowrap; }
+.action.danger { color:var(--danger); }
+.detail-tip { font-size: 22rpx; color:var(--primary); white-space: nowrap; }
 .list-foot { text-align: center; font-size: 22rpx; color:var(--text-5); padding: 12rpx 0 0; }
 
+/* 空态填满「导航栏 + 页签 + 搜索栏」之后的剩余空间，不叠加撑出一屏导致滚动条 */
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  min-height: 60vh; text-align: center; padding: 40rpx 0;
+  min-height: calc(100vh - var(--nav-total-height, 64px) - 250rpx);
+  text-align: center; padding: 40rpx 0;
   font-size: 26rpx; color:var(--text-5);
 }
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .empty-big {
   width: 112rpx; height: 112rpx; border-radius:28rpx; background:var(--tint-brand);
-  color:#2f54eb; font-size: 44rpx; font-weight: 700;
+  color:var(--primary); font-size: 44rpx; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
 .empty-title { margin-top: 28rpx; font-size: 28rpx; color:var(--text-2); }
 .empty-sub { margin-top: 10rpx; font-size: 24rpx; color:var(--text-5); }
-.error { color:#cf1322; }
+.error { color:var(--danger); }
 .retry { text-decoration: underline; }
 </style>

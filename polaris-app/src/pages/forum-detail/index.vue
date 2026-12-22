@@ -130,7 +130,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad, onPullDownRefresh } from '@dcloudio/uni-app'
 import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -331,6 +331,10 @@ onLoad((options) => {
   void load()
 })
 
+onPullDownRefresh(async () => {
+  try { await load() } finally { uni.stopPullDownRefresh() }
+})
+
 onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
@@ -338,45 +342,45 @@ onBackPress((options) => handlePageBackPress(options.from))
 .page { min-height:100vh; background:var(--bg-page); }
 .fd-body { padding:16rpx 24rpx 60rpx; }
 .fd-state { text-align:center; padding:80rpx 0; color:var(--text-3); font-size:26rpx; }
-.fd-state.small { padding:36rpx 0; font-size:23rpx; }
+.fd-state.small { padding:36rpx 0; font-size:24rpx; }
 .fd-state.error { color:var(--danger); }
 .fd-retry { display:block; color:var(--primary); margin-top:16rpx; }
-.fd-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:28rpx; margin-bottom:20rpx; box-shadow:var(--card-shadow); }
+.fd-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); padding:28rpx; margin-bottom:20rpx; box-shadow:var(--card-shadow); }
 .fd-labels { display:flex; gap:12rpx; }
 .fd-flag { font-size:20rpx; padding:5rpx 14rpx; border-radius:8rpx; font-weight:500; }
 .fd-flag.solved { background:var(--tint-success); color:var(--success); }
 .fd-flag.reward { background:var(--tint-warn); color:var(--warning); }
-.fd-title { font-size:36rpx; font-weight:700; color:var(--text-1); line-height:1.45; margin-top:16rpx; }
+.fd-title { font-size:34rpx; font-weight:700; color:var(--text-1); line-height:1.45; margin-top:16rpx; }
 .fd-author { display:flex; align-items:center; gap:16rpx; margin-top:24rpx; padding-bottom:20rpx; border-bottom:1rpx solid var(--line); }
 .fd-avatar { border-radius:50%; overflow:hidden; }
 .fd-author-meta { display:flex; flex-direction:column; }
-.fd-author-name { font-size:27rpx; color:var(--text-1); font-weight:600; }
-.fd-author-sub { font-size:21rpx; color:var(--text-5); margin-top:4rpx; }
+.fd-author-name { font-size:28rpx; color:var(--text-1); font-weight:600; }
+.fd-author-sub { font-size:22rpx; color:var(--text-5); margin-top:4rpx; }
 .fd-stats { font-size:22rpx; color:var(--text-3); margin-top:16rpx; }
 .fd-content { margin-top:22rpx; font-size:28rpx; color:var(--text-1); line-height:1.85; }
 .fd-section { margin-top:28rpx; border-top:1rpx solid var(--line); padding-top:24rpx; }
 .fd-section-head { font-size:26rpx; font-weight:600; color:var(--text-1); padding-left:16rpx; position:relative; }
 .fd-section-head::before { content:''; position:absolute; left:0; top:5rpx; bottom:5rpx; width:6rpx; border-radius:3rpx; background:var(--primary); }
-.fd-attach { display:flex; align-items:center; padding:18rpx; border-radius:12rpx; background:var(--bg-soft); margin-top:12rpx; font-size:25rpx; color:var(--primary); }
-.fd-attach-size { margin-left:auto; color:var(--text-5); font-size:21rpx; }
+.fd-attach { display:flex; align-items:center; padding:18rpx; border-radius:12rpx; background:var(--bg-soft); margin-top:12rpx; font-size:26rpx; color:var(--primary); }
+.fd-attach-size { margin-left:auto; color:var(--text-5); font-size:22rpx; }
 .fd-poll-opt { position:relative; padding:18rpx 20rpx; margin-top:12rpx; background:var(--bg-soft); border:1rpx solid var(--line); border-radius:12rpx; overflow:hidden; }
-.fd-poll-check { font-size:25rpx; color:var(--text-1); }
-.fd-poll-votes { font-size:21rpx; color:var(--text-3); float:right; }
+.fd-poll-check { font-size:26rpx; color:var(--text-1); }
+.fd-poll-votes { font-size:22rpx; color:var(--text-3); float:right; }
 .fd-poll-bar { height:8rpx; background:var(--line); border-radius:4rpx; margin-top:12rpx; }
 .fd-poll-bar-in { height:100%; background:linear-gradient(90deg,var(--primary),#7a8cff); border-radius:4rpx; }
 .fd-poll-foot { margin-top:16rpx; }
 .fd-muted { font-size:22rpx; color:var(--text-5); }
 .fd-tags { display:flex; flex-wrap:wrap; gap:12rpx; margin-top:22rpx; }
-.fd-tag { font-size:21rpx; color:var(--primary); background:var(--tint-brand); padding:6rpx 18rpx; border-radius:20rpx; }
+.fd-tag { font-size:22rpx; color:var(--primary); background:var(--tint-brand); padding:6rpx 18rpx; border-radius:20rpx; }
 .fd-actions { display:flex; gap:16rpx; margin-top:24rpx; padding-top:22rpx; border-top:1rpx solid var(--line); }
 .fd-act { font-size:24rpx; color:var(--text-2); padding:12rpx 26rpx; border-radius:24rpx; background:var(--bg-soft); border:1rpx solid var(--line); }
 .fd-act.on { color:var(--primary); background:var(--tint-brand); border-color:var(--line-brand); font-weight:600; }
 .fd-act.sm { font-size:22rpx; }
-.fd-comments-head { font-size:30rpx; font-weight:700; color:var(--text-1); margin:28rpx 0 16rpx; padding-left:16rpx; position:relative; }
+.fd-comments-head { font-size:28rpx; font-weight:700; color:var(--text-1); margin:28rpx 0 16rpx; padding-left:16rpx; position:relative; }
 .fd-comments-head::before { content:''; position:absolute; left:0; top:6rpx; bottom:6rpx; width:6rpx; border-radius:3rpx; background:var(--primary); }
 .fd-composer { margin-top:16rpx; }
-.fd-composer-editor { border:1rpx solid var(--line); border-radius:14rpx; overflow:hidden; }
-.fd-btn { font-size:24rpx; padding:14rpx 28rpx; border-radius:14rpx; display:inline-block; font-weight:500; }
+.fd-composer-editor { border:1rpx solid var(--line); border-radius:20rpx; overflow:hidden; }
+.fd-btn { font-size:24rpx; padding:14rpx 28rpx; border-radius:20rpx; display:inline-block; font-weight:500; }
 .fd-btn.primary { background:var(--primary); color:#fff; }
 .fd-btn.ghost { background:var(--bg-soft); color:var(--text-2); border:1rpx solid var(--line); }
 .fd-btn.block { display:block; text-align:center; margin-top:16rpx; }
@@ -387,14 +391,14 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fd-comment-body { font-size:26rpx; color:var(--text-1); line-height:1.7; margin-top:14rpx; }
 .fd-comment-acts { display:flex; gap:24rpx; margin-top:14rpx; }
 .fd-reply-box { display:flex; gap:12rpx; align-items:center; margin-top:16rpx; }
-.fd-reply-input { flex:1; height:68rpx; background:var(--bg-soft); border-radius:14rpx; padding:0 20rpx; font-size:24rpx; color:var(--text-1); border:1rpx solid var(--line); }
+.fd-reply-input { flex:1; height:68rpx; background:var(--bg-soft); border-radius:20rpx; padding:0 20rpx; font-size:24rpx; color:var(--text-1); border:1rpx solid var(--line); }
 .fd-replies { background:var(--bg-soft); border-radius:12rpx; padding:16rpx 20rpx; margin-top:14rpx; }
-.fd-reply { font-size:23rpx; line-height:1.6; color:var(--text-2); padding:6rpx 0; }
+.fd-reply { font-size:24rpx; line-height:1.6; color:var(--text-2); padding:6rpx 0; }
 .fd-reply-author { color:var(--primary); }
 .fd-mask { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:200; display:flex; align-items:center; justify-content:center; }
 .fd-dialog { width:600rpx; background:var(--bg-card); border-radius:24rpx; overflow:hidden; }
-.fd-dialog-head { font-size:30rpx; font-weight:600; padding:30rpx; border-bottom:1rpx solid var(--line); text-align:center; }
-.fd-dialog-body { padding:28rpx; font-size:25rpx; color:var(--text-2); }
+.fd-dialog-head { font-size:28rpx; font-weight:600; padding:30rpx; border-bottom:1rpx solid var(--line); text-align:center; }
+.fd-dialog-body { padding:28rpx; font-size:26rpx; color:var(--text-2); }
 .fd-field-label { font-size:24rpx; color:var(--text-3); margin:16rpx 0 8rpx; }
 .fd-picker { padding:20rpx; background:var(--bg-soft); border-radius:12rpx; color:var(--text-1); }
 .fd-textarea { width:100%; height:160rpx; padding:18rpx; box-sizing:border-box; background:var(--bg-soft); border-radius:12rpx; font-size:24rpx; color:var(--text-1); border:1rpx solid var(--line); }

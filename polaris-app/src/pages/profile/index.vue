@@ -215,7 +215,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .hero {
   position: relative; overflow: hidden;
-  background:linear-gradient(120deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);
+  background:linear-gradient(120deg, var(--primary) 0%, #1d39c4 55%, #16309e 100%);
   padding: 56rpx 40rpx 96rpx; color:#fff;
 }
 .glow {
@@ -230,26 +230,26 @@ onBackPress((options) => handlePageBackPress(options.from))
   box-shadow: 0 0 0 8rpx rgba(255, 255, 255, 0.08);
 }
 .hero-meta { display: flex; flex-direction: column; margin-left: 30rpx; flex: 1; min-width: 0; }
-.hero-title { font-size: 36rpx; font-weight: 600; letter-spacing: 1rpx; }
+.hero-title { font-size: 34rpx; font-weight: 600; letter-spacing: 1rpx; }
 .hero-sub { font-size: 24rpx; opacity: 0.85; margin-top: 10rpx; }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 70vh; text-align: center; padding: 40rpx;
   font-size: 26rpx; color:var(--text-5);
 }
-.retry { color:#2f54eb; }
+.retry { color:var(--primary); }
 .card {
-  background:var(--bg-card); margin: 24rpx 28rpx; border-radius:20rpx;
+  background:var(--bg-card); margin: 24rpx 28rpx; border-radius:var(--radius-card);
   padding: 8rpx 28rpx 20rpx; box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
 }
 .card-title { font-size: 26rpx; font-weight: 600; color:var(--text-1); padding: 20rpx 0 8rpx; }
 .avatar-preview-row { display:flex; align-items:center; gap:20rpx; padding: 12rpx 0 20rpx; }
-.avatar-tip { font-size: 23rpx; color:var(--text-5); line-height:1.5; }
+.avatar-tip { font-size: 24rpx; color:var(--text-5); line-height:1.5; }
 .builtin-grid { display:flex; flex-wrap:wrap; gap:16rpx; padding-bottom: 8rpx; }
 .builtin-item { padding:6rpx; border:4rpx solid transparent; border-radius:50%; }
 .builtin-item.active { border-color:var(--primary); }
 .avatar-actions { display:flex; gap:24rpx; padding: 20rpx 0 8rpx; }
-.avatar-btn { font-size:25rpx; color:#fff; background:var(--primary); padding:14rpx 32rpx; border-radius:32rpx; }
+.avatar-btn { font-size:26rpx; color:#fff; background:var(--primary); padding:14rpx 32rpx; border-radius:32rpx; }
 .avatar-btn.ghost { color:var(--text-2); background:var(--bg-page); }
 .kv { display: flex; align-items: center; gap: 20rpx; padding: 20rpx 0; border-bottom:2rpx solid var(--line); }
 .kv:last-child { border-bottom:none; }

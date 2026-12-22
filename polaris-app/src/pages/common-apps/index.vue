@@ -95,8 +95,8 @@ onBackPress((options) => handlePageBackPress(options.from))
 <style scoped>
 .page { box-sizing: border-box; min-height: 100vh; background: var(--bg-page); padding-bottom: 180rpx; }
 .intro { padding: 28rpx 32rpx 8rpx; }
-.intro-title { display: block; font-size: 30rpx; font-weight: 600; color: var(--text-1); }
-.intro-desc { display: block; font-size: 23rpx; color: var(--text-5); margin-top: 10rpx; line-height: 1.5; }
+.intro-title { display: block; font-size: 28rpx; font-weight: 600; color: var(--text-1); }
+.intro-desc { display: block; font-size: 24rpx; color: var(--text-5); margin-top: 10rpx; line-height: 1.5; }
 
 .app-card { margin: 20rpx 28rpx; background: var(--bg-card); border-radius: 20rpx; padding: 8rpx 28rpx 24rpx; box-shadow: var(--card-shadow); }
 .app-group { padding: 20rpx 0 8rpx; }
@@ -119,8 +119,8 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .count { font-size: 24rpx; color: var(--text-5); flex-shrink: 0; }
 .save-btn {
-  flex: 1; height: 80rpx; border-radius: 16rpx;
+  flex: 1; height: var(--input-h); border-radius: 20rpx;
   display: flex; align-items: center; justify-content: center;
-  background: var(--primary); color: #ffffff; font-size: 30rpx; font-weight: 600;
+  background: var(--primary); color: #ffffff; font-size: 28rpx; font-weight: 600;
 }
 </style>

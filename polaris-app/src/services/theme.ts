@@ -20,7 +20,7 @@ const STORAGE_KEY = 'polaris.theme.mode'
 const DARK_CLASS = 'theme-dark'
 
 const NAV_BG_DARK = '#151821'
-const NAV_BG_LIGHT = '#F8F8F8'
+const NAV_BG_LIGHT = '#ffffff'
 const WINDOW_BG_DARK = '#0e1015'
 const WINDOW_BG_LIGHT = '#f5f6f8'
 const TABBAR_BG_DARK = '#151821'
@@ -94,7 +94,7 @@ export function applyTabBar(): void {
   try {
     uni.setTabBarStyle({
       backgroundColor: dark ? TABBAR_BG_DARK : TABBAR_BG_LIGHT,
-      color: dark ? '#8b93a1' : '#8a8f99',
+      color: dark ? '#8b93a1' : '#9aa0ab',
       selectedColor: '#2f54eb',
       borderStyle: dark ? 'white' : 'black',
     })

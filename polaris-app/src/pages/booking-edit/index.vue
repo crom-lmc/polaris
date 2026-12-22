@@ -312,14 +312,14 @@ onBackPress((options) => handlePageBackPress(options.from))
 .hero-title { display: block; font-size: 34rpx; font-weight: 600; color:var(--text-1); }
 .hero-sub { display: block; margin-top: 8rpx; font-size: 24rpx; color:var(--text-4); }
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 70vh; text-align: center; padding: 40rpx 24rpx; font-size: 26rpx; color:var(--text-5); gap: 20rpx; }
-.state.error { color:#cf1322; }
+.state.error { color:var(--danger); }
 .state.inline { min-height: 120rpx; }
-.retry { color:#2f54eb; text-decoration: underline; }
+.retry { color:var(--primary); text-decoration: underline; }
 .card { background:var(--bg-card); margin-top: 20rpx; padding: 0 28rpx; }
 .f-item { padding: 20rpx 0; border-bottom:2rpx solid var(--line); }
 .f-item:last-child { border-bottom: none; }
 .f-label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 12rpx; }
-.req { color:#cf1322; }
+.req { color:var(--danger); }
 .f-value { font-size: 28rpx; color:var(--text-1); padding: 4rpx 0; }
 .f-value.pick { display: flex; align-items: center; justify-content: space-between; }
 .arrow { color:var(--text-5); font-size: 24rpx; }
@@ -328,7 +328,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .ph { color:var(--text-5); }
 .f-warn { display: block; margin-top: 10rpx; font-size: 22rpx; color:#ad4e00; }
 .range-val { font-size: 28rpx; color:#13a8a8; font-weight: 600; }
-.slot-hint { font-size: 21rpx; color:var(--text-5); margin-top: 8rpx; line-height: 1.5; }
+.slot-hint { font-size: 22rpx; color:var(--text-5); margin-top: 8rpx; line-height: 1.5; }
 .slot-list { max-height: 460rpx; }
 .slot-row { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 4rpx; border-bottom:2rpx solid var(--line); font-size: 26rpx; }
 .slot-row.FREE { color:var(--text-1); }
@@ -343,13 +343,13 @@ onBackPress((options) => handlePageBackPress(options.from))
 .label { flex: 1; text-align: right; padding-right: 20rpx; font-size: 22rpx; color:var(--text-5); overflow: hidden; white-space: nowrap; }
 .emp-results { margin-top: 12rpx; max-height: 400rpx; overflow: auto; border:2rpx solid var(--line); border-radius:12rpx; }
 .emp-row { display: flex; align-items: center; justify-content: space-between; padding: 20rpx 18rpx; font-size: 26rpx; border-bottom:2rpx solid var(--line); }
-.emp-row.picked { color:#2f54eb; background:var(--tint-brand); }
+.emp-row.picked { color:var(--primary); background:var(--tint-brand); }
 .emp-check { font-size: 28rpx; }
 .attendee-tags { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 12rpx; }
-.attendee-tag { padding: 8rpx 16rpx; font-size: 22rpx; color:#2f54eb; background:var(--tint-brand); border-radius:20rpx; }
+.attendee-tag { padding: 8rpx 16rpx; font-size: 22rpx; color:var(--primary); background:var(--tint-brand); border-radius:20rpx; }
 .footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background:var(--bg-card); box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06); padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom)); display: flex; gap: 20rpx; }
-.btn { height: 88rpx; border-radius:44rpx; font-size: 30rpx; display: flex; align-items: center; justify-content: center; }
+.btn { height: 88rpx; border-radius:20rpx; font-size: 28rpx; display: flex; align-items: center; justify-content: center; }
 .btn.ghost { flex: 0 0 28%; background:var(--bg-page); color:var(--text-3); }
-.btn.primary { flex: 1; background:#2f54eb; color:#fff; font-weight: 600; }
+.btn.primary { flex: 1; background:var(--primary); color:#fff; font-weight: 600; }
 .btn.disabled { opacity: 0.6; }
 </style>

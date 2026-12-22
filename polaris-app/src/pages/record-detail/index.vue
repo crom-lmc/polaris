@@ -144,6 +144,11 @@ function onApproval() {
 function onEdit() {
   const r = record.value
   if (!r) return
+  // 离职含交接人/交接项动态列表，走专用面板回填；其余走通用编辑页
+  if (featureCode.value === 'resign') {
+    uni.navigateTo({ url: `/pages/feature/index?code=resign&editId=${encodeURIComponent(r.id)}` })
+    return
+  }
   uni.navigateTo({ url: `/pages/record-edit/index?id=${encodeURIComponent(r.id)}` })
 }
 
@@ -217,9 +222,9 @@ onBackPress((options) => handlePageBackPress(options.from))
   min-height: 70vh; text-align: center; padding: 40rpx;
   font-size: 26rpx; color:var(--text-5);
 }
-.hero { background:var(--bg-card); padding: 32rpx 28rpx; }
+.hero { background:var(--bg-card); padding: 28rpx; }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
-.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
+.hero-title { flex: 1; font-size: 34rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
 .status { flex: 0 0 auto; font-size: 22rpx; color:#13a8a8; background:rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius:20rpx; }
 .hero-meta { margin-top: 16rpx; display: flex; flex-direction: column; gap: 8rpx; }
 .hero-meta text { font-size: 22rpx; color:var(--text-5); }
@@ -228,7 +233,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .field { display: flex; align-items: center; gap: 20rpx; padding: 18rpx 0; border-bottom:2rpx solid var(--line); }
 .field:last-child { border-bottom:none; }
 .attach-field:active { background:var(--bg-page); }
-.attach-name { color:#2f54eb; text-decoration: underline; }
+.attach-name { color:var(--primary); text-decoration: underline; }
 .k { flex: 0 0 180rpx; flex-shrink: 0; font-size: 26rpx; color:var(--text-5); line-height: 1.5; }
 .v { flex: 1; min-width: 0; font-size: 26rpx; color:var(--text-2); line-height: 1.5; word-break: break-all; text-align: right; }
 .footer {
@@ -237,9 +242,9 @@ onBackPress((options) => handlePageBackPress(options.from))
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   display: flex; justify-content: flex-end; gap: 20rpx;
 }
-.btn { padding: 18rpx 48rpx; font-size: 26rpx; color:#fff; background:#2f54eb; border-radius:36rpx; }
-.btn.primary { background:#2f54eb; }
-.btn.ghost { background:var(--bg-card); color:#cf1322; border:2rpx solid #cf1322; }
-.btn.danger { background:#cf1322; }
+.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; font-weight: 600; color:#fff; background:var(--primary); border-radius:var(--radius-btn);  display: flex; align-items: center; justify-content: center; }
+.btn.primary { background:var(--primary); }
+.btn.ghost { background:var(--bg-card); color:var(--danger); border:2rpx solid var(--danger); }
+.btn.danger { background:var(--danger); }
 .btn.disabled { opacity: 0.6; }
 </style>

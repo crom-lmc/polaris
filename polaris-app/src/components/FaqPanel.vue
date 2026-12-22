@@ -141,7 +141,7 @@ async function markHelp(item: FaqVO) {
   }
 }
 
-defineExpose({ loadMore })
+defineExpose({ loadMore, reload })
 </script>
 
 <style scoped>
@@ -158,11 +158,11 @@ defineExpose({ loadMore })
   background:linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
   padding: 44rpx 32rpx 40rpx; color:#fff;
 }
-.hero-title { font-size: 36rpx; font-weight: 600; }
-.hero-sub { margin-top: 12rpx; font-size: 23rpx; opacity: 0.86; line-height: 1.5; }
+.hero-title { font-size: 34rpx; font-weight: 600; }
+.hero-sub { margin-top: 12rpx; font-size: 24rpx; opacity: 0.86; line-height: 1.5; }
 .search-row {
   display: flex; align-items: center; margin-top: 28rpx;
-  background:var(--bg-card); border-radius:36rpx; padding: 0 24rpx; height: 76rpx;
+  background:var(--bg-card); border-radius:var(--radius-card); padding: 0 24rpx; height: 76rpx;
 }
 .search-icon { font-size: 24rpx; color:#1677ff; font-weight: 600; margin-right: 16rpx; }
 .search-input { flex: 1; font-size: 26rpx; color:var(--text-1b); }
@@ -178,7 +178,7 @@ defineExpose({ loadMore })
 
 .list { padding: 16rpx 24rpx 0; }
 .faq-card {
-  background:var(--bg-card); border-radius:18rpx; padding: 26rpx 28rpx;
+  background:var(--bg-card); border-radius:20rpx; padding: 26rpx 28rpx;
   margin-bottom: 18rpx; box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.03);
 }
 .question-row { display: flex; align-items: flex-start; }
@@ -188,7 +188,7 @@ defineExpose({ loadMore })
 .meta-row { display: flex; align-items: center; margin-top: 16rpx; gap: 14rpx; }
 .badge {
   font-size: 20rpx; color:#0958d9; background:var(--tint-brand);
-  padding: 4rpx 12rpx; border-radius:16rpx;
+  padding: 4rpx 12rpx; border-radius:20rpx;
 }
 .catalog { font-size: 22rpx; color:var(--text-4); }
 .help-count { margin-left: auto; font-size: 22rpx; color:var(--text-5); }

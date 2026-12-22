@@ -120,7 +120,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 <style scoped>
 .page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
 .hero { background:var(--bg-card); padding: 28rpx; }
-.hero-title { display: block; font-size: 32rpx; font-weight: 600; color:var(--text-1); }
+.hero-title { display: block; font-size: 34rpx; font-weight: 600; color:var(--text-1); }
 .hero-sub { display: block; margin-top: 8rpx; font-size: 22rpx; color:var(--text-5); }
 .tip { font-size: 22rpx; color:var(--text-5); padding: 20rpx 28rpx 8rpx; }
 .state {
@@ -128,8 +128,8 @@ onBackPress((options) => handlePageBackPress(options.from))
   min-height: 70vh; text-align: center; padding: 40rpx 24rpx;
   font-size: 26rpx; color:var(--text-5); gap: 20rpx;
 }
-.error { color:#cf1322; }
-.retry { color:#2f54eb; text-decoration: underline; }
+.error { color:var(--danger); }
+.retry { color:var(--primary); text-decoration: underline; }
 
 .slot-list { height: calc(100vh - 380rpx); padding: 0 28rpx; }
 .slot-row {
@@ -146,7 +146,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .slot-row.OTHERS .dot { background:#4c8dff; }
 .time { width: 96rpx; flex: 0 0 auto; }
 .label { flex: 1; text-align: right; padding-right: 20rpx; font-size: 22rpx; color:var(--text-5); overflow: hidden; white-space: nowrap; }
-.alert { margin: 12rpx 28rpx; padding: 14rpx 18rpx; font-size: 22rpx; color:#cf1322; background:var(--tint-danger); border-radius:10rpx; }
+.alert { margin: 12rpx 28rpx; padding: 14rpx 18rpx; font-size: 22rpx; color:var(--danger); background:var(--tint-danger); border-radius:10rpx; }
 
 .footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -155,6 +155,6 @@ onBackPress((options) => handlePageBackPress(options.from))
   display: flex; align-items: center; gap: 24rpx;
 }
 .picked { flex: 1; font-size: 24rpx; color:var(--text-4); }
-.btn { padding: 18rpx 56rpx; font-size: 28rpx; color:#fff; background:#2f54eb; border-radius:36rpx; }
+.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; color:#fff; background:var(--primary); border-radius:var(--radius-btn); font-weight: 600;  display: flex; align-items: center; justify-content: center; }
 .btn.disabled { opacity: 0.5; }
 </style>

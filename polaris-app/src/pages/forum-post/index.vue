@@ -253,24 +253,24 @@ onBackPress((options) => handlePageBackPress(options.from))
 <style scoped>
 .page { min-height:100vh; background:var(--bg-page); }
 .fp-body { padding:16rpx 24rpx 60rpx; }
-.fp-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:28rpx; box-shadow:var(--card-shadow); }
+.fp-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); padding:28rpx; box-shadow:var(--card-shadow); }
 .fp-state { text-align:center; padding:80rpx 0; color:var(--text-3); font-size:26rpx; }
 .fp-label { font-size:26rpx; font-weight:600; color:var(--text-1); margin:28rpx 0 14rpx; padding-left:16rpx; position:relative; }
 .fp-label::before { content:''; position:absolute; left:0; top:6rpx; bottom:6rpx; width:6rpx; border-radius:3rpx; background:var(--primary); }
 .fp-label:first-child { margin-top:0; }
-.fp-count { font-size:21rpx; font-weight:400; color:var(--text-5); float:right; }
-.fp-picker, .fp-input { width:100%; box-sizing:border-box; height:78rpx; line-height:78rpx; padding:0 22rpx; background:var(--bg-soft); border-radius:14rpx; font-size:26rpx; color:var(--text-1); border:1rpx solid var(--line); }
+.fp-count { font-size:22rpx; font-weight:400; color:var(--text-5); float:right; }
+.fp-picker, .fp-input { width:100%; box-sizing:border-box; height:78rpx; line-height:78rpx; padding:0 22rpx; background:var(--bg-soft); border-radius:20rpx; font-size:26rpx; color:var(--text-1); border:1rpx solid var(--line); }
 .fp-arrow { float:right; color:var(--text-5); }
 .fp-column-chips { display:flex; flex-wrap:wrap; gap:14rpx; }
 .fp-column-chip { padding:10rpx 26rpx; border-radius:28rpx; font-size:24rpx; color:var(--text-2); background:var(--bg-soft); border:1rpx solid var(--line); }
 .fp-column-chip.on { color:#fff; border-color:var(--primary); background:var(--primary); font-weight:600; box-shadow:0 4rpx 12rpx rgba(47,84,235,.22); }
-.fp-editor { border:1rpx solid var(--line); border-radius:14rpx; overflow:hidden; }
+.fp-editor { border:1rpx solid var(--line); border-radius:20rpx; overflow:hidden; }
 .fp-hint { font-size:22rpx; color:var(--text-5); padding:12rpx 0; }
 .fp-attach-tools { display:flex; align-items:center; gap:16rpx; }
-.fp-pick { font-size:26rpx; color:var(--primary); background:var(--tint-brand); padding:12rpx 26rpx; border-radius:14rpx; font-weight:500; }
+.fp-pick { font-size:26rpx; color:var(--primary); background:var(--tint-brand); padding:12rpx 26rpx; border-radius:20rpx; font-weight:500; }
 .fp-attach { display:flex; align-items:center; padding:16rpx 18rpx; font-size:24rpx; color:var(--text-2); background:var(--bg-soft); border-radius:12rpx; margin-top:10rpx; }
 .fp-remove { margin-left:auto; color:var(--danger); }
-.fp-poll-toggle { font-size:26rpx; color:var(--text-1); padding:18rpx 22rpx; background:var(--bg-soft); border-radius:14rpx; border:1rpx solid var(--line); }
+.fp-poll-toggle { font-size:26rpx; color:var(--text-1); padding:18rpx 22rpx; background:var(--bg-soft); border-radius:20rpx; border:1rpx solid var(--line); }
 .fp-poll { margin-top:16rpx; }
 .fp-poll-mode { display:flex; gap:12rpx; margin-bottom:14rpx; }
 .fp-poll-mode text { font-size:24rpx; color:var(--text-3); padding:10rpx 24rpx; border-radius:24rpx; background:var(--bg-soft); border:1rpx solid var(--line); }
@@ -278,7 +278,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fp-poll .fp-input { margin-bottom:12rpx; }
 .fp-error { color:var(--danger); font-size:24rpx; margin-top:20rpx; }
 .fp-actions { display:flex; gap:20rpx; margin-top:32rpx; }
-.fp-btn { flex:1; text-align:center; padding:24rpx 0; border-radius:16rpx; font-size:28rpx; font-weight:600; }
+.fp-btn { flex:1; text-align:center; padding:24rpx 0; border-radius:20rpx; font-size:28rpx; font-weight:600; }
 .fp-btn.primary { background:linear-gradient(135deg,var(--primary),#5b7cfa); color:#fff; box-shadow:0 8rpx 20rpx rgba(47,84,235,.28); }
 .fp-btn.ghost { background:var(--bg-card); color:var(--text-2); border:1rpx solid var(--line); }
 </style>

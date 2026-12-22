@@ -59,17 +59,28 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import type { AttendanceDay, AttendanceSnapshot } from '@/services/demo-features'
-import { currentMonth, fetchAttendanceRecords, fetchAttendanceSnapshot } from '@/services/business-api'
+import {
+  currentMonth,
+  fetchAttendanceRecords,
+  fetchAttendanceSnapshot,
+  fetchMyEmployeeProfile,
+} from '@/services/business-api'
 
 /** 初始值用空快照，避免接口返回前闪现演示数据；全部数据来自后端。 */
 const emptySnapshot = (): AttendanceSnapshot => ({
   date: '', clockIn: '', clockOut: '', clockedOut: false, exceptionCount: 0, week: [],
 })
 
-function shiftMonth(month: string, delta: number): string {
-  const [year, mm] = month.split('-').map(Number)
-  const d = new Date(year, mm - 1 + delta, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+function buildMonthOptions(current: string): string[] {
+  const [year, mm] = current.split('-').map(Number)
+  const options: string[] = []
+  for (let y = year; y >= 1970; y--) {
+    const maxMonth = y === year ? mm : 12
+    for (let m = maxMonth; m >= 1; m--) {
+      options.push(`${y}-${String(m).padStart(2, '0')}`)
+    }
+  }
+  return options
 }
 
 function isWarnStatus(status: string): boolean {
@@ -77,10 +88,13 @@ function isWarnStatus(status: string): boolean {
 }
 
 const initialMonth = currentMonth()
-const monthOptions = Array.from({ length: 12 }, (_, i) => shiftMonth(initialMonth, -i))
+/** 当前月份及之前的所有月份均可选择，不设年份上限，也不允许选未来月份 */
+const monthOptions = buildMonthOptions(initialMonth)
 const selectedMonth = ref(initialMonth)
 const monthIndex = computed(() => Math.max(0, monthOptions.indexOf(selectedMonth.value)))
 const snapshot = ref<AttendanceSnapshot>(emptySnapshot())
+/** 当前员工入职日期：用于限定考勤展示起点，入职前不误判「缺卡」 */
+const hireDate = ref('')
 const records = ref<AttendanceDay[]>([])
 /** 今日考勤卡片单独展示当天状态；本月记录列表不重复展示今天这一行。 */
 const displayRecords = computed(() => records.value.filter((row) => row.date !== snapshot.value.date))
@@ -92,7 +106,9 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const next = await fetchAttendanceSnapshot()
+    const profile = await fetchMyEmployeeProfile().catch(() => null)
+    hireDate.value = profile?.hireDate || ''
+    const next = await fetchAttendanceSnapshot(hireDate.value)
     snapshot.value = next
     selectedMonth.value = initialMonth
     records.value = next.week
@@ -106,7 +122,7 @@ async function load() {
 async function loadRecords() {
   recordsLoading.value = true
   try {
-    records.value = await fetchAttendanceRecords(selectedMonth.value)
+    records.value = await fetchAttendanceRecords(selectedMonth.value, hireDate.value)
   } catch (e) {
     uni.showToast({ title: (e as Error)?.message || '考勤记录加载失败', icon: 'none' })
   } finally {
@@ -124,6 +140,9 @@ function onMonthChange(e: { detail: { value: number } }) {
 onMounted(() => {
   void load()
 })
+
+/** 下拉刷新：重置到初始月并重新拉取快照与记录 */
+defineExpose({ reload: load })
 </script>
 
 <style scoped>
@@ -136,22 +155,22 @@ onMounted(() => {
   padding: 28rpx 0 24rpx;
 }
 .today {
-  margin: 0 28rpx 28rpx; padding: 32rpx 28rpx; border-radius:20rpx;
-  background:linear-gradient(135deg, #2f54eb 0%, #1d39c4 100%); color:#fff;
+  margin: 0 28rpx 28rpx; padding: 32rpx 28rpx; border-radius:var(--radius-card);
+  background:var(--tint-brand); border:2rpx solid var(--line-brand); color:var(--text-1);
 }
-.today-label { font-size: 26rpx; opacity: 0.9; }
+.today-label { font-size: 26rpx; color: var(--text-4); }
 .clocks { display: flex; margin-top: 32rpx; }
 .clock {
   flex: 1; display: flex; flex-direction: column; align-items: center;
 }
-.clock + .clock { border-left:2rpx solid rgba(255,255,255,0.24); }
-.clock-label { font-size: 22rpx; opacity: 0.82; }
-.clock-value { font-size: 48rpx; font-weight: 600; margin-top: 10rpx; }
-.clock-value.pending { opacity: 0.6; }
-.clock-tag { font-size: 20rpx; margin-top: 10rpx; opacity: 0.82; }
+.clock + .clock { border-left:2rpx solid var(--line-brand); }
+.clock-label { font-size: 22rpx; color: var(--text-5); }
+.clock-value { font-size: 44rpx; font-weight: 600; margin-top: 10rpx; color: var(--primary); }
+.clock-value.pending { color: var(--text-5); }
+.clock-tag { font-size: 20rpx; margin-top: 10rpx; color: var(--text-4); }
 .notice {
   display: flex; align-items: center; margin: 0 28rpx;
-  background:var(--tint-warn); border-radius:14rpx; padding: 22rpx 24rpx;
+  background:var(--tint-warn); border-radius:20rpx; padding: 22rpx 24rpx;
 }
 .notice-mark {
   width: 36rpx; height: 36rpx; border-radius:50%; background:#fa8c16; color:#fff;
@@ -160,16 +179,16 @@ onMounted(() => {
 .notice-text { flex: 1; font-size: 24rpx; color:#ad4e00; line-height: 1.5; }
 
 .section {
-  margin: 0 28rpx; background:var(--bg-card); border-radius:20rpx;
+  margin: 0 28rpx; background:var(--bg-card); border-radius:var(--radius-card);
   padding: 28rpx 24rpx; box-shadow: 0 6rpx 24rpx rgba(0,0,0,0.04);
 }
 .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
 .section-head text { font-size: 28rpx; font-weight: 600; color:var(--text-1); }
 .section-head .month-picker {
-  display: flex; align-items: center; font-size: 26rpx; font-weight: 500; color:#2f54eb;
+  display: flex; align-items: center; font-size: 26rpx; font-weight: 500; color:var(--primary);
   padding: 8rpx 16rpx; border-radius:12rpx; background:var(--tint-brand);
 }
-.section-head .month-picker text { font-size: 26rpx; font-weight: 500; color:#2f54eb; }
+.section-head .month-picker text { font-size: 26rpx; font-weight: 500; color:var(--primary); }
 .section-head .month-arrow { margin-left: 8rpx; font-size: 20rpx; }
 .records-state { padding: 60rpx 0; text-align: center; font-size: 24rpx; color:var(--text-5); }
 .table-head, .table-row { display: flex; align-items: center; }
@@ -182,12 +201,12 @@ onMounted(() => {
 .col { flex: 1; text-align: center; }
 .col.day { flex: 1.4; font-size: 22rpx; }
 .col.status { flex: 0.8; color:#13a8a8; }
-.col.status.warn { color:#cf1322; }
+.col.status.warn { color:var(--danger); }
 .state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 60vh; text-align: center; padding: 40rpx 0;
   font-size: 26rpx; color:var(--text-5);
 }
-.error { color:#cf1322; }
-.retry { text-decoration: underline; color:#2f54eb; }
+.error { color:var(--danger); }
+.retry { text-decoration: underline; color:var(--primary); }
 </style>

@@ -53,7 +53,7 @@ const emit = defineEmits<{
   background: #fff; border-radius: 24rpx;
   box-shadow: 0 24rpx 80rpx rgba(0, 0, 0, 0.24);
 }
-.update-title { color: #1d2129; font-size: 36rpx; font-weight: 600; }
+.update-title { color: #1d2129; font-size: 34rpx; font-weight: 600; }
 .update-size { margin-top: 12rpx; color: #86909c; font-size: 22rpx; }
 .update-log {
   /* 更新内容可能很长：固定上限 + 内部滚动，约 6 行可见，绝不无限撑高 */
@@ -67,7 +67,7 @@ const emit = defineEmits<{
   flex: 1; height: 80rpx; line-height: 80rpx; margin: 0;
   color: #fff; font-size: 28rpx; border-radius: 12rpx;
 }
-.update-btn-primary { background: #2f54eb; }
-.update-btn-later { color: #4e5969; background: #f2f3f5; }
+.update-btn-primary { background: var(--primary); }
+.update-btn-later { color: #4e5969; background: var(--bg-fill); }
 .update-btn[disabled] { opacity: 0.6; }
 </style>

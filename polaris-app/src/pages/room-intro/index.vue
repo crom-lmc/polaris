@@ -81,7 +81,7 @@ onBackPress((options) => handlePageBackPress(options.from))
   min-height: 70vh; text-align: center; padding: 40rpx 24rpx;
   font-size: 26rpx; color:var(--text-5);
 }
-.card { background:var(--bg-card); border-radius:16rpx; padding: 28rpx; }
+.card { background:var(--bg-card); border-radius:28rpx; padding: 28rpx; }
 .intro-title { font-size: 34rpx; font-weight: 600; color:var(--text-1); margin-bottom: 20rpx; }
 .intro-title text { font-size: 24rpx; font-weight: 400; color:var(--text-5); }
 .kv { display: flex; gap: 20rpx; padding: 16rpx 0; border-bottom:2rpx solid var(--line); font-size: 26rpx; }

@@ -4,10 +4,14 @@
  * 统一返回分页结构，页面与 usePagedList 无需感知数据源差异。
  */
 import type { PageData, PageParams } from '@/shared/use-paged-list'
-import { fetchApprovalList, fetchNoticeFeed, markNoticesRead, type ApprovalScope, type NoticeFeedItem } from './business-api'
+import {
+  fetchApprovalList, fetchNoticeFeed, markNoticesRead, fetchAnnouncements,
+  type ApprovalScope, type NoticeFeedItem, type AnnouncementItem,
+} from './business-api'
 import { isLoggedIn } from '@/auth/auth'
 
-export type WorkKind = 'message' | 'todo' | 'approval'
+/** all=消息中心聚合（待办/消息/审批/通知）；notice=EHR 通知公告页签 */
+export type WorkKind = 'all' | 'message' | 'todo' | 'approval' | 'notice'
 
 export interface WorkItem {
   id: string
@@ -25,6 +29,18 @@ export interface WorkItem {
   myTaskId?: string | null
   /** 真实审批单业务类型（ehr.leave / finance.expense …），判断是否已接入移动端详情 */
   bizType?: string
+  /** 公告置顶标记（notice / all 聚合） */
+  pinned?: boolean
+  /** 公告 ID：点开走公告详情全屏页 */
+  noticeId?: string
+  /** 公告发布人（notice 卡片摘要展示） */
+  publisherName?: string
+  /** 公告通知范围（如「全员（集团）」） */
+  targetOrgNames?: string
+  /** 公告分类图标键（holiday/appoint/hire/rank/dept/praise） */
+  noticeIcon?: string
+  /** 公告是否有附件 */
+  hasAttachment?: boolean
 }
 
 export interface WorkFilter {
@@ -44,7 +60,37 @@ const workTypeFilters: WorkFilter[] = [
   { value: 'other', label: '其他' },
 ]
 
+/** 全部聚合页签：按四类消息过滤 */
+const allTypeFilters: WorkFilter[] = [
+  { value: '', label: '全部' },
+  { value: 'todo', label: '待办' },
+  { value: 'message', label: '消息' },
+  { value: 'approval', label: '审批' },
+  { value: 'notice', label: '通知' },
+]
+
+/** 通知公告分类过滤（与后端 category 编码一致） */
+const noticeTypeFilters: WorkFilter[] = [
+  { value: '', label: '全部' },
+  { value: 'HOLIDAY', label: '节假日' },
+  { value: 'APPOINTMENT', label: '部门任命' },
+  { value: 'RECRUITMENT', label: '招聘' },
+  { value: 'PROMOTION', label: '晋升' },
+  { value: 'DEPARTMENT', label: '部门通知' },
+  { value: 'COMMENDATION', label: '表彰' },
+]
+
+/** 公告分类 → 卡片图标键（配色见 WorkListPanel） */
+function noticeIconOf(category?: string): string {
+  const map: Record<string, string> = {
+    HOLIDAY: 'holiday', APPOINTMENT: 'appoint', RECRUITMENT: 'hire',
+    PROMOTION: 'rank', DEPARTMENT: 'dept', COMMENDATION: 'praise',
+  }
+  return map[category || ''] || 'dept'
+}
+
 export const workFilters: Record<WorkKind, WorkFilter[]> = {
+  all: allTypeFilters,
   message: workTypeFilters,
   todo: workTypeFilters,
   approval: [
@@ -53,6 +99,7 @@ export const workFilters: Record<WorkKind, WorkFilter[]> = {
     { value: 'done', label: '已处理' },
     { value: 'mine', label: '我发起的' },
   ],
+  notice: noticeTypeFilters,
 }
 
 const categoryNames: Record<string, string> = {
@@ -69,7 +116,7 @@ const categoryNames: Record<string, string> = {
 }
 
 /** 固定种子内容，确定性生成，避免每次调用结果漂移。 */
-const templates: Record<WorkKind, Array<{ category: string; title: string; summary: string; status: string }>> = {
+const templates: Partial<Record<WorkKind, Array<{ category: string; title: string; summary: string; status: string }>>> = {
   message: [
     { category: 'system', title: '账号登录提醒', summary: '您的账号在移动端完成登录，如非本人操作请及时修改密码。', status: '已读' },
     { category: 'approval', title: '请假申请已通过', summary: '您提交的请假申请已通过部门负责人审批。', status: '已处理' },
@@ -102,7 +149,7 @@ const templates: Record<WorkKind, Array<{ category: string; title: string; summa
 
 function buildDataset(kind: WorkKind): WorkItem[] {
   const rows: WorkItem[] = []
-  const list = templates[kind]
+  const list = templates[kind] || templates.message || []
   const count = 26 // 两页以上，便于验证加载更多
   for (let i = 0; i < count; i++) {
     const t = list[i % list.length]
@@ -123,7 +170,7 @@ function buildDataset(kind: WorkKind): WorkItem[] {
   return rows
 }
 
-const datasets: Record<WorkKind, WorkItem[]> = {
+const datasets: Partial<Record<WorkKind, WorkItem[]>> = {
   message: buildDataset('message'),
   todo: buildDataset('todo'),
   approval: buildDataset('approval'),
@@ -190,8 +237,11 @@ function bizTypeCategory(bizType?: string): string {
   return 'other'
 }
 
-/** 真实审批单 → 列表项：审批 tab 与待办 tab 共用同一映射口径 */
-function approvalToWorkItem(r: import('./business-api').ApprovalListItem, kind: WorkKind): WorkItem {
+/** 真实审批单 → 列表项：审批 tab 与待办 tab 共用同一映射口径。
+ *  unread 决定卡片底色：待我审批=未读（深色浅蓝底），已审批/我发起的=已读（普通白底）。 */
+function approvalToWorkItem(
+  r: import('./business-api').ApprovalListItem, kind: WorkKind, unread = false,
+): WorkItem {
   return {
     id: r.id,
     kind,
@@ -201,19 +251,45 @@ function approvalToWorkItem(r: import('./business-api').ApprovalListItem, kind: 
     summary: `${r.applicantName || '—'} 发起${r.apprNo ? ` · ${r.apprNo}` : ''}`,
     time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
     status: r.statusName || APPROVAL_STATUS_NAMES[r.status] || '审批中',
-    unread: false,
+    unread,
     instanceId: r.id,
     myTaskId: r.myTaskId,
     bizType: r.bizType,
   }
 }
 
+/**
+ * 审批页签数据源。默认（type 为空）聚合 待我审批 + 已审批 + 我发起的 三视图，
+ * 按时间倒序、按实例 ID 去重；待我审批标未读（深色），其余标已读（浅色）。
+ * 指定 type 时只查对应 scope，保持筛选语义。
+ */
 async function fetchApprovalWorkItems(params: PageParams): Promise<PageData<WorkItem>> {
-  const scope = APPROVAL_SCOPE[params.type] || 'pending'
-  const { list, total } = await fetchApprovalList(scope, {
-    page: params.page, size: params.size, keyword: params.keyword || undefined,
-  })
-  return { list: list.map((r) => approvalToWorkItem(r, 'approval')), total }
+  const keyword = params.keyword || undefined
+  if (params.type && APPROVAL_SCOPE[params.type]) {
+    const scope = APPROVAL_SCOPE[params.type]
+    const { list, total } = await fetchApprovalList(scope, {
+      page: params.page, size: params.size, keyword,
+    })
+    return { list: list.map((r) => approvalToWorkItem(r, 'approval', scope === 'pending')), total }
+  }
+  const size = Math.max(params.size, 10)
+  const sources: Array<{ scope: ApprovalScope; unread: boolean }> = [
+    { scope: 'pending', unread: true },
+    { scope: 'approved', unread: false },
+    { scope: 'mine', unread: false },
+  ]
+  const results = await Promise.all(sources.map(async (s) => {
+    try {
+      const { list } = await fetchApprovalList(s.scope, { page: 1, size, keyword })
+      return list.map((r) => approvalToWorkItem(r, 'approval', s.unread))
+    } catch { return [] as WorkItem[] }
+  }))
+  const seen = new Set<string>()
+  const rows = results.reduce((acc, cur) => acc.concat(cur), [] as WorkItem[])
+    .filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
+    .sort((a, b) => (b.time || '').localeCompare(a.time || ''))
+  const start = (params.page - 1) * params.size
+  return { list: rows.slice(start, start + params.size), total: rows.length }
 }
 
 /**
@@ -305,7 +381,7 @@ async function fetchMessageFeedItems(params: PageParams): Promise<PageData<WorkI
 
 /** 本地演示数据的分页 + 类型/关键字过滤（离线兜底） */
 function demoPage(kind: WorkKind, params: PageParams): PageData<WorkItem> {
-  let rows = datasets[kind]
+  let rows = datasets[kind] || datasets.message || []
   if (params.type) rows = rows.filter((r) => r.category === params.type)
   const kw = params.keyword.trim().toLowerCase()
   if (kw) {
@@ -321,23 +397,97 @@ function demoPage(kind: WorkKind, params: PageParams): PageData<WorkItem> {
   }
 }
 
+/** EHR 公告 → 列表项（通知页签与全部聚合共用） */
+export function announcementToWorkItem(r: AnnouncementItem): WorkItem {
+  let category = r.category || 'OTHER'
+  // 后端 categoryName 取自字典，作为展示名；未知分类归一到 OTHER
+  const known = ['HOLIDAY', 'COMMENDATION', 'DEPARTMENT', 'APPOINTMENT', 'RECRUITMENT', 'PROMOTION', 'OTHER']
+  if (known.indexOf(category) < 0) category = 'OTHER'
+  return {
+    id: `notice-${r.id}`,
+    kind: 'notice',
+    category,
+    categoryName: r.categoryName || '通知公告',
+    title: r.title || '通知公告',
+    summary: r.targetOrgNames
+      ? `${r.targetOrgNames}${r.publisherName ? ' · 发布人：' + r.publisherName : ''}`
+      : (r.publisherName ? `发布人：${r.publisherName}` : (r.summary || '')),
+    time: (r.publishAt || '').slice(0, 16).replace('T', ' '),
+    status: r.read ? '已读' : '未读',
+    unread: !r.read,
+    pinned: r.pinned === true || r.pinned === 1,
+    noticeId: r.id,
+    publisherName: r.publisherName,
+    targetOrgNames: r.targetOrgNames,
+    noticeIcon: noticeIconOf(r.category),
+    hasAttachment: (r.attachments?.length || 0) > 0,
+  }
+}
+
+/** 通知页签数据源：EHR 公告分页，未登录时降级演示数据 */
+async function fetchNoticeItems(params: PageParams): Promise<PageData<WorkItem>> {
+  const { list, total } = await fetchAnnouncements({
+    page: params.page, size: params.size,
+    category: params.type || undefined,
+    keyword: params.keyword || undefined,
+  })
+  return { list: list.map(announcementToWorkItem), total }
+}
+
 /**
- * 统一分页查询：审批 / 待办 / 消息均走真实接口（待办与消息同源于消息中心 feed）。
- * 真实接口失败（未登录/弱网）时自动降级演示数据，不阻塞列表。
+ * 「全部」聚合：待办 + 消息 + 审批(待我审批) + 通知公告，四源合并按时间倒序。
+ * 各源只取首屏（保证一次首屏内容足够），分页语义退化为前端切片；
+ * keyword/type 下推到各源，type 命中具体源时只查该源。
+ */
+async function fetchAllItems(params: PageParams): Promise<PageData<WorkItem>> {
+  const size = Math.max(params.size, 10)
+  const sources: Array<{ kind: WorkKind; run: () => Promise<WorkItem[]> }> = []
+  const wants = (k: WorkKind) => !params.type || params.type === k
+
+  if (wants('todo')) sources.push({
+    kind: 'todo',
+    run: async () => (await fetchNoticeFeed({ kind: 1, subject: params.keyword || undefined, page: 1, size })).list.map(feedToWorkItem),
+  })
+  if (wants('message')) sources.push({
+    kind: 'message',
+    run: async () => (await fetchNoticeFeed({ kind: 2, subject: params.keyword || undefined, page: 1, size })).list.map(messageToWorkItem).map(applyReadState),
+  })
+  if (wants('approval')) sources.push({
+    kind: 'approval',
+    run: async () => (await fetchApprovalList('pending', { page: 1, size })).list.map((r) => approvalToWorkItem(r, 'approval')),
+  })
+  if (wants('notice')) sources.push({
+    kind: 'notice',
+    run: async () => (await fetchAnnouncements({ page: 1, size, keyword: params.keyword || undefined })).list.map(announcementToWorkItem),
+  })
+
+  const results = await Promise.all(sources.map(async (s) => {
+    try { return await s.run() } catch { return [] as WorkItem[] }
+  }))
+  // 置顶公告排最前，其余按时间倒序
+  const rows = results.reduce((acc, cur) => acc.concat(cur), [] as WorkItem[])
+  rows.sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+    return (b.time || '').localeCompare(a.time || '')
+  })
+  const start = (params.page - 1) * params.size
+  return { list: rows.slice(start, start + params.size), total: rows.length }
+}
+
+/**
+ * 统一分页查询：全部 / 待办 / 消息 / 审批 / 通知五个顶层页签，各走真实接口。
+ * 真实接口失败（未登录/弱网）时降级演示数据，不阻塞列表。
  */
 export async function fetchWorkList(kind: WorkKind, params: PageParams): Promise<PageData<WorkItem>> {
-  if (kind === 'approval') return fetchApprovalWorkItems(params)
-  if (kind === 'todo' || kind === 'message') {
-    if (isLoggedIn()) {
-      try {
-        return kind === 'todo'
-          ? await fetchTodoApprovalItems(params)
-          : await fetchMessageFeedItems(params)
-      } catch {
-        return demoPage(kind, params)
-      }
-    }
-    return demoPage(kind, params)
+  if (!isLoggedIn()) return demoPage(kind === 'all' || kind === 'notice' ? 'message' : kind, params)
+  try {
+    if (kind === 'all') return await fetchAllItems(params)
+    if (kind === 'approval') return await fetchApprovalWorkItems(params)
+    if (kind === 'notice') return await fetchNoticeItems(params)
+    if (kind === 'todo') return await fetchTodoApprovalItems(params)
+    if (kind === 'message') return await fetchMessageFeedItems(params)
+  } catch {
+    return demoPage(kind === 'all' || kind === 'notice' ? 'message' : kind, params)
   }
-  return demoPage(kind, params)
+  return demoPage('message', params)
 }

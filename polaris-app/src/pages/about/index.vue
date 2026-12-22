@@ -130,20 +130,20 @@ onBackPress((options) => {
 
 <style scoped>
 .page {
-  min-height: 100vh; box-sizing: border-box;
+  min-height: 100vh !important; box-sizing: border-box;
   display: flex; flex-direction: column;
   background:var(--bg-page);
 }
 .hero {
-  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, #2f54eb 100%);
+  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, var(--primary) 100%);
   color:#fff;
 }
 .nav {
   position: relative; height: 88rpx;
   display: flex; align-items: center; justify-content: center;
 }
-.back { position: absolute; left: 24rpx; font-size: 52rpx; line-height: 52rpx; }
-.nav-title { font-size: 32rpx; font-weight: 500; }
+.back { position: absolute; left: 24rpx; font-size: 44rpx; line-height: 52rpx; }
+.nav-title { font-size: 34rpx; font-weight: 500; }
 .brand {
   display: flex; flex-direction: column; align-items: center;
   padding: 36rpx 0 92rpx;
@@ -153,7 +153,7 @@ onBackPress((options) => {
 
 .card {
   position: relative; margin: -48rpx 28rpx 0;
-  background:var(--bg-card); border-radius:20rpx; overflow: hidden;
+  background:var(--bg-card); border-radius:var(--radius-card); overflow: hidden;
   box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.05);
 }
 .row {
@@ -163,8 +163,8 @@ onBackPress((options) => {
 .row:last-child { border-bottom:none; }
 .row-label { font-size: 28rpx; color:var(--text-1b); }
 .badge {
-  margin-left: 12rpx; padding: 4rpx 10rpx; border-radius:16rpx;
-  background:#fa541c; color:#fff; font-size: 18rpx; line-height: 24rpx;
+  margin-left: 12rpx; padding: 4rpx 10rpx; border-radius:20rpx;
+  background:#fa541c; color:#fff; font-size: 20rpx; line-height: 24rpx;
 }
 .row-value { margin-left: auto; font-size: 24rpx; color:var(--text-5); }
 .row-arrow { margin-left: 12rpx; font-size: 36rpx; color:var(--text-6); }

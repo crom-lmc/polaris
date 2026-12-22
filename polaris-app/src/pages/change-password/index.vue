@@ -209,20 +209,20 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .eye-icon {
   width: 40rpx; height: 40rpx;
-  background-color: #2f54eb;
+  background-color: var(--primary);
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-position: center; mask-position: center;
   -webkit-mask-size: contain; mask-size: contain;
 }
 .checks { display: flex; flex-wrap: wrap; gap: 12rpx 20rpx; margin-top: 16rpx; }
-.check { display: flex; align-items: center; gap: 6rpx; font-size: 23rpx; color: var(--text-5); }
-.check.ok { color: #2f54eb; }
+.check { display: flex; align-items: center; gap: 6rpx; font-size: 24rpx; color: var(--text-5); }
+.check.ok { color: var(--primary); }
 .check-mark { font-size: 24rpx; }
-.error { display: block; font-size: 23rpx; color: #cf1322; margin-top: 12rpx; line-height: 1.5; }
+.error { display: block; font-size: 24rpx; color: var(--danger); margin-top: 12rpx; line-height: 1.5; }
 .submit {
   width: 100%; height: 92rpx; line-height: 92rpx; margin-top: 40rpx;
-  border-radius: 12rpx; font-size: 30rpx; font-weight: 600;
-  color: #fff; background: #2f54eb; border: none;
+  border-radius: 12rpx; font-size: 28rpx; font-weight: 600;
+  color: #fff; background: var(--primary); border: none;
 }
 .submit[disabled] { opacity: 0.6; }
 </style>

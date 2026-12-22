@@ -187,19 +187,19 @@ onBackPress((options) => handlePageBackPress(options.from))
 .fpe-state { text-align: center; padding: 80rpx 0; color: var(--text-3); font-size: 26rpx; }
 .fpe-card { background: var(--bg-card); border: 1rpx solid var(--line); border-radius: 20rpx; padding: 28rpx; margin-bottom: 20rpx; box-shadow: var(--card-shadow); }
 .fpe-card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20rpx; }
-.fpe-card-title { font-size: 30rpx; font-weight: 700; color: var(--text-1); }
-.fpe-card-sub { font-size: 21rpx; color: var(--text-5); }
+.fpe-card-title { font-size: 28rpx; font-weight: 700; color: var(--text-1); }
+.fpe-card-sub { font-size: 22rpx; color: var(--text-5); }
 .fpe-avatar-preview { display: flex; justify-content: center; margin: 8rpx 0 24rpx; }
 .fpe-builtin-grid { display: flex; flex-wrap: wrap; gap: 16rpx; justify-content: center; }
 .fpe-builtin-item { padding: 6rpx; border-radius: 50%; border: 3rpx solid transparent; }
 .fpe-builtin-item.active { border-color: var(--primary); }
 .fpe-avatar-actions { display: flex; gap: 16rpx; margin-top: 24rpx; }
 .fpe-avatar-actions .fpe-btn { flex: 1; }
-.fpe-field-label { font-size: 23rpx; color: var(--text-3); margin: 20rpx 0 10rpx; }
+.fpe-field-label { font-size: 24rpx; color: var(--text-3); margin: 20rpx 0 10rpx; }
 .fpe-counter { font-size: 20rpx; color: var(--text-5); float: right; }
-.fpe-input { width: 100%; box-sizing: border-box; height: 80rpx; padding: 0 20rpx; background: var(--bg-soft); border: 1rpx solid var(--line); border-radius: 12rpx; font-size: 26rpx; color: var(--text-1); }
-.fpe-textarea { width: 100%; box-sizing: border-box; height: 180rpx; padding: 18rpx 20rpx; background: var(--bg-soft); border: 1rpx solid var(--line); border-radius: 12rpx; font-size: 26rpx; color: var(--text-1); }
-.fpe-btn { display: inline-block; text-align: center; font-size: 25rpx; line-height: 76rpx; height: 76rpx; padding: 0 28rpx; border-radius: 14rpx; font-weight: 600; box-sizing: border-box; }
+.fpe-input { width: 100%; box-sizing: border-box; height: var(--input-h); padding: 0 24rpx; background: var(--bg-soft); border: 1rpx solid var(--line); border-radius: var(--radius-btn); font-size: 26rpx; color: var(--text-1); }
+.fpe-textarea { width: 100%; box-sizing: border-box; height: 180rpx; padding: 20rpx 24rpx; background: var(--bg-soft); border: 1rpx solid var(--line); border-radius: var(--radius-btn); font-size: 26rpx; color: var(--text-1); }
+.fpe-btn { display: inline-block; text-align: center; font-size: 26rpx; line-height: 76rpx; height: 76rpx; padding: 0 28rpx; border-radius: 20rpx; font-weight: 600; box-sizing: border-box; }
 .fpe-btn.ghost { background: var(--bg-soft); color: var(--text-2); border: 1rpx solid var(--line); }
 .fpe-btn.ghost.danger { color: var(--danger); }
 .fpe-btn.primary { background: var(--primary); color: #fff; border: 1rpx solid var(--primary); }

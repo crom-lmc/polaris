@@ -225,7 +225,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .card { background:var(--bg-card); margin-top: 20rpx; padding: 0 28rpx; }
 .f-item { padding: 20rpx 0; border-bottom:2rpx solid var(--line); }
 .f-label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 12rpx; }
-.req { color:#cf1322; }
+.req { color:var(--danger); }
 .f-value { font-size: 28rpx; color:var(--text-1); padding: 4rpx 0; }
 .f-input {
   width: 100%; box-sizing: border-box; min-height: 76rpx; padding: 14rpx 18rpx;
@@ -236,10 +236,10 @@ onBackPress((options) => handlePageBackPress(options.from))
 .f-warn { display: block; margin-top: 10rpx; font-size: 22rpx; color:#ad4e00; }
 .emp-results { margin-top: 12rpx; max-height: 400rpx; overflow: auto; border:2rpx solid var(--line); border-radius:12rpx; }
 .emp-row { display: flex; align-items: center; justify-content: space-between; padding: 20rpx 18rpx; font-size: 26rpx; border-bottom:2rpx solid var(--line); }
-.emp-row.picked { color:#2f54eb; background:var(--tint-brand); }
+.emp-row.picked { color:var(--primary); background:var(--tint-brand); }
 .emp-check { font-size: 28rpx; }
 .attendee-tags { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 12rpx; }
-.attendee-tag { padding: 8rpx 16rpx; font-size: 22rpx; color:#2f54eb; background:var(--tint-brand); border-radius:20rpx; }
+.attendee-tag { padding: 8rpx 16rpx; font-size: 22rpx; color:var(--primary); background:var(--tint-brand); border-radius:20rpx; }
 
 .footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -247,8 +247,8 @@ onBackPress((options) => handlePageBackPress(options.from))
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   display: flex; gap: 20rpx;
 }
-.btn { height: 88rpx; border-radius:44rpx; font-size: 30rpx; display: flex; align-items: center; justify-content: center; }
+.btn { height: 88rpx; border-radius:20rpx; font-size: 28rpx; display: flex; align-items: center; justify-content: center; }
 .btn.ghost { flex: 0 0 28%; background:var(--bg-page); color:var(--text-3); }
-.btn.primary { flex: 1; background:#2f54eb; color:#fff; font-weight: 600; }
+.btn.primary { flex: 1; background:var(--primary); color:#fff; font-weight: 600; }
 .btn.disabled { opacity: 0.6; }
 </style>

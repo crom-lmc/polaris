@@ -141,19 +141,19 @@ function choose(id: string, _name: string) {
   display: flex; align-items: center; justify-content: space-between;
   padding: 28rpx 32rpx; border-bottom:2rpx solid var(--line);
 }
-.panel-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); }
+.panel-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); }
 .panel-close { font-size: 26rpx; color:var(--text-4); }
 .tree-scroll { max-height: 56vh; padding: 12rpx 0 20rpx; }
 .node {
   display: flex; align-items: center; min-height: 76rpx; padding-right: 32rpx;
-  font-size: 27rpx; color:var(--text-2);
+  font-size: 28rpx; color:var(--text-2);
 }
-.node.active { background:var(--tint-brand); color:#2f54eb; }
+.node.active { background:var(--tint-brand); color:var(--primary); }
 .node-toggle { width: 44rpx; font-size: 26rpx; color:var(--text-4); text-align: center; }
 .node-toggle.placeholder { color:var(--text-6); }
 .node-name { flex: 1; }
 .node-count { font-size: 22rpx; color:var(--text-5); margin-left: 12rpx; }
-.node-check { color:#2f54eb; font-weight: 600; margin-left: 12rpx; }
+.node-check { color:var(--primary); font-weight: 600; margin-left: 12rpx; }
 .root-node { padding-left: 24rpx; font-weight: 600; }
 .tree-empty { text-align: center; padding: 60rpx 0; font-size: 26rpx; color:var(--text-5); }
 </style>

@@ -1,5 +1,11 @@
 <template>
-  <view class="page" :class="{ 'page-form': tab === 'form' }">
+  <view
+    class="page"
+    :class="{
+      'page-form': tab === 'form' && !applyBlocked && !applyChecking,
+      'page-blocked': tab === 'form' && (applyBlocked || applyChecking),
+    }"
+  >
     <view class="tabs">
       <view
         v-for="t in tabs"
@@ -10,7 +16,31 @@
       >{{ t.label }}</view>
     </view>
 
-    <view v-if="tab === 'form'" class="form-card">
+    <view v-if="tab === 'form' && applyChecking" class="state-wrap">
+      <view class="state-card">
+        <view class="state-hint">正在校验员工状态…</view>
+      </view>
+    </view>
+
+    <view v-else-if="tab === 'form' && applyBlocked" class="state-wrap">
+      <view class="state-card blocked-card">
+        <view class="block-badge">
+          <text class="block-dot" />
+          <text>暂不可发起</text>
+        </view>
+        <view class="block-icon" :style="{ background: feature.color }">
+          <image class="block-img" :src="iconUri(feature.code)" mode="aspectFit" />
+        </view>
+        <view class="block-text">{{ applyBlockReason }}</view>
+        <view v-if="feature.probationOnly" class="block-tip">
+          <text class="tip-icon">i</text>
+          <text class="tip-text">如重新入职进入新试用期，可再次发起转正申请</text>
+        </view>
+        <view class="block-action" @tap="tab = 'records'">查看我的{{ feature.name }} ›</view>
+      </view>
+    </view>
+
+    <view v-else-if="tab === 'form'" class="form-card">
       <view class="form-title">{{ feature.formTitle }}</view>
       <view v-for="(row, ri) in rows" :key="ri" class="field">
         <text class="label">{{ rowLabel(row) }}<text v-if="row.some((f) => f.required)" class="req"> *</text></text>
@@ -108,7 +138,7 @@
       <view v-if="ctx.error.value && feature.api" class="form-warn">{{ ctx.error.value }}</view>
     </view>
 
-    <view v-if="tab === 'form'" class="form-footer">
+    <view v-if="tab === 'form' && !applyBlocked && !applyChecking" class="form-footer">
       <view v-if="feature.api" class="actions">
         <view v-if="supportsDraft" class="btn-draft" :class="{ disabled: submitting }" @tap="onSaveDraft">
           {{ saving ? '保存中…' : '保存' }}
@@ -122,12 +152,13 @@
       </view>
     </view>
 
-    <FeatureRecordList v-else ref="recordList" :feature="localFeature" sticky-top="calc(var(--nav-total-height) + 92rpx)" />
+    <FeatureRecordList v-if="tab === 'records'" ref="recordList" :feature="localFeature" sticky-top="calc(var(--nav-total-height) + 92rpx)" />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, type Ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch, type Ref } from 'vue'
+import { emit, EV_PULL_REFRESH_CHANGED } from '@/shared/bus'
 import FeatureRecordList from '@/components/FeatureRecordList.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import AttachmentPicker from '@/components/AttachmentPicker.vue'
@@ -137,11 +168,33 @@ import { submitFeatureRecord as submitDemo } from '@/services/demo-features'
 import { loadFeatureContext, useFeatureContext, type FeatureContext } from '@/services/feature-context'
 import { fieldRows, initialForm, optionsOf, rowLabel, type FeatureDef, type FormField, type SelectOption } from '@/services/features'
 import { calcExpectDate } from '@/services/service-sla'
+import { iconUri } from '@/services/icons'
 
 const props = defineProps<{ feature: FeatureDef }>()
 
 /** 补卡提交即进入审批、后端无草稿端点，不显示「保存」按钮（对齐后端能力）。 */
 const supportsDraft = computed(() => props.feature.code !== 'correction')
+
+/**
+ * 转正申请等「仅试用期可发起」的功能：按当前员工状态控制入口。
+ * 判据与后端一致——当前 status===30（试用期）才允许发起；复职后档案重置为试用期可再次提交。
+ * 这里只做前端拦截改善体验，真正的校验在后端（已转正员工提交会被拒）。
+ */
+const EMP_STATUS_PROBATION = 30
+/** 档案加载中（仅对需要状态校验的功能），避免瞬时闪出可提交表单 */
+const applyChecking = computed(() => !!props.feature.probationOnly && ctx.loading.value)
+/** 已转正等非试用期员工：阻断发起入口 */
+const applyBlocked = computed(() => {
+  if (!props.feature.probationOnly || ctx.loading.value) return false
+  const profile = ctx.myProfile
+  // 档案缺失/状态未知时放行，交后端按 AccountContext 校验，避免误拦
+  if (!profile || profile.status === undefined || profile.status === null) return false
+  return profile.status !== EMP_STATUS_PROBATION
+})
+const applyBlockReason = computed(() => {
+  const name = ctx.myProfile?.statusName || '当前状态'
+  return `您当前为「${name}」，不能提交转正申请`
+})
 
 // 本地副本：动态字典加载后覆盖字段选项与过滤器，不修改注册表单例
 const localFeature = reactive<FeatureDef>({ ...props.feature, fields: props.feature.fields.map((f) => ({ ...f })) })
@@ -154,9 +207,11 @@ const tabs = computed(() => [
   { key: 'records' as const, label: RECORD_TAB_LABEL[props.feature.code] || `我的${props.feature.name}` },
 ])
 const tab = ref<'form' | 'records'>('form')
+// 发起申请页签禁用下拉刷新，仅「我的记录」页签可下拉
+watch(tab, (v) => { emit(EV_PULL_REFRESH_CHANGED, v === 'records' ? '1' : '0') }, { immediate: true })
 const form = ref<Record<string, string>>(initialForm(props.feature))
 const rows = computed(() => fieldRows(localFeature.fields))
-const recordList = ref<{ reload: () => void; loadMore: () => void } | null>(null)
+const recordList = ref<{ reload: () => Promise<void>; loadMore: () => void } | null>(null)
 const submitting = ref(false)
 const saving = ref(false)
 
@@ -269,6 +324,10 @@ function resetForm(): void {
 }
 
 async function onSaveDraft() {
+  if (applyBlocked.value) {
+    uni.showToast({ title: applyBlockReason.value, icon: 'none' })
+    return
+  }
   if (saving.value || submitting.value) return
   // 草稿允许部分填写，但至少填一项，避免生成空草稿
   const hasAny = props.feature.fields.some((f) => String(form.value[f.key] ?? '').trim())
@@ -298,6 +357,10 @@ async function onSaveDraft() {
 }
 
 async function onSubmit() {
+  if (applyBlocked.value) {
+    uni.showToast({ title: applyBlockReason.value, icon: 'none' })
+    return
+  }
   for (const field of props.feature.fields) {
     const value = String(form.value[field.key] ?? '')
     const empty = field.type === 'richtext' ? !richTextHasContent(value) : !value.trim()
@@ -377,44 +440,104 @@ onMounted(async () => {
   }
 })
 
-defineExpose({ loadMore: () => recordList.value?.loadMore() })
+defineExpose({
+  loadMore: () => recordList.value?.loadMore(),
+  reload: async () => { await recordList.value?.reload() },
+})
 </script>
 
 <style scoped>
 .page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 .page-form { padding-bottom: calc(156rpx + env(safe-area-inset-bottom)); }
+/* 拦截/校验态：扣掉外层 AppNavbar 占位高度，使整页正好一屏、不滚动，卡片在剩余空间内居中 */
+.page-blocked {
+  height: calc(100vh - var(--nav-total-height, 64px));
+  min-height: calc(100vh - var(--nav-total-height, 64px));
+  overflow: hidden;
+  display: flex; flex-direction: column; padding-bottom: 0;
+}
 .tabs {
   position: -webkit-sticky;
   position: sticky;
   top: var(--nav-total-height);
   z-index: 20;
-  display: flex; height: 92rpx; box-sizing: border-box;
+  display: flex; height: 92rpx; flex: 0 0 92rpx; box-sizing: border-box;
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
+}
+/* 拦截态整页不滚动（.page-blocked 设了 overflow:hidden），sticky 的 top 会把页签
+   相对容器再推下一个导航栏高度，造成导航栏与页签之间出现空白；此时取消吸顶即可。 */
+.page-blocked .tabs {
+  position: relative;
+  top: 0;
 }
 .tab {
   flex: 1; text-align: center; line-height: 90rpx;
-  font-size: 30rpx; color:var(--text-4); position: relative;
+  font-size: 28rpx; color:var(--text-4); position: relative;
 }
-.tab.active { color:#2f54eb; font-weight: 600; }
+.tab.active { color:var(--primary); font-weight: 600; }
 .tab.active::after {
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
-  height: 4rpx; border-radius:4rpx; background:#2f54eb;
+  height: 4rpx; border-radius:4rpx; background:var(--primary);
 }
 
 .form-card {
-  margin: 28rpx; background:var(--bg-card); border-radius:20rpx; padding: 32rpx 28rpx;
+  margin: 24rpx 28rpx; background:var(--bg-card); border-radius:var(--radius-card); padding: 28rpx;
   box-shadow: 0 6rpx 24rpx rgba(0,0,0,0.04);
 }
-.form-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
+.form-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
+/* 拦截/校验卡片：占据 tabs 以下整屏，垂直水平居中 */
+.state-wrap {
+  flex: 1; min-height: 0; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  padding: 28rpx;
+}
+.state-card {
+  width: 100%; box-sizing: border-box;
+  background:var(--bg-card); border-radius:28rpx;
+  padding: 56rpx 40rpx 48rpx;
+  box-shadow: 0 10rpx 36rpx rgba(0,0,0,0.05);
+}
+.state-hint { font-size: 28rpx; color:var(--text-5); text-align: center; padding: 60rpx 0; }
+.blocked-card { text-align: center; }
+.block-badge {
+  display: flex; align-items: center; justify-content: center; gap: 10rpx;
+  width: 196rpx; height: 48rpx; margin: 0 auto;
+  border-radius: 999rpx; background:var(--tint-warn); color:#ad4e00;
+  font-size: 22rpx; font-weight: 600;
+}
+.block-dot { width: 10rpx; height: 10rpx; border-radius: 50%; background:#fa8c16; }
+.block-icon {
+  width: 152rpx; height: 152rpx; border-radius:40rpx;
+  display: flex; align-items: center; justify-content: center;
+  margin: 36rpx auto 0;
+}
+.block-img { width: 84rpx; height: 84rpx; }
+.block-text { font-size: 34rpx; font-weight: 600; color:var(--text-1); text-align: center; margin-top: 32rpx; line-height: 1.5; }
+.block-tip {
+  display: flex; align-items: flex-start; gap: 12rpx; text-align: left;
+  margin-top: 28rpx; padding: 20rpx 22rpx;
+  background:var(--bg-soft); border-radius:20rpx;
+}
+.tip-icon {
+  flex: 0 0 28rpx; width: 28rpx; height: 28rpx; border-radius: 50%;
+  background:var(--line); color:var(--text-4);
+  font-size: 20rpx; line-height: 28rpx; text-align: center; margin-top: 4rpx;
+}
+.tip-text { flex: 1; font-size: 24rpx; color:var(--text-4); line-height: 1.6; }
+.block-action {
+  height: 84rpx; line-height: 80rpx; margin-top: 40rpx;
+  border: 2rpx solid var(--primary); border-radius:20rpx;
+  color:var(--primary); font-size: 28rpx; font-weight: 600;
+}
 .field { margin-top: 28rpx; }
 .label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 14rpx; }
-.req { color:#cf1322; }
+.req { color:var(--danger); }
 .field-row { display: flex; gap: 20rpx; }
 .field-cell { flex: 1; min-width: 0; }
 .control {
   width: 100%; min-height: 80rpx; box-sizing: border-box;
   background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
-  padding: 18rpx 20rpx; font-size: 28rpx; color:var(--text-1);
+  padding: 20rpx 24rpx; font-size: 28rpx; color:var(--text-1);
 }
 .control.readonly { color:var(--text-3); background:var(--bg-soft); border-color:var(--line); }
 .textarea { min-height: 180rpx; line-height: 1.6; }
@@ -435,14 +558,14 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
 }
 .actions { display: flex; gap: 20rpx; }
 .btn-draft {
-  flex: 1; height: 88rpx; border-radius:44rpx;
-  background:var(--bg-card); color:#2f54eb; font-size: 30rpx; font-weight: 600;
-  border:2rpx solid #2f54eb; box-sizing: border-box;
+  flex: 1; height: 88rpx; border-radius:20rpx;
+  background:var(--bg-card); color:var(--primary); font-size: 28rpx; font-weight: 600;
+  border:2rpx solid var(--primary); box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
 }
 .submit {
-  flex: 1; margin-top: 0; height: 88rpx; border-radius:44rpx;
-  background:#2f54eb; color:#fff; font-size: 30rpx; font-weight: 600;
+  flex: 1; margin-top: 0; height: 88rpx; border-radius:20rpx;
+  background:var(--primary); color:#fff; font-size: 28rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft.disabled, .submit.disabled { opacity: 0.6; }

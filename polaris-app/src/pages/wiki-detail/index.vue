@@ -171,30 +171,30 @@ onBackPress((options) => handlePageBackPress(options.from))
 <style scoped>
 .page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding: 0 32rpx calc(120rpx + env(safe-area-inset-bottom)); }
 .wk-hero { padding: 32rpx 0 16rpx; }
-.wk-article-title { font-size: 38rpx; font-weight: 700; color:var(--text-1); line-height: 1.5; }
+.wk-article-title { font-size: 44rpx; font-weight: 700; color:var(--text-1); line-height: 1.5; }
 .wk-tag-row { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 16rpx; }
-.wk-tag { font-size: 22rpx; color:#2f54eb; background:var(--tint-brand); padding: 6rpx 18rpx; border-radius:16rpx; }
+.wk-tag { font-size: 22rpx; color:var(--primary); background:var(--tint-brand); padding: 6rpx 18rpx; border-radius:20rpx; }
 .wk-tag.muted { color:var(--text-4); background:var(--bg-soft); }
 .wk-meta { display: flex; flex-wrap: wrap; gap: 24rpx; padding: 16rpx 0; border-bottom:2rpx solid var(--line); font-size: 22rpx; color:var(--text-5); }
-.wk-summary { margin-top: 20rpx; padding: 20rpx 24rpx; background:var(--bg-soft); border-radius:14rpx; font-size: 25rpx; color:var(--text-3); line-height: 1.7; }
-.wk-content { margin-top: 24rpx; font-size: 27rpx; color:var(--text-2); line-height: 1.85; word-break: break-all; }
-.wk-file { margin-top: 24rpx; padding: 28rpx; background:var(--bg-soft); border-radius:16rpx; }
+.wk-summary { margin-top: 20rpx; padding: 20rpx 24rpx; background:var(--bg-soft); border-radius:20rpx; font-size: 26rpx; color:var(--text-3); line-height: 1.7; }
+.wk-content { margin-top: 24rpx; font-size: 28rpx; color:var(--text-2); line-height: 1.85; word-break: break-all; }
+.wk-file { margin-top: 24rpx; padding: 28rpx; background:var(--bg-soft); border-radius:20rpx; }
 .wk-file-title { display: block; font-size: 28rpx; font-weight: 600; color:var(--text-1); }
 .wk-file-tip { display: block; margin-top: 12rpx; font-size: 24rpx; color:var(--text-4); line-height: 1.6; }
 .wk-attach { margin-top: 32rpx; }
-.wk-attach-head { display: block; font-size: 25rpx; color:var(--text-3); margin-bottom: 12rpx; }
-.wk-attach-item { display: flex; align-items: center; gap: 14rpx; padding: 18rpx 20rpx; background:var(--bg-card); border-radius:12rpx; margin-bottom: 12rpx; }
-.wk-attach-name { flex: 1; font-size: 25rpx; color:#2f54eb; }
+.wk-attach-head { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 12rpx; }
+.wk-attach-item { display: flex; align-items: center; gap: 14rpx; padding: 20rpx 24rpx; background:var(--bg-card); border-radius:12rpx; margin-bottom: 12rpx; }
+.wk-attach-name { flex: 1; font-size: 26rpx; color:var(--primary); }
 .wk-attach-arrow { font-size: 26rpx; color:var(--text-5); }
 .wk-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; color:var(--text-5); font-size: 26rpx; }
 .wk-state.small { min-height: 120rpx; }
-.wk-state.error { color:#cf1322; }
-.wk-retry { margin-top: 16rpx; color:#2f54eb; }
+.wk-state.error { color:var(--danger); }
+.wk-retry { margin-top: 16rpx; color:var(--primary); }
 .wk-footer {
   position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 18rpx;
   padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
   background:var(--bg-card); border-top:2rpx solid var(--line); z-index: 10;
 }
-.wk-act { flex: 1; text-align: center; padding: 18rpx 0; font-size: 26rpx; color:var(--text-3); background:var(--bg-soft); border-radius:36rpx; }
-.wk-act.on { color:#2f54eb; background:var(--tint-brand); font-weight: 600; }
+.wk-act { flex: 1; text-align: center; padding: 18rpx 0; font-size: 26rpx; color:var(--text-3); background:var(--bg-soft); border-radius:20rpx; }
+.wk-act.on { color:var(--primary); background:var(--tint-brand); font-weight: 600; }
 </style>

@@ -91,29 +91,29 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .hero {
   flex: none;
-  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, #2f54eb 100%);
+  background:linear-gradient(180deg, #7ea6f8 0%, #4a73e8 45%, var(--primary) 100%);
   color:#fff;
 }
 .nav {
   position: relative; height: 88rpx;
   display: flex; align-items: center; justify-content: center;
 }
-.back { position: absolute; left: 24rpx; font-size: 52rpx; line-height: 52rpx; }
-.nav-title { font-size: 32rpx; font-weight: 500; }
+.back { position: absolute; left: 24rpx; font-size: 44rpx; line-height: 52rpx; }
+.nav-title { font-size: 34rpx; font-weight: 500; }
 
 .content { flex: 1; box-sizing: border-box; padding: 28rpx; }
 .article {
-  background:var(--bg-card); border-radius:20rpx;
+  background:var(--bg-card); border-radius:var(--radius-card);
   padding: 12rpx 32rpx 40rpx;
   box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
 }
 .para { margin-top: 28rpx; }
 .para-heading {
-  display: block; font-size: 30rpx; font-weight: 600;
+  display: block; font-size: 28rpx; font-weight: 600;
   color:var(--text-1b); line-height: 1.6; margin-bottom: 10rpx;
 }
 .para-text {
-  display: block; font-size: 27rpx; color:var(--text-3);
+  display: block; font-size: 28rpx; color:var(--text-3);
   line-height: 1.9; text-align: justify;
 }
 .article-end {
@@ -125,15 +125,15 @@ onBackPress((options) => handlePageBackPress(options.from))
 /* 版本说明：倒叙的版本卡片 */
 .release-list { display: flex; flex-direction: column; }
 .release-card {
-  background:var(--bg-card); border-radius:20rpx;
+  background:var(--bg-card); border-radius:var(--radius-card);
   padding: 28rpx 32rpx; margin-bottom: 20rpx;
   box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
 }
 .release-head { display: flex; align-items: baseline; justify-content: space-between; }
-.release-ver { font-size: 32rpx; font-weight: 600; color:var(--text-1b); }
+.release-ver { font-size: 34rpx; font-weight: 600; color:var(--text-1b); }
 .release-date { font-size: 22rpx; color:var(--text-6); }
 .release-log {
   display: block; margin-top: 16rpx;
-  font-size: 27rpx; color:var(--text-3); line-height: 1.8; white-space: pre-wrap;
+  font-size: 28rpx; color:var(--text-3); line-height: 1.8; white-space: pre-wrap;
 }
 </style>

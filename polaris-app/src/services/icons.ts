@@ -13,6 +13,19 @@ const ICON_BODIES: Record<string, string> = {
   // 工作台功能
   leave: wrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/>'),
   overtime: wrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+  // 转正申请：工牌 + 对勾，表达"转为正式员工、身份确认"
+  regularize: wrap(
+    '<path d="M9 5V3h6v2"/><rect x="3" y="5" width="18" height="15" rx="2"/>' +
+    '<circle cx="9" cy="11" r="2"/><path d="M6 16c.4-1.7 1.4-2.6 3-2.6s2.6.9 3 2.6"/>' +
+    '<path d="m14.5 13 1.8 1.8 3.5-3.6"/>',
+    2,
+  ),
+  // 离职申请：门 + 向外箭头，表达"离职离开"，与转正形成进出对照
+  resign: wrap(
+    '<path d="M3 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M2 21h20"/>' +
+    '<path d="M11 12h9"/><path d="m17 9 3 3-3 3"/>',
+    2,
+  ),
   punch: wrap('<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 0 1 16 0z"/><path d="m9 10 2 2 4-4"/>'),
   attendance: wrap('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v4M16 3v4M4 9h16"/><path d="M8 13h8M8 17h5"/>'),
   payslip: wrap('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'),
@@ -88,6 +101,12 @@ const ICON_BODIES: Record<string, string> = {
     '</svg>',
   // 常用应用：星形
   star: wrap('<path d="m12 3 2.7 5.5 6 .9-4.4 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.3 9.4l6-.9z"/>'),
+  // 消息通知设置：铃铛，表达提醒开关
+  notice: wrap(
+    '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/>' +
+    '<path d="M10 21h4"/>',
+    2,
+  ),
   // 转签配置：两人之间带箭头的交接，表达审批权转交
   delegate: wrap(
     '<circle cx="6" cy="8" r="2.5"/><path d="M2.5 19c0-2.5 1.6-4 3.5-4s3.5 1.5 3.5 4"/>' +
@@ -144,6 +163,48 @@ export const EYE_OFF_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponen
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.8 17.8 0 0 1-3.2 4.2M6.2 6.3A17.4 17.4 0 0 0 2 12s3.5 7 10 7a10.7 10.7 0 0 0 4.2-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
 )}`
 
+/**
+ * 消息中心分类图标：彩色描边（非白色），配浅色同色底，与设计稿通知卡片分色一致。
+ * 用于消息列表左侧方块内的图形 logo，替代文字首字。
+ */
+const wrapTinted = (body: string, color: string, strokeWidth = 1.8): string =>
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" ' +
+  `fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">` +
+  body + '</svg>'
+
+/** 分类编码 → 彩色描边图形 + 主题色（与设计稿：节假日红/任命蓝/招聘紫/晋升橙/部门青/表彰绿 对齐） */
+const MESSAGE_ICON_DEFS: Record<string, { body: string; color: string }> = {
+  // 通知公告（EHR 分类）
+  HOLIDAY: { color: '#f53f3f', body: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/>' },
+  APPOINTMENT: { color: '#2f54eb', body: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>' },
+  RECRUITMENT: { color: '#722ed1', body: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2M3 12h18"/>' },
+  PROMOTION: { color: '#d48806', body: '<path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/><path d="M12 12v4M9 20h6M10 16h4"/>' },
+  DEPARTMENT: { color: '#08979c', body: '<path d="M3 21V8l9-5 9 5v13"/><path d="M2 21h20"/><path d="M9 21v-5h6v5"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>' },
+  COMMENDATION: { color: '#389e0d', body: '<circle cx="12" cy="9" r="5"/><path d="m9 13-1 7 4-2 4 2-1-7"/><path d="m12 7 1 1.5 1.8.3-1.3 1.3.3 1.8-1.8-1-1.8 1 .3-1.8-1.3-1.3 1.8-.3z"/>' },
+  // 站内消息/待办/审批
+  system: { color: '#722ed1', body: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M10 21h4"/>' },
+  approval: { color: '#2f54eb', body: '<path d="M9 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8.5 13 2 2 4-4"/>' },
+  remind: { color: '#e8860c', body: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6M12 2v3"/>' },
+  leave: { color: '#2f54eb', body: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/>' },
+  overtime: { color: '#2f54eb', body: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>' },
+  expense: { color: '#2f54eb', body: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>' },
+  pending: { color: '#2f54eb', body: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+  done: { color: '#12a06a', body: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>' },
+  mine: { color: '#e8860c', body: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/>' },
+}
+
+const messageIconCache = new Map<string, string>()
+
+/** 按分类编码取彩色描边图标 data URI；未知编码回退到部门图标。 */
+export function messageIconUri(name: string): string {
+  const cached = messageIconCache.get(name)
+  if (cached) return cached
+  const def = MESSAGE_ICON_DEFS[name] || MESSAGE_ICON_DEFS.DEPARTMENT
+  const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wrapTinted(def.body, def.color))}`
+  messageIconCache.set(name, uri)
+  return uri
+}
+
 const uriCache = new Map<string, string>()
 
 /** 按功能编码取图标 data URI；未知编码回退到默认图标。 */
@@ -153,6 +214,21 @@ export function iconUri(name: string): string {
   const body = ICON_BODIES[name] || ICON_BODIES.default
   const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(body)}`
   uriCache.set(name, uri)
+  return uri
+}
+
+const tintedUriCache = new Map<string, string>()
+
+/** 按功能编码取彩色描边图标 data URI，配浅色图标块使用（统一设计稿卡片风格）。 */
+export function tintedIconUri(name: string, color: string): string {
+  const key = `${name}|${color}`
+  const cached = tintedUriCache.get(key)
+  if (cached) return cached
+  const body = ICON_BODIES[name] || ICON_BODIES.default
+  const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    body.replace(/stroke="#ffffff"/g, `stroke="${color}"`),
+  )}`
+  tintedUriCache.set(key, uri)
   return uri
 }
 

@@ -212,6 +212,8 @@ export interface ApprovalContext {
 const APPROVAL_BIZ_TYPES: Record<string, string[]> = {
   leave: ['ehr.leave'],
   overtime: ['ehr.overtime', 'ehr.overtime.hr'],
+  regularize: ['ehr.regularize'],
+  resign: ['ehr.resign'],
   correction: ['ehr.correction'],
   expense: ['finance.expense', 'finance.expense.senior'],
   ticket: ['service.ticket.approve', 'service.ticket.approve.senior'],
@@ -315,7 +317,9 @@ async function fetchApprovalBriefs(code: string, ids: string[]): Promise<Map<str
 
 function isDraftStatus(code: string, rawStatus: string | number | undefined): boolean {
   if (rawStatus === undefined) return false
-  if (code === 'leave' || code === 'overtime') return Number(rawStatus) === 9
+  if (code === 'leave' || code === 'overtime' || code === 'regularize' || code === 'resign') {
+    return Number(rawStatus) === 9
+  }
   return String(rawStatus).toUpperCase() === 'DRAFT'
 }
 
@@ -331,6 +335,7 @@ export function isEditableRecord(
   if (draft) return true
   if (rawStatus === undefined) return false
   if (code === 'leave' || code === 'overtime') return Number(rawStatus) === 3
+  if (code === 'regularize' || code === 'resign') return Number(rawStatus) === 2 || Number(rawStatus) === 3
   return false
 }
 
@@ -581,6 +586,8 @@ export async function deleteFeatureRecord(code: string, id: string): Promise<boo
   const urlByCode: Record<string, string> = {
     leave: `/api/ehr/leaves/${id}`,
     overtime: `/api/ehr/attendance/overtimes/${id}`,
+    regularize: `/api/ehr/approvals/regularizes/${id}`,
+    resign: `/api/ehr/approvals/resigns/${id}`,
     expense: `/api/finance/expenses/${id}`,
     ticket: `/api/service/tickets/${id}`,
   }
@@ -720,6 +727,40 @@ interface OvertimeVO {
   status: number
   statusName?: string
   createdAt?: string
+}
+
+/** 转正申请 VO：后端 RegularizeApplyVO，雪花 ID 一律字符串。 */
+interface RegularizeVO {
+  id: string
+  applyNo?: string
+  employeeName?: string
+  regularizeDate?: string
+  selfReview?: string
+  workSummary?: string
+  reason?: string
+  nextPlan?: string
+  status: number
+  statusName?: string
+  createdAt?: string
+  approvalInstanceId?: string
+}
+
+/** 离职申请 VO：后端 ResignApplyVO，雪花 ID 一律字符串。 */
+interface ResignVO {
+  id: string
+  applyNo?: string
+  employeeName?: string
+  resignDate?: string
+  reason?: string
+  handover?: string
+  handoverEmployeeId?: string
+  handoverName?: string
+  handoverStatus?: number
+  handoverItems?: Array<{ id: string; content: string; confirmed?: boolean }>
+  status: number
+  statusName?: string
+  createdAt?: string
+  approvalInstanceId?: string
 }
 
 /** 补卡申请 VO：后端 AttendanceCorrectionVO，雪花 ID 一律字符串。 */
@@ -925,6 +966,85 @@ export async function fetchLeaveRecords(params: PageParams): Promise<PageData<Fe
     })), rows.map((r) => r.status)),
     total: params.type || kw ? rows.length : pageOf(raw).total,
   }
+}
+
+/** 转正记录：scope=mine 分页，status 由后端 statusName 下发（含草稿 9）。 */
+export async function fetchRegularizeRecords(params: PageParams): Promise<PageData<FeatureRecord>> {
+  const raw = await apiRequest<RawPage<RegularizeVO>>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/approvals/regularizes',
+    data: { scope: 'mine', page: params.page, size: params.size },
+  })
+  let rows = pageOf(raw).list
+  const kw = params.keyword.trim().toLowerCase()
+  if (kw) rows = rows.filter((r) => (r.reason || '').toLowerCase().includes(kw)
+    || (r.selfReview || '').toLowerCase().includes(kw))
+  const mapRow = (r: RegularizeVO): FeatureRecord => ({
+    id: String(r.id),
+    no: r.applyNo || '',
+    category: 'regularize',
+    categoryName: '转正申请',
+    title: `转正申请 · ${r.regularizeDate || ''}`,
+    summary: r.reason || r.selfReview || '',
+    time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
+    status: r.statusName || statusNameOf(r.status),
+    values: {
+      regularizeDate: r.regularizeDate || '',
+      selfReview: r.selfReview || '',
+      workSummary: r.workSummary || '',
+      reason: r.reason || '',
+      nextPlan: r.nextPlan || '',
+    },
+    rawValues: {
+      regularizeDate: r.regularizeDate || '',
+      selfReview: r.selfReview || '',
+      workSummary: r.workSummary || '',
+      reason: r.reason || '',
+      nextPlan: r.nextPlan || '',
+    },
+  })
+  const mapped = await withApprovalRefs('regularize', rows.map(mapRow), rows.map((r) => r.status))
+  return { list: mapped, total: kw ? mapped.length : pageOf(raw).total }
+}
+
+/** 离职记录：scope=mine 分页，含交接信息。 */
+export async function fetchResignRecords(params: PageParams): Promise<PageData<FeatureRecord>> {
+  const raw = await apiRequest<RawPage<ResignVO>>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/approvals/resigns',
+    data: { scope: 'mine', page: params.page, size: params.size },
+  })
+  let rows = pageOf(raw).list
+  const kw = params.keyword.trim().toLowerCase()
+  if (kw) rows = rows.filter((r) => (r.reason || '').toLowerCase().includes(kw)
+    || (r.handoverName || '').toLowerCase().includes(kw))
+  const mapRow = (r: ResignVO): FeatureRecord => ({
+    id: String(r.id),
+    no: r.applyNo || '',
+    category: 'resign',
+    categoryName: '离职申请',
+    title: `离职申请 · ${r.resignDate || ''}`,
+    summary: r.reason || '',
+    time: (r.createdAt || '').slice(0, 16).replace('T', ' '),
+    status: r.statusName || statusNameOf(r.status),
+    values: {
+      resignDate: r.resignDate || '',
+      reason: r.reason || '',
+      handover: r.handover || '',
+      handoverName: r.handoverName || '',
+      handoverItems: JSON.stringify(r.handoverItems || []),
+    },
+    rawValues: {
+      resignDate: r.resignDate || '',
+      reason: r.reason || '',
+      handover: r.handover || '',
+      handoverEmployeeId: r.handoverEmployeeId || '',
+      items: JSON.stringify((r.handoverItems || []).map((i) => i.content)),
+      noHandover: r.handoverStatus === 2 ? 'true' : '',
+    },
+  })
+  const mapped = await withApprovalRefs('resign', rows.map(mapRow), rows.map((r) => r.status))
+  return { list: mapped, total: kw ? mapped.length : pageOf(raw).total }
 }
 
 const STATUS_NAMES: Record<number, string> = {
@@ -1179,6 +1299,8 @@ export function fetchFeatureRecords(code: string, params: PageParams): Promise<P
   switch (code) {
     case 'leave': return fetchLeaveRecords(params)
     case 'overtime': return fetchOvertimeRecords(params)
+    case 'regularize': return fetchRegularizeRecords(params)
+    case 'resign': return fetchResignRecords(params)
     case 'correction': return fetchCorrectionRecords(params)
     case 'expense': return fetchExpenseRecords(params)
     case 'ticket': return fetchTicketRecords(params)
@@ -1222,6 +1344,54 @@ export async function submitOvertime(values: Record<string, string>, draft = fal
       ...(draftId ? { draftId } : {}),
     },
   })
+}
+
+/** 转正申请：先取当前员工档案 ID，再提交。draft=只存草稿；draftId=草稿续提；resubmitId=驳回/撤销保号重提。 */
+export async function submitRegularize(
+  values: Record<string, string>,
+  draft = false,
+  editId?: string,
+  resubmit = false,
+): Promise<void> {
+  const me = await fetchMyEmployeeProfile()
+  if (!me?.id) throw new Error('当前账号未关联员工档案，无法提交转正申请')
+  const body: Record<string, unknown> = {
+    regularizeDate: values.regularizeDate,
+    selfReview: values.selfReview,
+    workSummary: values.workSummary,
+    reason: values.reason,
+    nextPlan: values.nextPlan,
+  }
+  if (draft) body.draft = true
+  if (editId) body[resubmit ? 'resubmitId' : 'draftId'] = editId
+  await apiRequest({
+    appCode: APP_CODE.ehr,
+    url: `/api/ehr/employees/${me.id}/regularize-apply`,
+    method: 'POST',
+    data: body,
+  })
+}
+
+/** 离职申请：draft=只存草稿；draftId=草稿续提；resubmitId=驳回/撤销保号重提。 */
+export async function submitResign(
+  values: Record<string, string>,
+  draft = false,
+  editId?: string,
+  resubmit = false,
+): Promise<void> {
+  const body: Record<string, unknown> = {
+    resignDate: values.resignDate,
+    reason: values.reason,
+  }
+  if (values.handoverEmployeeId) body.handoverEmployeeId = values.handoverEmployeeId
+  if (values.items) {
+    try { body.items = JSON.parse(values.items) } catch { body.items = [values.items] }
+  }
+  if (values.handover) body.handover = values.handover
+  if (values.noHandover === 'true' || values.noHandover === '1') body.noHandover = true
+  if (draft) body.draft = true
+  if (editId) body[resubmit ? 'resubmitId' : 'draftId'] = editId
+  await apiRequest({ appCode: APP_CODE.ehr, url: '/api/ehr/approvals/resigns', method: 'POST', data: body })
 }
 
 /** 补卡：workDate=yyyy-MM-dd，punchType=IN/OUT，punchTime=yyyy-MM-dd HH:mm；补卡无草稿，提交即进入审批。 */
@@ -1473,10 +1643,13 @@ export async function submitFeatureRecord(
   values: Record<string, string>,
   context?: { expenseProfile?: ExpenseProfile; serviceCatalog?: ServiceCatalog },
   draftId?: string,
+  resubmit = false,
 ): Promise<boolean> {
   switch (code) {
     case 'leave': await submitLeave(values, false, draftId); return true
     case 'overtime': await submitOvertime(values, false, draftId); return true
+    case 'regularize': await submitRegularize(values, false, draftId, resubmit); return true
+    case 'resign': await submitResign(values, false, draftId, resubmit); return true
     case 'correction': await submitCorrection(values); return true
     case 'expense':
       if (!context?.expenseProfile) return false
@@ -1498,6 +1671,8 @@ export async function saveDraftFeatureRecord(
   switch (code) {
     case 'leave': await submitLeave(values, true, draftId); return true
     case 'overtime': await submitOvertime(values, true, draftId); return true
+    case 'regularize': await submitRegularize(values, true, draftId); return true
+    case 'resign': await submitResign(values, true, draftId); return true
     case 'expense':
       if (!context?.expenseProfile) return false
       await submitExpense(values, context.expenseProfile, true, draftId); return true
@@ -1630,9 +1805,17 @@ interface EmployeeVO {
 
 /** 当前登录人的员工档案（无档案时后端返回 null），给表单回填姓名/所属部门。 */
 export interface CurrentEmployeeProfile {
+  /** 员工档案 ID（雪花，后端字符串下发）；转正申请提交需要 */
+  id?: string
   name?: string
   orgName?: string
   orgPathName?: string
+  /** 员工状态码：30=试用期；转正申请仅试用期可发起，复职后重置为试用期可再次提交 */
+  status?: number
+  /** 状态中文：试用期 / 在职 等 */
+  statusName?: string
+  /** 入职日期（YYYY-MM-DD）：入职前的月份不生成考勤行，避免误判缺卡 */
+  hireDate?: string
 }
 
 /** 当前登录人所属部门：服务端按账号 ID 反查 EHR 档案，不靠前端雪花 ID 匹配。 */
@@ -2027,16 +2210,21 @@ function isExceptionRow(row: AttendanceDailyVO): boolean {
 /**
  * 后端只返回已有日结果（当前月可能尚未生成到今天），这里按月份补齐完整日历：
  * 当前月展示 1 号至今天，历史月展示整月；无记录的周末标记「休息」，工作日标记「缺卡」；倒序输出。
+ * 入职日期之前的日期不属于本人考勤周期，不补行也不计入缺卡。
  */
-function toAttendanceDays(rows: AttendanceDailyVO[], month: string): AttendanceDay[] {
+function toAttendanceDays(rows: AttendanceDailyVO[], month: string, hireDate?: string): AttendanceDay[] {
+  const validHire = hireDate && /^\d{4}-\d{2}-\d{2}$/.test(hireDate) ? hireDate : ''
+  if (validHire && month < validHire.slice(0, 7)) return []
+  const startDay = validHire && month === validHire.slice(0, 7)
+    ? Math.max(1, Number(validHire.slice(8, 10))) : 1
   const endDay = month === monthNow() ? Number(dateNow().slice(8, 10)) : daysInMonth(month)
   const byDate = new Map<string, AttendanceDailyVO>()
   for (const row of rows || []) {
     const date = String(row.workDate || '').slice(0, 10)
-    if (date) byDate.set(date, row)
+    if (date && (!validHire || date >= validHire)) byDate.set(date, row)
   }
   const days: AttendanceDay[] = []
-  for (let day = 1; day <= endDay; day++) {
+  for (let day = startDay; day <= endDay; day++) {
     const date = `${month}-${pad2(day)}`
     const row = byDate.get(date)
     const status = row
@@ -2054,19 +2242,19 @@ function toAttendanceDays(rows: AttendanceDailyVO[], month: string): AttendanceD
   return days.reverse()
 }
 
-/** 指定月份的打卡记录（倒序、含休息日）；本月只到今天，历史月为整月。 */
-export async function fetchAttendanceRecords(month: string): Promise<AttendanceDay[]> {
+/** 指定月份的打卡记录（倒序、含休息日）；本月只到今天，历史月为整月；入职前不生成缺卡。 */
+export async function fetchAttendanceRecords(month: string, hireDate?: string): Promise<AttendanceDay[]> {
   const rows = await apiRequest<AttendanceDailyVO[]>({
     appCode: APP_CODE.ehr,
     url: '/api/ehr/attendance/my',
     data: { month },
     offline: false,
   })
-  return toAttendanceDays(rows || [], month)
+  return toAttendanceDays(rows || [], month, hireDate)
 }
 
 /** 今日考勤卡片 + 当前月记录：顶部日期固定为今天，不受记录区选中月份影响。 */
-export async function fetchAttendanceSnapshot(): Promise<AttendanceSnapshot> {
+export async function fetchAttendanceSnapshot(hireDate?: string): Promise<AttendanceSnapshot> {
   // 「今日」按配置中心考勤日切点由后端换算（如凌晨 6 点前算前一天），
   // 保证与打卡落库归日、日汇总口径一致；接口不可用时回退本地自然日。
   let today = dateNow()
@@ -2092,7 +2280,7 @@ export async function fetchAttendanceSnapshot(): Promise<AttendanceSnapshot> {
   const monthStart = `${month}-01`
   const exceptionCount = list.filter((r) => {
     const date = String(r.workDate || '').slice(0, 10)
-    return date >= monthStart && date <= today && isExceptionRow(r)
+    return date >= monthStart && date <= today && (!hireDate || date >= hireDate) && isExceptionRow(r)
   }).length
   return {
     date: today,
@@ -2100,7 +2288,7 @@ export async function fetchAttendanceSnapshot(): Promise<AttendanceSnapshot> {
     clockOut: hhmm(todayRow?.lastOut),
     clockedOut: !!todayRow?.lastOut,
     exceptionCount,
-    week: toAttendanceDays(list, month),
+    week: toAttendanceDays(list, month, hireDate),
   }
 }
 
@@ -2439,4 +2627,113 @@ export async function saveOpinionConfig(body: ApprovalOpinionConfig): Promise<st
 
 export async function deleteOpinionConfig(id: string): Promise<void> {
   await apiRequest({ appCode: APP_CODE.settings, url: `/api/settings/approval/opinions/${id}`, method: 'DELETE', offline: false })
+}
+
+// ---------------------------------------------------------------------------
+// 通知中心：EHR 公告（/api/ehr/announcements）+ 消息中心全部已读
+// ---------------------------------------------------------------------------
+
+/** 公告附件行（列表接口也带，供「有附件」标记与详情预览） */
+export interface AnnouncementAttachmentItem {
+  id: string
+  fileName?: string
+  size?: number
+  mime?: string
+  downloadUrl?: string
+}
+
+/** 通知公告行：列表接口 content 为 null，详情接口返回富文本正文 */
+export interface AnnouncementItem {
+  id: string
+  announcementNo?: string
+  title?: string
+  summary?: string
+  category?: string
+  categoryName?: string
+  content?: string | null
+  targetOrgNames?: string
+  publisherName?: string
+  pinned?: number | boolean
+  publishAt?: string
+  read?: boolean
+  attachments?: AnnouncementAttachmentItem[]
+}
+
+/**
+ * 我的公告分页（已发布且对当前人可见）。后端 R.Page 壳为 {list,total}，
+ * 兼容 records；带个人已读态，不走离线缓存。
+ */
+export async function fetchAnnouncements(params: {
+  page: number
+  size: number
+  category?: string
+  keyword?: string
+  unreadOnly?: boolean
+}): Promise<{ list: AnnouncementItem[]; total: number }> {
+  const data = await apiRequest<{ list?: AnnouncementItem[]; records?: AnnouncementItem[]; total?: number } | null>({
+    appCode: APP_CODE.ehr,
+    url: '/api/ehr/announcements',
+    data: {
+      page: params.page,
+      size: params.size,
+      category: params.category || undefined,
+      keyword: params.keyword || undefined,
+      unreadOnly: params.unreadOnly ? true : undefined,
+    },
+    offline: false,
+  })
+  const rows = data?.list ?? data?.records ?? []
+  return {
+    list: rows.map((r) => ({ ...r, id: String(r.id), attachments: r.attachments || [] })),
+    total: Number(data?.total || rows.length),
+  }
+}
+
+/** 公告详情：后端打开即记读，返回富文本正文 content 与附件 */
+export async function fetchAnnouncementDetail(id: string): Promise<AnnouncementItem> {
+  const data = await apiRequest<AnnouncementItem>({
+    appCode: APP_CODE.ehr,
+    url: `/api/ehr/announcements/${id}`,
+    offline: false,
+  })
+  return { ...data, id: String(data?.id ?? id) }
+}
+
+/** 公告未读数（用于 tab 角标） */
+export async function fetchAnnouncementUnreadCount(): Promise<number> {
+  try {
+    const data = await apiRequest<unknown>({
+      appCode: APP_CODE.ehr, url: '/api/ehr/announcements/unread-count', offline: false,
+    })
+    const n = typeof data === 'number' ? data : Number((data as { count?: number } | null)?.count || 0)
+    return Number.isFinite(n) ? n : 0
+  } catch {
+    return 0
+  }
+}
+
+/** 消息中心待办/消息全部已读（settings /my/read-all） */
+export async function readAllNotices(): Promise<void> {
+  await apiRequest({
+    appCode: APP_CODE.settings, url: '/api/settings/notices/my/read-all', method: 'POST', offline: false,
+  })
+}
+
+/** 消息中心待办/消息未读数（settings /my/unread-count），用于 tab 角标；kind=1 待办 / 2 消息，不传为全部 */
+export async function fetchNoticeUnreadCount(kind?: 1 | 2): Promise<number> {
+  try {
+    const data = await apiRequest<unknown>({
+      appCode: APP_CODE.settings, url: '/api/settings/notices/my/unread-count',
+      data: { kind }, offline: false,
+    })
+    const n = typeof data === 'number' ? data : Number((data as { count?: number } | null)?.count || 0)
+    return Number.isFinite(n) ? n : 0
+  } catch {
+    return 0
+  }
+}
+
+/** 公告附件下载 URL（下载端点需鉴权，由详情页带 token 请求） */
+export function announcementAttachmentUrl(id: string): string {
+  return `${config.apiBase}/api/ehr/announcements/attachments/${id}/download`
 }

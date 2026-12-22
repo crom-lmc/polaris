@@ -11,7 +11,10 @@
       />
       <text class="search-btn" @tap="reload">搜索</text>
     </view>
-    <scroll-view scroll-y class="list" @scrolltolower="loadMore">
+    <scroll-view
+      scroll-y class="list" @scrolltolower="loadMore"
+      refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh"
+    >
       <view v-if="loading && !list.length" class="state">正在查询…</view>
       <view v-else-if="!loading && !list.length" class="state">没有找到匹配的人员</view>
       <view v-else>
@@ -45,6 +48,7 @@ const size = 20
 const total = ref(0)
 const loading = ref(false)
 const loadingMore = ref(false)
+const refreshing = ref(false)
 const hasMore = ref(false)
 /** 回传事件名：调用方 onLoad 时 uni.$on 监听，选完 emit */
 let emitEvent = 'personPicked'
@@ -63,6 +67,15 @@ async function reload() {
     await fetchPage()
   } finally {
     loading.value = false
+  }
+}
+
+async function onRefresh() {
+  refreshing.value = true
+  try {
+    await reload()
+  } finally {
+    refreshing.value = false
   }
 }
 
@@ -94,17 +107,17 @@ function pick(u: InfoRow) {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; height: 100vh; background: var(--bg-page); }
+.page { display: flex; flex-direction: column; height: calc(100vh - var(--nav-total-height, 64px)); background: var(--bg-page); }
 .search-bar { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 24rpx; background: var(--bg-card); }
 .search-input { flex: 1; height: 72rpx; background: var(--bg-soft); border-radius: 12rpx; padding: 0 24rpx; font-size: 28rpx; color: var(--text-1); }
-.search-btn { font-size: 28rpx; color: var(--primary, #2f54eb); padding: 0 8rpx; }
+.search-btn { font-size: 28rpx; color: var(--primary); padding: 0 8rpx; }
 .list { flex: 1; padding: 16rpx 24rpx; }
 .state { text-align: center; color: var(--text-5); font-size: 24rpx; padding: 40rpx 0; }
 .state.end { padding: 24rpx 0; }
-.person { display: flex; align-items: center; gap: 20rpx; background: var(--bg-card); border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 12rpx; }
-.person-avatar { width: 72rpx; height: 72rpx; border-radius: 50%; background: var(--tint-brand); color: var(--primary, #2f54eb); display: flex; align-items: center; justify-content: center; font-size: 30rpx; font-weight: 600; flex-shrink: 0; }
+.person { display: flex; align-items: center; gap: 20rpx; background: var(--bg-card); border-radius: 24rpx; padding: 20rpx 24rpx; margin-bottom: 12rpx; }
+.person-avatar { width: 72rpx; height: 72rpx; border-radius: 50%; background: var(--tint-brand); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 600; flex-shrink: 0; }
 .person-main { flex: 1; display: flex; flex-direction: column; }
-.person-name { font-size: 30rpx; color: var(--text-1); }
+.person-name { font-size: 28rpx; color: var(--text-1); }
 .person-sub { font-size: 24rpx; color: var(--text-5); margin-top: 6rpx; }
 .person-arrow { font-size: 36rpx; color: var(--text-6); }
 </style>

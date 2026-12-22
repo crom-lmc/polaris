@@ -363,14 +363,14 @@ onUnmounted(() => { stopLocationRefresh() })
 .page { min-height: 100vh; box-sizing: border-box; background:var(--bg-page); padding: 28rpx 0 40rpx; }
 .hero {
   margin: 0 28rpx 28rpx; padding: 36rpx 28rpx 32rpx; border-radius:20rpx;
-  background:linear-gradient(135deg, #2f54eb 0%, #1d39c4 100%); color:#fff;
+  background:linear-gradient(135deg, var(--primary) 0%, #1d39c4 100%); color:#fff;
 }
 .hero-label { font-size: 26rpx; opacity: 0.9; }
 .clocks { display: flex; margin-top: 36rpx; }
 .clock { flex: 1; display: flex; flex-direction: column; align-items: center; }
 .clock + .clock { border-left:2rpx solid rgba(255,255,255,0.24); }
 .clock-label { font-size: 22rpx; opacity: 0.82; }
-.clock-value { font-size: 52rpx; font-weight: 600; margin-top: 10rpx; }
+.clock-value { font-size: 44rpx; font-weight: 600; margin-top: 10rpx; }
 .clock-value.pending { opacity: 0.6; }
 .clock-tag { font-size: 20rpx; margin-top: 8rpx; opacity: 0.82; }
 .punch-bar {
@@ -383,14 +383,14 @@ onUnmounted(() => { stopLocationRefresh() })
 .location-name { max-width: 280rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .location-distance { flex: 0 0 auto; }
 .source-tag {
-  align-self: flex-start; font-size: 18rpx; line-height: 1.4; opacity: 0.75;
+  align-self: flex-start; font-size: 20rpx; line-height: 1.4; opacity: 0.75;
   padding: 2rpx 10rpx; border:2rpx solid rgba(255,255,255,0.35); border-radius:12rpx;
 }
-.refresh-time { align-self: flex-start; font-size: 18rpx; line-height: 1.4; opacity: 0.7; }
+.refresh-time { align-self: flex-start; font-size: 20rpx; line-height: 1.4; opacity: 0.7; }
 .relink { align-self: flex-start; font-size: 20rpx; text-decoration: underline; opacity: 0.9; }
 .punch-button {
   flex: 0 0 auto; min-width: 200rpx; text-align: center; padding: 16rpx 28rpx; border-radius:32rpx;
-  background:var(--bg-card); color:#2f54eb; font-size: 26rpx; font-weight: 600;
+  background:var(--bg-card); color:var(--primary); font-size: 26rpx; font-weight: 600;
 }
 .punch-button.disabled { background:rgba(255,255,255,0.25); color:rgba(255,255,255,0.7); }
 
@@ -402,16 +402,16 @@ onUnmounted(() => { stopLocationRefresh() })
 .map-card-title { display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
 .map-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); }
 .map-sub { font-size: 22rpx; color:var(--text-4); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.map-action { flex: 0 0 auto; font-size: 22rpx; color:#2f54eb; padding: 8rpx 16rpx; border:2rpx solid rgba(47,84,235,0.35); border-radius:24rpx; }
-.map { width: 100%; height: 420rpx; border-radius:16rpx; overflow: hidden; }
+.map-action { flex: 0 0 auto; font-size: 22rpx; color:var(--primary); padding: 8rpx 16rpx; border:2rpx solid rgba(47,84,235,0.35); border-radius:24rpx; }
+.map { width: 100%; height: 420rpx; border-radius:20rpx; overflow: hidden; }
 .map-placeholder {
   height: 200rpx; display: flex; align-items: center; justify-content: center; padding: 0 24rpx;
-  border:2rpx dashed var(--line); border-radius:16rpx; color:var(--text-4); font-size: 22rpx; text-align: center;
+  border:2rpx dashed var(--line); border-radius:20rpx; color:var(--text-4); font-size: 22rpx; text-align: center;
 }
 .map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 24rpx; margin-top: 18rpx; font-size: 20rpx; color:var(--text-4); }
 .legend-item { display: flex; align-items: center; gap: 8rpx; }
 .legend-dot { width: 16rpx; height: 16rpx; border-radius:50%; }
-.legend-dot.office { background:#2f54eb; }
+.legend-dot.office { background:var(--primary); }
 .legend-dot.current { background:#e5484d; }
 .legend-radius { margin-left: auto; }
 </style>

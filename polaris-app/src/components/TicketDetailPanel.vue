@@ -329,9 +329,9 @@ defineExpose({ reload })
   min-height: 70vh; text-align: center; padding: 40rpx;
   font-size: 26rpx; color:var(--text-5);
 }
-.hero { background:var(--bg-card); padding: 32rpx 28rpx; }
+.hero { background:var(--bg-card); padding: 28rpx; }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
-.hero-title { flex: 1; font-size: 32rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
+.hero-title { flex: 1; font-size: 34rpx; font-weight: 600; color:var(--text-1); line-height: 1.4; }
 .status { flex: 0 0 auto; font-size: 22rpx; color:#13a8a8; background:rgba(19,168,168,0.1); padding: 6rpx 16rpx; border-radius:20rpx; }
 .hero-meta { margin-top: 16rpx; display: flex; flex-direction: column; gap: 8rpx; }
 .hero-meta text { font-size: 22rpx; color:var(--text-5); }
@@ -351,14 +351,14 @@ defineExpose({ reload })
 .chat-row.self { align-self: flex-end; align-items: flex-end; }
 .chat-row.other { align-self: flex-start; align-items: flex-start; }
 .chat-meta { font-size: 20rpx; color:var(--text-5); }
-.chat-bubble { padding: 16rpx 20rpx; border-radius:16rpx; background:var(--bg-page); }
+.chat-bubble { padding: 16rpx 20rpx; border-radius:20rpx; background:var(--bg-page); }
 .chat-row.self .chat-bubble { background:rgba(47,84,235,0.1); }
 .chat-attachments { display: flex; flex-direction: column; gap: 8rpx; margin-top: 8rpx; }
-.chat-attach { font-size: 24rpx; color: #2f54eb; line-height: 1.5; }
+.chat-attach { font-size: 24rpx; color: var(--primary); line-height: 1.5; }
 .chat-text { font-size: 26rpx; color:var(--text-2); line-height: 1.6; word-break: break-all; }
-.rating { align-self: center; width: 100%; padding: 20rpx; border:2rpx solid var(--line); border-radius:16rpx; text-align: center; }
+.rating { align-self: center; width: 100%; padding: 20rpx; border:2rpx solid var(--line); border-radius:20rpx; text-align: center; }
 .rating-title { display: block; font-size: 26rpx; font-weight: 600; color:var(--text-2); }
-.rating-stars { display: block; margin-top: 10rpx; font-size: 32rpx; color:#e8a33d; }
+.rating-stars { display: block; margin-top: 10rpx; font-size: 34rpx; color:#e8a33d; }
 .rating-comment { display: block; margin-top: 10rpx; font-size: 24rpx; color:var(--text-3); line-height: 1.6; }
 .rating-meta { display: block; margin-top: 10rpx; font-size: 20rpx; color:var(--text-5); }
 
@@ -367,16 +367,16 @@ defineExpose({ reload })
 .attach-list { margin-top: 16rpx; }
 .attach-item { display: flex; align-items: center; justify-content: space-between; padding: 10rpx 16rpx; background:var(--bg-page); border-radius:10rpx; margin-bottom: 10rpx; }
 .attach-name { font-size: 24rpx; color:var(--text-2); }
-.attach-remove { font-size: 22rpx; color:#cf1322; }
+.attach-remove { font-size: 22rpx; color:var(--danger); }
 .editor-actions { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 20rpx; }
-.btn { padding: 16rpx 40rpx; font-size: 26rpx; border-radius:36rpx; text-align: center; }
-.btn.primary { color:#fff; background:#2f54eb; }
-.btn.ghost { color:#2f54eb; background:var(--bg-card); border:2rpx solid #2f54eb; }
+.btn { padding: 0 32rpx; height: 88rpx; font-size: 28rpx; font-weight: 600; border-radius:var(--radius-btn); text-align: center;  display: flex; align-items: center; justify-content: center; }
+.btn.primary { color:#fff; background:var(--primary); }
+.btn.ghost { color:var(--primary); background:var(--bg-card); border:2rpx solid var(--primary); }
 .btn.disabled { opacity: 0.6; }
 .rate-box { margin-top: 20rpx; padding-top: 20rpx; border-top:2rpx solid var(--line); }
 .rate-label { display: block; font-size: 26rpx; color:var(--text-2); }
 .stars { display: flex; gap: 16rpx; margin: 16rpx 0; }
-.star { font-size: 48rpx; color:var(--text-6); }
+.star { font-size: 44rpx; color:var(--text-6); }
 .star.onn { color:#e8a33d; }
 .rate-submit { display: block; margin: 20rpx 0 0 auto; }
 .chat-finished { margin-top: 20rpx; padding: 20rpx; text-align: center; font-size: 24rpx; color:var(--text-5); border:2rpx dashed var(--line); border-radius:12rpx; }

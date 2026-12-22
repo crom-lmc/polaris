@@ -1,24 +1,22 @@
 <template>
   <view class="page" :class="themeClass">
     <AppNavbar title="我的" :show-back="false" />
-    <!-- 用户信息（取自令牌声明，未写死） -->
+    <!-- 用户信息（取自令牌声明，未写死）；统一设计稿浅底卡片风格 -->
     <view class="hero">
-      <view class="glow glow-a"></view>
-      <view class="glow glow-b"></view>
       <view class="hero-inner">
         <view class="avatar-wrap">
           <AppAvatar class="avatar" :avatar-url="avatarUrl" :seed="accountId || profile.name || '北'" :size="112" />
-          <view class="avatar-dot"></view>
         </view>
         <view class="hero-meta">
           <text class="hero-title">{{ displayName }}</text>
           <text class="hero-sub">{{ accountText }}</text>
         </view>
+        <text class="hero-arrow">›</text>
       </view>
     </view>
 
     <!-- 功能列表 -->
-    <view class="card main-card">
+    <view class="card">
       <view
         v-for="row in featureRows"
         :key="row.key"
@@ -26,10 +24,13 @@
         @tap="onAction(row.key)"
       >
         <view class="row-left">
-          <view class="row-icon" :style="{ background: row.color }">
-            <image class="row-icon-img" :src="iconUri(row.key)" mode="aspectFit" />
+          <view class="row-icon" :style="{ background: TONES[row.tone].tint }">
+            <image class="row-icon-img" :src="tintedIconUri(row.key, iconFg(row.tone))" mode="aspectFit" />
           </view>
-          <text class="row-label">{{ row.label }}</text>
+          <view class="row-text">
+            <text class="row-label">{{ row.label }}</text>
+            <text class="row-sub">{{ row.sub }}</text>
+          </view>
         </view>
         <text class="row-arrow">›</text>
       </view>
@@ -38,15 +39,19 @@
     <view class="card logout-card">
       <view class="row" @tap="onAction('logout')">
         <view class="row-left">
-          <view class="row-icon" style="background:#cf1322">
-            <image class="row-icon-img" :src="iconUri('logout')" mode="aspectFit" />
+          <view class="row-icon" :style="{ background: TONES.danger.tint }">
+            <image class="row-icon-img" :src="tintedIconUri('logout', iconFg('danger'))" mode="aspectFit" />
           </view>
-          <text class="row-label danger">退出登录</text>
+          <view class="row-text">
+            <text class="row-label danger">退出登录</text>
+            <text class="row-sub">退出当前账号登录状态</text>
+          </view>
         </view>
         <text class="row-arrow">›</text>
       </view>
     </view>
 
+    <ExitHint />
   </view>
 </template>
 
@@ -54,31 +59,45 @@
 import { computed, ref } from 'vue'
 import { onBackPress, onShow } from '@dcloudio/uni-app'
 import { handleTabBarBackPress } from '@/core/back-exit'
+import ExitHint from '@/components/ExitHint.vue'
 import { getTokenClaims, logout } from '@/auth/auth'
 import { unbindPush } from '@/services/push'
 import { fetchCurrentAccount } from '@/services/business-api'
 import { readCachedProfile, saveCachedProfile } from '@/services/account-profile'
-import { iconUri } from '@/services/icons'
+import { tintedIconUri } from '@/services/icons'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AppAvatar from '@/components/AppAvatar.vue'
-import { themeClass, applyPageChrome } from '@/services/theme'
+import { themeClass, isDark, applyPageChrome } from '@/services/theme'
+import { refreshMessageBadge } from '@/services/tab-badge'
 
 type ActionKey = 'profile' | 'password' | 'scan' | 'contacts' | 'settings' | 'about' | 'logout'
 
+type Tone = 'brand' | 'cyan' | 'purple' | 'warn' | 'neutral' | 'danger'
 interface FeatureRow {
   key: ActionKey
   label: string
-  mark: string
-  color: string
+  sub: string
+  tone: Tone
 }
 
+/** 浅底图标块与描边色随明暗主题切换，深色下自动提亮前景色保证对比度 */
+const TONES: Record<Tone, { tint: string; light: string; dark: string }> = {
+  brand: { tint: 'var(--tint-brand)', light: '#2f54eb', dark: '#7a95ff' },
+  cyan: { tint: 'var(--tint-cyan)', light: '#08979c', dark: '#4ad9d9' },
+  purple: { tint: 'var(--tint-purple)', light: '#722ed1', dark: '#b37feb' },
+  warn: { tint: 'var(--tint-warn)', light: '#d48806', dark: '#ffc069' },
+  neutral: { tint: 'var(--bg-fill)', light: '#6b7280', dark: '#aab2c0' },
+  danger: { tint: 'var(--tint-danger)', light: '#f53f3f', dark: '#ff7875' },
+}
+const iconFg = (tone: Tone) => TONES[tone][isDark.value ? 'dark' : 'light']
+
 const featureRows: FeatureRow[] = [
-  { key: 'scan', label: '扫一扫', mark: '扫', color: '#2f54eb' },
-  { key: 'profile', label: '个人信息', mark: '档', color: '#2f54eb' },
-  { key: 'password', label: '修改密码', mark: '密', color: '#2f54eb' },
-  { key: 'contacts', label: '组织通讯录', mark: '讯', color: '#0958d9' },
-  { key: 'settings', label: '设置', mark: '置', color: '#4b5563' },
-  { key: 'about', label: '关于北极星', mark: '关', color: '#6b7280' },
+  { key: 'scan', label: '扫一扫', sub: '扫码快速访问', tone: 'brand' },
+  { key: 'profile', label: '个人信息', sub: '头像、昵称与账号资料', tone: 'cyan' },
+  { key: 'password', label: '修改密码', sub: '定期更新登录密码', tone: 'purple' },
+  { key: 'contacts', label: '组织通讯录', sub: '查询同事与组织架构', tone: 'warn' },
+  { key: 'settings', label: '设置', sub: '消息通知、主题与偏好', tone: 'brand' },
+  { key: 'about', label: '关于北极星', sub: '版本信息与服务说明', tone: 'neutral' },
 ]
 
 /** 令牌声明：sub 为账号 ID，app 为应用编码，ct 为来源，均为服务端签发字段。 */
@@ -112,6 +131,7 @@ onBackPress((options) => handleTabBarBackPress(options.from))
 onShow(() => {
   // 切回本页时重新应用导航栏配色（setNavigationBarColor 只作用于当前页）
   applyPageChrome()
+  void refreshMessageBadge()
   claims.value = (getTokenClaims() as Record<string, unknown>) || {}
   void fetchCurrentAccount()
     .then((me) => {
@@ -170,61 +190,51 @@ function onAction(key: ActionKey) {
 </script>
 
 <style scoped>
-/* 不设 min-height:100vh： tabBar 页 uni-app 会在文档流末尾追加 50px 占位，
-   页面再撑满一屏就会多出 50px 滚动条；背景由全局 page/uni-page-body 铺满即可。 */
-.page { box-sizing: border-box; background:var(--bg-page); padding-bottom: 28rpx; }
+/* tabBar 页 uni-app 会在文档流末尾追加 50px 占位，不撑满一屏，避免默认溢出；
+   背景由全局 page/uni-page-body 铺满即可。 */
+.page { min-height: 0 !important; box-sizing: border-box; background:var(--bg-page); padding-bottom: 28rpx; }
 .hero {
-  position: relative; overflow: hidden;
-  background:linear-gradient(120deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);
-  padding: 64rpx 40rpx 96rpx; color:#fff;
+  margin: 24rpx 28rpx 0;
+  background: var(--tint-brand);
+  border: 2rpx solid var(--line-brand);
+  border-radius: var(--radius-lg);
+  padding: 32rpx 28rpx;
 }
-.glow { position: absolute; border-radius:50%; pointer-events: none; }
-.glow-a {
-  width: 420rpx; height: 420rpx; right: -120rpx; top: -180rpx;
-  background:radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 70%);
-}
-.glow-b {
-  width: 320rpx; height: 320rpx; left: -100rpx; bottom: -180rpx;
-  background:radial-gradient(circle, rgba(99, 179, 237, 0.35) 0%, rgba(99, 179, 237, 0) 70%);
-}
-.hero-inner { position: relative; display: flex; align-items: center; }
-.avatar-wrap { position: relative; flex-shrink: 0; }
+.hero-inner { display: flex; align-items: center; }
+.avatar-wrap { flex-shrink: 0; }
 .avatar {
-  width: 112rpx; height: 112rpx; border-radius:50%;
-  background:rgba(255, 255, 255, 0.16); border:3rpx solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 0 0 8rpx rgba(255, 255, 255, 0.08);
+  width: 112rpx; height: 112rpx; border-radius: 50%;
+  background: var(--bg-card); border: 3rpx solid var(--line-brand);
   display: flex; align-items: center; justify-content: center;
-  font-size: 42rpx; font-weight: 700;
+  font-size: 44rpx; font-weight: 600; color: var(--primary);
 }
-.avatar-dot {
-  position: absolute; right: 2rpx; bottom: 2rpx;
-  width: 22rpx; height: 22rpx; border-radius:50%;
-  background:#52c41a; border:3rpx solid #1d39c4;
-}
-.hero-meta { display: flex; flex-direction: column; margin-left: 30rpx; flex: 1; }
-.hero-title { font-size: 36rpx; font-weight: 600; letter-spacing: 1rpx; }
-.hero-sub { font-size: 22rpx; opacity: 0.8; margin-top: 10rpx; }
+.hero-meta { display: flex; flex-direction: column; margin-left: 24rpx; flex: 1; min-width: 0; }
+.hero-title { font-size: 34rpx; font-weight: 600; color: var(--text-1); }
+.hero-sub { font-size: 24rpx; color: var(--text-4); margin-top: 8rpx; }
+.hero-arrow { font-size: 36rpx; color: var(--text-6); }
 
 .card {
-  margin: 24rpx 28rpx; background:var(--bg-card); border-radius:20rpx;
-  overflow: hidden; box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
+  margin: 24rpx 28rpx 0;
+  background: var(--bg-card); border-radius: var(--radius-card);
+  overflow: hidden; box-shadow: var(--card-shadow);
 }
-.main-card { position: relative; margin-top: -48rpx; }
 .logout-card { margin-top: 20rpx; }
 .row {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 22rpx 28rpx; border-bottom:2rpx solid var(--line);
+  padding: 24rpx 28rpx; border-bottom: 2rpx solid var(--line-soft);
 }
-.row:last-child { border-bottom:none; }
-.row-left { display: flex; align-items: center; }
+.row:last-child { border-bottom: none; }
+.row-left { display: flex; align-items: center; gap: 20rpx; min-width: 0; }
 .row-icon {
-  width: 56rpx; height: 56rpx; border-radius:14rpx;
-  display: flex; align-items: center; justify-content: center;
+  width: 72rpx; height: 72rpx; border-radius: var(--radius-icon);
+  flex: 0 0 72rpx; display: flex; align-items: center; justify-content: center;
 }
-.row-icon-img { width: 32rpx; height: 32rpx; }
-.row-label { font-size: 28rpx; color:var(--text-2); margin-left: 20rpx; }
-.row-label.danger { color:#cf1322; }
-.row-value { font-size: 26rpx; color:var(--text-5); margin-left: auto; margin-right: 12rpx; }
-.row-arrow { font-size: 36rpx; color:var(--text-6); }
+.row-icon-img { width: 40rpx; height: 40rpx; }
+.row-text { display: flex; flex-direction: column; min-width: 0; }
+.row-label { font-size: 28rpx; color: var(--text-1); font-weight: 500; }
+.row-label.danger { color: var(--fg-danger); }
+.row-sub { font-size: 22rpx; color: var(--text-5); margin-top: 6rpx; }
+.row-value { font-size: 26rpx; color: var(--text-5); margin-left: auto; margin-right: 12rpx; }
+.row-arrow { font-size: 36rpx; color: var(--text-6); }
 
 </style>

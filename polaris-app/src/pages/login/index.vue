@@ -252,7 +252,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 
 <style scoped>
 .page {
-  min-height: 100vh;
+  min-height: 100vh !important;
   background:linear-gradient(160deg, var(--tint-brand) 0%, var(--bg-page) 40%);
   padding: calc(var(--status-bar-height, 20px) + 40rpx) 40rpx 60rpx;
   box-sizing: border-box;
@@ -296,7 +296,7 @@ onBackPress((options) => handlePageBackPress(options.from))
   width: 56rpx;
   height: 56rpx;
   border:6rpx solid var(--line-brand);
-  border-top-color:#2f54eb;
+  border-top-color:var(--primary);
   border-radius:50%;
   animation: spin 0.9s linear infinite;
 }
@@ -330,7 +330,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 
 .tab.active {
-  color:#2f54eb;
+  color:var(--primary);
   font-weight: 600;
 }
 
@@ -342,14 +342,14 @@ onBackPress((options) => handlePageBackPress(options.from))
   bottom: -2rpx;
   height: 4rpx;
   border-radius:4rpx;
-  background:#2f54eb;
+  background:var(--primary);
 }
 
 .alert {
   background:var(--tint-danger);
-  color:#cf1322;
+  color:var(--danger);
   font-size: 24rpx;
-  padding: 18rpx 20rpx;
+  padding: 20rpx 24rpx;
   border-radius:12rpx;
   margin-bottom: 28rpx;
   line-height: 1.5;
@@ -388,7 +388,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 }
 .eye-icon {
   width: 40rpx; height: 40rpx;
-  background-color: #2f54eb;
+  background-color: var(--primary);
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-position: center; mask-position: center;
   -webkit-mask-size: contain; mask-size: contain;
@@ -409,7 +409,7 @@ onBackPress((options) => handlePageBackPress(options.from))
   margin: 0;
   padding: 0;
   font-size: 24rpx;
-  color:#2f54eb;
+  color:var(--primary);
   background:var(--tint-brand);
   border:none;
   border-radius:12rpx;
@@ -426,7 +426,7 @@ onBackPress((options) => handlePageBackPress(options.from))
   line-height: 92rpx;
   margin-top: 8rpx;
   border-radius:12rpx;
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 600;
 }
 

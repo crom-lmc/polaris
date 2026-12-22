@@ -11,6 +11,9 @@
  */
 import { apiRequest } from '@/core/network/api-client'
 import { APP_CODE, isMobileApprovalBiz } from './business-api'
+import { shouldShowNotice } from './notice-prefs'
+import { createActionNotification, decodePayload, type NotifActionPayload } from './notification-actions'
+import { on, EV_PUSH_ACTION } from '@/shared/bus'
 import { tokenStore } from '@/auth/token-store'
 
 interface PushPayload {
@@ -98,6 +101,35 @@ function routePayload(payload: PushPayload): void {
   }, 300)
 }
 
+/**
+ * 通知栏按钮跳转：
+ * - approve → 审批详情（仅审批业务有 bizId 时）；无 bizId 回消息中心
+ * - later → 消息中心
+ */
+function routeNotifAction(action: string, payload: NotifActionPayload): void {
+  const url = action === 'approve' && payload.bizId && isMobileApprovalBiz(payload.bizType)
+    ? `/pages/approval-detail/index?id=${encodeURIComponent(payload.bizId)}`
+    : '/pages/todo/index'
+  // 按钮用 getActivity 拉起时可能重建 MainActivity，放宽延时并重试一次，避免首页栈未就绪
+  setTimeout(() => {
+    if (url === '/pages/todo/index') {
+      try { uni.switchTab({ url }) } catch { /* 忽略 */ }
+      return
+    }
+    try {
+      uni.navigateTo({ url })
+    } catch {
+      setTimeout(() => {
+        try {
+          uni.navigateTo({ url })
+        } catch {
+          try { uni.switchTab({ url: '/pages/todo/index' }) } catch { /* 忽略 */ }
+        }
+      }, 500)
+    }
+  }, 600)
+}
+
 /** 从推送透传消息里取 payload：可能是 JSON 字符串或对象。 */
 function parsePayload(raw: unknown): PushPayload {
   if (!raw) return {}
@@ -114,6 +146,13 @@ export function initPush(): void {
   // #ifdef APP-PLUS
   if (inited) return
   inited = true
+  // 通知栏按钮点击回调：replay=true 覆盖冷启动（点击早于监听注册）
+  on(EV_PUSH_ACTION, (json) => {
+    try {
+      const parsed = JSON.parse(json) as { action?: string; payload?: NotifActionPayload }
+      if (parsed?.action) routeNotifAction(parsed.action, parsed.payload || {})
+    } catch { /* 忽略格式异常的按钮事件 */ }
+  }, true)
   // 先申请通知权限，再取 cid：确保通知到达时系统允许展示通知栏
   requestNotificationPermission()
   try {
@@ -142,7 +181,13 @@ export function initPush(): void {
             content = String(obj.content || obj.body || '')
             payload = String(obj.payload || '')
           }
-          if (content) plus.push.createMessage(content, payload || content, { title })
+          // 用户级开关：分类偏好 + 夜间免打扰决定是否弹本机通知栏；消息中心列表不受影响
+          const p = parsePayload(payload)
+          if (content && shouldShowNotice({ title, content, bizType: p.bizType })) {
+            // 优先构建带「去审批/稍后处理」按钮的系统通知；失败退回普通通知
+            const ok = createActionNotification(title, content, p as NotifActionPayload)
+            if (!ok) plus.push.createMessage(content, payload || content, { title })
+          }
         } catch { /* 本地通知创建失败不影响主流程 */ }
         return
       }

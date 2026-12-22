@@ -9,7 +9,7 @@
  *   ExpenseSave / TicketSaveRequest）；字典 value 用编码（ANNUAL/TRAVEL/IT-01…）。
  * - `dynamic` / `dynamicFilters` 标记的选项在组件挂载时由后端字典覆盖，静态表仅作兜底。
  */
-export type FeatureMode = 'form' | 'info' | 'attendance' | 'punch' | 'booking' | 'my-booking' | 'faq' | 'asset-use' | 'asset-transfer' | 'wiki' | 'forum' | 'qr-scan' | 'coming'
+export type FeatureMode = 'form' | 'info' | 'attendance' | 'punch' | 'booking' | 'my-booking' | 'faq' | 'asset-use' | 'asset-transfer' | 'resign' | 'wiki' | 'forum' | 'qr-scan' | 'coming'
 export type InfoKind = 'payslip' | 'contacts' | 'asset'
 export type FieldType = 'text' | 'textarea' | 'richtext' | 'attachment' | 'number' | 'date' | 'datetime' | 'time' | 'select'
 /** 动态字典来源标识，组件据此调用 business-api 加载真实选项 */
@@ -68,6 +68,8 @@ export interface FeatureDef {
   dynamicFilters?: DynamicKey | 'overtimeTypes'
   /** 不在工作台展示（仅从「我的」等其它入口进入），findFeature 仍可找到 */
   hiddenFromWorkbench?: boolean
+  /** 仅「试用期」员工可发起（转正申请）：已转正在职时禁用入口，复职后档案重置为试用期可再次提交 */
+  probationOnly?: boolean
 }
 
 const ALL: FeatureFilter = { value: '', label: '全部' }
@@ -148,6 +150,41 @@ export const features: FeatureDef[] = [
       { value: 'NORMAL', label: '工作日' }, { value: 'RESTDAY', label: '休息日' },
       { value: 'HOLIDAY', label: '法定节假日' },
     ],
+  },
+  {
+    code: 'regularize',
+    name: '转正申请',
+    group: '北极星宿·人事中心',
+    mark: '转',
+    color: '#13a8a8',
+    mode: 'form',
+    api: true,
+    probationOnly: true,
+    formTitle: '发起转正申请',
+    searchHint: '搜索转正日期或申请理由',
+    fields: [
+      { key: 'regularizeDate', label: '申请转正日期', type: 'date', required: true },
+      { key: 'selfReview', label: '试用期工作自评', type: 'textarea', required: true, placeholder: '总结试用期的工作表现' },
+      { key: 'workSummary', label: '工作业绩与成果', type: 'textarea', required: true, placeholder: '列出主要业绩与成果' },
+      { key: 'reason', label: '转正申请理由', type: 'textarea', required: true, placeholder: '说明申请转正的理由' },
+      { key: 'nextPlan', label: '转正后工作目标', type: 'textarea', placeholder: '转正后的工作计划（选填）' },
+    ],
+    // 转正单量很少，无需状态/类型筛选
+    filters: [],
+  },
+  {
+    code: 'resign',
+    name: '离职申请',
+    group: '北极星宿·人事中心',
+    mark: '离',
+    color: '#f53f3f',
+    mode: 'resign',
+    api: true,
+    formTitle: '发起离职申请',
+    searchHint: '搜索离职日期或交接人',
+    fields: [],
+    // 离职单量很少，无需状态/类型筛选
+    filters: [],
   },
   {
     code: 'correction',

@@ -176,7 +176,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad, onPullDownRefresh } from '@dcloudio/uni-app'
 import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -347,6 +347,10 @@ onLoad((options) => {
   void load()
 })
 
+onPullDownRefresh(async () => {
+  try { await load() } finally { uni.stopPullDownRefresh() }
+})
+
 onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
@@ -354,27 +358,27 @@ onBackPress((options) => handlePageBackPress(options.from))
 .page { min-height:100vh; background:var(--bg-page); }
 .fmr-body { padding:16rpx 24rpx 60rpx; }
 .fmr-state { text-align:center; padding:80rpx 0; color:var(--text-3); font-size:26rpx; }
-.fmr-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; box-shadow:var(--card-shadow); overflow:hidden; }
+.fmr-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); box-shadow:var(--card-shadow); overflow:hidden; }
 .fmr-row { display:flex; align-items:center; gap:16rpx; padding:24rpx; border-bottom:1rpx solid var(--line); }
 .fmr-row.is-clickable:active { background:var(--bg-soft); }
 .fmr-row:last-child { border-bottom:none; }
 .fmr-row-main { flex:1; display:flex; flex-direction:column; gap:8rpx; }
 .fmr-row-title { font-size:26rpx; color:var(--text-1); font-weight:500; }
-.fmr-row-sub { font-size:21rpx; color:var(--text-5); }
+.fmr-row-sub { font-size:22rpx; color:var(--text-5); }
 .fmr-delta { font-size:26rpx; color:var(--text-2); }
 .fmr-delta.plus { color:var(--success); font-weight:600; }
-.fmr-row-action { font-size:23rpx; color:var(--primary); }
+.fmr-row-action { font-size:24rpx; color:var(--primary); }
 .fmr-rank { width:56rpx; font-size:26rpx; color:var(--text-3); text-align:center; }
 .fmr-rank.top { color:var(--warning); font-weight:700; }
-.fmr-level-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:30rpx; margin-bottom:20rpx; box-shadow:var(--card-shadow); }
+.fmr-level-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); padding:30rpx; margin-bottom:20rpx; box-shadow:var(--card-shadow); }
 .fmr-level-name { font-size:34rpx; font-weight:700; color:var(--text-1); }
-.fmr-level-sub { display:block; font-size:23rpx; color:var(--text-3); margin-top:10rpx; }
+.fmr-level-sub { display:block; font-size:24rpx; color:var(--text-3); margin-top:10rpx; }
 .fmr-progress { height:14rpx; background:var(--bg-fill); border-radius:7rpx; margin-top:20rpx; overflow:hidden; }
 .fmr-progress-in { height:100%; background:linear-gradient(90deg,var(--primary),#7a8cff); border-radius:7rpx; }
-.fmr-reward-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:30rpx; box-shadow:var(--card-shadow); }
-.fmr-reward-title { font-size:32rpx; font-weight:700; color:var(--text-1); }
-.fmr-reward-sub { display:block; font-size:23rpx; color:var(--text-3); margin:10rpx 0 22rpx; }
-.fmr-btn { display:inline-block; text-align:center; font-size:23rpx; padding:14rpx 26rpx; border-radius:14rpx; background:var(--bg-soft); color:var(--text-2); border:1rpx solid var(--line); }
+.fmr-reward-card { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); padding:30rpx; box-shadow:var(--card-shadow); }
+.fmr-reward-title { font-size:34rpx; font-weight:700; color:var(--text-1); }
+.fmr-reward-sub { display:block; font-size:24rpx; color:var(--text-3); margin:10rpx 0 22rpx; }
+.fmr-btn { display:inline-block; text-align:center; font-size:24rpx; padding:14rpx 26rpx; border-radius:20rpx; background:var(--bg-soft); color:var(--text-2); border:1rpx solid var(--line); }
 .fmr-btn.is-locked { opacity:.5; color:var(--text-5); }
 .fmr-btn.primary { background:var(--primary); color:#fff; display:block; border-color:var(--primary); font-weight:600; }
 .fmr-draw-result { margin-top:18rpx; font-size:26rpx; color:var(--warning); font-weight:600; }

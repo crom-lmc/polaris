@@ -28,6 +28,24 @@
       </view>
     </view>
 
+    <view class="section">
+      <text class="section-head">消息通知</text>
+      <view class="card">
+        <view class="row" @tap="openNoticeSettings">
+          <view class="row-left">
+            <view class="row-icon" style="background:#2f54eb">
+              <image class="row-icon-img" :src="iconUri('notice')" mode="aspectFit" />
+            </view>
+            <view class="row-text">
+              <text class="row-label">消息通知设置</text>
+              <text class="row-desc">分类提醒、夜间免打扰</text>
+            </view>
+          </view>
+          <text class="row-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
     <view v-if="canApprovalConfig" class="section">
       <text class="section-head">审批配置</text>
       <view class="card">
@@ -210,6 +228,7 @@ const canOpinionView = computed(() => isElementVisible('approval:opinion:view'))
 const canApprovalConfig = computed(() => canDelegateView.value || canOpinionView.value)
 function openDelegateConfig() { uni.navigateTo({ url: '/pages/delegate-config/index' }) }
 function openOpinionConfig() { uni.navigateTo({ url: '/pages/opinion-config/index' }) }
+function openNoticeSettings() { uni.navigateTo({ url: '/pages/notice-settings/index' }) }
 
 type ThemeOption = { value: ThemeMode; label: string; mark: string; desc: string }
 const themeOptions: ThemeOption[] = [
@@ -315,7 +334,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .row.disabled { opacity: 0.45; }
 .row.disabled .switch { background: var(--line); }
 .row-left { display: flex; align-items: center; }
-.row-icon { width: 56rpx; height: 56rpx; border-radius: 14rpx; background: var(--bg-soft); display: flex; align-items: center; justify-content: center; }
+.row-icon { width: 56rpx; height: 56rpx; border-radius: 22rpx; background: var(--bg-soft); display: flex; align-items: center; justify-content: center; }
 .row-icon-img { width: 32rpx; height: 32rpx; }
 .row-label { font-size: 28rpx; color: var(--text-2); margin-left: 20rpx; }
 .row-text { display: flex; flex-direction: column; margin-left: 20rpx; }
@@ -333,7 +352,7 @@ onBackPress((options) => handlePageBackPress(options.from))
 .picker-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 300; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; }
 .picker-sheet { width: 100%; box-sizing: border-box; padding: 12rpx 24rpx calc(24rpx + env(safe-area-inset-bottom)); background: var(--bg-card); border-radius: 28rpx 28rpx 0 0; }
 .picker-head { padding: 20rpx 12rpx 24rpx; text-align: center; }
-.picker-title { display: block; font-size: 32rpx; font-weight: 600; color: var(--text-1); }
+.picker-title { display: block; font-size: 34rpx; font-weight: 600; color: var(--text-1); }
 .picker-sub { display: block; font-size: 22rpx; color: var(--text-5); margin-top: 8rpx; }
 .picker-options { background: var(--bg-soft); border-radius: 20rpx; overflow: hidden; }
 .picker-option { display: flex; align-items: center; padding: 24rpx; border-bottom: 2rpx solid var(--line); }
@@ -341,15 +360,15 @@ onBackPress((options) => handlePageBackPress(options.from))
 .picker-option.active { background: var(--tint-brand); }
 .picker-option-icon { width: 56rpx; height: 56rpx; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 34rpx; color: #fff; background: #6b7280; }
 .picker-option:nth-child(1) .picker-option-icon { background: #f5a623; }
-.picker-option:nth-child(2) .picker-option-icon { background: #2f54eb; }
+.picker-option:nth-child(2) .picker-option-icon { background: var(--primary); }
 .picker-option:nth-child(3) .picker-option-icon { background: #13a8a8; }
 .picker-option-icon.layout-icon { background: var(--primary); }
 .picker-option-text { display: flex; flex-direction: column; margin-left: 20rpx; flex: 1; }
 .picker-option-label { font-size: 28rpx; color: var(--text-2); }
 .picker-option-desc { font-size: 22rpx; color: var(--text-5); margin-top: 6rpx; }
-.picker-option-check { font-size: 34rpx; color: #2f54eb; font-weight: 700; }
+.picker-option-check { font-size: 34rpx; color: var(--primary); font-weight: 700; }
 .layout-badge { display: inline-block; margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 999rpx; background: var(--tint-brand); font-size: 20rpx; color: var(--primary); vertical-align: middle; }
-.picker-cancel { margin-top: 20rpx; padding: 26rpx 0; text-align: center; background: var(--bg-card); border-radius: 20rpx; font-size: 30rpx; color: var(--text-3); }
+.picker-cancel { margin-top: 20rpx; padding: 26rpx 0; text-align: center; background: var(--bg-card); border-radius: 20rpx; font-size: 28rpx; color: var(--text-3); }
 
 .cache-toast {
   position: fixed; left: 50%; top: 44%; z-index: 400;

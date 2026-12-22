@@ -88,8 +88,9 @@ export async function loadFeatureContext(feature: FeatureDef, ctx: FeatureContex
       ctx.filters = [{ value: '', label: '全部' }, ...c.categories.map((i) => ({ value: i.value, label: i.label }))]
     }))
   }
-  // 存在自动带出字段（申请人/申请部门）时加载当前登录人档案，失败时用账号名兜底，不阻断表单
-  if (feature.fields.some((f) => f.autoFrom)) {
+  // 存在自动带出字段（申请人/申请部门）或需校验员工状态（如转正仅试用期可发起）时加载当前登录人档案
+  // 失败时不阻断表单：状态校验交给后端兜底，避免误拦可发起的员工
+  if (feature.fields.some((f) => f.autoFrom) || feature.probationOnly) {
     tasks.push(fetchMyEmployeeProfile().then((p) => { ctx.myProfile = p }).catch(() => { /* 提交时后端按身份兜底 */ }))
   }
 

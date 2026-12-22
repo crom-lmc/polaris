@@ -91,6 +91,7 @@
 
       <view v-if="!filteredGroups.length && !showCommon" class="empty">没有匹配的功能</view>
     </view>
+    <ExitHint />
   </view>
 </template>
 
@@ -98,7 +99,9 @@
 import { computed, ref } from 'vue'
 import { onBackPress, onShow } from '@dcloudio/uni-app'
 import { handleTabBarBackPress } from '@/core/back-exit'
+import ExitHint from '@/components/ExitHint.vue'
 import { themeClass, applyPageChrome } from '@/services/theme'
+import { refreshMessageBadge } from '@/services/tab-badge'
 import AppNavbar from '@/components/AppNavbar.vue'
 import { iconUri } from '@/services/icons'
 import {
@@ -198,91 +201,96 @@ onShow(() => {
   commonCodes.value = readCommonApps()
   visibleGroups.value = filterVisibleGroups(groups)
   void loadSnapshot()
+  // 进入应用即加载底部消息未读角标
+  void refreshMessageBadge()
 })
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
+/* tabBar 页末尾还有 50px tabBar 占位，不撑满一屏，避免默认溢出 */
+.page { min-height: 0 !important; background:var(--bg-page); padding-bottom: 28rpx; }
 .wrap, .groups { padding: 28rpx 28rpx 0; }
 
 .group {
-  background:var(--bg-card); border-radius:20rpx; padding: 28rpx 28rpx 16rpx;
-  margin-bottom: 24rpx; box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
+  background:var(--bg-card); border-radius:var(--radius-card); padding: 28rpx 28rpx 16rpx;
+  margin-bottom: 24rpx; box-shadow: var(--card-shadow);
 }
 .group:last-child { margin-bottom: 0; }
-.group-head { display: flex; align-items: center; margin-bottom: 28rpx; }
-.group-bar { width: 8rpx; height: 32rpx; border-radius:8rpx; background:var(--primary); margin-right: 16rpx; }
-.group-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); }
+.group-head { display: flex; align-items: center; margin-bottom: 20rpx; }
+.group-bar { width: 6rpx; height: 28rpx; border-radius:6rpx; background:var(--primary); margin-right: 14rpx; }
+.group-title { font-size: 26rpx; font-weight: 600; color:var(--text-1); }
 .group-count { margin-left: auto; font-size: 22rpx; color:var(--text-5); }
 .grid { display: flex; flex-wrap: wrap; }
 .app-item { width: 25%; display: flex; flex-direction: column; align-items: center; margin-bottom: 28rpx; }
-.app-icon { width: 96rpx; height: 96rpx; border-radius:26rpx; display: flex; align-items: center; justify-content: center; }
+.app-icon { width: 96rpx; height: 96rpx; border-radius:var(--radius-icon); display: flex; align-items: center; justify-content: center; }
 .icon-img { width: 52rpx; height: 52rpx; }
 .app-name { font-size: 24rpx; color:var(--text-2); margin-top: 14rpx; text-align: center; }
 .empty { width: 100%; text-align: center; padding: 48rpx 0; color: var(--text-5); font-size: 24rpx; }
 
-/* 紧凑宫格：细边框、统一线性图标、精确间距，不用重阴影与彩色底块 */
+/* 紧凑宫格：纯白卡片 + 浅蓝强调，与设计稿保持同一视觉语言 */
 .punch-card {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 32rpx 36rpx; border-radius: 28rpx;
-  background: var(--tint-brand); border: 2rpx solid var(--line-brand);
+  padding: 28rpx 32rpx; border-radius: var(--radius-card);
+  background: var(--bg-card); border: 2rpx solid var(--line-brand);
+  box-shadow: var(--card-shadow);
 }
 .punch-info { display: flex; flex-direction: column; }
-.punch-kicker { font-size: 24rpx; color: var(--text-4); }
+.punch-kicker { font-size: 24rpx; color: var(--text-4); font-weight: 500; }
 .punch-times { display: flex; align-items: baseline; margin-top: 10rpx; }
 .punch-seg { display: flex; align-items: baseline; }
-.punch-seg-label { font-size: 22rpx; color: var(--text-4); margin-right: 10rpx; }
+.punch-seg-label { font-size: 22rpx; color: var(--text-5); margin-right: 10rpx; }
 .punch-seg-val {
-  font-size: 40rpx; font-weight: 600; line-height: 1.1; letter-spacing: -1rpx;
+  font-size: 44rpx; font-weight: 600; line-height: 1.1; letter-spacing: -1rpx;
   font-variant-numeric: tabular-nums; color: var(--primary);
 }
-.punch-seg-val.missing { font-size: 30rpx; font-weight: 500; color: var(--text-4); }
-.punch-sep { font-size: 30rpx; color: var(--text-5); margin: 0 20rpx; }
+.punch-seg-val.missing { font-size: 28rpx; font-weight: 500; color: var(--text-4); }
+.punch-sep { font-size: 28rpx; color: var(--text-5); margin: 0 20rpx; }
 .punch-btn {
-  width: 104rpx; height: 104rpx; border-radius: 50%; flex-shrink: 0;
-  background: var(--primary); color: #ffffff; font-size: 28rpx; font-weight: 600;
+  padding: 0 36rpx; height: 72rpx; border-radius: var(--radius-btn); flex-shrink: 0;
+  background: var(--primary); color: #ffffff; font-size: 26rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 
 .search-card {
   display: flex; align-items: center; gap: 16rpx;
-  background: var(--bg-card); border: 2rpx solid var(--line); border-radius: 20rpx;
+  background: var(--bg-card); border-radius: var(--radius-btn);
   padding: 18rpx 24rpx; margin-top: 24rpx;
+  box-shadow: var(--card-shadow);
 }
 .search-glass {
   width: 22rpx; height: 22rpx; flex-shrink: 0; position: relative;
-  border: 3rpx solid var(--text-3); border-radius: 50%;
+  border: 3rpx solid var(--text-5); border-radius: 50%;
 }
 .search-glass-handle {
   position: absolute; right: -9rpx; bottom: -4rpx;
   width: 11rpx; height: 3rpx; border-radius: 2rpx;
-  background: var(--text-3); transform: rotate(45deg);
+  background: var(--text-5); transform: rotate(45deg);
 }
 .search-input { flex: 1; font-size: 26rpx; color: var(--text-1); height: 44rpx; }
 .search-clear { font-size: 36rpx; color: var(--text-4); line-height: 1; }
 
 .chips { white-space: nowrap; margin-top: 24rpx; }
 .chip {
-  display: inline-flex; padding: 12rpx 28rpx; margin-right: 16rpx;
-  border: 2rpx solid var(--line); border-radius: 999rpx;
-  font-size: 24rpx; color: var(--text-3); background: var(--bg-card);
+  display: inline-flex; padding: 14rpx 28rpx; margin-right: 16rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx; color: var(--text-4); background: var(--bg-card);
 }
-.chip.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+.chip.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
 
 .compact-section {
-  background: var(--bg-card); border-radius: 20rpx; padding: 28rpx 28rpx 16rpx;
-  margin-top: 24rpx; box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.04);
+  background: var(--bg-card); border-radius: var(--radius-card); padding: 24rpx 28rpx 16rpx;
+  margin-top: 24rpx; box-shadow: var(--card-shadow);
 }
-.section-head { display: flex; align-items: center; margin-bottom: 20rpx; }
-.section-bar { width: 8rpx; height: 30rpx; border-radius: 8rpx; background: var(--primary); margin-right: 14rpx; }
-.section-title { font-size: 28rpx; font-weight: 600; color: var(--text-1); }
+.section-head { display: flex; align-items: center; margin-bottom: 16rpx; }
+.section-bar { width: 6rpx; height: 26rpx; border-radius: 6rpx; background: var(--primary); margin-right: 12rpx; }
+.section-title { font-size: 26rpx; font-weight: 600; color: var(--text-1); }
 .section-count { margin-left: auto; font-size: 22rpx; color: var(--text-5); }
 .tile-grid { display: flex; flex-wrap: wrap; }
 .tile {
   width: calc(25% - 12rpx); display: flex; flex-direction: column; align-items: center;
   padding: 12rpx 8rpx; margin: 0 6rpx 8rpx; box-sizing: border-box;
 }
-.tile-icon { width: 96rpx; height: 96rpx; border-radius: 26rpx; display: flex; align-items: center; justify-content: center; }
+.tile-icon { width: 96rpx; height: 96rpx; border-radius: var(--radius-icon); display: flex; align-items: center; justify-content: center; }
 .tile-img { width: 52rpx; height: 52rpx; }
 .tile-name { font-size: 24rpx; color: var(--text-2); margin-top: 14rpx; text-align: center; }
 </style>

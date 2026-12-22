@@ -94,7 +94,7 @@ function open(file: TicketAttachmentVO) {
 .tools { display: flex; align-items: center; gap: 16rpx; flex-wrap: wrap; }
 .pick {
   padding: 10rpx 20rpx; border-radius: 10rpx; font-size: 24rpx;
-  color: #2f54eb; background: var(--tint-brand); border: 2rpx solid var(--line);
+  color: var(--primary); background: var(--tint-brand); border: 2rpx solid var(--line);
 }
 .busy, .hint { font-size: 22rpx; color: var(--text-5); }
 .list { margin-top: 12rpx; }

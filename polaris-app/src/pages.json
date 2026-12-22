@@ -15,7 +15,8 @@
     {
       "path": "pages/feature/index",
       "style": {
-        "navigationBarTitleText": "业务功能"
+        "navigationBarTitleText": "业务功能",
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -27,13 +28,33 @@
     {
       "path": "pages/todo/index",
       "style": {
-        "navigationBarTitleText": "待办"
+        "navigationBarTitleText": "消息中心",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/message-detail/index",
+      "style": {
+        "navigationBarTitleText": "消息详情"
+      }
+    },
+    {
+      "path": "pages/announcement-detail/index",
+      "style": {
+        "navigationBarTitleText": "通知详情"
+      }
+    },
+    {
+      "path": "pages/notice-settings/index",
+      "style": {
+        "navigationBarTitleText": "通知设置"
       }
     },
     {
       "path": "pages/approval/index",
       "style": {
-        "navigationBarTitleText": "审批"
+        "navigationBarTitleText": "审批",
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -153,13 +174,15 @@
     {
       "path": "pages/forum/index",
       "style": {
-        "navigationBarTitleText": "员工社区"
+        "navigationBarTitleText": "员工社区",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/forum-detail/index",
       "style": {
-        "navigationBarTitleText": "帖子详情"
+        "navigationBarTitleText": "帖子详情",
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -183,19 +206,22 @@
     {
       "path": "pages/forum-notifications/index",
       "style": {
-        "navigationBarTitleText": "消息通知"
+        "navigationBarTitleText": "消息通知",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/forum-member/index",
       "style": {
-        "navigationBarTitleText": "个人主页"
+        "navigationBarTitleText": "个人主页",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/forum-more/index",
       "style": {
-        "navigationBarTitleText": "社区"
+        "navigationBarTitleText": "社区",
+        "enablePullDownRefresh": true
       }
     }
   ],
@@ -213,15 +239,9 @@
       },
       {
         "pagePath": "pages/todo/index",
-        "text": "待办",
-        "iconPath": "static/tabbar/todo.png",
-        "selectedIconPath": "static/tabbar/todo-active.png"
-      },
-      {
-        "pagePath": "pages/approval/index",
-        "text": "审批",
-        "iconPath": "static/tabbar/approval.png",
-        "selectedIconPath": "static/tabbar/approval-active.png"
+        "text": "消息",
+        "iconPath": "static/tabbar/message.png",
+        "selectedIconPath": "static/tabbar/message-active.png"
       },
       {
         "pagePath": "pages/mine/index",
@@ -235,8 +255,8 @@
     "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "北极星",
-    "navigationBarBackgroundColor": "#F8F8F8",
-    "backgroundColor": "#F8F8F8",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f5f6f8",
     "app-plus": {
       "scrollIndicator": "none"
     }

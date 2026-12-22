@@ -102,7 +102,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { emit, EV_PULL_REFRESH_CHANGED } from '@/shared/bus'
 import FeatureRecordList from '@/components/FeatureRecordList.vue'
 import SearchPickerModal from '@/components/SearchPickerModal.vue'
 import {
@@ -127,7 +128,9 @@ const tabs = [
   { key: 'records', label: '我的记录' },
 ] as const
 const tab = ref<'apply' | 'records'>('apply')
-const recordList = ref<{ reload: () => void; loadMore: () => void } | null>(null)
+// 发起申请页签禁用下拉刷新，仅记录页签可下拉
+watch(tab, (v) => { emit(EV_PULL_REFRESH_CHANGED, v === 'records' ? '1' : '0') }, { immediate: true })
+const recordList = ref<{ reload: () => Promise<void>; loadMore: () => void } | null>(null)
 const assetKeyword = ref('')
 const assetOptions = ref<AssetCardVO[]>([])
 const assetLoading = ref(false)
@@ -258,7 +261,10 @@ async function submit() {
   }
 }
 
-defineExpose({ loadMore: () => recordList.value?.loadMore() })
+defineExpose({
+  loadMore: () => recordList.value?.loadMore(),
+  reload: async () => { await recordList.value?.reload() },
+})
 </script>
 
 <style scoped>
@@ -269,26 +275,26 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
   display: flex; height: 92rpx; box-sizing: border-box;
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
 }
-.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 30rpx; color:var(--text-4); position: relative; }
-.tab.active { color:#2f54eb; font-weight: 600; }
+.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 28rpx; color:var(--text-4); position: relative; }
+.tab.active { color:var(--primary); font-weight: 600; }
 .tab.active::after {
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
-  height: 4rpx; border-radius:4rpx; background:#2f54eb;
+  height: 4rpx; border-radius:4rpx; background:var(--primary);
 }
 
 .form-card {
-  margin: 28rpx; background:var(--bg-card); border-radius:20rpx; padding: 32rpx 28rpx;
+  margin: 24rpx 28rpx; background:var(--bg-card); border-radius:var(--radius-card); padding: 28rpx;
   box-shadow: 0 6rpx 24rpx rgba(0,0,0,0.04);
 }
-.form-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
+.form-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
 .field { margin-top: 28rpx; }
 .field.column { display: block; }
 .label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 14rpx; }
-.req { color:#cf1322; }
+.req { color:var(--danger); }
 .control {
   width: 100%; min-height: 80rpx; box-sizing: border-box;
   background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
-  padding: 18rpx 20rpx; font-size: 28rpx; color:var(--text-1);
+  padding: 20rpx 24rpx; font-size: 28rpx; color:var(--text-1);
 }
 .textarea { min-height: 160rpx; line-height: 1.6; }
 .static-control { display: flex; align-items: center; }
@@ -298,7 +304,7 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
 .asset-trigger {
   min-height: 80rpx; box-sizing: border-box;
   background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
-  padding: 18rpx 20rpx;
+  padding: 20rpx 24rpx;
 }
 .asset-value { flex: 1; font-size: 28rpx; color:var(--text-1); line-height: 1.5; }
 .other-input { margin-top: 14rpx; }
@@ -309,8 +315,8 @@ defineExpose({ loadMore: () => recordList.value?.loadMore() })
   background:var(--bg-card); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06);
 }
 .submit {
-  height: 88rpx; border-radius:44rpx; background:#2f54eb; color:#fff;
-  font-size: 30rpx; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  height: 88rpx; border-radius:20rpx; background:var(--primary); color:#fff;
+  font-size: 28rpx; font-weight: 600; display: flex; align-items: center; justify-content: center;
 }
 .submit.disabled { opacity: 0.6; }
 </style>

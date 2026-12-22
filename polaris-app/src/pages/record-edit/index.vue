@@ -4,6 +4,12 @@
     <view v-if="!record" class="state">
       <text>记录已失效，请返回列表重新打开</text>
     </view>
+    <template v-else-if="statusBlocked">
+      <view class="form-card">
+        <view class="form-title">{{ isRevoked ? '重新编辑申请' : '编辑草稿' }}</view>
+        <view class="state-hint">您当前不是试用期员工，不能提交转正申请。如重新入职进入新试用期，可再次发起。</view>
+      </view>
+    </template>
     <template v-else>
       <view class="form-card">
         <view class="form-title">{{ isRevoked ? '重新编辑申请' : '编辑草稿' }}</view>
@@ -49,7 +55,7 @@
       </view>
     </template>
 
-    <view v-if="record" class="form-footer">
+    <view v-if="record && !statusBlocked" class="form-footer">
       <view class="btn-draft" :class="{ disabled: saving || submitting }" @tap="onSaveDraft">
         {{ saving ? '保存中…' : '保存' }}
       </view>
@@ -82,10 +88,25 @@ const saving = ref(false)
 const submitting = ref(false)
 let ctx: FeatureContext | null = null
 
-/** 草稿续提交带原单 id；已撤销单据重新编辑按新单提交（后端草稿校验只认 status=9）。 */
+/**
+ * 转正申请等「仅试用期可发起」的功能：已转正员工即使拿到历史驳回单，也不能编辑重提。
+ * 判据与后端/发起页一致——当前 status===30 才允许。前端拦截改善体验，后端为最终防线。
+ */
+const EMP_STATUS_PROBATION = 30
+/** 档案异步加载完再写入，确保 statusBlocked 能重算（ctx.myProfile 本身非响应式） */
+const profileStatus = ref<number | null | undefined>(undefined)
+const statusBlocked = computed(() => {
+  const def = record.value ? findFeature(record.value.featureCode || '') : undefined
+  if (!def?.probationOnly) return false
+  const status = profileStatus.value
+  if (status === undefined || status === null) return false
+  return status !== EMP_STATUS_PROBATION
+})
+
+/** 编辑时带原单 id：草稿走 draftId（删旧建新），驳回/撤销走 resubmitId（保号重提）。 */
 const resubmitDraftId = computed(() => {
   const r = record.value
-  if (!r || !r.draft) return undefined
+  if (!r) return undefined
   return r.id
 })
 const isRevoked = computed(() => {
@@ -113,6 +134,7 @@ onLoad((options) => {
 async function loadCtx(def: ReturnType<typeof findFeature>) {
   if (!ctx || !def) return
   await loadFeatureContext(def, ctx)
+  profileStatus.value = ctx?.myProfile?.status
   for (const field of localFields.value) {
     const dynamic = ctx.options[field.key]
     if (dynamic && dynamic.length) field.options = dynamic
@@ -170,10 +192,17 @@ function finish(message: string) {
 }
 
 async function onSaveDraft() {
+  if (statusBlocked.value) {
+    uni.showToast({ title: '您当前不是试用期员工，不能提交转正申请', icon: 'none' })
+    return
+  }
   if (saving.value || submitting.value || !record.value) return
   saving.value = true
   try {
-    const ok = await saveDraftFeatureRecord(record.value.featureCode || '', { ...form.value }, contextArgs(), resubmitDraftId.value)
+    // 驳回/撤销单点「保存」时按新草稿落库，不带原单 id（原单已终态，不能续草稿）
+    const ok = await saveDraftFeatureRecord(
+      record.value.featureCode || '', { ...form.value }, contextArgs(), isRevoked.value ? undefined : resubmitDraftId.value,
+    )
     if (!ok) { uni.showToast({ title: '当前功能不支持保存草稿', icon: 'none' }); return }
     finish('草稿已更新')
   } catch (e) {
@@ -182,10 +211,17 @@ async function onSaveDraft() {
 }
 
 async function onSubmit() {
+  if (statusBlocked.value) {
+    uni.showToast({ title: '您当前不是试用期员工，不能提交转正申请', icon: 'none' })
+    return
+  }
   if (!validate() || saving.value || submitting.value || !record.value) return
   submitting.value = true
   try {
-    const ok = await submitFeatureRecord(record.value.featureCode || '', { ...form.value }, contextArgs(), resubmitDraftId.value)
+    // 草稿续提传 draftId；驳回/撤销重提传 resubmitId（后端保号重发审批）
+    const ok = await submitFeatureRecord(
+      record.value.featureCode || '', { ...form.value }, contextArgs(), resubmitDraftId.value, isRevoked.value,
+    )
     if (!ok) { uni.showToast({ title: '当前功能不支持提交', icon: 'none' }); return }
     finish(isRevoked.value ? '已重新提交 · 进入审批' : '提交成功 · 已进入审批')
   } catch (e) {
@@ -205,17 +241,18 @@ onBackPress((options) => handlePageBackPress(options.from))
   min-height: 70vh; text-align: center; padding: 40rpx;
   font-size: 26rpx; color:var(--text-5);
 }
-.form-card { margin: 24rpx; background:var(--bg-card); border-radius:20rpx; padding: 32rpx 28rpx; }
-.form-title { font-size: 30rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
+.state-hint { font-size: 28rpx; color:var(--text-2); line-height: 1.7; padding: 20rpx 0 8rpx; }
+.form-card { margin: 24rpx; background:var(--bg-card); border-radius:var(--radius-card); padding: 28rpx; }
+.form-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 12rpx; }
 .field { margin-top: 28rpx; }
 .label { display: block; font-size: 26rpx; color:var(--text-3); margin-bottom: 14rpx; }
-.req { color:#cf1322; }
+.req { color:var(--danger); }
 .field-row { display: flex; gap: 20rpx; }
 .field-cell { flex: 1; min-width: 0; }
 .control {
   width: 100%; min-height: 80rpx; box-sizing: border-box;
   background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
-  padding: 18rpx 20rpx; font-size: 28rpx; color:var(--text-1);
+  padding: 20rpx 24rpx; font-size: 28rpx; color:var(--text-1);
 }
 .textarea { min-height: 180rpx; line-height: 1.6; }
 .picker-control { display: flex; align-items: center; justify-content: space-between; }
@@ -228,14 +265,14 @@ onBackPress((options) => handlePageBackPress(options.from))
   display: flex; gap: 20rpx;
 }
 .btn-draft {
-  flex: 1; height: 88rpx; border-radius:44rpx;
-  background:var(--bg-card); color:#2f54eb; font-size: 30rpx; font-weight: 600;
-  border:2rpx solid #2f54eb; box-sizing: border-box;
+  flex: 1; height: 88rpx; border-radius:20rpx;
+  background:var(--bg-card); color:var(--primary); font-size: 28rpx; font-weight: 600;
+  border:2rpx solid var(--primary); box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
 }
 .submit {
-  flex: 1; height: 88rpx; border-radius:44rpx;
-  background:#2f54eb; color:#fff; font-size: 30rpx; font-weight: 600;
+  flex: 1; height: 88rpx; border-radius:20rpx;
+  background:var(--primary); color:#fff; font-size: 28rpx; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft.disabled, .submit.disabled { opacity: 0.6; }

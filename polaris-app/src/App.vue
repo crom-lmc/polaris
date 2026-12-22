@@ -8,15 +8,22 @@ import { tryAutoPunch } from '@/services/auto-punch'
 import { initPush, refreshPushBinding } from '@/services/push'
 import { initTheme, applyPageChrome } from '@/services/theme'
 import { initElementAccess } from '@/core/authz/element-access'
-
+import { refreshMessageBadge } from '@/services/tab-badge'
+import { consumeLaunchIntent } from '@/services/notification-actions'
 /** setNavigationBarColor 只对当前页生效：每次路由切换后重新同步导航栏/窗口背景。
- *  App 与 H5 均注册；H5 上这些原生 API 为 no-op，不影响页面内部 CSS 变量方案。 */
+ *  App 与 H5 均注册；H5 上这些原生 API 为 no-op，不影响页面内部 CSS 变量方案。
+ *  注意：这里不再清除双击退出提示条——物理返回键在部分机型上会触发 navigateBack
+ *  拦截器的 complete，导致提示刚显示就被立刻清掉；提示改由 back-exit 内部 2 秒定时器收起。 */
 function installRouteThemeSync() {
   const routes = ['navigateTo', 'redirectTo', 'switchTab', 'navigateBack', 'reLaunch'] as const
   routes.forEach((name) => {
     try {
       ;(uni as unknown as Record<string, (name: string, hooks: Record<string, () => void>) => void>)
-        .addInterceptor?.(name, { complete: () => applyPageChrome() })
+        .addInterceptor?.(name, {
+          complete: () => {
+            applyPageChrome()
+          },
+        })
     } catch { /* 平台不支持拦截器时忽略 */ }
   })
 }
@@ -41,6 +48,8 @@ onLaunch(() => {
   installRouteThemeSync()
   // 系统通知：初始化 uni-push（取 clientId 上报绑定 + 监听通知点击深链）
   initPush()
+  // 通知栏「去审批/稍后处理」按钮冷启动拉起时，读取启动 Intent 跳转
+  setTimeout(() => { consumeLaunchIntent() }, 400)
   const p = plus as unknown as {
     globalEvent?: { addEventListener?: (name: string, cb: (e: { url?: string }) => void) => void }
     runtime?: { arguments?: unknown }
@@ -74,6 +83,8 @@ function requestUnlock() {
 }
 
 onShow(() => {
+  // 通知栏「去审批/稍后处理」按钮在 App 处于后台时点击，补读 Intent 跳转（token 去重防重复）
+  setTimeout(() => { consumeLaunchIntent() }, 400)
   // App 从后台恢复到前台时重新同步当前页导航栏（该 API 仅对当前页生效）
   applyPageChrome()
   // 从后台恢复且已登录时，触发生物锁二次校验
@@ -83,6 +94,8 @@ onShow(() => {
   setTimeout(() => { void tryAutoPunch() }, 1500)
   // 系统通知：登录态就绪后补齐 clientId 绑定（登录前取不到 cid 时在此重试）
   setTimeout(() => { refreshPushBinding() }, 1800)
+  // 进入应用即加载底部消息未读角标（不等用户点进消息中心）
+  void refreshMessageBadge()
 })
 onHide(() => { wasBackground = true })
 // #endif
@@ -109,71 +122,134 @@ onLaunch(() => {
 </script>
 
 <style>
-/* H5（浏览器/HBuilderX 预览）隐藏滚动条：原生 App 从不显示滚动条，
-   浏览器预览时那条竖条会破坏 App 观感。仅隐藏视觉，不影响滚动能力。
-   用条件编译限制在 H5，打包 App 端不需要。 */
-/* #ifdef H5 */
-html, body, uni-page-body, uni-page-wrapper {
-  scrollbar-width: none; /* Firefox */
+/* 全端隐藏滚动条视觉（App / H5）：内容不满一屏时右侧那条竖条会破坏 App 观感。
+   用通配覆盖所有滚动容器（含 uni-app 内部容器与各 scroll-view），仅隐藏视觉，不影响滚动能力。 */
+* {
+  scrollbar-width: none !important; /* Firefox */
 }
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-uni-page-body::-webkit-scrollbar,
-uni-page-wrapper::-webkit-scrollbar {
-  display: none; /* Chrome / Safari / webview */
+*::-webkit-scrollbar {
+  display: none !important; /* Chrome / Safari / Android WebView */
   width: 0 !important;
   height: 0 !important;
 }
-/* #endif */
+
+/* 自定义导航栏已在文档流占位（状态栏 + 44px），内容根容器按「视口 - 导航栏」铺满。
+   否则 .page 的 min-height/height:100vh 与占位叠加，内容再少也超过一屏、默认带滚动条。
+   无导航栏的页面（login / about / doc / splash）在各自组件内覆盖回 100vh。 */
+.page {
+  min-height: calc(100vh - var(--nav-total-height, 64px)) !important;
+}
 
 /* 主题变量：浅色值严格等于改造前的原始色值，确保浅色模式外观不变。
    页面根节点绑定 .theme-dark 后，整棵子树的变量自动切换为暗色值。 */
 page, uni-page-body {
   background:var(--bg-page);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: var(--fs-b1);
+  color: var(--text-1);
 
   /* 自定义导航栏总高 = 状态栏 + 44px 标题栏；供页面内容顶部留白，避免被 fixed 导航栏遮挡 */
   --nav-total-height: calc(var(--status-bar-height, 20px) + 44px);
 
-  /* 背景层 */
+  /* 背景层：与全页面设计稿严格同值 */
   --bg-page: #f5f6f8;
   --bg-card: #ffffff;
-  --bg-soft: #f8f9fb;
-  --bg-fill: #f3f4f6;
+  --bg-soft: #f7f9ff;
+  --bg-fill: #f2f3f5;
   --tint-brand: #eef2ff;
   --tint-warn: #fff7e6;
   --tint-danger: #fff1f0;
-  --tint-success: #e8f7ee;
-  --tint-purple: #f9f0ff;
+  --tint-success: #e8f8f0;
+  --tint-purple: #f3f0ff;
+  --tint-cyan: #e6fffb;
+  --tint-lime: #f6ffed;
+  /* 分类彩色图标/标签前景色（深浅两套配套，避免深色下对比度不足） */
+  --fg-brand: #2f54eb;
+  --fg-purple: #722ed1;
+  --fg-success: #12a06a;
+  --fg-warn: #d48806;
+  --fg-danger: #f53f3f;
+  --fg-cyan: #08979c;
+  --fg-lime: #389e0d;
+  --dot-unread: #f54a45;
   --slot-past: #f0f0f0;
   --slot-past-alt: #dedede;
   --slot-disabled: #bfbfbf;
-  --line-soft: #e5e6eb;
+  --line-soft: #f2f3f5;
 
   /* 文字层 */
-  --text-1: #111827;
-  --text-1b: #1f2937;
-  --text-2: #374151;
-  --text-3: #4b5563;
+  --text-1: #1f2329;
+  --text-1b: #1f2329;
+  --text-2: #4e5969;
+  --text-3: #4e5969;
   --text-4: #6b7280;
   --text-5: #9ca3af;
   --text-6: #c0c4cc;
 
   /* 线条层 */
-  --line: #e5e7eb;
-  --line-brand: #dbe2ff;
+  --line: #eef0f4;
+  --line-brand: #e3eaff;
 
   /* 品牌语义色（社区/论坛等场景统一取用，浅色与深色同值保持品牌识别） */
   --primary: #2f54eb;
   --primary-deep: #1b3fa8;
-  --danger: #f5222d;
-  --success: #13a8a8;
-  --warning: #fa8c16;
-  --card-shadow: 0 4rpx 20rpx rgba(17,24,39,.04);
+  --danger: #f54a45;
+  --success: #12a06a;
+  --warning: #e8860c;
+  --purple: #722ed1;
+  --cyan: #08979c;
+  --card-shadow: 0 4rpx 16rpx rgba(0,0,0,.03);
+
+  /* ---- 设计规范 v1.0（Design Tokens）：与 notification-center-design.html 严格同值 ----
+     字体阶梯（设计稿 px × 2 = rpx）：T1 22 / T2 17 / T3 14 / B1 13 / B2 12 / C1 11 / C2 10 */
+  --fs-t1: 44rpx;   /* 22px 仅大标题 / 展示数字 */
+  --fs-t2: 34rpx;   /* 17px 导航栏标题、资料卡姓名、板块主标题 */
+  --fs-t3: 28rpx;   /* 14px 卡片标题、主按钮 */
+  --fs-b1: 26rpx;   /* 13px 正文、表单值、设置项 */
+  --fs-b2: 24rpx;   /* 12px 摘要、副标题、分组头 */
+  --fs-c1: 22rpx;   /* 11px 时间、角标、状态描述 */
+  --fs-c2: 20rpx;   /* 10px 状态标签、置顶、微标注 */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --lh-title: 1.4;
+  --lh-body: 1.5;
+
+  /* 间距阶梯（4px 基准 / 8px 网格）与关键布局常量 */
+  --sp-1: 8rpx;     /* 4px */
+  --sp-2: 16rpx;    /* 8px */
+  --sp-3: 24rpx;    /* 12px 卡片间距 / 内容块间距 */
+  --sp-4: 32rpx;    /* 16px 按钮左右内边距 */
+  --sp-5: 40rpx;    /* 20px 分组留白 */
+  --sp-6: 48rpx;    /* 24px 空态留白 */
+  --space-page: 28rpx;  /* 14px 页面左右边距（唯一值） */
+  --space-gap: 24rpx;   /* 12px 卡片垂直间距 */
+  --card-pad: 28rpx;    /* 14px 卡片内边距 */
+  --row-pad-y: 28rpx;   /* 14px 列表行上下内边距 */
+  --row-pad-x: 28rpx;   /* 14px 列表行左右内边距 */
+  --btn-pad-x: 32rpx;   /* 16px 标准按钮左右内边距 */
+  --btn-gap: 20rpx;     /* 10px 按钮组间距 */
+  --btn-h-lg: 88rpx;    /* 44px 主按钮 / 底部栏按钮 */
+  --btn-h-md: 72rpx;    /* 36px 卡片内操作 */
+  --btn-h-sm: 60rpx;    /* 30px 小按钮 */
+  --input-h: 76rpx;     /* 38px 输入框 / 搜索框 */
+  --tab-h: 92rpx;       /* 46px 页签栏 */
+  --foot-h: 132rpx;     /* 66px 底部操作栏 */
+  --icon-size: 88rpx;   /* 44px 图标块 */
+  --icon-inner: 42rpx;  /* 21px 图标 */
+
+  /* 圆角阶梯：卡片 14px / 列表卡 12px / 图标块 11px / 按钮 10px / 页签 8px / 标签 6px */
+  --radius-card: 28rpx;
+  --radius-card-sm: 24rpx;
+  --radius-lg: 28rpx;
+  --radius-icon: 22rpx;
+  --radius-btn: 20rpx;
+  --radius-seg: 16rpx;
+  --radius-tag: 12rpx;
 
   /* 自定义导航栏：与 services/theme.ts 的 NAV_BG_* 保持一致 */
-  --nav-bg: #F8F8F8;
-  --nav-fg: #000000;
+  --nav-bg: #ffffff;
+  --nav-fg: #1f2329;
 }
 
 /* App 端底部白边修复：
@@ -202,6 +278,16 @@ uni-page-body .theme-dark {
   --tint-danger: #391c22;
   --tint-success: #16302b;
   --tint-purple: #2c2140;
+  --tint-cyan: #153136;
+  --tint-lime: #1d3320;
+  --fg-brand: #7a95ff;
+  --fg-purple: #b37feb;
+  --fg-success: #3ad29f;
+  --fg-warn: #ffc069;
+  --fg-danger: #ff7875;
+  --fg-cyan: #4ad9d9;
+  --fg-lime: #95de64;
+  --dot-unread: #ff7875;
   --slot-past: #2a2f39;
   --slot-past-alt: #343a46;
   --slot-disabled: #3a404c;
@@ -229,4 +315,128 @@ uni-page-body .theme-dark {
   --nav-bg: #151821;
   --nav-fg: #ffffff;
 }
+
+/* ---- 全 App 统一设计系统基础类（规范 v1.0，新页面必须复用，禁止另起一套字号/边距） ---- */
+/* 卡片：14px 圆角 + 14px 内边距 + 轻投影；左右距屏 14px、卡片间距 12px */
+.ds-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-card);
+  padding: var(--card-pad);
+  box-shadow: var(--card-shadow);
+  box-sizing: border-box;
+}
+.ds-card.sm { border-radius: var(--radius-card-sm); padding: var(--sp-3) var(--card-pad); }
+.ds-group-title {
+  display: block;
+  font-size: var(--fs-b2);
+  font-weight: var(--fw-semibold);
+  color: var(--text-5);
+  line-height: var(--lh-title);
+  padding: var(--card-pad) var(--space-page) var(--sp-2);
+}
+/* 浅底图标块：44×44px / 11px 圆角，配 21×21px 彩色描边图标 */
+.ds-icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: var(--radius-icon);
+  flex: 0 0 var(--icon-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ds-icon-img { width: var(--icon-inner); height: var(--icon-inner); }
+.ds-icon.approve { background: var(--tint-brand); color: var(--fg-brand); }
+.ds-icon.system  { background: var(--tint-purple); color: var(--fg-purple); }
+.ds-icon.result  { background: var(--tint-success); color: var(--fg-success); }
+.ds-icon.remind  { background: var(--tint-warn); color: var(--fg-warn); }
+.ds-icon.holiday { background: var(--tint-danger); color: var(--fg-danger); }
+.ds-icon.dept    { background: var(--tint-cyan); color: var(--fg-cyan); }
+.ds-icon.neutral { background: var(--bg-fill); color: var(--text-3); }
+/* 分类标签：10px / 600 / 6px 圆角 */
+.ds-tag {
+  display: inline-block;
+  font-size: var(--fs-c2);
+  font-weight: var(--fw-semibold);
+  padding: 4rpx 14rpx;
+  border-radius: var(--radius-tag);
+  background: var(--tint-brand);
+  color: var(--fg-brand);
+  line-height: 1.3;
+}
+/* 按钮：大 44px / 中 36px / 小 30px，圆角统一 10px，左右边距 16 / 14 / 12px */
+.ds-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--btn-h-lg);
+  padding: 0 var(--btn-pad-x);
+  border-radius: var(--radius-btn);
+  font-size: var(--fs-t3);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  box-sizing: border-box;
+}
+.ds-btn.md { height: var(--btn-h-md); padding: 0 28rpx; font-size: var(--fs-b1); }
+.ds-btn.sm { height: var(--btn-h-sm); padding: 0 24rpx; font-size: var(--fs-b2); }
+.ds-btn.primary { background: var(--primary); color: #ffffff; }
+.ds-btn.ghost   { background: var(--bg-fill); color: var(--text-2); }
+.ds-btn.soft    { background: var(--tint-brand); color: var(--fg-brand); }
+.ds-btn.outline { background: transparent; color: var(--fg-brand); border: 2rpx solid var(--line-brand); }
+.ds-btn.danger  { background: var(--fg-danger); color: #ffffff; }
+.ds-btn.disabled { opacity: .5; }
+/* 分段选择器：选中态浅蓝底 + 品牌蓝字 */
+.ds-seg {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 0 var(--space-page) var(--sp-3);
+}
+.ds-seg-item {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-t3);
+  font-weight: var(--fw-medium);
+  padding: 14rpx 0;
+  border-radius: var(--radius-seg);
+  color: var(--text-4);
+}
+.ds-seg-item.active {
+  background: var(--tint-brand);
+  color: var(--fg-brand);
+  font-weight: var(--fw-semibold);
+}
+/* 搜索框 / 输入框：38px 高，10px 圆角，左右 12px 内边距 */
+.ds-search {
+  display: flex;
+  align-items: center;
+  height: var(--input-h);
+  background: var(--bg-card);
+  border-radius: var(--radius-btn);
+  padding: 0 24rpx;
+  gap: var(--sp-2);
+  color: var(--text-5);
+  font-size: var(--fs-b1);
+}
+/* 设置 / 列表行 */
+.ds-set-row {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: var(--row-pad-y) var(--row-pad-x);
+  font-size: var(--fs-b1);
+  border-bottom: 2rpx solid var(--line-soft);
+}
+.ds-set-row:last-child { border-bottom: none; }
+/* 空态 */
+.ds-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 96rpx 40rpx;
+  color: var(--text-5);
+  font-size: var(--fs-b1);
+  text-align: center;
+}
+.ds-empty-title { font-size: var(--fs-t3); font-weight: var(--fw-semibold); color: var(--text-1); margin-top: 20rpx; }
+.ds-empty-desc { font-size: var(--fs-b2); color: var(--text-5); margin-top: 8rpx; line-height: var(--lh-body); }
 </style>

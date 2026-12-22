@@ -83,7 +83,7 @@ import { computed, onMounted, ref } from 'vue'
 import { usePagedList, type PageData, type PageParams } from '@/shared/use-paged-list'
 import { fetchInfoRows as fetchDemo, findInfoRow, type InfoRow } from '@/services/demo-features'
 import {
-  fetchInfoRows as fetchApi, fetchOrgTree, fetchPayslipDetail, fetchPayslipYears, type OrgTreeNode,
+  fetchInfoRows as fetchApi, fetchOrgTree, fetchPayslipDetail, type OrgTreeNode,
 } from '@/services/business-api'
 import OrgTreePicker from '@/components/OrgTreePicker.vue'
 import { putInfoDetail } from '@/services/info-store'
@@ -93,7 +93,10 @@ const props = defineProps<{ feature: FeatureDef }>()
 const kind = props.feature.infoKind ?? 'payslip'
 const isPayslip = kind === 'payslip' && !!props.feature.api
 const currentYear = String(new Date().getFullYear())
-const yearOptions = ref<string[]>([currentYear])
+/** 当前年份及之前所有年份均可选择，不按是否有工资条数据截断 */
+const yearOptions = ref<string[]>(
+  Array.from({ length: Number(currentYear) - 1970 + 1 }, (_, i) => String(Number(currentYear) - i)),
+)
 const selectedYear = computed(() => type.value || currentYear)
 const yearIndex = computed(() => Math.max(0, yearOptions.value.indexOf(selectedYear.value)))
 
@@ -147,13 +150,8 @@ function onOrgChange(orgId: string) {
 
 onMounted(() => {
   if (isPayslip) {
-    // 默认查今年，年份选项取后端可见年份；接口异常时至少保留今年
+    // 默认查今年；年份列表覆盖当前年份之前的任意年份，不依赖后端可见年份
     type.value = currentYear
-    fetchPayslipYears().then((years) => {
-      const next = Array.from(new Set([currentYear, ...(years || [])]))
-        .filter((y) => /^\d{4}$/.test(y)).sort((a, b) => b.localeCompare(a))
-      if (next.length) yearOptions.value = next
-    }).catch(() => { /* 年份接口异常时保留今年 */ })
   }
   reload()
   if (kind === 'contacts' && props.feature.api) {
@@ -179,15 +177,15 @@ defineExpose({ loadMore, reload })
 .search {
   flex: 1; min-width: 0;
   display: flex; align-items: center; height: 72rpx;
-  background:var(--bg-page); border-radius:12rpx; padding: 0 20rpx;
+  background:var(--bg-page); border-radius:12rpx; padding: 0 24rpx;
 }
 .year-picker {
   flex: 0 0 auto; height: 72rpx; display: flex; align-items: center;
-  padding: 0 20rpx; background:var(--bg-page); border-radius:12rpx;
+  padding: 0 24rpx; background:var(--bg-page); border-radius:12rpx;
 }
 .year-picker-inner { font-size: 26rpx; color:var(--text-1); white-space: nowrap; }
 .year-caret { margin-left: 8rpx; font-size: 22rpx; color:var(--text-4); }
-.search-icon { font-size: 32rpx; color:var(--text-5); margin-right: 12rpx; }
+.search-icon { font-size: 34rpx; color:var(--text-5); margin-right: 12rpx; }
 .search-input { flex: 1; font-size: 26rpx; color:var(--text-1); }
 .ph { color:var(--text-5); }
 .filters { margin-top: 16rpx; white-space: nowrap; }
@@ -196,11 +194,11 @@ defineExpose({ loadMore, reload })
   padding: 10rpx 26rpx; font-size: 24rpx; color:var(--text-4);
   background:var(--bg-page); border-radius:28rpx;
 }
-.filter.active { color:#fff; background:#2f54eb; }
+.filter.active { color:#fff; background:var(--primary); }
 
 .list { padding: 20rpx 28rpx 0; }
 .item {
-  background:var(--bg-card); border-radius:16rpx; padding: 24rpx 26rpx;
+  background:var(--bg-card); border-radius:20rpx; padding: 24rpx 26rpx;
   margin-bottom: 20rpx; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.03);
 }
 .item-top { display: flex; align-items: center; justify-content: space-between; }
@@ -210,10 +208,10 @@ defineExpose({ loadMore, reload })
   color:#13a8a8; background:var(--tint-success);
 }
 .subtitle { display: block; font-size: 24rpx; color:var(--text-4); margin-top: 10rpx; line-height: 1.5; }
-.contact-line { display: block; font-size: 23rpx; color:var(--text-4); margin-top: 8rpx; }
+.contact-line { display: block; font-size: 24rpx; color:var(--text-4); margin-top: 8rpx; }
 .item-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
 .time { font-size: 22rpx; color:var(--text-5); }
-.detail-tip { font-size: 22rpx; color:#2f54eb; }
+.detail-tip { font-size: 22rpx; color:var(--primary); }
 .list-foot { text-align: center; font-size: 22rpx; color:var(--text-5); padding: 12rpx 0 0; }
 
 .state {
@@ -224,11 +222,11 @@ defineExpose({ loadMore, reload })
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .empty-big {
   width: 112rpx; height: 112rpx; border-radius:28rpx; background:var(--tint-brand);
-  color:#2f54eb; font-size: 44rpx; font-weight: 700;
+  color:var(--primary); font-size: 44rpx; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
 .empty-title { margin-top: 28rpx; font-size: 28rpx; color:var(--text-2); }
 .empty-sub { margin-top: 10rpx; font-size: 24rpx; color:var(--text-5); }
-.error { color:#cf1322; }
+.error { color:var(--danger); }
 .retry { text-decoration: underline; }
 </style>

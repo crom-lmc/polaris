@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad, onPullDownRefresh } from '@dcloudio/uni-app'
 import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -90,6 +90,10 @@ onLoad((options) => {
   void load()
 })
 
+onPullDownRefresh(async () => {
+  try { await load() } finally { uni.stopPullDownRefresh() }
+})
+
 onBackPress((options) => handlePageBackPress(options.from))
 </script>
 
@@ -97,21 +101,21 @@ onBackPress((options) => handlePageBackPress(options.from))
 .page { min-height:100vh; background:var(--bg-page); }
 .fmb-body { padding:16rpx 24rpx 60rpx; }
 .fmb-state { text-align:center; padding:80rpx 0; color:var(--text-3); font-size:26rpx; }
-.fmb-profile { display:flex; align-items:center; gap:20rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:28rpx; box-shadow:var(--card-shadow); }
+.fmb-profile { display:flex; align-items:center; gap:20rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); padding:28rpx; box-shadow:var(--card-shadow); }
 .fmb-avatar { border-radius:50%; overflow:hidden; box-shadow:0 6rpx 16rpx rgba(47,84,235,.25); }
 .fmb-info { flex:1; display:flex; flex-direction:column; gap:8rpx; }
-.fmb-name { font-size:32rpx; font-weight:700; color:var(--text-1); }
-.fmb-level { font-size:21rpx; color:var(--warning); font-weight:600; }
+.fmb-name { font-size:34rpx; font-weight:700; color:var(--text-1); }
+.fmb-level { font-size:22rpx; color:var(--warning); font-weight:600; }
 .fmb-meta { font-size:22rpx; color:var(--text-5); }
 .fmb-follow { display:inline-block; text-align:center; font-size:24rpx; line-height:56rpx; height:56rpx; padding:0 30rpx; border-radius:28rpx; background:var(--primary); color:#fff; font-weight:600; box-shadow:0 4rpx 12rpx rgba(47,84,235,.25); }
 .fmb-follow.on { background:var(--bg-fill); color:var(--text-3); box-shadow:none; }
-.fmb-bio { font-size:25rpx; color:var(--text-2); line-height:1.65; padding:24rpx 28rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:18rpx; margin-top:20rpx; box-shadow:var(--card-shadow); }
+.fmb-bio { font-size:26rpx; color:var(--text-2); line-height:1.65; padding:24rpx 28rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; margin-top:20rpx; box-shadow:var(--card-shadow); }
 .fmb-extra { display:flex; gap:24rpx; font-size:22rpx; color:var(--text-5); padding:18rpx 12rpx; }
 .fmb-head { font-size:28rpx; font-weight:700; color:var(--text-1); margin:28rpx 0 14rpx; padding-left:16rpx; position:relative; }
 .fmb-head::before { content:''; position:absolute; left:0; top:6rpx; bottom:6rpx; width:6rpx; border-radius:3rpx; background:var(--primary); }
-.fmb-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:18rpx; box-shadow:var(--card-shadow); overflow:hidden; }
+.fmb-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; box-shadow:var(--card-shadow); overflow:hidden; }
 .fmb-row { display:flex; flex-direction:column; gap:10rpx; padding:24rpx; border-bottom:1rpx solid var(--line); }
 .fmb-row:last-child { border-bottom:none; }
 .fmb-row-title { font-size:26rpx; color:var(--text-1); font-weight:500; }
-.fmb-row-sub { font-size:21rpx; color:var(--text-5); }
+.fmb-row-sub { font-size:22rpx; color:var(--text-5); }
 </style>

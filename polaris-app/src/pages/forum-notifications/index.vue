@@ -28,7 +28,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { onBackPress, onLoad } from '@dcloudio/uni-app'
+import { onBackPress, onLoad, onPullDownRefresh } from '@dcloudio/uni-app'
 import { handlePageBackPress } from '@/core/back-exit'
 import { themeClass } from '@/services/theme'
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -80,6 +80,9 @@ async function markAll() {
 }
 
 onLoad(() => { void load() })
+onPullDownRefresh(async () => {
+  try { await load() } finally { uni.stopPullDownRefresh() }
+})
 
 onBackPress((options) => handlePageBackPress(options.from))
 </script>
@@ -87,20 +90,20 @@ onBackPress((options) => handlePageBackPress(options.from))
 <style scoped>
 .page { min-height:100vh; background:var(--bg-page); }
 .fn-body { padding:16rpx 24rpx 0; }
-.fn-tabs { display:flex; gap:6rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:18rpx; padding:8rpx; box-shadow:var(--card-shadow); }
-.fn-tabs text { flex:1; text-align:center; font-size:25rpx; color:var(--text-3); padding:14rpx 0; border-radius:14rpx; }
+.fn-tabs { display:flex; gap:6rpx; background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; padding:8rpx; box-shadow:var(--card-shadow); }
+.fn-tabs text { flex:1; text-align:center; font-size:26rpx; color:var(--text-3); padding:14rpx 0; border-radius:20rpx; }
 .fn-tabs text.on { color:#fff; background:var(--primary); font-weight:600; }
 .fn-toolbar { display:flex; justify-content:flex-end; padding:20rpx 4rpx; }
 .fn-mark { font-size:24rpx; color:var(--primary); }
 .fn-state { display:flex; align-items:center; justify-content:center; min-height:calc(100vh - 560rpx); color:var(--text-3); font-size:26rpx; }
-.fn-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:20rpx; box-shadow:var(--card-shadow); overflow:hidden; }
+.fn-list { background:var(--bg-card); border:1rpx solid var(--line); border-radius:var(--radius-card); box-shadow:var(--card-shadow); overflow:hidden; }
 .fn-row { display:flex; align-items:flex-start; gap:18rpx; padding:26rpx 24rpx; border-bottom:1rpx solid var(--line); }
 .fn-row:last-child { border-bottom:none; }
 .fn-row.unread { background:var(--tint-brand); }
 .fn-icon { width:64rpx; height:64rpx; line-height:64rpx; text-align:center; border-radius:50%; background:var(--bg-soft); font-size:34rpx; flex:0 0 auto; }
 .fn-main { flex:1; display:flex; flex-direction:column; gap:8rpx; }
-.fn-title { font-size:27rpx; color:var(--text-1); font-weight:600; }
+.fn-title { font-size:28rpx; color:var(--text-1); font-weight:600; }
 .fn-summary { font-size:24rpx; color:var(--text-2); line-height:1.5; }
-.fn-time { font-size:21rpx; color:var(--text-5); }
+.fn-time { font-size:22rpx; color:var(--text-5); }
 .fn-dot { width:14rpx; height:14rpx; border-radius:50%; background:var(--danger); margin-top:14rpx; flex:0 0 auto; }
 </style>

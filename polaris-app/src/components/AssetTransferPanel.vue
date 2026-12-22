@@ -120,7 +120,8 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, computed } from 'vue'
+import { onMounted, reactive, ref, computed, watch } from 'vue'
+import { emit, EV_PULL_REFRESH_CHANGED } from '@/shared/bus'
 import SearchPickerModal from '@/components/SearchPickerModal.vue'
 import AssetTransferDetailModal from '@/components/AssetTransferDetailModal.vue'
 import {
@@ -144,6 +145,8 @@ const ASSET_FILTERS = [
 ]
 
 const tab = ref<'apply' | 'out' | 'in'>('apply')
+// 发起调拨页签禁用下拉刷新，列表页签可下拉
+watch(tab, (v) => { emit(EV_PULL_REFRESH_CHANGED, v === 'apply' ? '0' : '1') }, { immediate: true })
 const assetKeyword = ref('')
 const assetStatus = ref('IN_USE')
 const assetOptions = ref<AssetCardVO[]>([])
@@ -347,7 +350,7 @@ async function onDetailDone() {
   void searchMyAssets()
 }
 
-defineExpose({ loadMore })
+defineExpose({ loadMore, reload })
 </script>
 
 <style scoped>
@@ -358,14 +361,14 @@ defineExpose({ loadMore })
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
   margin: -20rpx -24rpx 20rpx;
 }
-.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 30rpx; color:var(--text-4); position: relative; }
-.tab.active { color:#2f54eb; font-weight: 600; }
+.tab { flex: 1; text-align: center; line-height: 90rpx; font-size: 28rpx; color:var(--text-4); position: relative; }
+.tab.active { color:var(--primary); font-weight: 600; }
 .tab.active::after {
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;
-  height: 4rpx; border-radius:4rpx; background:#2f54eb;
+  height: 4rpx; border-radius:4rpx; background:var(--primary);
 }
-.notice { background:var(--tint-brand); color:#1d39c4; font-size: 23rpx; line-height: 1.6; padding: 20rpx 24rpx; border-radius:14rpx; margin-bottom: 20rpx; }
-.card { background:var(--bg-card); border-radius:18rpx; padding: 26rpx 28rpx; margin-bottom: 20rpx; box-shadow: 0 4rpx 18rpx rgba(0,0,0,0.03); }
+.notice { background:var(--tint-brand); color:#1d39c4; font-size: 24rpx; line-height: 1.6; padding: 20rpx 24rpx; border-radius:20rpx; margin-bottom: 20rpx; }
+.card { background:var(--bg-card); border-radius:20rpx; padding: 26rpx 28rpx; margin-bottom: 20rpx; box-shadow: 0 4rpx 18rpx rgba(0,0,0,0.03); }
 .card-head { font-size: 28rpx; font-weight: 600; color:var(--text-1); margin-bottom: 18rpx; }
 .ph { color:var(--text-5); }
 .picker-trigger {
@@ -374,7 +377,7 @@ defineExpose({ loadMore })
   background:var(--bg-soft); border:2rpx solid var(--line); border-radius:12rpx;
 }
 .picker-trigger-label { flex: 1; font-size: 26rpx; color:var(--text-1b); line-height: 1.5; }
-.picker-trigger-action { color:#2f54eb; font-size: 25rpx; font-weight: 600; white-space: nowrap; }
+.picker-trigger-action { color:var(--primary); font-size: 26rpx; font-weight: 600; white-space: nowrap; }
 .picked-list { margin-top: 16rpx; }
 .picked-item {
   display: flex; align-items: center; gap: 16rpx;
@@ -390,7 +393,7 @@ defineExpose({ loadMore })
 .input { flex: 1; font-size: 26rpx; color:var(--text-1b); text-align: right; }
 .picker-value { font-size: 26rpx; color:var(--text-1b); }
 .arrow { color:var(--text-5); margin-left: 10rpx; }
-.submit { margin-top: 28rpx; text-align: center; padding: 22rpx; border-radius:36rpx; background:#2f54eb; color:#fff; font-size: 28rpx; font-weight: 600; }
+.submit { margin-top: 28rpx; text-align: center; padding: 22rpx; border-radius:20rpx; background:var(--primary); color:#fff; font-size: 28rpx; font-weight: 600; }
 .submit.disabled { opacity: .6; }
 .hint { font-size: 24rpx; color:var(--text-5); padding: 24rpx 8rpx; line-height: 1.6; }
 .hint.center { text-align: center; }
@@ -400,11 +403,11 @@ defineExpose({ loadMore })
 }
 .hint.small { font-size: 22rpx; }
 .hint.error { color:#ef4444; }
-.record { background:var(--bg-card); border-radius:18rpx; padding: 24rpx 28rpx; margin-bottom: 16rpx; }
+.record { background:var(--bg-card); border-radius:20rpx; padding: 24rpx 28rpx; margin-bottom: 16rpx; }
 .record-top { display: flex; align-items: center; justify-content: space-between; }
 .record-title { font-size: 28rpx; font-weight: 600; color:var(--text-1); }
-.badge { font-size: 22rpx; color:#2f54eb; background:var(--tint-brand); padding: 6rpx 16rpx; border-radius:18rpx; }
+.badge { font-size: 22rpx; color:var(--primary); background:var(--tint-brand); padding: 6rpx 16rpx; border-radius:20rpx; }
 .record-line { margin-top: 12rpx; font-size: 24rpx; color:var(--text-4); line-height: 1.5; }
 .record-actions { margin-top: 18rpx; display: flex; justify-content: flex-end; gap: 28rpx; }
-.record-link { font-size: 25rpx; color:#2f54eb; font-weight: 600; padding: 4rpx 8rpx; }
+.record-link { font-size: 26rpx; color:var(--primary); font-weight: 600; padding: 4rpx 8rpx; }
 </style>

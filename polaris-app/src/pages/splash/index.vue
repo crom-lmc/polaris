@@ -93,7 +93,7 @@ onBackPress((options) => {
   justify-content: center;
   height: 100vh;
   overflow: hidden;
-  background:linear-gradient(135deg, #2f54eb 0%, #1d39c4 55%, #16309e 100%);
+  background:linear-gradient(135deg, var(--primary) 0%, #1d39c4 55%, #16309e 100%);
 }
 .glow { position: absolute; border-radius:50%; pointer-events: none; }
 .glow-a {
@@ -109,7 +109,7 @@ onBackPress((options) => {
   width: 176rpx; height: 176rpx;
   box-shadow: 0 0 0 12rpx rgba(255, 255, 255, 0.08), 0 20rpx 48rpx rgba(0, 0, 0, 0.18);
 }
-.brand-name { margin-top: 44rpx; color:#fff; font-size: 48rpx; font-weight: 600; letter-spacing: 4rpx; }
+.brand-name { margin-top: 44rpx; color:#fff; font-size: 44rpx; font-weight: 600; letter-spacing: 4rpx; }
 .brand-sub { margin-top: 16rpx; color:rgba(255, 255, 255, 0.8); font-size: 26rpx; letter-spacing: 2rpx; }
 .footer {
   position: absolute; bottom: 120rpx;

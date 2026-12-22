@@ -210,30 +210,30 @@ onUnmounted(clearTimers)
   padding: 32rpx 28rpx 28rpx; box-shadow: 0 12rpx 48rpx rgba(0, 0, 0, 0.3);
 }
 .lt-head { display: flex; align-items: center; justify-content: space-between; }
-.lt-title { font-size: 32rpx; font-weight: 700; color:var(--text-1); }
+.lt-title { font-size: 34rpx; font-weight: 700; color:var(--text-1); }
 .lt-close { font-size: 44rpx; line-height: 44rpx; color:var(--text-5); padding: 0 8rpx; }
-.lt-sub { display: block; font-size: 23rpx; color:var(--text-4); margin-top: 10rpx; }
+.lt-sub { display: block; font-size: 24rpx; color:var(--text-4); margin-top: 10rpx; }
 
 .lt-square {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; margin-top: 26rpx;
 }
 .lt-cell {
-  min-height: 150rpx; box-sizing: border-box; border-radius:16rpx;
+  min-height: 150rpx; box-sizing: border-box; border-radius:20rpx;
   background:var(--bg-soft); border:2rpx solid var(--line);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8rpx;
   padding: 10rpx; transition: transform 0.12s, box-shadow 0.12s;
 }
 .lt-cell.active {
-  transform: scale(1.04); box-shadow: 0 0 0 4rpx #2f54eb inset; background:var(--tint-brand);
+  transform: scale(1.04); box-shadow: 0 0 0 4rpx var(--primary) inset; background:var(--tint-brand);
 }
 .lt-cell.center {
   background:var(--primary); border-color:var(--primary);
   border-radius:20rpx;
 }
-.lt-go { font-size: 32rpx; font-weight: 700; color:#fff; }
+.lt-go { font-size: 34rpx; font-weight: 700; color:#fff; }
 .lt-go-cost { font-size: 20rpx; color:rgba(255, 255, 255, 0.85); }
 .lt-prize-name { font-size: 24rpx; font-weight: 600; color:var(--text-1); text-align: center; line-height: 1.3; }
-.lt-prize-pts { font-size: 21rpx; color:var(--warning); }
+.lt-prize-pts { font-size: 22rpx; color:var(--warning); }
 .lt-prize-empty { font-size: 26rpx; color:var(--text-5); }
 
 .lt-wheel-wrap { position: relative; width: 560rpx; max-width: 100%; height: 560rpx; margin: 26rpx auto 0; }
@@ -249,7 +249,7 @@ onUnmounted(clearTimers)
 }
 .lt-wheel-label {
   position: absolute; transform: translate(-50%, -50%); width: 150rpx; text-align: center;
-  font-size: 21rpx; font-weight: 600; color:#fff; text-shadow: 0 1rpx 3rpx rgba(0, 0, 0, 0.55);
+  font-size: 22rpx; font-weight: 600; color:#fff; text-shadow: 0 1rpx 3rpx rgba(0, 0, 0, 0.55);
   line-height: 1.2;
 }
 .lt-hub {
@@ -259,12 +259,12 @@ onUnmounted(clearTimers)
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.2);
 }
 .lt-hub.running { opacity: 0.8; }
-.lt-hub-text { font-size: 32rpx; font-weight: 700; color:var(--primary); }
+.lt-hub-text { font-size: 34rpx; font-weight: 700; color:var(--primary); }
 
-.lt-result { margin-top: 22rpx; font-size: 27rpx; font-weight: 600; color:var(--warning); text-align: center; }
+.lt-result { margin-top: 22rpx; font-size: 28rpx; font-weight: 600; color:var(--warning); text-align: center; }
 .lt-tip { display: block; margin-top: 14rpx; font-size: 22rpx; color:var(--text-5); text-align: center; }
 .lt-close-btn {
   display: block; margin: 24rpx auto 0; text-align: center; font-size: 26rpx; color:var(--text-4);
-  padding: 14rpx 40rpx; border:2rpx solid var(--line); border-radius: 36rpx;
+  padding: 14rpx 40rpx; border:2rpx solid var(--line); border-radius: 20rpx;
 }
 </style>

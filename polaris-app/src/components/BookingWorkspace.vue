@@ -204,6 +204,9 @@ const offBooking = on(EV_BOOKING_CHANGED, () => { void loadSchedule() })
 
 onMounted(() => { void loadAll() })
 onUnmounted(() => { offBooking() })
+
+/** 下拉刷新：重新拉取会议室配置与档期 */
+defineExpose({ reload: loadAll })
 </script>
 
 <style scoped>
@@ -226,13 +229,13 @@ onUnmounted(() => { offBooking() })
   padding: 10rpx 22rpx; font-size: 24rpx; color:var(--text-4);
   background:var(--bg-page); border-radius:28rpx;
 }
-.date-chip.active, .type-chip.active { color:#fff; background:#2f54eb; }
+.date-chip.active, .type-chip.active { color:#fff; background:var(--primary); }
 
 .alert {
   margin: 16rpx 24rpx 0; padding: 16rpx 20rpx; font-size: 22rpx; color:#ad4e00;
   background:var(--tint-warn); border-radius:10rpx;
 }
-.alert.error { color:#cf1322; background:var(--tint-danger); }
+.alert.error { color:var(--danger); background:var(--tint-danger); }
 .retry { text-decoration: underline; }
 
 .list { padding: 20rpx 24rpx 0; }
@@ -244,14 +247,14 @@ onUnmounted(() => { offBooking() })
 .state.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .empty-big {
   width: 112rpx; height: 112rpx; border-radius:28rpx; background:var(--tint-brand);
-  color:#2f54eb; font-size: 44rpx; font-weight: 700;
+  color:var(--primary); font-size: 44rpx; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
 .empty-title { margin-top: 28rpx; font-size: 28rpx; color:var(--text-2); }
 .empty-sub { margin-top: 10rpx; font-size: 24rpx; color:var(--text-5); }
 
 .room-card {
-  background:var(--bg-card); border-radius:16rpx; padding: 24rpx 24rpx 20rpx;
+  background:var(--bg-card); border-radius:20rpx; padding: 24rpx 24rpx 20rpx;
   margin-bottom: 20rpx; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.03);
 }
 .rc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12rpx; }
@@ -260,7 +263,7 @@ onUnmounted(() => { offBooking() })
 .tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius:20rpx; }
 .tag.orange { color:#d46b08; background:var(--tint-warn); }
 .tag.blue { color:#0958d9; background:var(--tint-brand); }
-.rc-link { flex: 0 0 auto; font-size: 22rpx; color:#2f54eb; }
+.rc-link { flex: 0 0 auto; font-size: 22rpx; color:var(--primary); }
 .rc-sub { font-size: 22rpx; color:var(--text-4); margin: 10rpx 0 16rpx; }
 .rc-slots {
   display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 2rpx;
