@@ -2,8 +2,8 @@
     "name" : "北极星",
     "appid" : "__UNI__93A0F87",
     "description" : "Polaris 跨平台移动 App 基础设施",
-    "versionName" : "1.0.5",
-    "versionCode" : "105",
+    "versionName" : "1.0.6",
+    "versionCode" : 106,
     "transformPx" : false,
     /* 5+App特有相关 */
     "app-plus" : {
@@ -84,7 +84,10 @@
                     /* Android 13+ 系统通知栏推送必需；不声明则个推能下发但通知被系统静默拦截 */
                     "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>",
                     "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
-                    "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>"
+                    "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>",
+                    /* 生物锁（指纹/生物识别）必需；Android 9+ 使用 USE_BIOMETRIC，保留 USE_FINGERPRINT 兼容旧机 */
+                    "<uses-permission android:name=\"android.permission.USE_BIOMETRIC\"/>",
+                    "<uses-permission android:name=\"android.permission.USE_FINGERPRINT\"/>"
                 ],
                 /* 自定义 scheme：OAuth 回跳与业务深链 polaris:// */
                 "scheme" : [ "polaris" ]

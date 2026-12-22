@@ -102,7 +102,7 @@
             </view>
             <view class="row-text">
               <text class="row-label">生物锁</text>
-              <text class="row-desc">{{ biometricChecked && !biometricAvailable ? '当前设备不支持生物识别' : '从后台返回时验证指纹或面容' }}</text>
+              <text class="row-desc">{{ biometricDesc }}</text>
             </view>
           </view>
           <view class="switch" :class="{ on: biometricEnabled }"><view class="switch-knob" /></view>
@@ -217,7 +217,7 @@ import {
 import { readCommonApps } from '@/services/home-prefs'
 import { readBiometricEnabled, saveBiometricEnabled } from '@/services/security-prefs'
 import { readAutoPunchEnabled, saveAutoPunchEnabled } from '@/services/auto-punch'
-import { isBiometricAvailable } from '@/core/security/biometrics'
+import { checkBiometricStatus, type BiometricStatus } from '@/core/security/biometrics'
 import { invalidateCache } from '@/core/network/api-client'
 import { iconUri } from '@/services/icons'
 import { elementName, isElementVisible } from '@/core/authz/element-access'
@@ -264,13 +264,18 @@ function openThemePicker() { themePickerVisible.value = true }
 function closeThemePicker() { themePickerVisible.value = false }
 function onPickTheme(value: ThemeMode) { setTheme(value); closeThemePicker() }
 
-/** 生物锁开关：始终显示；仅在设备支持生物认证时可切换，否则提示并不改动开关 */
+/** 生物锁开关：始终显示；仅在设备支持并已录入指纹/面容时可切换，否则提示并不改动开关 */
 const biometricAvailable = ref(false)
 const biometricChecked = ref(false)
+const biometricStatus = ref<BiometricStatus>('unsupported')
 const biometricEnabled = ref(readBiometricEnabled())
+const biometricDesc = computed(() => {
+  if (!biometricChecked.value || biometricStatus.value === 'available') return '从后台返回时拦截至开屏页验证指纹或面容'
+  return biometricStatus.value === 'not-enrolled' ? '请先在系统设置中录入指纹或面容' : '当前设备不支持生物识别'
+})
 function onToggleBiometric() {
   if (biometricChecked.value && !biometricAvailable.value) {
-    showToast('当前设备不支持生物识别')
+    showToast(biometricStatus.value === 'not-enrolled' ? '请先在系统设置中录入指纹或面容' : '当前设备不支持生物识别')
     return
   }
   const next = !biometricEnabled.value
@@ -317,8 +322,9 @@ onShow(() => {
   currentLayout.value = readWorkbenchLayout()
   biometricEnabled.value = readBiometricEnabled()
   autoPunchEnabled.value = readAutoPunchEnabled()
-  void isBiometricAvailable().then((ok) => {
-    biometricAvailable.value = ok
+  void checkBiometricStatus().then((status) => {
+    biometricStatus.value = status
+    biometricAvailable.value = status === 'available'
     biometricChecked.value = true
   })
 })

@@ -2,7 +2,8 @@
 import { onLaunch, onShow, onHide } from '@dcloudio/uni-app'
 import { emit, EV_OAUTH_CALLBACK, EV_DEEPLINK } from '@/shared/bus'
 import { handleDeepLink } from '@/core/deeplink/router'
-import { authenticate } from '@/core/security/biometrics'
+import { isLoggedIn } from '@/auth/auth'
+import { beginUnlockFlow, getUnlockFlowDoneAt, isUnlockFlowActive } from '@/core/security/biometrics'
 import { readBiometricEnabled } from '@/services/security-prefs'
 import { tryAutoPunch } from '@/services/auto-punch'
 import { initPush, refreshPushBinding } from '@/services/push'
@@ -50,8 +51,8 @@ onLaunch(() => {
   installRouteThemeSync()
   // 系统通知：初始化 uni-push（取 clientId 上报绑定 + 监听通知点击深链）
   initPush()
-  // 通知栏「去审批/稍后处理」按钮冷启动拉起时，读取启动 Intent 跳转
-  setTimeout(() => { consumeLaunchIntent() }, 400)
+  // 通知栏「去审批/稍后处理」按钮冷启动拉起时，读取启动 Intent 跳转（生物锁未解锁时延后到开屏页解锁后）
+  setTimeout(() => { runLaunchIntent() }, 400)
   const p = plus as unknown as {
     globalEvent?: { addEventListener?: (name: string, cb: (e: { url?: string }) => void) => void }
     runtime?: { arguments?: unknown }
@@ -69,29 +70,48 @@ onLaunch(() => {
 })
 
 let wasBackground = false
+let lastHideAt = 0
 
-/** 生物锁失败时阻断交互：反复校验直到通过；无硬件/未开启按配置放行。 */
-function requestUnlock() {
-  authenticate('已从后台恢复，请验证身份以继续访问北极星').then((outcome) => {
-    if (outcome === 'passed' || outcome === 'unavailable') return
-    uni.showModal({
-      title: '身份验证未通过',
-      content: '请验证指纹或面容后继续使用北极星',
-      confirmText: '重试验证',
-      showCancel: false,
-      success: () => requestUnlock(),
-    })
-  })
+/** 生物锁未解锁前不消费通知栏跳转 Intent，避免绕过锁屏；解锁后由开屏页补消费。 */
+function runLaunchIntent() {
+  if (isLoggedIn() && readBiometricEnabled()) return
+  consumeLaunchIntent()
+}
+
+/** 生物锁：从后台恢复且「已登录 + 已开启生物锁」时拦截至开屏页解锁；未登录不拦截。 */
+function lockToSplash() {
+  const pages = getCurrentPages() as Array<{ route?: string; options?: Record<string, string> }>
+  const current = pages[pages.length - 1]
+  const route = current?.route || ''
+  // 已经在开屏页不再重复 reLaunch，避免二次拉起认证
+  if (route === 'pages/splash/index') return
+  beginUnlockFlow()
+  const query = Object.entries(current?.options || {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+  const from = route && route !== 'pages/splash/index' && route !== 'pages/login/index'
+    ? `/${route}${query ? `?${query}` : ''}`
+    : '/pages/index/index'
+  uni.reLaunch({ url: `/pages/splash/index?from=${encodeURIComponent(from)}` })
 }
 
 onShow(() => {
-  // 通知栏「去审批/稍后处理」按钮在 App 处于后台时点击，补读 Intent 跳转（token 去重防重复）
-  setTimeout(() => { consumeLaunchIntent() }, 400)
   // App 从后台恢复到前台时重新同步当前页导航栏（该 API 仅对当前页生效）
   applyPageChrome()
-  // 从后台恢复且已登录时，触发生物锁二次校验
-  if (wasBackground && readBiometricEnabled()) requestUnlock()
+  // 解锁流程中/刚解锁时的 onHide/onShow 抖动不视为「从后台恢复」；
+  // 只有「本次退到后台发生在上次解锁完成之后」才拦截，避免刚解锁后马上切后台漏锁
+  const needUnlock = !!(
+    wasBackground
+    && lastHideAt > getUnlockFlowDoneAt()
+    && !isUnlockFlowActive()
+    && readBiometricEnabled()
+    && isLoggedIn()
+  )
   wasBackground = false
+  if (needUnlock) {
+    lockToSplash()
+  } else {
+    // 通知栏「去审批/稍后处理」按钮在 App 处于后台时点击，补读 Intent 跳转（token 去重防重复）
+    setTimeout(() => { runLaunchIntent() }, 400)
+  }
   // 自动打卡：冷启动/从后台恢复时静默检测一次（服务内部判断开关、登录态并节流）
   setTimeout(() => { void tryAutoPunch() }, 1500)
   // 系统通知：登录态就绪后补齐 clientId 绑定（登录前取不到 cid 时在此重试）
@@ -99,7 +119,10 @@ onShow(() => {
   // 进入应用即加载底部消息未读角标（不等用户点进消息中心）
   void refreshMessageBadge()
 })
-onHide(() => { wasBackground = true })
+onHide(() => {
+  wasBackground = true
+  lastHideAt = Date.now()
+})
 // #endif
 
 // #ifndef APP-PLUS

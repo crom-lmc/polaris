@@ -1,6 +1,6 @@
 # polaris-app（北极星移动版 · uni-app + Vue3 + TS）
 
-Polaris 一体化企业平台的移动端，与 `polaris-web/` / `polaris-server/` 平级。一套代码可发布到 **Android / iOS App、H5、小程序**，当前线上版本 **1.0.5 / 105**（包名 `com.laimengchao.polaris`），由配置中心「App 版本」统一分发与强制更新。
+Polaris 一体化企业平台的移动端，与 `polaris-web/` / `polaris-server/` 平级。一套代码可发布到 **Android / iOS App、H5、小程序**，当前线上版本 **1.0.6 / 106**（包名 `com.laimengchao.polaris`），由配置中心「App 版本」统一分发与强制更新。
 
 > 技术选型：uni-app（Vue3 + Vite + TypeScript），App 走 WebView 渲染，**云打包无需本地 Android Studio / SDK / Xcode**。后端接口与 Web 完全共用，不建平行 API；进业务模块前经 `POST /api/auth/oauth/scope-exchange` 静默换票，UI 不出现单点登录/应用切换页。
 >
@@ -113,7 +113,7 @@ src/
   pages/             36 个路由页（启动、登录、消息中心、工作台、我的、审批、业务功能、
                      会议室预定、记录、设置、文档、员工社区全链路）
   App.vue            全局样式令牌、.ds-* 基础类、路由拦截与主题/更新联动
-  manifest.json      App 名称、Android 包名 com.laimengchao.polaris、1.0.5/105、polaris scheme、推送模块
+  manifest.json      App 名称、Android 包名 com.laimengchao.polaris、1.0.6/106、polaris scheme、推送模块
   pages.json         36 个页面路由与窗口配置
 test/                纯逻辑单测（PKCE S256 / 深链 / 配置解析 / 分页过滤搜索 / 主题）
 ```
@@ -135,7 +135,7 @@ H5 调试可用环境变量覆盖后端地址：
 VITE_API_BASE=https://polaris-sso.laimengchao.site VITE_SSO_WEB=... npm run dev:h5
 ```
 
-App 端在 HBuilderX 打开本目录，运行到手机/模拟器；本机 HBuilderX 位于 `F:\HBuilderX\HBuilderX.exe`。打包走「发行 → 原生 App 云打包」，勾选 Geolocation / Camera / Gallery / Maps / Push 模块，**证书必须与线上 1.0.5 保持同一份**（换签名会导致用户无法覆盖安装），本地无需 Android Studio / SDK（包名与 scheme 已配置在 `src/manifest.json`）。打包完成后在配置中心「App 版本」上传 APK 并上线。
+App 端在 HBuilderX 打开本目录，运行到手机/模拟器；本机 HBuilderX 位于 `F:\HBuilderX\HBuilderX.exe`。打包走「发行 → 原生 App 云打包」，勾选 Geolocation / Camera / Gallery / Maps / Push 模块，**证书必须与线上版本保持同一份**（换签名会导致用户无法覆盖安装），本地无需 Android Studio / SDK（包名与 scheme 已配置在 `src/manifest.json`）。打包完成后在配置中心「App 版本」上传 APK 并上线；同时把新 APK 覆盖到线上静态目录 `/opt/polaris/www/sso/download/polaris.apk`，推广页二维码指向 `https://polaris-sso.laimengchao.site/download/polaris.apk`（免登录直下，无需更换二维码）。
 
 ### 真机验证要点
 
