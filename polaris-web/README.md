@@ -198,7 +198,13 @@ server {
 
 ## 四、功能模块
 
-各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **146 张**截图，覆盖 17 个前端应用的主要模块与菜单，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整流程与截图说明见 [资产中心 E2E 报告](../docs/e2e-asset-2026-12-05/README.md)。
+各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **149 张**截图，覆盖 17 个前端应用的主要模块与菜单，以及最近新增的 App 版本管理、审批转签配置、常用审批语页面，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整流程与截图说明见 [资产中心 E2E 报告](../docs/e2e-asset-2026-12-05/README.md)。移动端 App（浅色/深色双主题）16 张代表屏见 [docs/screenshots/app/](../docs/screenshots/app/) 与 [App README](../polaris-app/README.md)。
+
+**最近新增页面预览（配置中心）**
+
+| App 版本管理（三态与上线） | 审批转签配置 | 常用审批语 |
+|:---:|:---:|:---:|
+| ![App 版本管理](../docs/screenshots/147-settings-app-version.png) | ![审批转签配置](../docs/screenshots/148-settings-approval-delegates.png) | ![常用审批语](../docs/screenshots/149-settings-approval-opinions.png) |
 
 | 统一登录 | 北极星钥-工作台 | 北极星宿-组织树 |
 |:---:|:---:|:---:|
@@ -290,7 +296,7 @@ server {
 </details>
 
 <details>
-<summary>④ 北极星典·配置中心 settings-web（10 张）</summary>
+<summary>④ 北极星典·配置中心 settings-web（13 张）</summary>
 
 | 概览 | 字典配置 | 主数据 | 审批模板 |
 |:---:|:---:|:---:|:---:|
@@ -300,9 +306,13 @@ server {
 |:---:|:---:|:---:|:---:|
 | ![业务场景](../docs/screenshots/50-settings-scenes.png) | ![业务点配置](../docs/screenshots/51-settings-bizpoints.png) | ![安全配置](../docs/screenshots/52-settings-security.png) | ![消息配置](../docs/screenshots/53-settings-notices.png) |
 
-| 埋点配置 | 单号配置 |
-|:---:|:---:|
-| ![埋点配置](../docs/screenshots/54-settings-embedpoints.png) | ![单号配置](../docs/screenshots/55-settings-coderules.png) |
+| 埋点配置 | 单号配置 | App 版本管理 | 审批转签配置 |
+|:---:|:---:|:---:|:---:|
+| ![埋点配置](../docs/screenshots/54-settings-embedpoints.png) | ![单号配置](../docs/screenshots/55-settings-coderules.png) | ![App 版本管理](../docs/screenshots/147-settings-app-version.png) | ![审批转签配置](../docs/screenshots/148-settings-approval-delegates.png) |
+
+| 常用审批语 |
+|:---:|
+| ![常用审批语](../docs/screenshots/149-settings-approval-opinions.png) |
 
 </details>
 
@@ -508,15 +518,21 @@ server {
 
 - **首页与组织**：`DashboardView` 指标看板、`OrgView` 组织树、`EmployeeView` 人员管理与档案抽屉。
 - **假勤**：`AttendanceView` 考勤、`LeaveView` 请假、`AnnouncementView` 公告。
-- **员工自助**：`MyRegularizeView` 我的转正、`MyResignView` 我的离职、`CallbackView` 审批回调落地页。
-- **HR 管理**：`RecruitView` 招聘、`ApprovalView` 审批、`EmpChangeApprovalView` 异动审批、`HrLedgerView` 人力台账、`AuditLogView` 审计日志。
+- **员工自助**：`MyRegularizeView` 我的转正、`MyResignView` 我的离职、`CallbackView` 审批回调落地页。转正 / 离职申请支持**草稿保存、删除、驳回重提、撤回与转正资格校验**（仅试用期员工可发起，复职后档案重置为试用期可再次提交）；离职交接人下拉修复为按服务端分页结果数组解析，不再误当数组外层结构处理。
+- **HR 管理**：`RecruitView` 招聘、`ApprovalView` 审批、`EmpChangeApprovalView` 异动审批、`HrLedgerView` 人力台账、`AuditLogView` 审计日志。考勤列表放开至当前月之前任意月份（回溯 1970-01）且入职日期前不判缺卡；工资条年份同样放开回溯。
 - `NoAccessView` 无权限提示。台账支持服务端筛选/分页/图表；数据权限在服务端执行，前端隐藏按钮不替代鉴权。
 
 ### 4.3 北极星典·配置中心
 
 - **基础数据**：`DictView` 字典类型与字典项、`CodeRuleView` 单号规则、`BizDataView` 主数据、`BizPointView`/`EmbedPointView` 业务点位与嵌入点。
-- **审批**：`ApprovalSceneView` 审批场景/模板/流程配置、`ApprovalView` 统一待办已办我发起、`CallbackView` 回调落地页。
+- **审批**：`ApprovalSceneView` 审批场景/模板/流程配置、`ApprovalView` 统一待办已办我发起、`ApprovalDelegateView` 转签配置、`ApprovalOpinionView` 常用审批语、`CallbackView` 回调落地页。**转签配置**按「应用 + 业务类型」维度维护委托人与被委托人、生效时间与备注，优先级「具体类型 > 应用 > 全局」；**常用审批语**分「通过意见 / 驳回意见」，按归属应用与排序生效，Web 与 App 端共用同一套后端配置。
 - **消息与安全**：`NoticeConfigView` 消息配置、`SecurityView` 安全配置（初始密码、复杂度、失败锁定、会话）。
+- **App 版本 `AppVersionView`**（`/app-version`，`settings:appversion:view` 查看 / `settings:appversion:manage` 上传与管理 / `settings:appversion:launch` 上线）：上传 APK 仅落「草稿」并存入统一文件服务，记录版本号、构建号、包名、大小、SHA-256 与更新说明；点「上线」才生效，且全表始终最多一条「已上线」版本，原上线版本自动转「已下线」；支持紧急下线回滚。App 开屏按 `/latest` 检测更新并展示 `/releases` 更新说明；列表列宽对长更新说明做了防撑爆处理，分派规则与空态铺满统一。
+
+| App 版本管理 | 审批转签配置 | 常用审批语 |
+|:---:|:---:|:---:|
+| ![App 版本管理](../docs/screenshots/147-settings-app-version.png) | ![审批转签配置](../docs/screenshots/148-settings-approval-delegates.png) | ![常用审批语](../docs/screenshots/149-settings-approval-opinions.png) |
+
 - `DashboardView` 概览、`NoAccessView` 无权限提示。
 
 **消息配置怎么用**：`/notices`（`notice:view` 查看、`notice:manage` 增删改）按**事件编码**维护规则，左侧「业务模块 → 应用 → 模块」树定位，右侧每行可改标题/内容模板、切 Web 待办（1）/ Web 消息（2）互斥渠道、叠加邮件开关、启停。模板变量写 `{key}`（如 `{bizName}` `{title}` `{bizNo}` `{applicantName}` `{opinion}`），由调用方传入，未传渲染为空；内置规则禁删只能停用；保存立即生效无需重启，但**新增规则必须业务代码按该编码调用 `NoticeApi` 才会发消息**。用户到北极星钥右上角铃铛查看，待办办结由业务侧调 `biz-handled`。详见 [消息配置使用指南](../docs/MESSAGE-CONFIG-GUIDE.md)。
@@ -535,7 +551,7 @@ server {
 
 ### 4.6 北极星空·员工社区
 
-`polaris-forum-web`（端口 5182，18 个页面）：`HomeView` 首页、`BoardView` 板块、`ContentFeedView` 内容流、`ThreadView`/`NewThreadView` 帖子浏览与发布、`DraftsView` 草稿、`FavoritesView` 收藏、`NotificationsView` 通知；`PointsView` 积分、`LevelsView` 等级、`BadgesView` 徽章、`GiftsView` 礼品兑换；`LotteryView` 抽奖（方形九宫格/转盘双形态）；`MemberView`/`ProfileView`/`ProfileEditView` 会员主页与资料；`AboutView` 关于。全员可访问。
+`polaris-forum-web`（端口 5182，18 个页面）：`HomeView` 首页、`BoardView` 板块、`ContentFeedView` 内容流、`ThreadView`/`NewThreadView` 帖子浏览与发布、`DraftsView` 草稿、`FavoritesView` 收藏、`NotificationsView` 通知；`PointsView` 积分、`LevelsView` 等级、`BadgesView` 徽章、`GiftsView` 礼品兑换；`LotteryView` 抽奖（方形九宫格/转盘双形态）；`MemberView`/`ProfileView`/`ProfileEditView` 会员主页与资料；`AboutView` 关于。全员可访问。积分中心新增**经验流水与积分明细**（点赞 / 签到等来源，历史经验回填脚本见 `polaris-server/deploy/seed/gen_forum_experience_log.py`，迁移 `310-forum-experience-log.sql`），并修正 `likedByMe` 判定与重复发帖 409 / 积分不足拦截体验。
 
 ### 4.6.1 北极星核·社区管理
 

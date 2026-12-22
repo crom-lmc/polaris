@@ -1,6 +1,6 @@
 # Polaris 一体化企业平台
 
-前后端一体化仓库。一次 clone 即可拿到完整源码：后端 `polaris-server/`、前端 `polaris-web/`。
+前后端一体化仓库。一次 clone 即可拿到完整源码：后端 `polaris-server/`、前端 `polaris-web/`、移动 App `polaris-app/`。
 
 ## 仓库结构
 
@@ -11,7 +11,10 @@ polaris/
 │   └── README.md        # 后端说明：本地部署、生产部署、模块、环境变量、FAQ
 ├── polaris-web/         # 前端：Vue 3 + TypeScript + Vite，17 个独立应用
 │   └── README.md        # 前端说明：本地部署、生产部署、应用与端口、FAQ
-└── docs/                # 独立使用手册与 E2E 报告：审批、消息配置、埋点、接口平台、文件/附件、审计、资产中心
+├── polaris-app/         # 移动 App：uni-app + Vue 3 + TS，一套代码发布 Android / H5 / 小程序
+│   └── README.md        # App 说明：功能清单、UI 规范、明暗双主题、通知中心、打包与发版
+└── docs/                # 架构图、独立使用手册与 E2E 报告：审批、消息配置、埋点、接口平台、文件/附件、审计、资产中心
+    ├── architecture.png / architecture.svg  # 平台整体架构图（生成脚本 architecture-generate.py）
     ├── APPROVAL-GUIDE.md
     ├── MESSAGE-CONFIG-GUIDE.md
     ├── EMBED-POINT-GUIDE.md
@@ -20,6 +23,12 @@ polaris/
     ├── AUDIT-GUIDE.md
     └── e2e-asset-2026-12-05/  # 资产中心 E2E 报告与截图
 ```
+
+## 系统架构
+
+![Polaris 一体化企业平台架构图](docs/architecture.png)
+
+三端（移动 App / 17 个 Web 应用 / 第三方 OpenAPI）经 Nginx 与 `polaris-sso-gateway` 统一接入，共享 RS256 JWT、单点登录与 RBAC 权限体系；`settings` 与 `file` / `audit` 提供审批、消息、App 版本分发、统一存储与全链路审计底座；17 个业务域后端按域独立库，内部经 OpenFeign + `X-Internal-Token` 协同。矢量源文件与生成脚本见 [architecture.svg](docs/architecture.svg) / [architecture-generate.py](docs/architecture-generate.py)。
 
 ## 在线体验
 
@@ -51,9 +60,35 @@ polaris/
 >
 > **首次使用需由管理员在「配置中心 → 安全配置」中打开「演示模式」开关**（默认关闭）。演示模式关闭时，演示账号无法登录（提示「演示模式未开启，演示账号暂不可登录」）；开启后方可登录。该开关同时控制：关闭演示模式可随时收回演示账号的登录权限。演示账号访问安全配置页时，默认密码等敏感字段一律脱敏显示。
 
+**移动端 App（北极星移动版）**：当前线上版本 **1.0.5 / 105**（包名 `com.laimengchao.polaris`），由配置中心「App 版本」统一分发与强制更新；Android 用户打开 App 检测到新版本后直接用浏览器下载安装。详见 [App README](polaris-app/README.md)。
+
 ## 界面预览
 
-以下截图共 **146 张**，覆盖 17 个前端应用的主要模块与菜单，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整端到端流程与截图说明见 [资产中心 E2E 报告](docs/e2e-asset-2026-12-05/README.md)。
+### 移动端 App（浅色 / 深色双主题）
+
+按已确认的全页面 UI 设计稿（`notification-center-design.html`，41 屏 / 覆盖 `pages.json` 全部 36 个路由）统一视觉规范，支持浅色、深色与跟随系统；16 张代表屏截图见 [docs/screenshots/app/](docs/screenshots/app/)。
+
+| 推送通知栏（去审批/稍后处理） | 消息中心（五页签） | 通知设置 | 工作台 |
+|:---:|:---:|:---:|:---:|
+| ![推送通知栏](docs/screenshots/app/01-push-notification.png) | ![消息中心](docs/screenshots/app/02-message-center.png) | ![通知设置](docs/screenshots/app/03-notice-settings.png) | ![工作台](docs/screenshots/app/04-workbench.png) |
+
+| 业务发起申请 | 转正资格拦截 | 考勤记录 | 员工社区 |
+|:---:|:---:|:---:|:---:|
+| ![发起申请](docs/screenshots/app/05-apply-workspace.png) | ![资格拦截](docs/screenshots/app/06-qualification.png) | ![考勤记录](docs/screenshots/app/07-attendance.png) | ![员工社区](docs/screenshots/app/09-forum.png) |
+
+| 深色·消息中心 | 深色·工作台 | 深色·我的 | 深色·设置 |
+|:---:|:---:|:---:|:---:|
+| ![深色消息中心](docs/screenshots/app/13-message-center-dark.png) | ![深色工作台](docs/screenshots/app/14-workbench-dark.png) | ![深色我的](docs/screenshots/app/15-mine-dark.png) | ![深色设置](docs/screenshots/app/16-settings-dark.png) |
+
+### 17 个 Web 应用
+
+以下截图共 **149 张**，覆盖 17 个前端应用的主要模块与菜单，以及最近新增的 App 版本管理、审批转签配置、常用审批语页面，均来自生产环境（[polaris-sso.laimengchao.site](https://polaris-sso.laimengchao.site/)），原图见 [docs/screenshots/](docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整端到端流程与截图说明见 [资产中心 E2E 报告](docs/e2e-asset-2026-12-05/README.md)。
+
+**新增功能预览（配置中心）**
+
+| App 版本管理（三态与上线） | 审批转签配置 | 常用审批语 |
+|:---:|:---:|:---:|
+| ![App 版本管理](docs/screenshots/147-settings-app-version.png) | ![审批转签配置](docs/screenshots/148-settings-approval-delegates.png) | ![常用审批语](docs/screenshots/149-settings-approval-opinions.png) |
 
 **快速预览**
 
@@ -151,7 +186,7 @@ polaris/
 </details>
 
 <details>
-<summary>④ 北极星典·配置中心 settings-web（10 张）</summary>
+<summary>④ 北极星典·配置中心 settings-web（13 张）</summary>
 
 | 概览 | 字典配置 | 主数据 | 审批模板 |
 |:---:|:---:|:---:|:---:|
@@ -161,9 +196,13 @@ polaris/
 |:---:|:---:|:---:|:---:|
 | ![业务场景](docs/screenshots/50-settings-scenes.png) | ![业务点配置](docs/screenshots/51-settings-bizpoints.png) | ![安全配置](docs/screenshots/52-settings-security.png) | ![消息配置](docs/screenshots/53-settings-notices.png) |
 
-| 埋点配置 | 单号配置 |
-|:---:|:---:|
-| ![埋点配置](docs/screenshots/54-settings-embedpoints.png) | ![单号配置](docs/screenshots/55-settings-coderules.png) |
+| 埋点配置 | 单号配置 | App 版本管理 | 审批转签配置 |
+|:---:|:---:|:---:|:---:|
+| ![埋点配置](docs/screenshots/54-settings-embedpoints.png) | ![单号配置](docs/screenshots/55-settings-coderules.png) | ![App 版本管理](docs/screenshots/147-settings-app-version.png) | ![审批转签配置](docs/screenshots/148-settings-approval-delegates.png) |
+
+| 常用审批语 |
+|:---:|
+| ![常用审批语](docs/screenshots/149-settings-approval-opinions.png) |
 
 </details>
 
@@ -361,6 +400,7 @@ cd polaris
 
 - [后端：从 clone 到启动 / 上线](polaris-server/README.md#一从-clone-到启动本地部署) — JDK 17、Maven 3.9+、MySQL、Redis；建库导 SQL、配密钥与环境变量、按序启动服务；生产 jar 发布与 Docker/Nginx。
 - [前端：从 clone 到启动 / 上线](polaris-web/README.md#一从-clone-到启动本地部署) — Node.js 20、各应用 `npm ci && npm run dev`；生产 `npm run build` 后发布 dist 到 Nginx。
+- [移动 App：功能、UI 规范与云打包](polaris-app/README.md) — uni-app + Vue3 + TS；H5 调试 `npm run dev:h5`，Android 在 HBuilderX 云打包，1.0.5 已上线。
 
 ## 平台能力
 
@@ -385,6 +425,7 @@ cd polaris
 | **北极星卷·知识库** | wiki 9016（独立库 `polaris_wiki`） | `polaris-wiki-web` (5191) | 公开知识 / 授权知识 / 知识沉淀：知识工作台、分类浏览、知识管理与审批、富文本/Markdown 正文、模板与专题专辑、收藏点赞、评论与版本历史、统计报表；按组织数据范围授权，附件走统一文件服务，聚合统计走 SQL 提效 |
 | **北极星驿·服务台** | service 9017 | `polaris-service-web` (5192) | 服务目录与自助提单、工单池/接单处理、分派规则与自动派单（按事项 + 申请人部门命中并按在手工单数分摊）、SLA 与满意度评价、FAQ 知识库（常见/长尾分页）、统一待办；工单全链路留痕、审批回调驱动状态、附件走统一文件服务、统计走 SQL 聚合 |
 | **北极星仓·资产中心** | asset 9018（独立库 `polaris_asset`） | `polaris-asset-web` (5193) | 合同验收转固与一物一卡、入库/领用归还/维修/调拨/盘点/折旧/报废处置、账实核对；审批回调驱动领用与报废状态，凭证、成本中心与预算释放联动财务；见 [资产中心 E2E 报告](docs/e2e-asset-2026-12-05/README.md) |
+| **北极星移动版 · App** | 复用上述全部后端服务，settings 9007 承担版本分发与推送 | `polaris-app`（uni-app，Android / H5 / 小程序） | 36 个路由 / 41 屏全页面按设计规范统一并支持浅色/深色双主题；消息中心五页签与 EHR 公告通知、通知栏「去审批 / 稍后处理」直达；转正离职草稿/删除/驳回重提、考勤与工资条历史回溯、会议室全屏选时预定、员工社区全链路；uni-push 2.0 在线推送、应用内版本检测与浏览器下载更新；见 [App README](polaris-app/README.md) |
 
 多条横向能力贯穿所有业务域：
 
@@ -397,7 +438,39 @@ cd polaris
 
 各模块的完整功能清单见：[后端 README · 五、功能模块](polaris-server/README.md#五功能模块) 与 [前端 README · 四、功能模块](polaris-web/README.md#四功能模块)。
 
-最近新增的能力集中在合同、财务、文件、服务台、资产五个域：
+### 最近新增的能力（移动 App、版本分发、审批协同与人事自助）
+
+- **北极星移动版 App（1.0.5 / 105 已上线）**：`polaris-app/` 基于 uni-app（Vue3 + TS），一套代码覆盖 Android / H5 / 小程序，`pages.json` 共 36 个路由，按全页面 UI 设计稿（`notification-center-design.html`，41 屏）完成全端风格统一，并支持 **浅色 / 深色 / 跟随系统** 双主题。形成设计规范 v1.0：7 级字体阶梯、页面左右 28rpx、卡片间距 24rpx、卡片内边距 28rpx、按钮高 88/72/60rpx、卡片圆角 28rpx，统一胶囊页签、搜索栏吸顶防穿模、深浅色语义令牌；新页面直接复用 `App.vue` 的 `.ds-*` 基础类。详见 [App README · UI 设计规范](polaris-app/README.md#ui-设计规范-v10)。
+
+  | 消息中心（浅色） | 工作台（浅色） | 消息中心（深色） | 设置（深色） |
+  |:---:|:---:|:---:|:---:|
+  | ![消息中心](docs/screenshots/app/02-message-center.png) | ![工作台](docs/screenshots/app/04-workbench.png) | ![深色消息中心](docs/screenshots/app/13-message-center-dark.png) | ![深色设置](docs/screenshots/app/16-settings-dark.png) |
+
+- **通知中心与推送直达**：「待办」升级为消息中心，五个页签「全部 / 待办 / 消息 / 审批 / 通知」，其中「通知」接入 EHR 公告（`GET /api/ehr/announcements`，后端无需改动），支持按分类分色图标、置顶、未读红点、按日期分组（今天/昨天/近几天/更早）、未读角标、全部已读与页面级下拉刷新；审批待办类推送在通知栏带「去审批 / 稍后处理」按钮，通过 `PendingIntent.getActivity` 在进程被杀死后仍可直达审批详情。通知设置支持分类开关与夜间免打扰；设置入口位于「我的 → 设置 → 消息通知设置」。
+
+  | 系统通知栏快捷按钮 | 通知设置（免打扰与分类） | 通知详情 |
+  |:---:|:---:|:---:|
+  | ![通知栏](docs/screenshots/app/01-push-notification.png) | ![通知设置](docs/screenshots/app/03-notice-settings.png) | ![版本说明与文档](docs/screenshots/app/12-version-doc.png) |
+
+- **转正 / 离职与考勤工资条移动化**：转正、离职申请在 App 端支持草稿保存、删除、驳回重提、撤回与转正资格校验（不满足条件显示拦截页），交接人下拉修复为按分页结果数组解析；考勤打卡放开至当前月之前任意月份（回溯 1970-01）且入职日期前不判缺卡，工资条年份同样放开回溯；表单页签自动关闭下拉刷新，避免误触发。
+
+  | 业务发起申请 | 转正资格拦截 | 考勤记录 |
+  |:---:|:---:|:---:|
+  | ![发起申请](docs/screenshots/app/05-apply-workspace.png) | ![资格拦截](docs/screenshots/app/06-qualification.png) | ![考勤记录](docs/screenshots/app/07-attendance.png) |
+
+- **App 版本分发与在线升级**：settings 新增「App 版本」管理页，支持 APK 二进制流式上传、SHA-256 校验、版本三态（草稿 / 已上线 / 已下线）、单一生效版本与一键上线 / 紧急回滚；App 开屏调 `/api/settings/app/version/latest?current=` 检测更新并展示 `/releases` 更新说明，强制更新时弹窗限高，下载改为纯浏览器打开签名链接安装（避免导出 `.bin` 与 FileProvider 安装失败）。详见 [后端 README · 5.4 Settings](polaris-server/README.md#54-settings配置审批与消息中心)。
+
+  ![App 版本管理](docs/screenshots/147-settings-app-version.png)
+
+- **审批转签与常用审批语**：settings 按「应用 + 业务类型」维度配置审批转签规则与常用审批意见（通过意见 / 驳回意见，按归属应用与排序生效），Web 配置中心提供联动页面，App 端同步提供转签配置、常用审批语与选择人员入口。
+
+  | 审批转签配置 | 常用审批语 | App·转签配置 | App·常用审批语 |
+  |:---:|:---:|:---:|:---:|
+  | ![转签配置](docs/screenshots/148-settings-approval-delegates.png) | ![常用审批语](docs/screenshots/149-settings-approval-opinions.png) | ![App 转签配置](docs/screenshots/app/10-delegate-config.png) | ![App 常用审批语](docs/screenshots/app/11-opinion-config.png) |
+
+- **uni-push 2.0 在线推送**：settings 落库通知后异步推送设备，采用透传消息并在 App 前台组装通知栏提醒，配合设备绑定/解绑（`/api/settings/push/bind` 与 `/api/settings/push/unbind`）与推送去重，解决 App 在线时通知栏不弹的问题；系统通知、审批待办与结果通知均已接入。
+
+以下为前一批新增的能力（合同、财务、文件、服务台、资产、知识库）：
 
 - **北极星驿·服务台**（service :9017 / 前端 `polaris-service-web` :5192 / 生产域名 `polaris-service.laimengchao.site`，见 [前端 README · 4.14 北极星驿·服务台](polaris-web/README.md#414-北极星驿服务台)）：面向全员的一站式 IT / 行政 / HR 服务受理平台。员工从服务目录自助提单，坐席在工单池接单处理，管理员维护事项字典与分派规则。分派规则按「事项编码 / 分类前缀 + 申请人部门名称」命中候选人，提交与审批通过后各触发一次自动派单，按「在手工单数升序 → 规则优先级降序 → 姓名升序」择一人并写入待办通知；工单全链路留痕（创建 / 提交 / 派单 / 处理 / 评价），支持发起待确认与回退、富文本图片、SLA 阈值、完结后满意度评价。服务事项由配置中心字典 `service.item` 驱动，改事项只改字典不动代码；FAQ 知识库区分常见 / 长尾问题并做分页，统一待办按真实分页与后端计数统计。所有统计卡片走服务端 SQL 聚合，数据范围按 EHR 组织 `org_code` 隔离。
 
