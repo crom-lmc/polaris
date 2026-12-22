@@ -6,6 +6,7 @@
         <text class="nav-title">{{ title }}</text>
       </view>
     </view>
+    <view class="hero-placeholder" :style="{ height: (statusBarHeight + 44) + 'px' }" />
 
     <scroll-view scroll-y class="content">
       <!-- 版本说明：读 settings 后台已发布版本，倒叙展示 -->
@@ -89,19 +90,25 @@ onBackPress((options) => handlePageBackPress(options.from))
   display: flex; flex-direction: column;
   background:var(--bg-page);
 }
+/* 头部固定吸顶：与 AppNavbar 同结构（fixed 导航栏 + 文档流占位），
+   长文档滚动时标题栏始终可见，内容区滚动不带动头部。 */
 .hero {
-  flex: none;
-  background:var(--primary);
-  color:var(--on-accent);
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 50;
+  background: var(--nav-bg);
+  color: var(--nav-fg);
+  border-bottom: 2rpx solid var(--line);
 }
+.hero-placeholder { flex: none; }
 .nav {
-  position: relative; height: 88rpx;
+  position: relative; height: 44px;
   display: flex; align-items: center; justify-content: center;
 }
-.back { position: absolute; left: 24rpx; font-size: 44rpx; line-height: 52rpx; }
-.nav-title { font-size: 34rpx; font-weight: 500; }
+.back { position: absolute; left: 24rpx; font-size: 44rpx; line-height: 52rpx; color: var(--nav-fg); }
+.nav-title { font-size: 34rpx; font-weight: 600; color: var(--nav-fg); }
 
-.content { flex: 1; box-sizing: border-box; padding: 28rpx; }
+.content { flex: 1; min-height: 0; box-sizing: border-box; padding: 28rpx; background: var(--bg-page); }
 .article {
   background:var(--bg-card); border-radius:var(--radius-card);
   padding: 12rpx 32rpx 40rpx;

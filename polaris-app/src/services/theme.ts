@@ -101,10 +101,27 @@ export function applyTabBar(): void {
   } catch { /* 平台不支持时忽略 */ }
 }
 
+/** 同步文档根节点的主题 class：让 page / uni-page-body 上的 CSS 变量与背景直接跟随当前主题，
+ *  不再依赖原生 setBackgroundColor 的调用时机（路由切换时新 WebView 可能尚未就绪，
+ *  仅靠原生 API 会漏出浅色/白色底色，形成深色模式下的底部与两侧白边）。 */
+function syncDocumentTheme(dark: boolean): void {
+  if (typeof document === 'undefined') return
+  try {
+    const targets = [
+      document.documentElement,
+      document.body,
+      ...Array.from(document.querySelectorAll('uni-page-body, page')),
+    ].filter(Boolean) as Element[]
+    targets.forEach((el) => el.classList.toggle(DARK_CLASS, dark))
+  } catch { /* 非 DOM 环境忽略 */ }
+}
+
 /** 同步窗口背景色：避免页面内容未铺满时露出白色 webview 底色（底部白条）。 */
 export function applyWindowBackground(): void {
+  const dark = isDark.value
+  const bg = dark ? WINDOW_BG_DARK : WINDOW_BG_LIGHT
+  syncDocumentTheme(dark)
   if (typeof uni === 'undefined') return
-  const bg = isDark.value ? WINDOW_BG_DARK : WINDOW_BG_LIGHT
   try {
     // App 端支持 setBackgroundColor；H5/小程序不支持时静默忽略
     ;(uni as unknown as { setBackgroundColor?: (o: { backgroundColor: string }) => void })

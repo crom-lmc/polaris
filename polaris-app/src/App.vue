@@ -22,6 +22,8 @@ function installRouteThemeSync() {
         .addInterceptor?.(name, {
           complete: () => {
             applyPageChrome()
+            // 新页面 WebView / DOM 创建可能晚于拦截器 complete，补一次同步防止深色漏白
+            setTimeout(() => applyPageChrome(), 120)
           },
         })
     } catch { /* 平台不支持拦截器时忽略 */ }
@@ -256,13 +258,14 @@ page, uni-page-body {
   --nav-fg: #1f2329;
 }
 
-/* App 端底部白边修复：
+/* App 端底部/两侧白边修复：
    1) 让每个页面根节点 .page 铺满 webview 可视区，直接盖住底部露出的白色原生底。
       App 的 webview 高度已扣除原生 tabBar，铺满不会多出滚动条。
       H5 的 tabBar 是文档流内的占位，撑满会多出 50px 滚动条，故仅 App 端生效。
-   2) 根容器透明作为兜底：即使个别页面未铺满，也露出已同步为当前主题的原生背景。 */
+   2) page / uni-page-body 显式跟随主题变量（theme.ts 会同步 theme-dark class 到文档根），
+      避免路由切换时原生 webview 背景尚未同步、从底部安全区与两侧滚动条露出白色。 */
 /* #ifdef APP-PLUS */
-page, uni-page-body { background: transparent; }
+page, uni-page-body { background: var(--bg-page); }
 .page { min-height: 100vh; box-sizing: border-box; }
 /* #endif */
 

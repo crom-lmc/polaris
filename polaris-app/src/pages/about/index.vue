@@ -1,7 +1,7 @@
 <template>
   <view class="page" :class="themeClass">
-    <view class="hero" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="nav">
+    <view class="hero" :style="{ paddingTop: (statusBarHeight + 44) + 'px' }">
+      <view class="nav" :style="{ height: (statusBarHeight + 44) + 'px', paddingTop: statusBarHeight + 'px' }">
         <text class="back" @tap="goBack">‹</text>
         <text class="nav-title">关于</text>
       </view>
@@ -138,12 +138,19 @@ onBackPress((options) => {
   background:var(--primary);
   color:var(--on-accent);
 }
+/* 导航栏固定吸顶：滚动关于页/子页入口列表时标题栏始终可见 */
 .nav {
-  position: relative; height: 88rpx;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 50;
+  box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
+  background: var(--nav-bg);
+  color: var(--nav-fg);
+  border-bottom: 2rpx solid var(--line);
 }
-.back { position: absolute; left: 24rpx; font-size: 44rpx; line-height: 52rpx; }
-.nav-title { font-size: 34rpx; font-weight: 500; }
+.back { position: absolute; left: 24rpx; font-size: 44rpx; line-height: 52rpx; color: var(--nav-fg); }
+.nav-title { font-size: 34rpx; font-weight: 500; color: var(--nav-fg); }
 .brand {
   display: flex; flex-direction: column; align-items: center;
   padding: 36rpx 0 92rpx;
