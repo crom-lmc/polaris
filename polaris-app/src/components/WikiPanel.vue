@@ -163,7 +163,7 @@ defineExpose({ loadMore, reload })
 
 <style scoped>
 .page { min-height: 100vh; background:var(--bg-page); padding-bottom: 32rpx; }
-.sticky-head { position: sticky; top: var(--nav-total-height); z-index: 20; background:var(--bg-page); box-shadow: 0 6rpx 16rpx rgba(0,0,0,0.05); }
+.sticky-head { background:var(--bg-page); }
 .hero { background:var(--primary); padding: 36rpx 32rpx 32rpx; color:var(--on-accent); }
 .hero-title { font-size: 44rpx; font-weight: 600; }
 .hero-sub { margin-top: 12rpx; font-size: 24rpx; opacity: 0.86; line-height: 1.5; }

@@ -292,18 +292,14 @@ defineExpose({ loadMore, reload, readAll })
 <style scoped>
 .panel { background:var(--bg-page); }
 .toolbar {
-  position: -webkit-sticky;
-  position: sticky;
-  z-index: 10;
-  background:var(--bg-card);
-  padding: 20rpx 28rpx 8rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+  padding: 24rpx 28rpx 8rpx;
+  background: transparent;
 }
 .search {
   display: flex; align-items: center; height: 72rpx;
-  background:var(--bg-page); border-radius:12rpx; padding: 0 24rpx;
+  background:var(--bg-card); border-radius:20rpx; padding: 0 24rpx; gap: 16rpx;
 }
-.search-icon { font-size: 34rpx; color:var(--text-5); margin-right: 12rpx; }
+.search-icon { font-size: 30rpx; color:var(--text-5); }
 .search-input { flex: 1; font-size: 26rpx; color:var(--text-1); }
 .ph { color:var(--text-5); }
 .list { padding: 12rpx 28rpx 0; }

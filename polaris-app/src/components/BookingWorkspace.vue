@@ -213,8 +213,8 @@ defineExpose({ reload: loadAll })
 .booking-page { min-height: 100vh; background:var(--bg-page); padding-bottom: 28rpx; }
 
 .toolbar {
-  position: sticky; top: var(--nav-total-height); z-index: 10; background:var(--bg-card);
-  padding: 16rpx 24rpx 12rpx; box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
+  padding: 24rpx 28rpx 8rpx;
+  background: transparent;
 }
 .tool-row { display: flex; align-items: center; justify-content: space-between; }
 .city-pick {

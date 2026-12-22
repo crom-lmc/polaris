@@ -401,14 +401,14 @@ defineExpose({ loadMore, reload })
 }
 .tab {
   flex: 1; text-align: center; padding: 10rpx 0; font-size: 28rpx; color:var(--text-4);
-  background:var(--tint-brand); border-radius: 16rpx; white-space: nowrap;
+  background: transparent; border-radius: 16rpx; white-space: nowrap;
 }
 .tab.active { color:var(--primary); background:var(--tint-brand); font-weight: 600; }
 .tab-cnt { font-size: 20rpx; margin-left: 6rpx; opacity: 0.85; }
 
 .filterbar {
-  position: sticky; z-index: 11; display: flex; align-items: center; gap: 12rpx;
-  padding: 12rpx 24rpx; background:var(--bg-card);
+  display: flex; align-items: center; gap: 12rpx;
+  padding: 16rpx 28rpx; background: transparent;
 }
 .fbtn {
   display: flex; align-items: center; gap: 6rpx; padding: 10rpx 16rpx;

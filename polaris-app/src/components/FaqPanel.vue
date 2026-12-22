@@ -146,13 +146,9 @@ defineExpose({ loadMore, reload })
 
 <style scoped>
 .page { min-height: 100vh; background:var(--bg-page); padding-bottom: 32rpx; }
-/* 顶部搜索卡片与分类切换吸顶，列表滚动时始终可见 */
+/* 顶部搜索卡片与分类切换随页面滚动，避免与吸顶导航栏/页签叠层穿模 */
 .sticky-head {
-  position: sticky;
-  top: var(--nav-total-height);
-  z-index: 20;
   background:var(--bg-page);
-  box-shadow: 0 6rpx 16rpx rgba(0,0,0,0.05);
 }
 .hero {
   background:var(--primary);

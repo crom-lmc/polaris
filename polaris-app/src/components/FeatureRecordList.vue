@@ -197,19 +197,15 @@ defineExpose({ loadMore, reload })
 <style scoped>
 .panel { background:var(--bg-page); }
 .toolbar {
-  position: -webkit-sticky;
-  position: sticky;
-  z-index: 10;
-  background:var(--bg-card);
-  padding: 20rpx 28rpx 8rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+  padding: 24rpx 28rpx 8rpx;
+  background: transparent;
 }
 .toolbar.no-filters { padding-bottom: 20rpx; }
 .search {
   display: flex; align-items: center; height: 72rpx;
-  background:var(--bg-page); border-radius:12rpx; padding: 0 24rpx;
+  background:var(--bg-card); border-radius:20rpx; padding: 0 24rpx; gap: 16rpx;
 }
-.search-icon { font-size: 34rpx; color:var(--text-5); margin-right: 12rpx; }
+.search-icon { font-size: 30rpx; color:var(--text-5); }
 .search-input { flex: 1; font-size: 26rpx; color:var(--text-1); }
 .ph { color:var(--text-5); }
 .filters { margin-top: 16rpx; white-space: nowrap; }
@@ -218,7 +214,7 @@ defineExpose({ loadMore, reload })
   padding: 10rpx 26rpx; font-size: 24rpx; color:var(--text-4);
   background:var(--bg-page); border-radius:28rpx;
 }
-.filter.active { color:var(--on-accent); background:var(--primary); }
+.filter.active { color:var(--primary); background:var(--tint-brand); }
 
 .list { padding: 20rpx 28rpx 0; }
 .item {
