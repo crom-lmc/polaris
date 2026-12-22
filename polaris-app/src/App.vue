@@ -150,6 +150,9 @@ page, uni-page-body {
 
   /* 自定义导航栏总高 = 状态栏 + 44px 标题栏；供页面内容顶部留白，避免被 fixed 导航栏遮挡 */
   --nav-total-height: calc(var(--status-bar-height, 20px) + 44px);
+  /* 吸顶页签高度 = 上下 16rpx + 胶囊 60rpx + 2rpx 分隔线；搜索栏紧贴其下，2rpx 压边消除亚像素缝隙 */
+  --tabs-h: 94rpx;
+  --sticky-search-top: calc(var(--nav-total-height) + var(--tabs-h) - 2rpx);
 
   /* 背景层：与全页面设计稿严格同值 */
   --bg-page: #f5f6f8;

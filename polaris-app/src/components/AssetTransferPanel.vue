@@ -357,11 +357,11 @@ defineExpose({ loadMore, reload })
 .page { min-height: 100vh; background:var(--bg-page); padding: 20rpx 24rpx 40rpx; }
 .tabs {
   position: -webkit-sticky; position: sticky; top: var(--nav-total-height); z-index: 20;
-  display: flex; padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
+  display: flex; height: var(--tabs-h); padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
   margin: -20rpx -24rpx 20rpx;
 }
-.tab { flex: 1; text-align: center; padding: 10rpx 0; border-radius: 16rpx; font-weight: 500; font-size: 28rpx; color:var(--text-4); position: relative; }
+.tab { flex: 1; text-align: center; height: 60rpx; border-radius: 16rpx; font-weight: 500; font-size: 28rpx; color:var(--text-4); position: relative; }
 .tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }
 .tab.active::after { display: none;
   content: ''; position: absolute; left: 28%; right: 28%; bottom: -2rpx;

@@ -18,7 +18,7 @@
         <text v-else-if="t.value === 'todo' && noticeBadges.todo" class="tab-badge">{{ noticeBadges.todo }}</text>
       </view>
     </view>
-    <WorkListPanel ref="panel" :kind="current" mark="息" sticky-top="calc(var(--nav-total-height) + 100rpx)" />
+    <WorkListPanel ref="panel" :kind="current" mark="息" sticky-top="var(--sticky-search-top)" />
     <ExitHint />
   </view>
 </template>
@@ -85,7 +85,7 @@ onPullDownRefresh(async () => {
   top: var(--nav-total-height);
   z-index: 20;
   display: flex; align-items: center; gap: 16rpx;
-  box-sizing: border-box; padding: 16rpx 28rpx;
+  box-sizing: border-box; height: var(--tabs-h); padding: 16rpx 28rpx;
   background: var(--bg-card); border-bottom: 2rpx solid var(--line);
 }
 .tab {

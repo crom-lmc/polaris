@@ -10,7 +10,7 @@
     </view>
 
     <!-- 筛选栏：城市 / 状态 / 搜索 / 筛选弹层 -->
-    <view class="filterbar" :style="{ top: 'calc(var(--nav-total-height) + 88rpx)' }">
+    <view class="filterbar" :style="{ top: 'var(--sticky-search-top)' }">
       <picker mode="selector" :range="cityLabels" :value="cityIndex" @change="onCityChange">
         <view class="fbtn">
           <text>{{ cityName || '全部城市' }}</text><text class="caret">▾</text>
@@ -396,19 +396,25 @@ defineExpose({ loadMore, reload })
 <style scoped>
 .page { box-sizing: border-box; min-height: 100vh; background:var(--bg-page); padding-bottom: 40rpx; }
 .tabs {
-  position: sticky; z-index: 12; display: flex; gap: 16rpx; padding: 16rpx 28rpx;
-  background:var(--bg-card); box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
+  position: -webkit-sticky; position: sticky; top: var(--nav-total-height);
+  z-index: 20; display: flex; height: var(--tabs-h); box-sizing: border-box;
+  gap: 16rpx; padding: 16rpx 28rpx;
+  background:var(--bg-card); border-bottom: 2rpx solid var(--line);
 }
 .tab {
-  flex: 1; text-align: center; padding: 10rpx 0; font-size: 28rpx; color:var(--text-4);
+  flex: 1; text-align: center; height: 60rpx; font-size: 28rpx; color:var(--text-4);
   background: transparent; border-radius: 16rpx; white-space: nowrap;
 }
 .tab.active { color:var(--primary); background:var(--tint-brand); font-weight: 600; }
 .tab-cnt { font-size: 20rpx; margin-left: 6rpx; opacity: 0.85; }
 
 .filterbar {
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--sticky-search-top);
+  z-index: 19;
   display: flex; align-items: center; gap: 12rpx;
-  padding: 16rpx 28rpx; background: transparent;
+  padding: 16rpx 28rpx; background:var(--bg-page);
 }
 .fbtn {
   display: flex; align-items: center; gap: 6rpx; padding: 10rpx 16rpx;

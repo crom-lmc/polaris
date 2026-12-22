@@ -152,7 +152,7 @@
       </view>
     </view>
 
-    <FeatureRecordList v-if="tab === 'records'" ref="recordList" :feature="localFeature" sticky-top="calc(var(--nav-total-height) + 92rpx)" />
+    <FeatureRecordList v-if="tab === 'records'" ref="recordList" :feature="localFeature" sticky-top="var(--sticky-search-top)" />
   </view>
 </template>
 
@@ -461,7 +461,7 @@ defineExpose({
   position: sticky;
   top: var(--nav-total-height);
   z-index: 20;
-  display: flex; padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
+  display: flex; height: var(--tabs-h); padding: 16rpx 28rpx; gap: 16rpx; align-items: center; box-sizing: border-box;
   background:var(--bg-card); border-bottom:2rpx solid var(--line);
 }
 /* 拦截态整页不滚动（.page-blocked 设了 overflow:hidden），sticky 的 top 会把页签
@@ -471,7 +471,7 @@ defineExpose({
   top: 0;
 }
 .tab {
-  flex: 1; text-align: center; padding: 10rpx 0; border-radius: 16rpx; font-weight: 500;
+  flex: 1; text-align: center; height: 60rpx; border-radius: 16rpx; font-weight: 500;
   font-size: 28rpx; color:var(--text-4); position: relative;
 }
 .tab.active { background: var(--tint-brand); color: var(--primary); font-weight: 600; }

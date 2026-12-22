@@ -292,8 +292,12 @@ defineExpose({ loadMore, reload, readAll })
 <style scoped>
 .panel { background:var(--bg-page); }
 .toolbar {
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--sticky-search-top);
+  z-index: 19;
   padding: 24rpx 28rpx 8rpx;
-  background: transparent;
+  background:var(--bg-page);
 }
 .search {
   display: flex; align-items: center; height: 72rpx;
