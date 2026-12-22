@@ -2,8 +2,8 @@
     "name" : "北极星",
     "appid" : "__UNI__93A0F87",
     "description" : "Polaris 跨平台移动 App 基础设施",
-    "versionName" : "1.0.6",
-    "versionCode" : "106",
+    "versionName" : "1.0.5",
+    "versionCode" : "105",
     "transformPx" : false,
     /* 5+App特有相关 */
     "app-plus" : {
