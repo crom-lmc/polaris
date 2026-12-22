@@ -198,9 +198,7 @@ server {
 
 ## 四、功能模块
 
-各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **149 张**截图，覆盖 17 个前端应用的主要模块与菜单，以及最近新增的 App 版本管理、审批转签配置、常用审批语页面，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整流程与截图说明见 [资产中心 E2E 报告](../docs/e2e-asset-2026-12-05/README.md)。移动端 App（浅色/深色双主题）16 张代表屏见 [docs/screenshots/app/](../docs/screenshots/app/) 与 [App README](../polaris-app/README.md)。
-
-**最近新增页面预览（配置中心）**
+各应用界面预览（生产实测，白天模式，每个菜单一张）。共 **149 张**截图，覆盖 17 个前端应用的主要模块与菜单，包含 App 版本管理、审批转签配置、常用审批语页面，完整原图见 [docs/screenshots/](../docs/screenshots/)。截图为阶段性基线，合同概览、供应商黑名单等部分页面以功能清单为准，截图后续补齐；资产中心完整流程与截图说明见 [资产中心 E2E 报告](../docs/e2e-asset-2026-12-05/README.md)。移动端 App（浅色/深色双主题）16 张代表屏见 [docs/screenshots/app/](../docs/screenshots/app/) 与 [App README](../polaris-app/README.md)。
 
 | App 版本管理（三态与上线） | 审批转签配置 | 常用审批语 |
 |:---:|:---:|:---:|

@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1328" width="1600" height="1328" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, sans-serif">
-<rect width="1600" height="1328" fill="#f6f8fc"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1348" width="1600" height="1348" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, sans-serif">
+<rect width="1600" height="1348" fill="#f6f8fc"/>
 <rect width="1600" height="118" fill="#ffffff"/>
 <rect y="116" width="1600" height="2" fill="#d7e0f0"/>
 <text x="48" y="56" font-size="30" font-weight="700" fill="#142347">Polaris 一体化企业平台 · 系统架构</text>
-<text x="48" y="90" font-size="14" fill="#5b6884">三端统一接入 · SSO 单点登录与 RBAC · 17 个业务域 · 审批 / 消息 / 文件 / 审计横向贯通</text>
+<text x="48" y="90" font-size="14" fill="#5b6884">三端统一接入 · SSO 单点登录与 RBAC · 按域解耦可持续横向扩展 · 审批 / 消息 / 文件 / 审计横向贯通</text>
 <rect x="1368" y="34" width="184" height="40" rx="20" fill="#edf2ff" stroke="#2f54eb"/>
 <text x="1460" y="60" text-anchor="middle" font-size="14" font-weight="700" fill="#2f54eb">App v1.0.5 / 105</text>
 <circle cx="54" cy="148" r="6" fill="#2f54eb"/>
@@ -12,29 +12,29 @@
 <circle cx="54" cy="352" r="6" fill="#1d2b53"/>
 <text x="72" y="357" font-size="15" font-weight="700" fill="#142347">② 统一接入与网关</text>
 <line x1="225" y1="352" x2="1552" y2="352" stroke="#d7e0f0"/>
-<circle cx="54" cy="514" r="6" fill="#0d9488"/>
-<text x="72" y="519" font-size="15" font-weight="700" fill="#142347">③ 认证与平台底座（共享能力）</text>
-<line x1="315" y1="514" x2="1552" y2="514" stroke="#d7e0f0"/>
-<circle cx="54" cy="696" r="6" fill="#4f46e5"/>
-<text x="72" y="701" font-size="15" font-weight="700" fill="#142347">④ 业务服务层 · 17 个业务域</text>
-<line x1="345" y1="696" x2="1552" y2="696" stroke="#d7e0f0"/>
-<circle cx="54" cy="1084" r="6" fill="#b4690e"/>
-<text x="72" y="1089" font-size="15" font-weight="700" fill="#142347">⑤ 数据与基础设施</text>
-<line x1="225" y1="1084" x2="1552" y2="1084" stroke="#d7e0f0"/>
+<circle cx="54" cy="534" r="6" fill="#0d9488"/>
+<text x="72" y="539" font-size="15" font-weight="700" fill="#142347">③ 认证与平台底座（共享能力）</text>
+<line x1="315" y1="534" x2="1552" y2="534" stroke="#d7e0f0"/>
+<circle cx="54" cy="716" r="6" fill="#4f46e5"/>
+<text x="72" y="721" font-size="15" font-weight="700" fill="#142347">④ 业务服务层 · 可扩展业务域</text>
+<line x1="330" y1="716" x2="1552" y2="716" stroke="#d7e0f0"/>
+<circle cx="54" cy="1104" r="6" fill="#b4690e"/>
+<text x="72" y="1109" font-size="15" font-weight="700" fill="#142347">⑤ 数据与基础设施</text>
+<line x1="225" y1="1104" x2="1552" y2="1104" stroke="#d7e0f0"/>
 <line x1="292" y1="314" x2="292" y2="370" stroke="#9db0d4" stroke-width="2"/>
 <line x1="800" y1="314" x2="800" y2="360" stroke="#9db0d4" stroke-width="2"/>
 <line x1="292" y1="360" x2="800" y2="360" stroke="#9db0d4" stroke-width="2"/>
 <path d="M292 370 L285 359 L299 359 Z" fill="#9db0d4"/>
-<line x1="434" y1="423" x2="476" y2="423" stroke="#1d2b53" stroke-width="2"/>
-<path d="M482 423 L474 418 L474 428 Z" fill="#1d2b53"/>
+<line x1="434" y1="433" x2="476" y2="433" stroke="#1d2b53" stroke-width="2"/>
+<path d="M482 433 L474 428 L474 438 Z" fill="#1d2b53"/>
 <line x1="1308" y1="314" x2="1308" y2="363" stroke="#9db0d4" stroke-width="2"/>
 <path d="M1308 370 L1301 359 L1315 359 Z" fill="#9db0d4"/>
-<line x1="800" y1="476" x2="800" y2="525" stroke="#9db0d4" stroke-width="2"/>
-<path d="M800 532 L793 521 L807 521 Z" fill="#9db0d4"/>
-<line x1="800" y1="658" x2="800" y2="707" stroke="#9db0d4" stroke-width="2"/>
-<path d="M800 714 L793 703 L807 703 Z" fill="#9db0d4"/>
-<line x1="800" y1="1046" x2="800" y2="1095" stroke="#9db0d4" stroke-width="2"/>
-<path d="M800 1102 L793 1091 L807 1091 Z" fill="#9db0d4"/>
+<line x1="800" y1="496" x2="800" y2="545" stroke="#9db0d4" stroke-width="2"/>
+<path d="M800 552 L793 541 L807 541 Z" fill="#9db0d4"/>
+<line x1="800" y1="678" x2="800" y2="727" stroke="#9db0d4" stroke-width="2"/>
+<path d="M800 734 L793 723 L807 723 Z" fill="#9db0d4"/>
+<line x1="800" y1="1066" x2="800" y2="1115" stroke="#9db0d4" stroke-width="2"/>
+<path d="M800 1122 L793 1111 L807 1111 Z" fill="#9db0d4"/>
 <rect x="48" y="166" width="488" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
 <rect x="49.5" y="167.5" width="5" height="145" rx="2" fill="#2f54eb"/>
 <rect x="64" y="180" width="26" height="26" rx="7" fill="#edf2ff"/>
@@ -65,221 +65,221 @@
 <text x="1082" y="255" font-size="12.5" fill="#5b6884">接口级授权 · 限流防重放 · 调用日志审计</text>
 <text x="1082" y="275" font-size="12.5" fill="#5b6884">出站渠道凭证托管（邮件等）</text>
 <text x="1082" y="295" font-size="12.5" fill="#5b6884">统一经开放平台暴露，不经业务库直连</text>
-<rect x="48" y="370" width="386" height="106" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="49.5" y="371.5" width="5" height="103" rx="2" fill="#1d2b53"/>
+<rect x="48" y="370" width="386" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="49.5" y="371.5" width="5" height="123" rx="2" fill="#1d2b53"/>
 <rect x="64" y="384" width="26" height="26" rx="7" fill="#e8edf9"/>
 <rect x="71" y="391" width="12" height="12" rx="3" fill="#1d2b53"/>
-<text x="100" y="405" font-size="15" font-weight="700" fill="#1b2745">Nginx / 生产域名</text>
+<text x="100" y="405" font-size="16" font-weight="700" fill="#1b2745">Nginx / 生产域名</text>
 <line x1="64" y1="418" x2="418" y2="418" stroke="#d7e0f0"/>
-<text x="66" y="439" font-size="11.5" fill="#5b6884">*.laimengchao.site · HTTPS 统一入口</text>
-<text x="66" y="457" font-size="11.5" fill="#5b6884">前端 dist 静态资源发布</text>
-<text x="66" y="475" font-size="11.5" fill="#5b6884">/api 反向代理 → Gateway</text>
-<rect x="482" y="370" width="740" height="106" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="483.5" y="371.5" width="5" height="103" rx="2" fill="#1d2b53"/>
+<text x="66" y="439" font-size="12.5" fill="#5b6884">*.laimengchao.site · HTTPS 统一入口</text>
+<text x="66" y="459" font-size="12.5" fill="#5b6884">前端 dist 静态资源发布</text>
+<text x="66" y="479" font-size="12.5" fill="#5b6884">/api 反向代理 → Gateway</text>
+<rect x="482" y="370" width="740" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="483.5" y="371.5" width="5" height="123" rx="2" fill="#1d2b53"/>
 <rect x="498" y="384" width="26" height="26" rx="7" fill="#e8edf9"/>
 <rect x="505" y="391" width="12" height="12" rx="3" fill="#1d2b53"/>
-<text x="534" y="405" font-size="15" font-weight="700" fill="#1b2745">polaris-sso-gateway  :9080</text>
+<text x="534" y="405" font-size="16" font-weight="700" fill="#1b2745">polaris-sso-gateway  :9080</text>
 <line x1="498" y1="418" x2="1206" y2="418" stroke="#d7e0f0"/>
-<text x="500" y="439" font-size="11.5" fill="#5b6884">RS256 验签 · 令牌吊销检查 · 动态路由 · 注入可信用户头</text>
-<text x="500" y="457" font-size="11.5" fill="#5b6884">审计事件异步上报 · 权限拦截前置</text>
-<text x="500" y="475" font-size="11.5" fill="#5b6884">App 先经 /api/auth/oauth/scope-exchange 静默换票</text>
-<rect x="1270" y="370" width="282" height="106" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="1271.5" y="371.5" width="5" height="103" rx="2" fill="#1d2b53"/>
+<text x="500" y="439" font-size="12.5" fill="#5b6884">RS256 验签 · 令牌吊销检查 · 动态路由 · 注入可信用户头</text>
+<text x="500" y="459" font-size="12.5" fill="#5b6884">审计事件异步上报 · 权限拦截前置</text>
+<text x="500" y="479" font-size="12.5" fill="#5b6884">App 先经 /api/auth/oauth/scope-exchange 静默换票</text>
+<rect x="1270" y="370" width="282" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="1271.5" y="371.5" width="5" height="123" rx="2" fill="#1d2b53"/>
 <rect x="1286" y="384" width="26" height="26" rx="7" fill="#e8edf9"/>
 <rect x="1293" y="391" width="12" height="12" rx="3" fill="#1d2b53"/>
-<text x="1322" y="405" font-size="15" font-weight="700" fill="#1b2745">第三方系统接入</text>
+<text x="1322" y="405" font-size="16" font-weight="700" fill="#1b2745">第三方系统接入</text>
 <line x1="1286" y1="418" x2="1536" y2="418" stroke="#d7e0f0"/>
-<text x="1288" y="439" font-size="11.5" fill="#5b6884">appCode + appSecret 换取令牌</text>
-<text x="1288" y="457" font-size="11.5" fill="#5b6884">经 openapi :9010 接口级授权</text>
-<text x="1288" y="475" font-size="11.5" fill="#5b6884">限流防重放 · 调用日志审计</text>
-<rect x="48" y="532" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="49.5" y="533.5" width="5" height="123" rx="2" fill="#0d9488"/>
-<rect x="64" y="546" width="26" height="26" rx="7" fill="#e7f6f4"/>
-<rect x="71" y="553" width="12" height="12" rx="3" fill="#0d9488"/>
-<text x="100" y="567" font-size="16" font-weight="700" fill="#1b2745">sso-auth  :9001</text>
-<line x1="64" y1="580" x2="390" y2="580" stroke="#d7e0f0"/>
-<text x="66" y="601" font-size="12.5" fill="#5b6884">账号密码 / 邮箱验证码登录</text>
-<text x="66" y="621" font-size="12.5" fill="#5b6884">RS256 access / refresh 令牌签发</text>
-<text x="66" y="641" font-size="12.5" fill="#5b6884">刷新、吊销与一次性 ticket</text>
-<rect x="430" y="532" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="431.5" y="533.5" width="5" height="123" rx="2" fill="#0d9488"/>
-<rect x="446" y="546" width="26" height="26" rx="7" fill="#e7f6f4"/>
-<rect x="453" y="553" width="12" height="12" rx="3" fill="#0d9488"/>
-<text x="482" y="567" font-size="16" font-weight="700" fill="#1b2745">sso-account  :9002</text>
-<line x1="446" y1="580" x2="772" y2="580" stroke="#d7e0f0"/>
-<text x="448" y="601" font-size="12.5" fill="#5b6884">账号 / 角色 / 权限码体系</text>
-<text x="448" y="621" font-size="12.5" fill="#5b6884">应用登记与授权 · 组织树</text>
-<text x="448" y="641" font-size="12.5" fill="#5b6884">组织数据范围（org_code）隔离</text>
-<rect x="812" y="532" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="813.5" y="533.5" width="5" height="123" rx="2" fill="#0d9488"/>
-<rect x="828" y="546" width="26" height="26" rx="7" fill="#e7f6f4"/>
-<rect x="835" y="553" width="12" height="12" rx="3" fill="#0d9488"/>
-<text x="864" y="567" font-size="16" font-weight="700" fill="#1b2745">settings  :9007</text>
-<line x1="828" y1="580" x2="1154" y2="580" stroke="#d7e0f0"/>
-<text x="830" y="601" font-size="12.5" fill="#5b6884">字典·单号·审批流程·消息与埋点配置</text>
-<text x="830" y="621" font-size="12.5" fill="#5b6884">统一待办 / 已办 · App 版本三态分发</text>
-<text x="830" y="641" font-size="12.5" fill="#5b6884">uni-push 设备绑定与在线推送</text>
-<rect x="1194" y="532" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="1195.5" y="533.5" width="5" height="123" rx="2" fill="#0d9488"/>
-<rect x="1210" y="546" width="26" height="26" rx="7" fill="#e7f6f4"/>
-<rect x="1217" y="553" width="12" height="12" rx="3" fill="#0d9488"/>
-<text x="1246" y="567" font-size="16" font-weight="700" fill="#1b2745">file :9011  /  audit :9012</text>
-<line x1="1210" y1="580" x2="1536" y2="580" stroke="#d7e0f0"/>
-<text x="1212" y="601" font-size="12.5" fill="#5b6884">统一文件服务：签名 URL · 水印 · 下载留痕</text>
-<text x="1212" y="621" font-size="12.5" fill="#5b6884">统一审计中心：全量审计事件与系统日志</text>
-<text x="1212" y="641" font-size="12.5" fill="#5b6884">网关异步兜底上报，独立库不受业务分库影响</text>
-<rect x="48" y="714" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="49.5" y="715.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="64" y="728" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="71" y="735" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="100" y="749" font-size="16" font-weight="700" fill="#1b2745">ehr  :9006</text>
-<line x1="64" y1="762" x2="269" y2="762" stroke="#d7e0f0"/>
-<text x="66" y="783" font-size="12.5" fill="#5b6884">北极星宿·人事中心</text>
-<text x="66" y="803" font-size="12.5" fill="#5b6884">组织 / 档案 / 考勤假勤</text>
-<text x="66" y="823" font-size="12.5" fill="#5b6884">转正离职 / 审批 / 公告</text>
-<rect x="301" y="714" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="302.5" y="715.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="317" y="728" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="324" y="735" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="353" y="749" font-size="16" font-weight="700" fill="#1b2745">cms  :9004</text>
-<line x1="317" y1="762" x2="522" y2="762" stroke="#d7e0f0"/>
-<text x="319" y="783" font-size="12.5" fill="#5b6884">北极星源·内容管理</text>
-<text x="319" y="803" font-size="12.5" fill="#5b6884">文章草稿 / 审批发布</text>
-<text x="319" y="823" font-size="12.5" fill="#5b6884">栏目 / 媒体 / 推荐位</text>
-<rect x="554" y="714" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="555.5" y="715.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="570" y="728" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="577" y="735" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="606" y="749" font-size="16" font-weight="700" fill="#1b2745">portal  :9005</text>
-<line x1="570" y1="762" x2="775" y2="762" stroke="#d7e0f0"/>
-<text x="572" y="783" font-size="12.5" fill="#5b6884">北极星门·员工门户</text>
-<text x="572" y="803" font-size="12.5" fill="#5b6884">聚合公开内容</text>
-<text x="572" y="823" font-size="12.5" fill="#5b6884">统一待办 / 招聘展示</text>
-<rect x="807" y="714" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="808.5" y="715.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="823" y="728" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="830" y="735" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="859" y="749" font-size="16" font-weight="700" fill="#1b2745">job  :9008</text>
-<line x1="823" y1="762" x2="1028" y2="762" stroke="#d7e0f0"/>
-<text x="825" y="783" font-size="12.5" fill="#5b6884">北极星轨·调度中心</text>
-<text x="825" y="803" font-size="12.5" fill="#5b6884">任务定义 / Cron</text>
-<text x="825" y="823" font-size="12.5" fill="#5b6884">执行器 / 日志与报警</text>
-<rect x="1060" y="714" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="1061.5" y="715.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="1076" y="728" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="1083" y="735" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="1112" y="749" font-size="16" font-weight="700" fill="#1b2745">forum  :9009</text>
-<line x1="1076" y1="762" x2="1281" y2="762" stroke="#d7e0f0"/>
-<text x="1078" y="783" font-size="12.5" fill="#5b6884">北极星空·员工社区</text>
-<text x="1078" y="803" font-size="12.5" fill="#5b6884">帖子 / 积分等级徽章</text>
-<text x="1078" y="823" font-size="12.5" fill="#5b6884">抽奖 / 社区管理后台</text>
-<rect x="1313" y="714" width="239" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="1314.5" y="715.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="1329" y="728" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="1336" y="735" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="1365" y="749" font-size="16" font-weight="700" fill="#1b2745">openapi  :9010</text>
-<line x1="1329" y1="762" x2="1536" y2="762" stroke="#d7e0f0"/>
-<text x="1331" y="783" font-size="12.5" fill="#5b6884">北极星桥·接口中心</text>
-<text x="1331" y="803" font-size="12.5" fill="#5b6884">换票 / 授权 / 限流</text>
-<text x="1331" y="823" font-size="12.5" fill="#5b6884">调用日志 / 出站渠道</text>
-<rect x="48" y="854" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="49.5" y="855.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="64" y="868" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="71" y="875" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="100" y="889" font-size="16" font-weight="700" fill="#1b2745">meeting  :9013</text>
-<line x1="64" y1="902" x2="269" y2="902" stroke="#d7e0f0"/>
-<text x="66" y="923" font-size="12.5" fill="#5b6884">北极星会·会议管理</text>
-<text x="66" y="943" font-size="12.5" fill="#5b6884">会议室台账 / 24h 选时</text>
-<text x="66" y="963" font-size="12.5" fill="#5b6884">冲突检测 / 签到释放</text>
-<rect x="301" y="854" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="302.5" y="855.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="317" y="868" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="324" y="875" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="353" y="889" font-size="16" font-weight="700" fill="#1b2745">finance  :9014</text>
-<line x1="317" y1="902" x2="522" y2="902" stroke="#d7e0f0"/>
-<text x="319" y="923" font-size="12.5" fill="#5b6884">北极星账·财务中心</text>
-<text x="319" y="943" font-size="12.5" fill="#5b6884">预算 / 报销 / 凭证过账</text>
-<text x="319" y="963" font-size="12.5" fill="#5b6884">应收应付 / 财务报表</text>
-<rect x="554" y="854" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="555.5" y="855.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="570" y="868" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="577" y="875" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="606" y="889" font-size="16" font-weight="700" fill="#1b2745">contract  :9015</text>
-<line x1="570" y1="902" x2="775" y2="902" stroke="#d7e0f0"/>
-<text x="572" y="923" font-size="12.5" fill="#5b6884">北极星契·合同平台</text>
-<text x="572" y="943" font-size="12.5" fill="#5b6884">采购计划 / 合同台账</text>
-<text x="572" y="963" font-size="12.5" fill="#5b6884">验收 / 收付款 / 黑名单</text>
-<rect x="807" y="854" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="808.5" y="855.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="823" y="868" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="830" y="875" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="859" y="889" font-size="16" font-weight="700" fill="#1b2745">wiki  :9016</text>
-<line x1="823" y1="902" x2="1028" y2="902" stroke="#d7e0f0"/>
-<text x="825" y="923" font-size="12.5" fill="#5b6884">北极星卷·知识库</text>
-<text x="825" y="943" font-size="12.5" fill="#5b6884">分类 / 授权 / 模板专辑</text>
-<text x="825" y="963" font-size="12.5" fill="#5b6884">富文本 / 评论 / 版本历史</text>
-<rect x="1060" y="854" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="1061.5" y="855.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="1076" y="868" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="1083" y="875" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="1112" y="889" font-size="16" font-weight="700" fill="#1b2745">service  :9017</text>
-<line x1="1076" y1="902" x2="1281" y2="902" stroke="#d7e0f0"/>
-<text x="1078" y="923" font-size="12.5" fill="#5b6884">北极星驿·服务台</text>
-<text x="1078" y="943" font-size="12.5" fill="#5b6884">服务目录 / 工单池</text>
-<text x="1078" y="963" font-size="12.5" fill="#5b6884">自动派单 / SLA / FAQ</text>
-<rect x="1313" y="854" width="239" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="1314.5" y="855.5" width="5" height="123" rx="2" fill="#4f46e5"/>
-<rect x="1329" y="868" width="26" height="26" rx="7" fill="#eeecff"/>
-<rect x="1336" y="875" width="12" height="12" rx="3" fill="#4f46e5"/>
-<text x="1365" y="889" font-size="16" font-weight="700" fill="#1b2745">asset  :9018</text>
-<line x1="1329" y1="902" x2="1536" y2="902" stroke="#d7e0f0"/>
-<text x="1331" y="923" font-size="12.5" fill="#5b6884">北极星仓·资产中心</text>
-<text x="1331" y="943" font-size="12.5" fill="#5b6884">一物一卡 / 领用调拨</text>
-<text x="1331" y="963" font-size="12.5" fill="#5b6884">盘点 / 折旧 / 报废</text>
-<rect x="48" y="1102" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="49.5" y="1103.5" width="5" height="145" rx="2" fill="#b4690e"/>
-<rect x="64" y="1116" width="26" height="26" rx="7" fill="#fdf3e5"/>
-<rect x="71" y="1123" width="12" height="12" rx="3" fill="#b4690e"/>
-<text x="100" y="1137" font-size="16" font-weight="700" fill="#1b2745">MySQL 5.7+ · 按域独立库</text>
-<line x1="64" y1="1150" x2="390" y2="1150" stroke="#d7e0f0"/>
-<text x="66" y="1171" font-size="12.5" fill="#5b6884">sso_ms / ehr / settings / cms / job / forum</text>
-<text x="66" y="1191" font-size="12.5" fill="#5b6884">polaris_openapi / polaris_file / polaris_audit</text>
-<text x="66" y="1211" font-size="12.5" fill="#5b6884">polaris_meetingroom / polaris_finance /</text>
-<text x="66" y="1231" font-size="12.5" fill="#5b6884">polaris_contract / polaris_wiki / polaris_asset</text>
-<rect x="430" y="1102" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="431.5" y="1103.5" width="5" height="145" rx="2" fill="#b4690e"/>
-<rect x="446" y="1116" width="26" height="26" rx="7" fill="#fdf3e5"/>
-<rect x="453" y="1123" width="12" height="12" rx="3" fill="#b4690e"/>
-<text x="482" y="1137" font-size="16" font-weight="700" fill="#1b2745">Redis</text>
-<line x1="446" y1="1150" x2="772" y2="1150" stroke="#d7e0f0"/>
-<text x="448" y="1171" font-size="12.5" fill="#5b6884">RS256 令牌吊销名单与会话校验</text>
-<text x="448" y="1191" font-size="12.5" fill="#5b6884">业务热点缓存 · 分布式锁</text>
-<text x="448" y="1211" font-size="12.5" fill="#5b6884">开放平台限流与防重放计数</text>
-<text x="448" y="1231" font-size="12.5" fill="#5b6884">支撑网关与业务服务高频读取</text>
-<rect x="812" y="1102" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="813.5" y="1103.5" width="5" height="145" rx="2" fill="#b4690e"/>
-<rect x="828" y="1116" width="26" height="26" rx="7" fill="#fdf3e5"/>
-<rect x="835" y="1123" width="12" height="12" rx="3" fill="#b4690e"/>
-<text x="864" y="1137" font-size="16" font-weight="700" fill="#1b2745">Nacos（可选，默认关闭）</text>
-<line x1="828" y1="1150" x2="1154" y2="1150" stroke="#d7e0f0"/>
-<text x="830" y="1171" font-size="12.5" fill="#5b6884">配置集分 local / prod 命名空间</text>
-<text x="830" y="1191" font-size="12.5" fill="#5b6884">ENC(...) AES-256-GCM 密文注入</text>
-<text x="830" y="1211" font-size="12.5" fill="#5b6884">私钥、内部令牌、口令仅环境变量或密钥文件</text>
-<text x="830" y="1231" font-size="12.5" fill="#5b6884">服务发现与配置热更新按需启用</text>
-<rect x="1194" y="1102" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
-<rect x="1195.5" y="1103.5" width="5" height="145" rx="2" fill="#b4690e"/>
-<rect x="1210" y="1116" width="26" height="26" rx="7" fill="#fdf3e5"/>
-<rect x="1217" y="1123" width="12" height="12" rx="3" fill="#b4690e"/>
-<text x="1246" y="1137" font-size="16" font-weight="700" fill="#1b2745">uni-push 2.0（个推）</text>
-<line x1="1210" y1="1150" x2="1536" y2="1150" stroke="#d7e0f0"/>
-<text x="1212" y="1171" font-size="12.5" fill="#5b6884">设备 clientId 绑定 / 解绑</text>
-<text x="1212" y="1191" font-size="12.5" fill="#5b6884">透传消息 → App 前台组装通知栏</text>
-<text x="1212" y="1211" font-size="12.5" fill="#5b6884">通知栏「去审批 / 稍后处理」直达详情</text>
-<text x="1212" y="1231" font-size="12.5" fill="#5b6884">进程被杀死后仍可直达审批页</text>
-<rect x="48" y="994" width="1504" height="52" rx="10" fill="#e8edf9" stroke="#d7e0f0"/>
-<rect x="48" y="994" width="6" height="52" rx="2" fill="#1d2b53"/>
-<text x="72" y="1025" font-size="13" font-weight="700" fill="#1d2b53">横向协同</text>
-<text x="156" y="1025" font-size="12.5" fill="#5b6884">OpenFeign + X-Internal-Token 内部调用 · 审批回调幂等重试 · 合同 → 财务 → 资产业务闭环 · 公告与待办经 uni-push 直达 App</text>
-<rect x="48" y="1276" width="1504" height="34" rx="8" fill="#ffffff" stroke="#d7e0f0"/>
-<text x="64" y="1298" font-size="12" fill="#5b6884">统一请求链路：登录 → auth 签发 RS256 令牌 → Gateway 验签 / 查吊销 → 可信用户头 → 业务服务（权限码 + 组织数据范围）→ 审计异步留痕</text>
+<text x="1288" y="439" font-size="12.5" fill="#5b6884">appCode + appSecret 换取令牌</text>
+<text x="1288" y="459" font-size="12.5" fill="#5b6884">经 openapi :9010 接口级授权</text>
+<text x="1288" y="479" font-size="12.5" fill="#5b6884">限流防重放 · 调用日志审计</text>
+<rect x="48" y="552" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="49.5" y="553.5" width="5" height="123" rx="2" fill="#0d9488"/>
+<rect x="64" y="566" width="26" height="26" rx="7" fill="#e7f6f4"/>
+<rect x="71" y="573" width="12" height="12" rx="3" fill="#0d9488"/>
+<text x="100" y="587" font-size="16" font-weight="700" fill="#1b2745">sso-auth  :9001</text>
+<line x1="64" y1="600" x2="390" y2="600" stroke="#d7e0f0"/>
+<text x="66" y="621" font-size="12.5" fill="#5b6884">账号密码 / 邮箱验证码登录</text>
+<text x="66" y="641" font-size="12.5" fill="#5b6884">RS256 access / refresh 令牌签发</text>
+<text x="66" y="661" font-size="12.5" fill="#5b6884">刷新、吊销与一次性 ticket</text>
+<rect x="430" y="552" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="431.5" y="553.5" width="5" height="123" rx="2" fill="#0d9488"/>
+<rect x="446" y="566" width="26" height="26" rx="7" fill="#e7f6f4"/>
+<rect x="453" y="573" width="12" height="12" rx="3" fill="#0d9488"/>
+<text x="482" y="587" font-size="16" font-weight="700" fill="#1b2745">sso-account  :9002</text>
+<line x1="446" y1="600" x2="772" y2="600" stroke="#d7e0f0"/>
+<text x="448" y="621" font-size="12.5" fill="#5b6884">账号 / 角色 / 权限码体系</text>
+<text x="448" y="641" font-size="12.5" fill="#5b6884">应用登记与授权 · 组织树</text>
+<text x="448" y="661" font-size="12.5" fill="#5b6884">组织数据范围（org_code）隔离</text>
+<rect x="812" y="552" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="813.5" y="553.5" width="5" height="123" rx="2" fill="#0d9488"/>
+<rect x="828" y="566" width="26" height="26" rx="7" fill="#e7f6f4"/>
+<rect x="835" y="573" width="12" height="12" rx="3" fill="#0d9488"/>
+<text x="864" y="587" font-size="16" font-weight="700" fill="#1b2745">settings  :9007</text>
+<line x1="828" y1="600" x2="1154" y2="600" stroke="#d7e0f0"/>
+<text x="830" y="621" font-size="12.5" fill="#5b6884">字典·单号·审批流程·消息与埋点配置</text>
+<text x="830" y="641" font-size="12.5" fill="#5b6884">统一待办 / 已办 · App 版本三态分发</text>
+<text x="830" y="661" font-size="12.5" fill="#5b6884">uni-push 设备绑定与在线推送</text>
+<rect x="1194" y="552" width="358" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="1195.5" y="553.5" width="5" height="123" rx="2" fill="#0d9488"/>
+<rect x="1210" y="566" width="26" height="26" rx="7" fill="#e7f6f4"/>
+<rect x="1217" y="573" width="12" height="12" rx="3" fill="#0d9488"/>
+<text x="1246" y="587" font-size="16" font-weight="700" fill="#1b2745">file :9011  /  audit :9012</text>
+<line x1="1210" y1="600" x2="1536" y2="600" stroke="#d7e0f0"/>
+<text x="1212" y="621" font-size="12.5" fill="#5b6884">统一文件服务：签名 URL · 水印 · 下载留痕</text>
+<text x="1212" y="641" font-size="12.5" fill="#5b6884">统一审计中心：全量审计事件与系统日志</text>
+<text x="1212" y="661" font-size="12.5" fill="#5b6884">网关异步兜底上报，独立库不受业务分库影响</text>
+<rect x="48" y="734" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="49.5" y="735.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="64" y="748" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="71" y="755" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="100" y="769" font-size="16" font-weight="700" fill="#1b2745">ehr  :9006</text>
+<line x1="64" y1="782" x2="269" y2="782" stroke="#d7e0f0"/>
+<text x="66" y="803" font-size="12.5" fill="#5b6884">北极星宿·人事中心</text>
+<text x="66" y="823" font-size="12.5" fill="#5b6884">组织 / 档案 / 考勤假勤</text>
+<text x="66" y="843" font-size="12.5" fill="#5b6884">转正离职 / 审批 / 公告</text>
+<rect x="301" y="734" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="302.5" y="735.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="317" y="748" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="324" y="755" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="353" y="769" font-size="16" font-weight="700" fill="#1b2745">cms  :9004</text>
+<line x1="317" y1="782" x2="522" y2="782" stroke="#d7e0f0"/>
+<text x="319" y="803" font-size="12.5" fill="#5b6884">北极星源·内容管理</text>
+<text x="319" y="823" font-size="12.5" fill="#5b6884">文章草稿 / 审批发布</text>
+<text x="319" y="843" font-size="12.5" fill="#5b6884">栏目 / 媒体 / 推荐位</text>
+<rect x="554" y="734" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="555.5" y="735.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="570" y="748" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="577" y="755" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="606" y="769" font-size="16" font-weight="700" fill="#1b2745">portal  :9005</text>
+<line x1="570" y1="782" x2="775" y2="782" stroke="#d7e0f0"/>
+<text x="572" y="803" font-size="12.5" fill="#5b6884">北极星门·员工门户</text>
+<text x="572" y="823" font-size="12.5" fill="#5b6884">聚合公开内容</text>
+<text x="572" y="843" font-size="12.5" fill="#5b6884">统一待办 / 招聘展示</text>
+<rect x="807" y="734" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="808.5" y="735.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="823" y="748" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="830" y="755" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="859" y="769" font-size="16" font-weight="700" fill="#1b2745">job  :9008</text>
+<line x1="823" y1="782" x2="1028" y2="782" stroke="#d7e0f0"/>
+<text x="825" y="803" font-size="12.5" fill="#5b6884">北极星轨·调度中心</text>
+<text x="825" y="823" font-size="12.5" fill="#5b6884">任务定义 / Cron</text>
+<text x="825" y="843" font-size="12.5" fill="#5b6884">执行器 / 日志与报警</text>
+<rect x="1060" y="734" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="1061.5" y="735.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="1076" y="748" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="1083" y="755" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="1112" y="769" font-size="16" font-weight="700" fill="#1b2745">forum  :9009</text>
+<line x1="1076" y1="782" x2="1281" y2="782" stroke="#d7e0f0"/>
+<text x="1078" y="803" font-size="12.5" fill="#5b6884">北极星空·员工社区</text>
+<text x="1078" y="823" font-size="12.5" fill="#5b6884">帖子 / 积分等级徽章</text>
+<text x="1078" y="843" font-size="12.5" fill="#5b6884">抽奖 / 社区管理后台</text>
+<rect x="1313" y="734" width="239" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="1314.5" y="735.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="1329" y="748" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="1336" y="755" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="1365" y="769" font-size="16" font-weight="700" fill="#1b2745">openapi  :9010</text>
+<line x1="1329" y1="782" x2="1536" y2="782" stroke="#d7e0f0"/>
+<text x="1331" y="803" font-size="12.5" fill="#5b6884">北极星桥·接口中心</text>
+<text x="1331" y="823" font-size="12.5" fill="#5b6884">换票 / 授权 / 限流</text>
+<text x="1331" y="843" font-size="12.5" fill="#5b6884">调用日志 / 出站渠道</text>
+<rect x="48" y="874" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="49.5" y="875.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="64" y="888" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="71" y="895" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="100" y="909" font-size="16" font-weight="700" fill="#1b2745">meeting  :9013</text>
+<line x1="64" y1="922" x2="269" y2="922" stroke="#d7e0f0"/>
+<text x="66" y="943" font-size="12.5" fill="#5b6884">北极星会·会议管理</text>
+<text x="66" y="963" font-size="12.5" fill="#5b6884">会议室台账 / 24h 选时</text>
+<text x="66" y="983" font-size="12.5" fill="#5b6884">冲突检测 / 签到释放</text>
+<rect x="301" y="874" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="302.5" y="875.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="317" y="888" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="324" y="895" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="353" y="909" font-size="16" font-weight="700" fill="#1b2745">finance  :9014</text>
+<line x1="317" y1="922" x2="522" y2="922" stroke="#d7e0f0"/>
+<text x="319" y="943" font-size="12.5" fill="#5b6884">北极星账·财务中心</text>
+<text x="319" y="963" font-size="12.5" fill="#5b6884">预算 / 报销 / 凭证过账</text>
+<text x="319" y="983" font-size="12.5" fill="#5b6884">应收应付 / 财务报表</text>
+<rect x="554" y="874" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="555.5" y="875.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="570" y="888" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="577" y="895" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="606" y="909" font-size="16" font-weight="700" fill="#1b2745">contract  :9015</text>
+<line x1="570" y1="922" x2="775" y2="922" stroke="#d7e0f0"/>
+<text x="572" y="943" font-size="12.5" fill="#5b6884">北极星契·合同平台</text>
+<text x="572" y="963" font-size="12.5" fill="#5b6884">采购计划 / 合同台账</text>
+<text x="572" y="983" font-size="12.5" fill="#5b6884">验收 / 收付款 / 黑名单</text>
+<rect x="807" y="874" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="808.5" y="875.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="823" y="888" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="830" y="895" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="859" y="909" font-size="16" font-weight="700" fill="#1b2745">wiki  :9016</text>
+<line x1="823" y1="922" x2="1028" y2="922" stroke="#d7e0f0"/>
+<text x="825" y="943" font-size="12.5" fill="#5b6884">北极星卷·知识库</text>
+<text x="825" y="963" font-size="12.5" fill="#5b6884">分类 / 授权 / 模板专辑</text>
+<text x="825" y="983" font-size="12.5" fill="#5b6884">富文本 / 评论 / 版本历史</text>
+<rect x="1060" y="874" width="237" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="1061.5" y="875.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="1076" y="888" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="1083" y="895" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="1112" y="909" font-size="16" font-weight="700" fill="#1b2745">service  :9017</text>
+<line x1="1076" y1="922" x2="1281" y2="922" stroke="#d7e0f0"/>
+<text x="1078" y="943" font-size="12.5" fill="#5b6884">北极星驿·服务台</text>
+<text x="1078" y="963" font-size="12.5" fill="#5b6884">服务目录 / 工单池</text>
+<text x="1078" y="983" font-size="12.5" fill="#5b6884">自动派单 / SLA / FAQ</text>
+<rect x="1313" y="874" width="239" height="126" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="1314.5" y="875.5" width="5" height="123" rx="2" fill="#4f46e5"/>
+<rect x="1329" y="888" width="26" height="26" rx="7" fill="#eeecff"/>
+<rect x="1336" y="895" width="12" height="12" rx="3" fill="#4f46e5"/>
+<text x="1365" y="909" font-size="16" font-weight="700" fill="#1b2745">asset  :9018</text>
+<line x1="1329" y1="922" x2="1536" y2="922" stroke="#d7e0f0"/>
+<text x="1331" y="943" font-size="12.5" fill="#5b6884">北极星仓·资产中心</text>
+<text x="1331" y="963" font-size="12.5" fill="#5b6884">一物一卡 / 领用调拨</text>
+<text x="1331" y="983" font-size="12.5" fill="#5b6884">盘点 / 折旧 / 报废</text>
+<rect x="48" y="1122" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="49.5" y="1123.5" width="5" height="145" rx="2" fill="#b4690e"/>
+<rect x="64" y="1136" width="26" height="26" rx="7" fill="#fdf3e5"/>
+<rect x="71" y="1143" width="12" height="12" rx="3" fill="#b4690e"/>
+<text x="100" y="1157" font-size="16" font-weight="700" fill="#1b2745">MySQL 5.7+ · 按域独立库</text>
+<line x1="64" y1="1170" x2="390" y2="1170" stroke="#d7e0f0"/>
+<text x="66" y="1191" font-size="12.5" fill="#5b6884">sso_ms / ehr / settings / cms / job / forum</text>
+<text x="66" y="1211" font-size="12.5" fill="#5b6884">polaris_openapi / polaris_file / polaris_audit</text>
+<text x="66" y="1231" font-size="12.5" fill="#5b6884">polaris_meetingroom / polaris_finance /</text>
+<text x="66" y="1251" font-size="12.5" fill="#5b6884">polaris_contract / polaris_wiki / polaris_asset</text>
+<rect x="430" y="1122" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="431.5" y="1123.5" width="5" height="145" rx="2" fill="#b4690e"/>
+<rect x="446" y="1136" width="26" height="26" rx="7" fill="#fdf3e5"/>
+<rect x="453" y="1143" width="12" height="12" rx="3" fill="#b4690e"/>
+<text x="482" y="1157" font-size="16" font-weight="700" fill="#1b2745">Redis</text>
+<line x1="446" y1="1170" x2="772" y2="1170" stroke="#d7e0f0"/>
+<text x="448" y="1191" font-size="12.5" fill="#5b6884">RS256 令牌吊销名单与会话校验</text>
+<text x="448" y="1211" font-size="12.5" fill="#5b6884">业务热点缓存 · 分布式锁</text>
+<text x="448" y="1231" font-size="12.5" fill="#5b6884">开放平台限流与防重放计数</text>
+<text x="448" y="1251" font-size="12.5" fill="#5b6884">支撑网关与业务服务高频读取</text>
+<rect x="812" y="1122" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="813.5" y="1123.5" width="5" height="145" rx="2" fill="#b4690e"/>
+<rect x="828" y="1136" width="26" height="26" rx="7" fill="#fdf3e5"/>
+<rect x="835" y="1143" width="12" height="12" rx="3" fill="#b4690e"/>
+<text x="864" y="1157" font-size="16" font-weight="700" fill="#1b2745">Nacos（可选，默认关闭）</text>
+<line x1="828" y1="1170" x2="1154" y2="1170" stroke="#d7e0f0"/>
+<text x="830" y="1191" font-size="12.5" fill="#5b6884">配置集分 local / prod 命名空间</text>
+<text x="830" y="1211" font-size="12.5" fill="#5b6884">ENC(...) AES-256-GCM 密文注入</text>
+<text x="830" y="1231" font-size="12.5" fill="#5b6884">私钥、内部令牌、口令仅环境变量或密钥文件</text>
+<text x="830" y="1251" font-size="12.5" fill="#5b6884">服务发现与配置热更新按需启用</text>
+<rect x="1194" y="1122" width="358" height="148" rx="12" fill="#ffffff" stroke="#d7e0f0" stroke-width="1.5"/>
+<rect x="1195.5" y="1123.5" width="5" height="145" rx="2" fill="#b4690e"/>
+<rect x="1210" y="1136" width="26" height="26" rx="7" fill="#fdf3e5"/>
+<rect x="1217" y="1143" width="12" height="12" rx="3" fill="#b4690e"/>
+<text x="1246" y="1157" font-size="16" font-weight="700" fill="#1b2745">uni-push 2.0（个推）</text>
+<line x1="1210" y1="1170" x2="1536" y2="1170" stroke="#d7e0f0"/>
+<text x="1212" y="1191" font-size="12.5" fill="#5b6884">设备 clientId 绑定 / 解绑</text>
+<text x="1212" y="1211" font-size="12.5" fill="#5b6884">透传消息 → App 前台组装通知栏</text>
+<text x="1212" y="1231" font-size="12.5" fill="#5b6884">通知栏「去审批 / 稍后处理」直达详情</text>
+<text x="1212" y="1251" font-size="12.5" fill="#5b6884">进程被杀死后仍可直达审批页</text>
+<rect x="48" y="1014" width="1504" height="52" rx="10" fill="#e8edf9" stroke="#d7e0f0"/>
+<rect x="48" y="1014" width="6" height="52" rx="2" fill="#1d2b53"/>
+<text x="72" y="1045" font-size="13" font-weight="700" fill="#1d2b53">横向协同</text>
+<text x="156" y="1045" font-size="12.5" fill="#5b6884">OpenFeign + X-Internal-Token 内部调用 · 审批回调幂等重试 · 合同 → 财务 → 资产业务闭环 · 公告与待办经 uni-push 直达 App</text>
+<rect x="48" y="1296" width="1504" height="34" rx="8" fill="#ffffff" stroke="#d7e0f0"/>
+<text x="64" y="1318" font-size="12" fill="#5b6884">统一请求链路：登录 → auth 签发 RS256 令牌 → Gateway 验签 / 查吊销 → 可信用户头 → 业务服务（权限码 + 组织数据范围）→ 审计异步留痕</text>
 </svg>

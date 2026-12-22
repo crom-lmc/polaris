@@ -7,12 +7,14 @@
 from __future__ import annotations
 
 import html
+import re
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent
-W, H = 1600, 1328
+W, H = 1600, 1348
 SCALE = 2  # PNG 输出 3200x2380，README 中缩放到 ~1000px 仍清晰
 
 FONT_REG = "C:/Windows/Fonts/msyh.ttc"
@@ -44,9 +46,9 @@ C = {
 SECTIONS = [
     ("① 客户端接入层", 138, C["blue"]),
     ("② 统一接入与网关", 342, C["deep"]),
-    ("③ 认证与平台底座（共享能力）", 504, C["teal"]),
-    ("④ 业务服务层 · 17 个业务域", 686, C["indigo"]),
-    ("⑤ 数据与基础设施", 1074, C["amber"]),
+    ("③ 认证与平台底座（共享能力）", 524, C["teal"]),
+    ("④ 业务服务层 · 可扩展业务域", 706, C["indigo"]),
+    ("⑤ 数据与基础设施", 1094, C["amber"]),
 ]
 
 CARDS = [
@@ -70,129 +72,129 @@ CARDS = [
       "统一经开放平台暴露，不经业务库直连"],
      C["blue"], C["blue_tint"]),
 
-    # ② 网关（3 行 · 高 106）
-    (48, 370, 386, 106, "Nginx / 生产域名",
+    # ② 网关（3 行 · 高 126，与 ③ 层统一留白基准）
+    (48, 370, 386, 126, "Nginx / 生产域名",
      ["*.laimengchao.site · HTTPS 统一入口",
       "前端 dist 静态资源发布",
       "/api 反向代理 → Gateway"],
      C["deep"], C["deep_tint"]),
-    (482, 370, 740, 106, "polaris-sso-gateway  :9080",
+    (482, 370, 740, 126, "polaris-sso-gateway  :9080",
      ["RS256 验签 · 令牌吊销检查 · 动态路由 · 注入可信用户头",
       "审计事件异步上报 · 权限拦截前置",
       "App 先经 /api/auth/oauth/scope-exchange 静默换票"],
      C["deep"], C["deep_tint"]),
-    (1270, 370, 282, 106, "第三方系统接入",
+    (1270, 370, 282, 126, "第三方系统接入",
      ["appCode + appSecret 换取令牌",
       "经 openapi :9010 接口级授权",
       "限流防重放 · 调用日志审计"],
      C["deep"], C["deep_tint"]),
 
     # ③ 认证与平台底座（3 行 · 高 126，留白基准）
-    (48, 532, 358, 126, "sso-auth  :9001",
+    (48, 552, 358, 126, "sso-auth  :9001",
      ["账号密码 / 邮箱验证码登录",
       "RS256 access / refresh 令牌签发",
       "刷新、吊销与一次性 ticket"],
      C["teal"], C["teal_tint"]),
-    (430, 532, 358, 126, "sso-account  :9002",
+    (430, 552, 358, 126, "sso-account  :9002",
      ["账号 / 角色 / 权限码体系",
       "应用登记与授权 · 组织树",
       "组织数据范围（org_code）隔离"],
      C["teal"], C["teal_tint"]),
-    (812, 532, 358, 126, "settings  :9007",
+    (812, 552, 358, 126, "settings  :9007",
      ["字典·单号·审批流程·消息与埋点配置",
       "统一待办 / 已办 · App 版本三态分发",
       "uni-push 设备绑定与在线推送"],
      C["teal"], C["teal_tint"]),
-    (1194, 532, 358, 126, "file :9011  /  audit :9012",
+    (1194, 552, 358, 126, "file :9011  /  audit :9012",
      ["统一文件服务：签名 URL · 水印 · 下载留痕",
       "统一审计中心：全量审计事件与系统日志",
       "网关异步兜底上报，独立库不受业务分库影响"],
      C["teal"], C["teal_tint"]),
 
     # ④ 业务服务层 · 第一排（3 行 · 高 124）
-    (48, 714, 237, 126, "ehr  :9006",
+    (48, 734, 237, 126, "ehr  :9006",
      ["北极星宿·人事中心",
       "组织 / 档案 / 考勤假勤",
       "转正离职 / 审批 / 公告"],
      C["indigo"], C["indigo_tint"]),
-    (301, 714, 237, 126, "cms  :9004",
+    (301, 734, 237, 126, "cms  :9004",
      ["北极星源·内容管理",
       "文章草稿 / 审批发布",
       "栏目 / 媒体 / 推荐位"],
      C["indigo"], C["indigo_tint"]),
-    (554, 714, 237, 126, "portal  :9005",
+    (554, 734, 237, 126, "portal  :9005",
      ["北极星门·员工门户",
       "聚合公开内容",
       "统一待办 / 招聘展示"],
      C["indigo"], C["indigo_tint"]),
-    (807, 714, 237, 126, "job  :9008",
+    (807, 734, 237, 126, "job  :9008",
      ["北极星轨·调度中心",
       "任务定义 / Cron",
       "执行器 / 日志与报警"],
      C["indigo"], C["indigo_tint"]),
-    (1060, 714, 237, 126, "forum  :9009",
+    (1060, 734, 237, 126, "forum  :9009",
      ["北极星空·员工社区",
       "帖子 / 积分等级徽章",
       "抽奖 / 社区管理后台"],
      C["indigo"], C["indigo_tint"]),
-    (1313, 714, 239, 126, "openapi  :9010",
+    (1313, 734, 239, 126, "openapi  :9010",
      ["北极星桥·接口中心",
       "换票 / 授权 / 限流",
       "调用日志 / 出站渠道"],
      C["indigo"], C["indigo_tint"]),
 
     # ④ 业务服务层 · 第二排（3 行 · 高 124）
-    (48, 854, 237, 126, "meeting  :9013",
+    (48, 874, 237, 126, "meeting  :9013",
      ["北极星会·会议管理",
       "会议室台账 / 24h 选时",
       "冲突检测 / 签到释放"],
      C["indigo"], C["indigo_tint"]),
-    (301, 854, 237, 126, "finance  :9014",
+    (301, 874, 237, 126, "finance  :9014",
      ["北极星账·财务中心",
       "预算 / 报销 / 凭证过账",
       "应收应付 / 财务报表"],
      C["indigo"], C["indigo_tint"]),
-    (554, 854, 237, 126, "contract  :9015",
+    (554, 874, 237, 126, "contract  :9015",
      ["北极星契·合同平台",
       "采购计划 / 合同台账",
       "验收 / 收付款 / 黑名单"],
      C["indigo"], C["indigo_tint"]),
-    (807, 854, 237, 126, "wiki  :9016",
+    (807, 874, 237, 126, "wiki  :9016",
      ["北极星卷·知识库",
       "分类 / 授权 / 模板专辑",
       "富文本 / 评论 / 版本历史"],
      C["indigo"], C["indigo_tint"]),
-    (1060, 854, 237, 126, "service  :9017",
+    (1060, 874, 237, 126, "service  :9017",
      ["北极星驿·服务台",
       "服务目录 / 工单池",
       "自动派单 / SLA / FAQ"],
      C["indigo"], C["indigo_tint"]),
-    (1313, 854, 239, 126, "asset  :9018",
+    (1313, 874, 239, 126, "asset  :9018",
      ["北极星仓·资产中心",
       "一物一卡 / 领用调拨",
       "盘点 / 折旧 / 报废"],
      C["indigo"], C["indigo_tint"]),
 
     # ⑤ 数据与基础设施（4 行 · 高 148）
-    (48, 1102, 358, 148, "MySQL 5.7+ · 按域独立库",
+    (48, 1122, 358, 148, "MySQL 5.7+ · 按域独立库",
      ["sso_ms / ehr / settings / cms / job / forum",
       "polaris_openapi / polaris_file / polaris_audit",
       "polaris_meetingroom / polaris_finance /",
       "polaris_contract / polaris_wiki / polaris_asset"],
      C["amber"], C["amber_tint"]),
-    (430, 1102, 358, 148, "Redis",
+    (430, 1122, 358, 148, "Redis",
      ["RS256 令牌吊销名单与会话校验",
       "业务热点缓存 · 分布式锁",
       "开放平台限流与防重放计数",
       "支撑网关与业务服务高频读取"],
      C["amber"], C["amber_tint"]),
-    (812, 1102, 358, 148, "Nacos（可选，默认关闭）",
+    (812, 1122, 358, 148, "Nacos（可选，默认关闭）",
      ["配置集分 local / prod 命名空间",
       "ENC(...) AES-256-GCM 密文注入",
       "私钥、内部令牌、口令仅环境变量或密钥文件",
       "服务发现与配置热更新按需启用"],
      C["amber"], C["amber_tint"]),
-    (1194, 1102, 358, 148, "uni-push 2.0（个推）",
+    (1194, 1122, 358, 148, "uni-push 2.0（个推）",
      ["设备 clientId 绑定 / 解绑",
       "透传消息 → App 前台组装通知栏",
       "通知栏「去审批 / 稍后处理」直达详情",
@@ -204,9 +206,9 @@ CONNECTORS = [
     # (x1, y1, x2, y2, 标签, 虚线)
     # App + Web → Nginx 的汇流总线单独在渲染器中绘制
     (1308, 314, 1308, 370, "", False),  # 第三方系统 → 开放平台接入
-    (800, 476, 800, 532, "", False),    # 网关 → 底座层（落在卡片间隙，表示层间分发）
-    (800, 658, 800, 714, "", False),    # 底座层 → 业务服务层
-    (800, 1046, 800, 1102, "", False),  # 业务服务层 → 数据层
+    (800, 496, 800, 552, "", False),    # 网关 → 底座层（落在卡片间隙，表示层间分发）
+    (800, 678, 800, 734, "", False),    # 底座层 → 业务服务层
+    (800, 1066, 800, 1122, "", False),  # 业务服务层 → 数据层
 ]
 
 
@@ -219,7 +221,17 @@ def hex_rgb(h: str) -> tuple[int, int, int]:
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def draw_png(path: Path) -> None:
+def without_ports(text: str) -> str:
+    """推广页版本隐藏内部服务端口号，仅用于对外宣传图。"""
+    return re.sub(r"\s*:\s*9\d{3}", "", text)
+
+
+def draw_png(path: Path, no_ports: bool = False) -> None:
+    cards = (
+        [(x, y, w, h, without_ports(title), [without_ports(t) for t in lines], accent, tint)
+         for x, y, w, h, title, lines, accent, tint in CARDS]
+        if no_ports else CARDS
+    )
     im = Image.new("RGB", (W * SCALE, H * SCALE), hex_rgb(C["bg"]))
     d = ImageDraw.Draw(im)
     s = lambda v: int(round(v * SCALE))
@@ -256,7 +268,7 @@ def draw_png(path: Path) -> None:
     rect(0, 0, W, 118, C["white"])
     rect(0, 116, W, 2, C["line"])
     text(48, 24, "Polaris 一体化企业平台 · 系统架构", 30, C["navy"], True)
-    text(48, 74, "三端统一接入 · SSO 单点登录与 RBAC · 17 个业务域 · 审批 / 消息 / 文件 / 审计横向贯通", 14, C["muted"])
+    text(48, 74, "三端统一接入 · SSO 单点登录与 RBAC · 按域解耦可持续横向扩展 · 审批 / 消息 / 文件 / 审计横向贯通", 14, C["muted"])
     rect(1368, 34, 184, 40, C["blue_tint"], C["blue"], radius=20, width=1)
     text(1460, 54, "App v1.0.5 / 105", 14, C["blue"], True, anchor="mm")
 
@@ -273,8 +285,8 @@ def draw_png(path: Path) -> None:
     arrow_head(292, 370, C["arrow"])
 
     # Nginx → Gateway 横向流向
-    line(434, 423, 476, 423, C["deep"], 2)
-    d.polygon([(s(482), s(423)), (s(474), s(418)), (s(474), s(428))], fill=hex_rgb(C["deep"]))
+    line(434, 433, 476, 433, C["deep"], 2)
+    d.polygon([(s(482), s(433)), (s(474), s(428)), (s(474), s(438))], fill=hex_rgb(C["deep"]))
 
     # 连接线（在卡片下层）
     for x1, y1, x2, y2, label, dash in CONNECTORS:
@@ -286,7 +298,7 @@ def draw_png(path: Path) -> None:
             text((x1 + x2) / 2, (y1 + y2) / 2, label, 11.5, C["muted"], anchor="mm")
 
     # 卡片
-    for x, y, w, h, title, lines, accent, tint in CARDS:
+    for x, y, w, h, title, lines, accent, tint in cards:
         rect(x, y, w, h, C["white"], C["line"], radius=12, width=1.5)
         rect(x + 1.5, y + 1.5, 5, h - 3, accent, radius=2)
         rect(x + 16, y + 14, 26, 26, tint, radius=7)
@@ -300,16 +312,16 @@ def draw_png(path: Path) -> None:
             text(x + 18, y + 57 + idx * line_h, body, body_size, C["muted"])
 
     # 横向协同条
-    rect(48, 994, 1504, 52, C["deep_tint"], C["line"], radius=10, width=1)
-    rect(48, 994, 6, 52, C["deep"], radius=2)
-    text(72, 1012, "横向协同", 13, C["deep"], True)
-    text(156, 1012,
+    rect(48, 1014, 1504, 52, C["deep_tint"], C["line"], radius=10, width=1)
+    rect(48, 1014, 6, 52, C["deep"], radius=2)
+    text(72, 1032, "横向协同", 13, C["deep"], True)
+    text(156, 1032,
          "OpenFeign + X-Internal-Token 内部调用 · 审批回调幂等重试 · 合同 → 财务 → 资产业务闭环 · 公告与待办经 uni-push 直达 App",
          12.5, C["muted"])
 
     # 底部认证链路说明
-    rect(48, 1276, 1504, 34, C["white"], C["line"], radius=8)
-    text(64, 1285,
+    rect(48, 1296, 1504, 34, C["white"], C["line"], radius=8)
+    text(64, 1305,
          "统一请求链路：登录 → auth 签发 RS256 令牌 → Gateway 验签 / 查吊销 → 可信用户头 → 业务服务（权限码 + 组织数据范围）→ 审计异步留痕",
          12, C["muted"])
 
@@ -325,7 +337,7 @@ def draw_svg(path: Path) -> None:
         f'<rect width="{W}" height="118" fill="{C["white"]}"/>',
         f'<rect y="116" width="{W}" height="2" fill="{C["line"]}"/>',
         f'<text x="48" y="56" font-size="30" font-weight="700" fill="{C["navy"]}">Polaris 一体化企业平台 · 系统架构</text>',
-        f'<text x="48" y="90" font-size="14" fill="{C["muted"]}">三端统一接入 · SSO 单点登录与 RBAC · 17 个业务域 · 审批 / 消息 / 文件 / 审计横向贯通</text>',
+        f'<text x="48" y="90" font-size="14" fill="{C["muted"]}">三端统一接入 · SSO 单点登录与 RBAC · 按域解耦可持续横向扩展 · 审批 / 消息 / 文件 / 审计横向贯通</text>',
         f'<rect x="1368" y="34" width="184" height="40" rx="20" fill="{C["blue_tint"]}" stroke="{C["blue"]}"/>',
         f'<text x="1460" y="60" text-anchor="middle" font-size="14" font-weight="700" fill="{C["blue"]}">App v1.0.5 / 105</text>',
     ]
@@ -342,8 +354,8 @@ def draw_svg(path: Path) -> None:
         f'<line x1="292" y1="360" x2="800" y2="360" stroke="{C["arrow"]}" stroke-width="2"/>',
         f'<path d="M292 370 L285 359 L299 359 Z" fill="{C["arrow"]}"/>',
     ]
-    out.append(f'<line x1="434" y1="423" x2="476" y2="423" stroke="{C["deep"]}" stroke-width="2"/>')
-    out.append(f'<path d="M482 423 L474 418 L474 428 Z" fill="{C["deep"]}"/>')
+    out.append(f'<line x1="434" y1="433" x2="476" y2="433" stroke="{C["deep"]}" stroke-width="2"/>')
+    out.append(f'<path d="M482 433 L474 428 L474 438 Z" fill="{C["deep"]}"/>')
     for x1, y1, x2, y2, label, dash in CONNECTORS:
         d = ' stroke-dasharray="6 6"' if dash else ""
         out.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2 - 7}" stroke="{C["arrow"]}" stroke-width="2"{d}/>')
@@ -365,18 +377,28 @@ def draw_svg(path: Path) -> None:
         for idx, body in enumerate(lines):
             out.append(f'<text x="{x + 18}" y="{y + 69 + idx * (20 if h >= 120 else 18)}" font-size="{12.5 if h >= 120 else 11.5}" fill="{C["muted"]}">{e(body)}</text>')
     out += [
-        f'<rect x="48" y="994" width="1504" height="52" rx="10" fill="{C["deep_tint"]}" stroke="{C["line"]}"/>',
-        f'<rect x="48" y="994" width="6" height="52" rx="2" fill="{C["deep"]}"/>',
-        f'<text x="72" y="1025" font-size="13" font-weight="700" fill="{C["deep"]}">横向协同</text>',
-        f'<text x="156" y="1025" font-size="12.5" fill="{C["muted"]}">OpenFeign + X-Internal-Token 内部调用 · 审批回调幂等重试 · 合同 → 财务 → 资产业务闭环 · 公告与待办经 uni-push 直达 App</text>',
-        f'<rect x="48" y="1276" width="1504" height="34" rx="8" fill="{C["white"]}" stroke="{C["line"]}"/>',
-        f'<text x="64" y="1298" font-size="12" fill="{C["muted"]}">统一请求链路：登录 → auth 签发 RS256 令牌 → Gateway 验签 / 查吊销 → 可信用户头 → 业务服务（权限码 + 组织数据范围）→ 审计异步留痕</text>',
+        f'<rect x="48" y="1014" width="1504" height="52" rx="10" fill="{C["deep_tint"]}" stroke="{C["line"]}"/>',
+        f'<rect x="48" y="1014" width="6" height="52" rx="2" fill="{C["deep"]}"/>',
+        f'<text x="72" y="1045" font-size="13" font-weight="700" fill="{C["deep"]}">横向协同</text>',
+        f'<text x="156" y="1045" font-size="12.5" fill="{C["muted"]}">OpenFeign + X-Internal-Token 内部调用 · 审批回调幂等重试 · 合同 → 财务 → 资产业务闭环 · 公告与待办经 uni-push 直达 App</text>',
+        f'<rect x="48" y="1296" width="1504" height="34" rx="8" fill="{C["white"]}" stroke="{C["line"]}"/>',
+        f'<text x="64" y="1318" font-size="12" fill="{C["muted"]}">统一请求链路：登录 → auth 签发 RS256 令牌 → Gateway 验签 / 查吊销 → 可信用户头 → 业务服务（权限码 + 组织数据范围）→ 审计异步留痕</text>',
         "</svg>",
     ]
     path.write_text("\n".join(out), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    draw_png(OUT / "architecture.png")
-    draw_svg(OUT / "architecture.svg")
-    print("generated:", OUT / "architecture.png", OUT / "architecture.svg")
+    # 默认生成带端口的研发文档版；--no-ports --out <path> 生成对外宣传版
+    no_ports = "--no-ports" in sys.argv
+    out_path = None
+    if "--out" in sys.argv:
+        out_path = Path(sys.argv[sys.argv.index("--out") + 1])
+    if no_ports or out_path:
+        target = out_path or (OUT / "architecture-public.png")
+        draw_png(target, no_ports=no_ports)
+        print("generated:", target)
+    else:
+        draw_png(OUT / "architecture.png")
+        draw_svg(OUT / "architecture.svg")
+        print("generated:", OUT / "architecture.png", OUT / "architecture.svg")
