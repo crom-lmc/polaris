@@ -62,7 +62,11 @@ if [ "$DO_WEB" = 1 ]; then
   build_site() { # $1=工程目录 $2=站点目录
     local app="$SRC/polaris-web/$1" out="$ROOT/www/$2"
     ( cd "$app" && { [ -d node_modules ] || npm ci; } && npm run build )
+    # 保留固定下载地址目录（www/sso/download/polaris.apk），前端重建不覆盖 APK
+    local keep="$out/.download-keep"
+    [ -d "$out/download" ] && mv "$out/download" "$keep"
     rm -rf "$out" && mkdir -p "$out" && cp -r "$app/dist/." "$out/"
+    [ -d "$keep" ] && mv "$keep" "$out/download"
     echo "  -> www/$2"
   }
 
