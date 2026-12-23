@@ -18,6 +18,9 @@ public interface WatermarkService {
      */
     byte[] applyForDownload(FileObject obj, byte[] bytes, String scene, String username, String userId, String clientIp);
 
+    /** 该下载是否需要烧录水印；false 时控制器可走流式响应，避免整文件入内存。 */
+    boolean needsWatermark(FileObject obj, String scene);
+
     /** 按 MIME 与原文件名识别可烧录类型；IMAGE/SVG/PDF/DOCX/XLSX/PPTX，其余返回 null。 */
     String detectFileType(FileObject obj);
 

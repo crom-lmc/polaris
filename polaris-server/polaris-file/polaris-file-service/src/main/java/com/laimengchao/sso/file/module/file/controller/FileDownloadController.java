@@ -8,6 +8,8 @@ import com.laimengchao.sso.file.module.file.service.ThumbnailService;
 import com.laimengchao.sso.file.module.file.service.WatermarkService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -74,15 +76,20 @@ public class FileDownloadController {
     // 兼容两种路径：旧链接 /secure/download；新链接 /secure/download/{fileName}.apk。
     // 文件名只是给浏览器看的保存名片段，验签只依赖 id/purpose/expires/sign，故路径段不参与校验。
     @GetMapping({"/secure/download", "/secure/download/{fileName}"})
-    public ResponseEntity<byte[]> download(@RequestParam("id") String id,
-                                           @RequestParam("expires") long expires,
-                                           @RequestParam("purpose") String purpose,
-                                           @RequestParam("sign") String sign,
-                                           HttpServletRequest request) {
+    public ResponseEntity<Resource> download(@RequestParam("id") String id,
+                                             @RequestParam("expires") long expires,
+                                             @RequestParam("purpose") String purpose,
+                                             @RequestParam("sign") String sign,
+                                             HttpServletRequest request) {
         signer.verify(id, "DOWNLOAD", expires, sign);
         FileObject obj = fileService.meta(id);
         if (obj == null) {
             return ResponseEntity.notFound().build();
+        }
+        // 无需水印时直接流式返回磁盘资源，避免大文件（APK、视频、压缩包等）整包读入堆与直接内存，
+        // 从根源上消除「Cannot reserve ... bytes of direct buffer memory」类 OOM。
+        if (!watermarks.needsWatermark(obj, "DOWNLOAD")) {
+            return attachment(fileService.contentResource(id), obj);
         }
         byte[] bytes = fileService.content(id);
         // 下载环节水印：图片走 ImageIO、PDF 走 PDFBox；仅当配置把 DOWNLOAD 列入生效环节时叠加。
@@ -90,7 +97,7 @@ public class FileDownloadController {
         String username = request.getParameter("username");
         String userId = request.getParameter("userId");
         bytes = watermarks.applyForDownload(obj, bytes, "DOWNLOAD", username, userId, clientIp(request));
-        return attachment(bytes, obj);
+        return attachment(new ByteArrayResource(bytes), obj);
     }
 
     /** 取客户端 IP（信任网关的 X-Forwarded-For 首段），供水印变量 {ip} 使用。 */
@@ -110,7 +117,7 @@ public class FileDownloadController {
                 .body(bytes);
     }
 
-    private ResponseEntity<byte[]> attachment(byte[] bytes, FileObject obj) {
+    private ResponseEntity<Resource> attachment(Resource body, FileObject obj) {
         String rawName = obj.getOriginalName() == null ? "file" : obj.getOriginalName();
         String name = URLEncoder.encode(rawName, StandardCharsets.UTF_8);
         // filename* 走 RFC 5987（现代浏览器），filename 走 ASCII 兼容（Android 系统浏览器等只认这个）。
@@ -121,7 +128,7 @@ public class FileDownloadController {
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + name)
-                .body(bytes);
+                .body(body);
     }
 
     private MediaType mediaType(String contentType) {

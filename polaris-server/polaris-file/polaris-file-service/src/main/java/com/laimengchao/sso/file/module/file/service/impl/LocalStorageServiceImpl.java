@@ -7,6 +7,8 @@ import com.laimengchao.sso.file.module.file.service.LocalStorageService;
 import com.laimengchao.sso.file.module.file.service.StorageBackend;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -57,6 +59,19 @@ public class LocalStorageServiceImpl implements LocalStorageService, StorageBack
             log.error("读取文件失败 path={}", path, e);
             throw new BizException(FileErrorCode.STORAGE_ERROR);
         }
+    }
+
+    /** 流式读取文件资源，避免大文件下载时整包读入堆与直接内存。 */
+    @Override
+    public Resource load(String rel) {
+        if (rel == null || rel.isBlank()) {
+            return null;
+        }
+        Path path = resolve(rel);
+        if (!Files.isRegularFile(path)) {
+            return null;
+        }
+        return new FileSystemResource(path);
     }
 
     /** 判断物理字节是否仍存在（回收站恢复前校验用）。 */

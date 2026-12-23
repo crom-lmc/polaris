@@ -3,6 +3,8 @@ package com.laimengchao.sso.file.module.file.service;
 import com.laimengchao.sso.common.PageResult;
 import com.laimengchao.sso.file.module.file.entity.FileObject;
 import com.laimengchao.sso.file.module.file.entity.StoragePolicy;
+import org.springframework.core.io.Resource;
+
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +20,9 @@ public interface FileService {
 
     /** 读取文件内容。校验签名由控制器完成，这里只保证文件存在。 */
     byte[] content(String id);
+
+    /** 流式读取文件内容（大文件下载专用），不存在抛出 FILE_NOT_FOUND。 */
+    Resource contentResource(String id);
 
     /** 生成签名 URL。 */
     String[] sign(String id, String purpose, Long expiresSeconds);

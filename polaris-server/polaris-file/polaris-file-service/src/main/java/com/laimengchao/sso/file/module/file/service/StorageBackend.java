@@ -1,5 +1,7 @@
 package com.laimengchao.sso.file.module.file.service;
 
+import org.springframework.core.io.Resource;
+
 /**
  * 存储后端抽象。FileService 只依赖本接口，不关心字节落在本地磁盘还是对象存储。
  * <p>
@@ -15,6 +17,9 @@ public interface StorageBackend {
 
     /** 按定位键读取字节；不存在返回 null。 */
     byte[] read(String key);
+
+    /** 按定位键流式读取资源；不存在返回 null。供大文件下载避免整包入内存。 */
+    Resource load(String key);
 
     /** 按定位键物理删除；返回是否成功删除（不存在返回 false）。 */
     boolean delete(String key);

@@ -51,6 +51,17 @@ public class WatermarkServiceImpl implements WatermarkService {
      * @param userId   下载人账号 ID
      * @param clientIp 客户端 IP
      */
+    /** 判断该下载是否需要烧录水印；无需水印时控制器可直接流式返回，避免整文件入内存。 */
+    @Override
+    public boolean needsWatermark(FileObject obj, String scene) {
+        if (obj == null) {
+            return false;
+        }
+        WatermarkConfig cfg = config(obj.getBizType());
+        String fileType = detectFileType(obj);
+        return fileType != null && applies(cfg, scene, fileType);
+    }
+
     public byte[] applyForDownload(FileObject obj, byte[] bytes, String scene,
                                    String username, String userId, String clientIp) {
         if (obj == null || bytes == null || bytes.length == 0) {

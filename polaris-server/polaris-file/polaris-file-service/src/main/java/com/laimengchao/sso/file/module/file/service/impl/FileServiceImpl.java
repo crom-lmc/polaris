@@ -18,6 +18,7 @@ import com.laimengchao.sso.file.module.file.mapper.StoragePolicyMapper;
 import com.laimengchao.sso.utils.IdUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.MessageDigest;
@@ -166,6 +167,16 @@ public class FileServiceImpl implements FileService {
             throw new BizException(FileErrorCode.FILE_NOT_FOUND);
         }
         return bytes;
+    }
+
+    @Override
+    public Resource contentResource(String id) {
+        FileObject obj = require(id);
+        Resource resource = storage.load(obj.getStoragePath());
+        if (resource == null || !resource.exists()) {
+            throw new BizException(FileErrorCode.FILE_NOT_FOUND);
+        }
+        return resource;
     }
 
     /** 生成签名 URL。 */
