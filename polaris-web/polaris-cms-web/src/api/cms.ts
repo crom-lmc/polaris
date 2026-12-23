@@ -375,6 +375,28 @@ export function deleteFriendLink(id: number) {
   return request.delete(`/api/cms/friend-links/${id}`)
 }
 
+// ---------------- 演示预约 ----------------
+
+export interface DemoBookingItem {
+  id: number
+  company: string
+  contact: string
+  topic?: string
+  note?: string
+  source?: string
+  status: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export function pageDemoBookings(params: { keyword?: string; status?: number; page: number; size: number }) {
+  return request.get<never, PageData<DemoBookingItem>>('/api/cms/demo-bookings/page', { params })
+}
+
+export function updateDemoBookingStatus(id: number, status: number) {
+  return request.patch<never, void>(`/api/cms/demo-bookings/${id}/status`, null, { params: { status } })
+}
+
 // ---------------- 门户布局 ----------------
 
 export interface PortalLayoutItem {

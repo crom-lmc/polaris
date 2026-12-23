@@ -1,4 +1,4 @@
-import { DashboardOutlined, FileTextOutlined, FolderOutlined, GlobalOutlined, LinkOutlined, PictureOutlined, TagsOutlined, FlagOutlined } from '@ant-design/icons-vue'
+import { CalendarOutlined, DashboardOutlined, FileTextOutlined, FolderOutlined, GlobalOutlined, LinkOutlined, PictureOutlined, TagsOutlined, FlagOutlined } from '@ant-design/icons-vue'
 
 import type { MenuRoute } from '@shared/dynamicMenu'
 
@@ -15,4 +15,5 @@ export const CMS_MENU_ROUTES: Record<string, MenuRoute> = {
   'banner:view': { path: '/banners', icon: FlagOutlined },
   'link:view': { path: '/links', icon: LinkOutlined },
   'portal:view': { path: '/portal', icon: GlobalOutlined },
+  'demo:booking:view': { path: '/demo-bookings', icon: CalendarOutlined },
 }

@@ -27,6 +27,7 @@ const router = createRouter({
         { path: 'banners', component: () => import('@/views/BannerView.vue'), meta: { title: 'Banner 管理', perm: 'banner:view' } },
         { path: 'links', component: () => import('@/views/FriendLinkView.vue'), meta: { title: '友情链接', perm: 'link:view' } },
         { path: 'portal', component: () => import('@/views/PortalLayoutView.vue'), meta: { title: '门户设置', perm: 'portal:view' } },
+        { path: 'demo-bookings', component: () => import('@/views/DemoBookingView.vue'), meta: { title: '演示预约', perm: 'demo:booking:view' } },
         { path: 'no-access', component: () => import('@/views/NoAccessView.vue'), meta: { title: '无权限', public: true } }
       ]
     },
