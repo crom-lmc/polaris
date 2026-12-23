@@ -31,9 +31,10 @@ public class SecurityConfig {
     private final SsoHeaderAuthFilter ssoHeaderAuthFilter;
     private final ObjectMapper objectMapper;
 
-    /** 公开：单点换票、跨服务内部接口（自有 X-Internal-Token 拦截器把关）、健康检查 */
+    /** 公开：单点换票、线上 App 版本只读展示、跨服务内部接口（自有 X-Internal-Token 拦截器把关）、健康检查 */
     private static final String[] PUBLIC_URLS = {
             "/api/settings/sso/**",
+            "/api/settings/app/version/public",
             "/internal/**",
             "/actuator/health",
             "/error"

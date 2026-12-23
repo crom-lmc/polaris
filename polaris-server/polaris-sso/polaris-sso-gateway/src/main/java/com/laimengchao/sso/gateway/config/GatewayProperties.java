@@ -68,6 +68,8 @@ public class GatewayProperties {
             "/api/ehr/public/**",
             // 业务应用（settings）的换票端：同 ehr 口径（漏了同样会「未登录，请先获取访问令牌」）
             "/api/settings/sso/**",
+            // 公开只读：推广页展示当前线上 App 版本号，仅返回版本名与版本码
+            "/api/settings/app/version/public",
             // 业务应用（调度中心）的换票端：前端从 /callback 回来时还没有令牌，必须免鉴权
             "/api/jobs/auth/exchange",
             // 独立论坛：游客查询与 OAuth2 换票匿名可用，互动接口仍需 Bearer

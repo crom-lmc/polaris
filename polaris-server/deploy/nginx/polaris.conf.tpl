@@ -29,7 +29,8 @@ server {
         polaris-audit.${DOMAIN}
         polaris-service.${DOMAIN}
         polaris-asset.${DOMAIN}
-        poraris-meeting.${DOMAIN};
+        poraris-meeting.${DOMAIN}
+        polaris.${DOMAIN};
     return 301 https://$host$request_uri;
 }
 
@@ -49,6 +50,48 @@ server {
     index index.html;
 
     include /etc/nginx/snippets/polaris-api.inc;
+
+    # 公开只读：推广页从线上获取 App 版本号（免登录、允许跨域、禁缓存）
+    location = /api/settings/app/version/public {
+        limit_req zone=api_limit burst=30 nodelay;
+        limit_req_status 429;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+        proxy_pass http://polaris_gateway;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    # 公开演示预约：允许推广页跨域提交（OPTIONS 预检直接 204）
+    location = /api/cms/public/demo-bookings {
+        limit_req zone=api_limit burst=30 nodelay;
+        limit_req_status 429;
+        if ($request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin "*" always;
+            add_header Access-Control-Allow-Methods "POST, OPTIONS" always;
+            add_header Access-Control-Allow-Headers "Content-Type, Accept, Origin" always;
+            add_header Access-Control-Max-Age 3600 always;
+            return 204;
+        }
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+        proxy_pass http://polaris_gateway;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
 
     # 移动 App 固定下载地址：无需登录，直接下载当前线上最新版 APK（发版时覆盖同名文件）
     location = /download/polaris.apk {
@@ -347,6 +390,40 @@ server {
 
     include /etc/nginx/snippets/polaris-api.inc;
 
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# 北极星推广平台（独立静态站点：预约提交与线上版本读取均同源）
+server {
+    listen 443 ssl;
+    server_name polaris.${DOMAIN};
+    ssl_certificate     /etc/nginx/certs/polaris.${DOMAIN}/polaris.${DOMAIN}_nginx/polaris.${DOMAIN}_bundle.crt;
+    ssl_certificate_key /etc/nginx/certs/polaris.${DOMAIN}/polaris.${DOMAIN}_nginx/polaris.${DOMAIN}.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 20m;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    root /opt/polaris/www/landing;
+    index index.html;
+
+    location /api/ {
+        limit_req zone=api_limit burst=30 nodelay;
+        limit_req_status 429;
+        proxy_pass http://polaris_gateway;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    location = /index.html {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+    }
     location / {
         try_files $uri $uri/ /index.html;
     }
