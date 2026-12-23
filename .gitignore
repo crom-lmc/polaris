@@ -60,6 +60,7 @@ polaris-app/node_modules/
 .workbuddy/tmp-verify/
 .workbuddy/backups/
 polaris-web/polaris-*/dist-verify-*/
+polaris-web/polaris-*/dist-*/
 service-web-*.tar.gz
 # 表格/文档处理临时材料
 .sheet-materials/
