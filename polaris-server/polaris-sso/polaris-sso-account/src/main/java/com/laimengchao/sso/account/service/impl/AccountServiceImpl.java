@@ -332,11 +332,13 @@ public class AccountServiceImpl implements AccountService {
         }
         // 演示账号仅在「演示模式」开启时允许登录。开关在配置中心安全配置维护，
         // 经 settings-client 读取（fail-close：配置中心不可用时按关闭处理，拒绝登录）。
-        if (DEMO_ACCOUNT_USERNAME.equals(username) && !settingsClient.demoMode()) {
+        boolean demoAccount = DEMO_ACCOUNT_USERNAME.equals(username);
+        if (demoAccount && !settingsClient.demoMode()) {
             throw new BizException(4032, "演示模式未开启，演示账号暂不可登录");
         }
-        // 锁定判定
-        if (a.getStatus() != null && a.getStatus() == AccountStatus.LOCKED.getCode()) {
+        // 演示账号不参与登录失败锁定：演示现场输错密码不应把账号锁死，
+        // 仍严格校验演示模式开关、账号禁用状态与密码，安全边界不放松。
+        if (!demoAccount && a.getStatus() != null && a.getStatus() == AccountStatus.LOCKED.getCode()) {
             log.warn("登录失败：账户已锁定 username={} accountId={}", username, a.getId());
             throw new BizException(ErrorCode.FORBIDDEN, "账户已锁定，请联系管理员解锁");
         }
@@ -345,6 +347,10 @@ public class AccountServiceImpl implements AccountService {
             throw new BizException(ErrorCode.FORBIDDEN, "账户已被禁用");
         }
         if (!passwordEncoder.matches(password, a.getPasswordHash())) {
+            if (demoAccount) {
+                log.warn("登录失败：密码错误（演示账号不触发锁定）username={} accountId={}", username, a.getId());
+                throw new BizException(ErrorCode.UNAUTHORIZED, "用户名或密码错误");
+            }
             int fails = (a.getLoginFailCount() == null ? 0 : a.getLoginFailCount()) + 1;
             a.setLoginFailCount(fails);
             if (fails >= maxLoginFail) {

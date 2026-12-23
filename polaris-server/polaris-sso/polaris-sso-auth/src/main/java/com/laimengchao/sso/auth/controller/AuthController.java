@@ -55,6 +55,9 @@ public class AuthController {
     private final SessionService sessionService;
     private final LoginAttemptGuard loginAttemptGuard;
 
+    /** 演示账号，与 sso-account / gateway 的演示账号策略保持一致：不参与失败锁定与 IP 限流 */
+    private static final String DEMO_ACCOUNT_USERNAME = "yanshi";
+
     /**
      * 账号密码登录。除了签发 JWT，还会建立一个中心会话并写 HttpOnly cookie——
      * 这是「一次登录、多应用免登」的凭据；JWT 只给当前应用用。
@@ -63,13 +66,18 @@ public class AuthController {
     public R<TokenResponse> login(@Valid @RequestBody LoginRequest req,
                                        HttpServletRequest request, HttpServletResponse response) {
         String ip = clientIp(request);
-        loginAttemptGuard.checkAllowed(ip);
+        boolean demoAccount = DEMO_ACCOUNT_USERNAME.equals(req.getUsername());
+        if (!demoAccount) {
+            loginAttemptGuard.checkAllowed(ip);
+        }
         AuthUser user;
         try {
             user = tokenService.authenticate(req.getUsername(), req.getPassword(),
                     ip, request.getHeader("User-Agent"), "password", req.getAppCode());
         } catch (BizException e) {
-            loginAttemptGuard.recordFailure(ip);
+            if (!demoAccount) {
+                loginAttemptGuard.recordFailure(ip);
+            }
             throw e;
         }
         // 客户端类型由登录入口写入令牌：App 传 app，Web 省略按 web；签发端会做白名单归一
