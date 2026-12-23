@@ -387,6 +387,10 @@ public final class PermissionCodes {
     public static final String PORTAL_VIEW = "portal:view";
     public static final String PORTAL_CONFIG = "portal:config";
 
+    /* 演示预约 */
+    public static final String DEMO_BOOKING_VIEW = "demo:booking:view";
+    public static final String DEMO_BOOKING_MANAGE = "demo:booking:manage";
+
     /* ============================================================
      * FORUM 社区论坛（双应用域：forum 前台 / forum-admin 管理端）
      * ============================================================ */

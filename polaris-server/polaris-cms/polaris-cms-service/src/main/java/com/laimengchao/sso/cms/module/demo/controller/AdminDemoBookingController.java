@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 演示预约管理：CMS 管理端查看与跟进（复用 CMS 内容查看/管理权限） */
+/** 演示预约管理：CMS 管理端查看与跟进（独立菜单与按钮权限） */
 @RestController
 @RequestMapping("/api/cms/demo-bookings")
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class AdminDemoBookingController {
     private final DemoBookingService demoBookingService;
 
     @GetMapping("/page")
-    @Permit(PermissionCodes.LINK_VIEW)
+    @Permit(PermissionCodes.DEMO_BOOKING_VIEW)
     public R<R.Page<DemoBooking>> page(@RequestParam(required = false) String keyword,
                                        @RequestParam(required = false) Integer status,
                                        @RequestParam(defaultValue = "1") int page,
@@ -31,7 +31,7 @@ public class AdminDemoBookingController {
     }
 
     @PatchMapping("/{id}/status")
-    @Permit(PermissionCodes.LINK_MANAGE)
+    @Permit(PermissionCodes.DEMO_BOOKING_MANAGE)
     public R<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
         demoBookingService.updateStatus(id, status);
         return R.ok();
