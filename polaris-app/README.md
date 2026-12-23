@@ -135,7 +135,7 @@ H5 调试可用环境变量覆盖后端地址：
 VITE_API_BASE=https://polaris-sso.laimengchao.site VITE_SSO_WEB=... npm run dev:h5
 ```
 
-App 端在 HBuilderX 打开本目录，运行到手机/模拟器；本机 HBuilderX 位于 `F:\HBuilderX\HBuilderX.exe`。打包走「发行 → 原生 App 云打包」，勾选 Geolocation / Camera / Gallery / Maps / Push 模块，**证书必须与线上版本保持同一份**（换签名会导致用户无法覆盖安装），本地无需 Android Studio / SDK（包名与 scheme 已配置在 `src/manifest.json`）。打包完成后在配置中心「App 版本」上传 APK 并上线；同时把新 APK 覆盖到线上静态目录 `/opt/polaris/www/sso/download/polaris.apk`，推广页二维码指向 `https://polaris-sso.laimengchao.site/download/polaris.apk`（免登录直下，无需更换二维码）。
+App 端在 HBuilderX 打开本目录，运行到手机/模拟器；本机 HBuilderX 位于 `F:\HBuilderX\HBuilderX.exe`。打包走「发行 → 原生 App 云打包」，勾选 Geolocation / Camera / Gallery / Maps / Push 模块，**证书必须与线上版本保持同一份**（换签名会导致用户无法覆盖安装），本地无需 Android Studio / SDK（包名与 scheme 已配置在 `src/manifest.json`）。打包完成后在配置中心「App 版本」上传 APK 并上线；同时把新 APK 覆盖到线上静态目录 `/opt/polaris/www/sso/download/polaris.apk`，推广页二维码指向 `https://polaris-sso.laimengchao.site/download/polaris.apk`（免登录直下，无需更换二维码）；推广页版本指标自动读取公开只读接口 `/api/settings/app/version/public`（仅返回版本号），配置中心点「上线」后即自动同步，无需改动推广页。
 
 ### 真机验证要点
 
