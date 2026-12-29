@@ -2746,8 +2746,8 @@ onMounted(() => {
         : rows.value.find(r => r.id === targetId)
       if (!hit) return
       opened = true
-      if (isCorrection) openCorrectionDetail(hit)
-      else openOvertimeDetail(hit)
+      if (isCorrection) openCorrectionDetail(hit as AttendanceCorrectionItem)
+      else openOvertimeDetail(hit as OvertimeItem)
     })
     return
   }

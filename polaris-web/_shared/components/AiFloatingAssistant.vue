@@ -232,6 +232,60 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return json.data as T
 }
 
+/** 解析 SSE 事件流：delta 逐字回调，done 返回完整 ChatVO，error 返回错误文本。 */
+async function streamChat(
+  payload: Record<string, unknown>,
+  onDelta: (text: string) => void
+): Promise<{ done?: Record<string, any>, error?: string }> {
+  const token = currentAccessToken()
+  const res = await fetch('/api/ai/assistant/chat/stream', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify(payload)
+  })
+  if (res.status === 401) {
+    throw new Error('登录状态已失效，请重新登录后使用 AI 助手')
+  }
+  if (!res.ok || !res.body) {
+    throw new Error('流式请求失败，请稍后重试')
+  }
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder('utf-8')
+  let buffer = ''
+  let result: { done?: Record<string, any>, error?: string } = {}
+  function handleBlock(block: string) {
+    let event = 'message'
+    const dataLines: string[] = []
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) event = line.slice(6).trim()
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''))
+    }
+    if (!dataLines.length) return
+    const data = dataLines.join('\n')
+    if (event === 'delta') onDelta(data)
+    else if (event === 'done') {
+      try { result.done = JSON.parse(data) } catch { /* 忽略损坏的结束帧 */ }
+    } else if (event === 'error') result.error = data
+  }
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n')
+    let sep = buffer.indexOf('\n\n')
+    while (sep >= 0) {
+      handleBlock(buffer.slice(0, sep))
+      buffer = buffer.slice(sep + 2)
+      sep = buffer.indexOf('\n\n')
+    }
+  }
+  if (buffer.trim()) handleBlock(buffer)
+  return result
+}
+
 async function loadMeta() {
   try {
     const [m, t] = await Promise.all([
@@ -325,40 +379,80 @@ async function ask(q?: string) {
   if (!text || sending.value) return
   question.value = ''
   const now = nowTime()
-  messages.value = [...messages.value, { id: `u${Date.now()}`, role: 'user', content: text, time: now }]
+  const msgId = `a${Date.now()}`
+  messages.value = [
+    ...messages.value,
+    { id: `u${Date.now()}`, role: 'user', content: text, time: now },
+    { id: msgId, role: 'assistant', content: '', time: now }
+  ]
   sending.value = true
   startThinking()
+  const assistantMsg = messages.value[messages.value.length - 1]
+  const payload = {
+    question: text,
+    modelKey: selectedModel.value || undefined,
+    conversationId: activeConvId.value || undefined
+  }
+  let streamed = false
   try {
-    const res = await api<{
-      answer?: string
-      citations?: Citation[]
-      document?: DocumentVO | null
-      draft?: DraftCard
-      records?: BusinessRecordVO[]
-    }>('/api/ai/assistant/chat', {
-      method: 'POST',
-      body: JSON.stringify({ question: text, modelKey: selectedModel.value || undefined })
+    const out = await streamChat(payload, (piece) => {
+      if (!streamed) {
+        streamed = true
+        stopThinking()
+      }
+      assistantMsg.content += piece
     })
-    if (res.draft) {
-      formValues[res.draft.key] = Object.fromEntries(
-        (res.draft.fields || []).map(f => [f.label, f.value || ''])
-      )
+    if (out.error) throw new Error(out.error)
+    if (out.done) {
+      const res = out.done
+      if (res.draft) {
+        formValues[res.draft.key] = Object.fromEntries(
+          ((res.draft.fields || []) as DraftField[]).map(f => [f.label, f.value || ''])
+        )
+      }
+      assistantMsg.content = res.answer || (res.draft ? '已生成单据草稿，请核对。' : '暂无回答')
+      assistantMsg.citations = (res.citations || []) as Citation[]
+      assistantMsg.document = (res.document || undefined) as DocumentVO | undefined
+      assistantMsg.draft = (res.draft || undefined) as DraftCard | undefined
+      assistantMsg.records = (res.records || []) as BusinessRecordVO[]
+    } else if (!streamed) {
+      // 流未返回任何内容：回退非流式接口，兼容旧版本服务端
+      const res = await api<{
+        answer?: string
+        citations?: Citation[]
+        document?: DocumentVO | null
+        draft?: DraftCard
+        records?: BusinessRecordVO[]
+      }>('/api/ai/assistant/chat', { method: 'POST', body: JSON.stringify(payload) })
+      if (res.draft) {
+        formValues[res.draft.key] = Object.fromEntries(
+          (res.draft.fields || []).map(f => [f.label, f.value || ''])
+        )
+      }
+      assistantMsg.content = res.answer || (res.draft ? '已生成单据草稿，请核对。' : '暂无回答')
+      assistantMsg.citations = res.citations || []
+      assistantMsg.document = res.document || undefined
+      assistantMsg.draft = res.draft || undefined
+      assistantMsg.records = res.records || []
     }
-    messages.value = [...messages.value, {
-      id: `a${Date.now()}`, role: 'assistant',
-      content: res.answer || (res.draft ? '已生成单据草稿，请核对。' : '暂无回答'),
-      citations: res.citations || [],
-      document: res.document || undefined,
-      draft: res.draft || undefined,
-      records: res.records || [],
-      time: now
-    }]
   } catch (e: unknown) {
-    messages.value = [...messages.value, {
-      id: `a${Date.now()}`, role: 'assistant',
-      content: e instanceof Error ? e.message : '请求失败，请稍后重试',
-      error: true, time: now
-    }]
+    const errText = e instanceof Error ? e.message : '请求失败，请稍后重试'
+    if (streamed && assistantMsg.content.trim()) {
+      assistantMsg.content += `\n\n（输出中断：${errText}）`
+    } else {
+      // 尚未流式输出时回退一次非流式接口，保证老链路可用
+      try {
+        const res = await api<{ answer?: string, draft?: DraftCard, citations?: Citation[] }>(
+          '/api/ai/assistant/chat', { method: 'POST', body: JSON.stringify(payload) }
+        )
+        assistantMsg.content = res.answer || (res.draft ? '已生成单据草稿，请核对。' : '暂无回答')
+        assistantMsg.citations = res.citations || []
+        assistantMsg.draft = res.draft || undefined
+      } catch {
+        assistantMsg.content = errText
+        assistantMsg.error = true
+      }
+    }
   } finally {
     stopThinking()
     sending.value = false

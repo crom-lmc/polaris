@@ -246,6 +246,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
+import { useRoute } from 'vue-router'
 import { consumeAiDraft } from '@shared/utils/aiDraft'
 import { ExportOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
@@ -260,6 +261,7 @@ import {
 import { statusColor as empStatusColor, statusLabel as empStatusLabel } from '@/constants/employeeStatus'
 import { useUserStore } from '@/stores/user'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
+const route = useRoute()
 import {
   briefsForRow,
   buildBizRefs,

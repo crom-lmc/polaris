@@ -92,7 +92,8 @@ const segments = computed<Segment[]>(() => {
   const rest = src.slice(last)
   const open = rest.match(/```([A-Za-z0-9_+#.-]*)[ \t]*\r?\n([\s\S]*)$/)
   if (open) {
-    if (open.index > 0) out.push({ kind: 'text', lang: '', content: rest.slice(0, open.index) })
+    const idx = open.index ?? 0
+    if (idx > 0) out.push({ kind: 'text', lang: '', content: rest.slice(0, idx) })
     out.push({ kind: 'code', lang: langOf(open[1]), content: open[2].replace(/\r\n/g, '\n') })
   } else if (rest) {
     out.push({ kind: 'text', lang: '', content: rest })
