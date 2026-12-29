@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="北极星智·AI 助手">
+  <defs>
+    <linearGradient id="g-ai" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="45" fill="none" stroke="url(#g-ai)" stroke-width="2" opacity="0.25"/>
+  <circle cx="50" cy="50" r="36" fill="none" stroke="url(#g-ai)" stroke-width="2" stroke-dasharray="4 6" opacity="0.45"/>
+  <path d="M50 36V25" fill="none" stroke="url(#g-ai)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="50" cy="23" r="4" fill="url(#g-ai)"/>
+  <rect x="27" y="36" width="46" height="36" rx="11" fill="url(#g-ai)" opacity="0.2"/>
+  <rect x="27" y="36" width="46" height="36" rx="11" fill="none" stroke="url(#g-ai)" stroke-width="3"/>
+  <rect x="19" y="46" width="8" height="14" rx="4" fill="url(#g-ai)" opacity="0.75"/>
+  <rect x="73" y="46" width="8" height="14" rx="4" fill="url(#g-ai)" opacity="0.75"/>
+  <circle cx="40" cy="52" r="4.5" fill="url(#g-ai)"/>
+  <circle cx="60" cy="52" r="4.5" fill="url(#g-ai)"/>
+  <path d="M42 62h16" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M78 16l2.1 4.4 4.9.7-3.5 3.4.9 4.8-4.4-2.3-4.4 2.3.9-4.8-3.5-3.4 4.9-.7z" fill="#FBBF24"/>
+</svg>

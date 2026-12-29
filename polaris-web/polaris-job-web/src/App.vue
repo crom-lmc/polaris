@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiFloatingAssistant from '@shared/components/AiFloatingAssistant.vue'
 import { computed, onMounted } from 'vue'
 import { theme as antdTheme } from 'ant-design-vue'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
@@ -28,5 +29,6 @@ onMounted(async () => {
 <template>
   <a-config-provider :theme="themeConfig" :locale="zhCN">
     <RouterView />
+    <AiFloatingAssistant />
   </a-config-provider>
 </template>

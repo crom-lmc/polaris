@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { consumeAiDraft } from '@shared/utils/aiDraft'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
 import {
@@ -102,6 +103,25 @@ onMounted(async () => {
   load()
   // 待办深链：?no=单据号 → 按单号定位并弹出详情抽屉
   void openFromTodoLink()
+  // AI 助手带过来的报销草稿：直达报销页并自动打开「发起报销申请」预填
+  const draft = consumeAiDraft('expense')
+  if (draft) {
+    await openCreate()
+    const f = draft.fields
+    const rawType = String(f.expenseType || '')
+    const matched = expenseTypes.value.find(t => t.label === rawType || t.value === rawType)
+    if (matched) form.expenseType = matched.value
+    if (f.amount) form.amount = Number(f.amount) || 0
+    if (f.reason) form.reason = String(f.reason)
+    if (f.invoiceType) {
+      const inv = invoiceTypeOptions.value.find(t => t.label === String(f.invoiceType) || t.value === String(f.invoiceType))
+      form.invoiceType = inv ? inv.value : String(f.invoiceType)
+    }
+    if (f.taxRate) {
+      const rate = taxRateOptions.value.find(t => t.label === String(f.taxRate) || String(t.value) === String(f.taxRate))
+      form.taxRate = rate ? rate.value : (Number(f.taxRate) || undefined)
+    }
+  }
 })
 
 /** 待办跳转：读取 ?no= 单号，清掉默认近一月范围避免漏单，定位后弹出查看抽屉 */

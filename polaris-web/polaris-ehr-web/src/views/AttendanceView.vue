@@ -1157,7 +1157,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { consumeAiDraft } from '@shared/utils/aiDraft'
 import ApprovalDetailDrawer from '@/components/ApprovalDetailDrawer.vue'
 import AttendanceLocationConfig from '@/components/AttendanceLocationConfig.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -2729,6 +2730,51 @@ watch(
   },
   { immediate: true }
 )
+
+// AI 助手带过来的草稿：直达对应页签并自动打开原表单预填
+onMounted(() => {
+  // AI 单据检索回跳：?tab=overtime|corrections&id= 打开对应详情
+  const targetId = typeof route.query.id === 'string' ? route.query.id.trim() : ''
+  if (targetId) {
+    const isCorrection = route.query.tab === 'corrections'
+    tab.value = isCorrection ? 'corrections' : 'overtime'
+    let opened = false
+    watchEffect(() => {
+      if (opened) return
+      const hit = isCorrection
+        ? corrRows.value.find(r => r.id === targetId)
+        : rows.value.find(r => r.id === targetId)
+      if (!hit) return
+      opened = true
+      if (isCorrection) openCorrectionDetail(hit)
+      else openOvertimeDetail(hit)
+    })
+    return
+  }
+  const ot = consumeAiDraft('overtime')
+  if (ot && canOvertimeSubmit.value) {
+    openApply()
+    const f = ot.fields
+    if (f.workDate) form.workDate = String(f.workDate)
+    if (f.startTime) form.startTime = String(f.startTime)
+    if (f.endTime) form.endTime = String(f.endTime)
+    if (f.reason) form.reason = String(f.reason)
+    return
+  }
+  const patch = consumeAiDraft('patch')
+  if (!patch || !canMyCorrectionApply.value) return
+  tab.value = 'my'
+  const f = patch.fields
+  const rawTime = (f.punchTime || '').trim().replace(' ', 'T')
+  const punchTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(rawTime)
+    ? (rawTime.length === 16 ? `${rawTime}:00` : rawTime)
+    : (f.workDate ? `${f.workDate}T09:00:00` : '')
+  correctionForm.workDate = (f.workDate || punchTime.slice(0, 10))
+  correctionForm.punchType = f.punchType === '下班卡' || f.punchType === 'OUT' ? 'OUT' : 'IN'
+  correctionForm.punchTime = punchTime
+  correctionForm.reason = f.reason || ''
+  correctionOpen.value = true
+})
 
 </script>
 

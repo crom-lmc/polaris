@@ -110,7 +110,7 @@ type AppItem = {
 type Group = { type: string; label: string; apps: AppItem[] }
 
 /**
- * 17 个应用的权威清单：名称/图标/分类与 sso_application + 我的应用保持一致。
+ * 18 个应用的权威清单：名称/图标/分类与 sso_application + 我的应用保持一致。
  * callback 与生产 redirect_uri 完全一致；不送首页，否则门户/论坛拿不到授权码。
  */
 const ALL_APPS: AppItem[] = [
@@ -130,13 +130,14 @@ const ALL_APPS: AppItem[] = [
   { code: 'cms', name: '北极星源·内容管理', desc: 'CMS / 素材与文章发布', icon: 'cms', mark: '源', bg: '#fff3e8', fg: '#e08434', url: 'https://polaris-cms.laimengchao.site/', callback: 'https://polaris-cms.laimengchao.site/callback' },
   { code: 'forum-admin', name: '北极星核·社区管理', desc: '论坛后台 / 帖子审核管理', icon: 'forum-admin', mark: '核', bg: '#fceef4', fg: '#d04a86', url: 'https://polaris-forum.laimengchao.site/admin/', callback: 'https://polaris-forum.laimengchao.site/admin/callback' },
   { code: 'portal', name: '北极星门·员工门户', desc: '信息展示 / 统一访问入口', icon: 'portal', mark: '门', bg: '#e8f7f1', fg: '#1a9d72', url: 'https://polaris-cms.laimengchao.site/portal/', callback: 'https://polaris-cms.laimengchao.site/portal/callback' },
-  { code: 'forum', name: '北极星空·员工社区', desc: '员工交流 / 开放讨论区', icon: 'forum', mark: '空', bg: '#f0edff', fg: '#7c5cff', url: 'https://polaris-forum.laimengchao.site/', callback: 'https://polaris-forum.laimengchao.site/auth/callback' }
+  { code: 'forum', name: '北极星空·员工社区', desc: '员工交流 / 开放讨论区', icon: 'forum', mark: '空', bg: '#f0edff', fg: '#7c5cff', url: 'https://polaris-forum.laimengchao.site/', callback: 'https://polaris-forum.laimengchao.site/auth/callback' },
+  { code: 'ai', name: '北极星智·AI 助手', desc: '知识问答 / 单据草稿 / 多模型配置', icon: 'ai', mark: '智', bg: '#f0edff', fg: '#6d28d9', url: 'https://polaris-ai.laimengchao.site/', callback: 'https://polaris-ai.laimengchao.site/callback' }
 ]
 
 /** 与「我的应用」app_type 字典同口径：SYSTEM / MANAGEMENT / PORTAL；标题在线跟随字典，离线时用生产口径兜底 */
 const GROUP_DEFS = [
   { type: 'SYSTEM', label: '太空基地', codes: ['sso-center', 'settings', 'job', 'openapi', 'file', 'audit'] },
-  { type: 'MANAGEMENT', label: '指挥舰桥', codes: ['ehr', 'cms', 'forum-admin', 'meeting', 'finance', 'contract', 'wiki', 'asset'] },
+  { type: 'MANAGEMENT', label: '指挥舰桥', codes: ['ehr', 'cms', 'forum-admin', 'meeting', 'finance', 'contract', 'wiki', 'asset', 'ai'] },
   { type: 'PORTAL', label: '星员生活区', codes: ['portal', 'forum', 'service'] }
 ]
 

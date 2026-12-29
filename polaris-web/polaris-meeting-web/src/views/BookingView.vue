@@ -276,6 +276,7 @@ import {
   type Slot, type RoomSchedule, type Schedule, type Employee, type DictItem, type Room
 } from '@/api/meeting'
 import { useUserStore } from '@/stores/user'
+import { consumeAiDraft } from '@shared/utils/aiDraft'
 
 const store = useUserStore()
 const router = useRouter()
@@ -610,6 +611,68 @@ async function submit() {
   finally { saving.value = false }
 }
 
+/** AI 助手「会议室预定」草稿：按名称匹配会议室、按空闲时段匹配时间格并打开新建预定弹窗 */
+function alignSlotTime(t: string, floor: boolean): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((t || '').trim())
+  if (!m) return ''
+  const hh = Math.min(23, Math.max(0, Number(m[1])))
+  const mm = Number(m[2])
+  const total = Math.min(24 * 60, hh * 60 + (floor ? Math.floor(mm / 30) * 30 : Math.ceil(mm / 30) * 30))
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+async function applyAiDraft() {
+  const draft = consumeAiDraft('meeting')
+  if (!draft) return
+  const f = draft.fields
+  const wantedDate = (f.date || '').trim()
+  if (dateOptions.value.some(o => o.value === wantedDate)) form.date = wantedDate
+  if (form.date !== date.value) {
+    date.value = form.date
+    await load()
+  }
+  const wanted = (f.roomName || f.roomId || '').trim()
+  let room = roomOptions.value.find(o => o.value === wanted || o.label === wanted)
+    || (wanted ? roomOptions.value.find(o => o.label.includes(wanted) || wanted.includes(o.label)) : undefined)
+  const cnt = Number(f.attendeeCount)
+  const need = Number.isFinite(cnt) && cnt > 0 ? Math.floor(cnt) : 0
+  const s = alignSlotTime(f.startTime, true)
+  const e = alignSlotTime(f.endTime, false)
+  // AI 未指定可用会议室时，按人数与时段从当前城市真实档期中自动挑选空闲会议室
+  if (!room) {
+    const roomsForDate = schedule.rooms.filter(r => r.date === form.date && r.status === '可用')
+    const fromSlot = s ? roomsForDate[0]?.slots.findIndex(x => x.start === s) ?? -1 : -1
+    const toSlot = e ? roomsForDate[0]?.slots.findIndex(x => x.end === e) ?? -1 : -1
+    room = roomsForDate
+      .filter(r => need <= 0 || (r.maxCapacity || roomMeta.value[r.roomId]?.maxCapacity || 0) >= need)
+      .filter(r => fromSlot >= 0 && toSlot >= fromSlot
+        ? r.slots.slice(fromSlot, toSlot + 1).every(x => x.state === 'FREE')
+        : true)
+      .sort((a, b) => {
+        const pa = roomMeta.value[a.roomId]?.needApproval ? 1 : 0
+        const pb = roomMeta.value[b.roomId]?.needApproval ? 1 : 0
+        if (pa !== pb) return pa - pb
+        return (a.maxCapacity || 0) - (b.maxCapacity || 0)
+      })
+      .map(r => roomOptions.value.find(o => o.value === r.roomId))
+      .find(Boolean)
+  }
+  if (room) form.roomId = room.value
+  await onModalDateChange()
+  const slots = modalSlots.value
+  const from = slots.findIndex(x => x.start === s)
+  const to = slots.findIndex(x => x.end === e)
+  if (from >= 0 && to >= from && slots.slice(from, to + 1).every(x => x.state === 'FREE')) {
+    range.value = { start: slots[from].start, end: slots[to].end }
+  } else {
+    range.value = undefined
+  }
+  if (f.title) form.title = String(f.title)
+  if (need > 0) form.attendeeCount = need
+  if (f.remark) form.remark = String(f.remark)
+  formOpen.value = true
+  void onEmployeeSearch('')
+}
+
 onMounted(async () => {
   try {
     Object.assign(dicts, await getDicts())
@@ -625,6 +688,7 @@ onMounted(async () => {
     if (!city.value && cityOptions.value.length) city.value = cityOptions.value[0].value
     else city.value = store.city || city.value
     await load()
+    await applyAiDraft()
   } catch (e: any) { message.error(e?.message || '初始化预定页失败') }
 })
 </script>

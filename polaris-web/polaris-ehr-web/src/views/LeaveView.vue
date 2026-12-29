@@ -360,7 +360,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { consumeAiDraft } from '@shared/utils/aiDraft'
 import { message, Modal } from 'ant-design-vue'
 import { PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
@@ -1128,6 +1129,40 @@ watch(scope, (value) => {
   load()
   if (value === 'mine') loadAnnualQuota()
 }, { immediate: true })
+// AI 助手带过来的请假草稿：直达请假页并自动打开「提交申请」预填
+const LEAVE_TYPE_FALLBACK: Record<string, string> = {
+  年假: 'ANNUAL', 事假: 'PERSONAL', 病假: 'SICK', 婚假: 'MARRIAGE',
+  调休: 'COMPENSATORY', 产假: 'MATERNITY', 陪产假: 'PATERNITY', 丧假: 'BEREAVEMENT'
+}
+onMounted(() => {
+  // AI 单据检索回跳：?id= 打开对应请假详情
+  const targetId = typeof route.query.id === 'string' ? route.query.id.trim() : ''
+  if (targetId) {
+    void load().then(() => {
+      const hit = rows.value.find(r => r.id === targetId)
+      if (hit) openDetail(hit)
+    })
+  }
+  const draft = consumeAiDraft('leave')
+  if (!draft || scope.value !== 'mine' || !canApply.value) return
+  openApply()
+  const f = draft.fields
+  const applyDraft = () => {
+    const rawType = String(f.leaveType || '')
+    const matched = leaveTypeOptions.value.find(o => o.label === rawType || o.value === rawType)
+    if (matched) applyForm.leaveType = matched.value
+    else if (LEAVE_TYPE_FALLBACK[rawType]) applyForm.leaveType = LEAVE_TYPE_FALLBACK[rawType]
+    if (f.range) {
+      const parts = String(f.range).split('~').map(s => s.trim()).filter(Boolean)
+      if (parts.length === 2) applyForm.range = parts
+    }
+    if (f.startTime) applyForm.startTime = String(f.startTime)
+    if (f.endTime) applyForm.endTime = String(f.endTime)
+    if (f.reason) applyForm.reason = String(f.reason)
+  }
+  if (leaveTypeOptions.value.length) applyDraft()
+  else fetchLeaveTypeOptions().then((opts) => { leaveTypeOptions.value = opts; applyDraft() }).catch(applyDraft)
+})
 </script>
 
 <style scoped>

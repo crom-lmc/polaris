@@ -246,6 +246,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
+import { consumeAiDraft } from '@shared/utils/aiDraft'
 import { ExportOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
   cancelRegularizeApply,
@@ -498,7 +499,22 @@ async function reload() {
   await loadRows()
 }
 
-onMounted(reload)
+onMounted(async () => {
+  await reload()
+  // AI 单据检索回跳：?id= 打开对应转正详情
+  const targetId = typeof route.query.id === 'string' ? route.query.id.trim() : ''
+  const hit = targetId ? rows.value.find(r => r.id === targetId) : undefined
+  if (hit) await openDetail(hit)
+  const draft = consumeAiDraft('regularize')
+  if (!draft) return
+  openApply()
+  const f = draft.fields
+  if (f.regularizeDate) form.regularizeDate = String(f.regularizeDate)
+  if (f.selfReview) form.selfReview = String(f.selfReview)
+  if (f.workSummary) form.workSummary = String(f.workSummary)
+  if (f.reason) form.reason = String(f.reason)
+  if (f.nextPlan) form.nextPlan = String(f.nextPlan)
+})
 </script>
 
 <style scoped>
