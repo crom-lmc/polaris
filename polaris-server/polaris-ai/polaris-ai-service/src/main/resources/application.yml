@@ -1,0 +1,89 @@
+server:
+  port: ${AI_PORT:9019}
+  tomcat:
+    # EHR 等权限较多的应用 JWT 可达 6KB+，叠加网关注入头后可能超过 Tomcat 默认 8KB 上限
+    max-http-request-header-size: 32768
+
+spring:
+  application:
+    name: ai
+  config:
+    import: "optional:nacos:ai.yaml?group=${SSO_NACOS_GROUP:SSO}&refreshEnabled=true"
+  cloud:
+    nacos:
+      server-addr: ${SSO_NACOS_ADDR:${NACOS_SERVER_ADDR:127.0.0.1:8848}}
+      username: ${SSO_NACOS_USER:${NACOS_USERNAME:nacos}}
+      password: ${SSO_NACOS_PASSWORD:${NACOS_PASSWORD:}}
+      config:
+        enabled: ${SSO_NACOS_ENABLED:false}
+        namespace: ${SSO_NACOS_NAMESPACE:sso-ms-local}
+        group: ${SSO_NACOS_GROUP:SSO}
+        file-extension: yaml
+        refresh-enabled: true
+      discovery:
+        enabled: ${SSO_NACOS_DISCOVERY:false}
+        group: ${SSO_NACOS_GROUP:SSO}
+        namespace: ${SSO_NACOS_NAMESPACE:sso-ms-local}
+  datasource:
+    url: ${AI_DB_URL:jdbc:mysql://127.0.0.1:3306/polaris_ai?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true}
+    username: ${AI_DB_USER:root}
+    password: ${AI_DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 6
+      connection-timeout: 30000
+  sql:
+    init:
+      mode: ${AI_SQL_INIT_MODE:never}
+      encoding: UTF-8
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.laimengchao.sso.ai.module.**.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+
+sso:
+  client:
+    account-base-url: ${SSO_ACCOUNT_URL:http://127.0.0.1:9002}
+    auth-base-url: ${SSO_AUTH_URL:http://127.0.0.1:9001}
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+  ai:
+    app-code: ${SSO_AI_APP_CODE:ai}
+    app-secret: ${SSO_AI_APP_SECRET:}
+
+settings:
+  client:
+    base-url: ${SETTINGS_URL:http://127.0.0.1:9007}
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+
+polaris:
+  security:
+    internal-token: ${SSO_INTERNAL_TOKEN:}
+
+ai:
+  web-base-url: ${AI_WEB_URL:https://polaris-ai.laimengchao.site}
+  internal-base-url: ${AI_INTERNAL_URL:http://127.0.0.1:9019}
+  # 外部大模型 API Key 只从服务端环境变量读取，库里只存变量名，例如 HUNYUAN_API_KEY
+  hunyuan-api-key: ${HUNYUAN_API_KEY:}
+  hunyuan-base-url: ${HUNYUAN_BASE_URL:https://tokenhub.tencentmaas.com/v1}
+  # 知识源同步单次最大处理文章数，限制 400m 容器内存峰值
+  sync-batch-size: ${AI_SYNC_BATCH_SIZE:200}
+  # 月度预算告警阈值（元），不自动转后付费
+  monthly-budget: ${AI_MONTHLY_BUDGET:50}
+  # 全局问答开关，关闭后所有问答降级为友好提示
+  enabled: ${AI_ENABLED:true}
+
+logging:
+  level:
+    root: info
+    com.laimengchao.sso.ai: debug
+    org.springframework.security: warn

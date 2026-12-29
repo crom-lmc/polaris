@@ -852,4 +852,18 @@ public final class PermissionCodes {
     /** 财务应用：发薪付款（finance 应用统一 finance: 前缀） */
     public static final String PAYROLL_PAYMENT_MENU = "finance:payroll:payment";
     public static final String PAYROLL_PAYMENT_MARK = "finance:payroll:payment:mark";
+
+    /* ============================================================
+     * AI 助手（app_code = ai）：全部按权限控制，不区分员工侧与管理端
+     * ============================================================ */
+    public static final String APP_AI = "ai";
+    public static final String AI_OVERVIEW_VIEW = "ai:overview:view";
+    public static final String AI_MODEL_VIEW = "ai:model:view";
+    public static final String AI_MODEL_EDIT = "ai:model:edit";
+    public static final String AI_SOURCE_VIEW = "ai:source:view";
+    public static final String AI_SOURCE_EDIT = "ai:source:edit";
+    public static final String AI_TEMPLATE_VIEW = "ai:template:view";
+    public static final String AI_TEMPLATE_EDIT = "ai:template:edit";
+    public static final String AI_USAGE_VIEW = "ai:usage:view";
+    public static final String AI_DRAFT_VIEW = "ai:draft:view";
 }

@@ -315,3 +315,25 @@ services:
       retries: 3
       start_period: 90s
 
+  # AI 助手（北极星智）：独立库 polaris_ai，接口 /api/ai/**；Key 由环境变量注入
+  ai:
+    <<: *base
+    container_name: polaris-ai
+    command: ["java", "-jar", "/jars/ai-service.jar"]
+    environment:
+      <<: *base-env
+      JAVA_TOOL_OPTIONS: >-
+        -Xms64m -Xmx128m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=24m
+        -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+        -Xss512k -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+    mem_limit: 400m
+    depends_on:
+      sso-account:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/9019' || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 90s
+

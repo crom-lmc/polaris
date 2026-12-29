@@ -68,6 +68,9 @@
 
         <!-- 资产中心（北极星仓）：asset-service(9018，独立库 polaris_asset) -->
         <module>polaris-asset</module>
+
+        <!-- AI 助手（北极星智）：ai-service :9019，独立库 polaris_ai -->
+        <module>polaris-ai</module>
     </modules>
 
     <dependencyManagement>

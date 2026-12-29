@@ -106,6 +106,8 @@ public class GatewayProperties {
             // 换令牌时还没有用户令牌，必须免鉴权；漏配会导致回调停在「登录失败/未建立中心会话」
             "/api/service/sso/**",
             "/api/asset/sso/**",
+            // AI 助手（北极星智）换票端：前端 /callback 拿 OAuth code 换令牌时还没有用户令牌
+            "/api/ai/sso/**",
             // 论坛正文插图：走 file-service legacy 端点按别名读取（公开图片，非用户令牌鉴权）
             "/api/forum/media/file/**",
             // 调度中心派发入口：中心直连网关 9080 调 /internal/jobs/run，

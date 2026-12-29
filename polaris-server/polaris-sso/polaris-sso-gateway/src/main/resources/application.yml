@@ -125,6 +125,14 @@ spring:
           uri: ${ASSET_ROUTE:http://127.0.0.1:9018}
           predicates:
             - Path=/api/asset/**
+        # AI 助手（北极星智）：ai-service :9019，助手与管理接口需登录，仅 sso 换票匿名
+        # 209 云防火墙未放行 9019 时，经 209 Nginx 80 内部反代（Host=ai-internal.laimengchao.site）
+        - id: ai
+          uri: ${AI_ROUTE:http://127.0.0.1:9019}
+          predicates:
+            - Path=/api/ai/**
+          filters:
+            - SetRequestHeader=Host, ai-internal.laimengchao.site
 
 sso:
   gateway:

@@ -29,6 +29,7 @@ server {
         polaris-audit.${DOMAIN}
         polaris-service.${DOMAIN}
         polaris-asset.${DOMAIN}
+        polaris-ai.${DOMAIN}
         poraris-meeting.${DOMAIN}
         polaris.${DOMAIN};
     return 301 https://$host$request_uri;
@@ -365,6 +366,27 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml;
 
     root /opt/polaris/www/asset;
+    index index.html;
+
+    include /etc/nginx/snippets/polaris-api.inc;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# AI 助手（北极星智）：静态前端 /opt/polaris/www/ai，API 经 /api 反代网关
+server {
+    listen 443 ssl;
+    server_name polaris-ai.${DOMAIN};
+    ssl_certificate     /etc/nginx/certs/polaris-ai.${DOMAIN}/polaris-ai.${DOMAIN}_nginx/polaris-ai.${DOMAIN}_bundle.crt;
+    ssl_certificate_key /etc/nginx/certs/polaris-ai.${DOMAIN}/polaris-ai.${DOMAIN}_nginx/polaris-ai.${DOMAIN}.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 20m;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    root /opt/polaris/www/ai;
     index index.html;
 
     include /etc/nginx/snippets/polaris-api.inc;
