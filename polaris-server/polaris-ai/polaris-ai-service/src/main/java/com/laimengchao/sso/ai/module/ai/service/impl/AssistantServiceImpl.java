@@ -9,6 +9,7 @@ import com.laimengchao.sso.ai.module.ai.entity.AiKnowledgeChunk;
 import com.laimengchao.sso.ai.module.ai.entity.AiModelConfig;
 import com.laimengchao.sso.ai.module.ai.entity.AiUsageLog;
 import com.laimengchao.sso.ai.module.ai.service.AssistantService;
+import com.laimengchao.sso.ai.module.ai.service.ConversationService;
 import com.laimengchao.sso.ai.module.ai.service.DocTemplateService;
 import com.laimengchao.sso.ai.module.ai.service.DocumentService;
 import com.laimengchao.sso.ai.module.ai.service.DraftRecordService;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -51,6 +53,8 @@ public class AssistantServiceImpl implements AssistantService {
 
     private static final Pattern PHONE = Pattern.compile("1[3-9]\\d{9}");
     private static final Pattern ID_CARD = Pattern.compile("\\d{17}[\\dXx]");
+    /** 指代型追问前缀：沿用上一轮主题补全检索词，避免「那…」脱离上下文召回无关资料 */
+    private static final Pattern FOLLOW_UP = Pattern.compile("^(那|那么|它|这个|该|还有|另外|再|接着|上面|刚才|其中|具体)");
     /** 单次模型调用超时上限：空内容自动重试一次后仍留足精简上下文补救与故障转移预算。 */
     private static final int CALL_TIMEOUT_MS = 20000;
     /** 文档类提问词：命中具体文档时直接按原格式展示原文，不由模型改写摘要 */
@@ -59,6 +63,7 @@ public class AssistantServiceImpl implements AssistantService {
             "方案", "总结", "规范", "流程", "手册", "说明", "指引", "公告", "通知", "模板", "清单");
 
     private final ModelConfigService modelConfigService;
+    private final ConversationService conversationService;
     private final KnowledgeRetrievalService retrievalService;
     private final DocTemplateService docTemplateService;
     private final DocumentService documentService;
@@ -79,6 +84,11 @@ public class AssistantServiceImpl implements AssistantService {
 
     @Override
     public AiResponses.ChatVO chat(AiRequests.ChatRequest req) {
+        return chat(req, null);
+    }
+
+    @Override
+    public AiResponses.ChatVO chat(AiRequests.ChatRequest req, Consumer<String> onDelta) {
         if (!aiEnabled) {
             throw new BizException(AiErrorCode.AI_DISABLED);
         }
@@ -167,10 +177,14 @@ public class AssistantServiceImpl implements AssistantService {
             throw new BizException(AiErrorCode.NO_AVAILABLE_MODEL);
         }
 
-        // 填单场景只需要字段抽取，不检索知识库，也不返回与草稿无关的引用
+        // 填单场景只需要字段抽取，不检索知识库，也不返回与草稿无关的引用；
+        // 指代型追问（「那…」「再详细点」）补入上一轮问题做检索，避免脱离上下文召回无关制度
+        String searchQuery = matchedTpl.isPresent()
+                ? question
+                : followUpQuery(question, req == null ? null : req.getConversationId());
         List<AiKnowledgeChunk> hits = matchedTpl.isPresent()
                 ? List.of()
-                : retrievalService.search(question, 5);
+                : dedupeByDocument(retrievalService.search(searchQuery, 5));
         // 命中具体文档时，直接返回源系统原文（按原格式渲染），不交给模型改写摘要
         AiResponses.DocumentVO directDoc = matchedTpl.isEmpty() ? matchPrimaryDocument(question, hits) : null;
         if (directDoc != null) {
@@ -195,10 +209,15 @@ public class AssistantServiceImpl implements AssistantService {
         String systemPrompt = matchedTpl.isPresent()
                 ? draftSystemPrompt(matchedTpl.get())
                 : qaSystemPrompt(hits, contextChunks(question), contextChars(question));
+        // 填单只输出 JSON，不把历史消息当成字段来源；问答场景带最近几轮，支持「再详细点」等追问
+        String history = matchedTpl.isEmpty() && req != null ? recentHistory(req.getConversationId()) : "";
         String userPrompt = matchedTpl.isPresent()
                 ? "请按字段 Schema 从下面的自然语言描述中抽取草稿值，仅输出 JSON 对象：\n" + resolveRelativeDates(question)
-                : "用户问题：" + question
+                : (history.isEmpty() ? "" : history + "\n\n")
+                        + "用户问题：" + question
                         + (hits.isEmpty() ? "" : "\n涉及上述资料的内容请结合资料作答，并用 [1][2] 标注引用来源；与资料无关的通用问题正常作答，无需引用。");
+        // 草稿抽取与原文直达不流式推送（JSON 不应逐字展示），只有模型问答正文增量下发
+        Consumer<String> emit = onDelta != null && matchedTpl.isEmpty() && directDoc == null ? onDelta : null;
 
         RuntimeException lastError = null;
         boolean sawEmptyContent = false;
@@ -211,7 +230,15 @@ public class AssistantServiceImpl implements AssistantService {
                 break;
             }
             try {
-                completion = providerSupport.call(model, systemPrompt, userPrompt, true, CALL_TIMEOUT_MS);
+                completion = emit == null
+                        ? providerSupport.call(model, systemPrompt, userPrompt, true, CALL_TIMEOUT_MS)
+                        : providerSupport.stream(model, systemPrompt, userPrompt, emit, CALL_TIMEOUT_MS);
+                if (emit != null && isTruncated(completion.content())) {
+                    log.warn("流式输出为空或半句截断，转精简上下文补救：model={}", model.getModelKey());
+                    sawEmptyContent = true;
+                    completion = null;
+                    break;
+                }
                 used = model;
                 break;
             } catch (BizException e) {
@@ -235,6 +262,9 @@ public class AssistantServiceImpl implements AssistantService {
                 completion = providerSupport.call(chain.get(0),
                         qaSystemPrompt(hits, 2, 280), userPrompt, false, 12000);
                 used = chain.get(0);
+                if (emit != null && completion.content() != null && !completion.content().isEmpty()) {
+                    emit.accept(completion.content());
+                }
                 log.info("空内容后精简上下文补救成功：model={}", used.getModelKey());
             } catch (BizException e) {
                 log.warn("空内容后精简上下文补救失败：{}", e.getMessage());
@@ -264,6 +294,9 @@ public class AssistantServiceImpl implements AssistantService {
                                 .append(snippet).append("\n\n");
                     }
                     fallback.append("可点击引用查看原文，或换个说法重试。");
+                }
+                if (emit != null) {
+                    emit.accept(fallback.toString());
                 }
                 return AiResponses.ChatVO.builder()
                         .answer(fallback.toString())
@@ -351,6 +384,101 @@ public class AssistantServiceImpl implements AssistantService {
                     .append(orgNameSupport.display(c.getAclTags())).append("）\n").append(content).append("\n\n");
         }
         return sb.toString();
+    }
+
+    /** 与调用侧保持一致的截断判定：空内容或极短且无句末标点的半句输出视为无效。 */
+    private static boolean isTruncated(String content) {
+        if (content == null || content.isBlank()) {
+            return true;
+        }
+        String s = content.trim();
+        return s.length() < 100 && !s.matches("(?s).*[。！？.!?}\\]]$");
+    }
+
+    /** 同一文档的多个切片只保留首条（检索结果已按相关性降序），避免引用列表重复同一标题。 */
+    private static List<AiKnowledgeChunk> dedupeByDocument(List<AiKnowledgeChunk> hits) {
+        Set<String> seen = new java.util.HashSet<>();
+        List<AiKnowledgeChunk> out = new ArrayList<>();
+        for (AiKnowledgeChunk c : hits) {
+            String key = (c.getSourceKey() == null ? "" : c.getSourceKey()) + "|"
+                    + (c.getSourceId() == null ? "" : c.getSourceId());
+            if (seen.add(key)) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    /** 指代型追问补入上一轮用户问题，让检索也继承上下文；新话题或首轮提问保持原句。 */
+    private String followUpQuery(String question, String conversationId) {
+        if (conversationId == null || conversationId.isBlank() || question.length() > 30
+                || !FOLLOW_UP.matcher(question).find()) {
+            return question;
+        }
+        String last = lastUserQuestion(conversationId);
+        if (last.isEmpty() || last.equals(question)) {
+            return question;
+        }
+        return (last.length() > 60 ? last.substring(0, 60) : last) + " " + question;
+    }
+
+    /** 取会话中最近一条用户问题，仅用于追问检索词改写；越权或异常静默忽略。 */
+    private String lastUserQuestion(String conversationId) {
+        try {
+            List<Object> msgs = conversationService.detail(conversationId).getMessages();
+            if (msgs == null || msgs.isEmpty()) {
+                return "";
+            }
+            for (int i = msgs.size() - 1; i >= 0; i--) {
+                if (!(msgs.get(i) instanceof Map<?, ?> m)) {
+                    continue;
+                }
+                if (!"user".equals(String.valueOf(m.get("role") == null ? "" : m.get("role")))) {
+                    continue;
+                }
+                return String.valueOf(m.get("content") == null ? "" : m.get("content")).trim();
+            }
+        } catch (Exception e) {
+            log.debug("追问检索词改写跳过：conversationId={} err={}", conversationId, e.getMessage());
+        }
+        return "";
+    }
+
+    /** 取当前账号会话最近 3 轮（最多 6 条）作为追问上下文；会话不存在或越权时静默忽略。 */
+    private String recentHistory(String conversationId) {
+        if (conversationId == null || conversationId.isBlank()) {
+            return "";
+        }
+        try {
+            List<Object> msgs = conversationService.detail(conversationId).getMessages();
+            if (msgs == null || msgs.isEmpty()) {
+                return "";
+            }
+            int from = Math.max(0, msgs.size() - 6);
+            StringBuilder sb = new StringBuilder("最近对话记录（仅用于理解追问，回答仍以当前问题与已授权资料为准）：\n");
+            for (int i = from; i < msgs.size(); i++) {
+                if (!(msgs.get(i) instanceof Map<?, ?> m)) {
+                    continue;
+                }
+                String role = String.valueOf(m.get("role") == null ? "" : m.get("role"));
+                if (!"user".equals(role) && !"assistant".equals(role)) {
+                    continue;
+                }
+                String content = String.valueOf(m.get("content") == null ? "" : m.get("content")).trim();
+                if (content.isEmpty()) {
+                    continue;
+                }
+                if (content.length() > 280) {
+                    content = content.substring(0, 280) + "…";
+                }
+                sb.append("user".equals(role) ? "用户：" : "助手：").append(content).append("\n");
+            }
+            return sb.length() > "最近对话记录（仅用于理解追问，回答仍以当前问题与已授权资料为准）：\n".length()
+                    ? sb.toString() : "";
+        } catch (Exception e) {
+            log.debug("多轮上下文读取跳过：conversationId={} err={}", conversationId, e.getMessage());
+            return "";
+        }
     }
 
     /** 文档类提问且标题与问题高度吻合时，直接定位源系统原文。 */

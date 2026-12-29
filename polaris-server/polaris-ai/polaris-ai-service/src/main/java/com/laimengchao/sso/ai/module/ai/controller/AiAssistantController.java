@@ -19,7 +19,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -41,6 +43,33 @@ public class AiAssistantController {
     @PostMapping("/chat")
     public R<AiResponses.ChatVO> chat(@RequestBody AiRequests.ChatRequest req) {
         return R.ok(assistantService.chat(req));
+    }
+
+    /** 流式问答：delta 逐段推送正文，done 下发完整 ChatVO（含引用/草稿/单据卡片），error 下发错误文本。 */
+    @PostMapping(value = "/chat/stream", produces = "text/event-stream;charset=UTF-8")
+    public SseEmitter chatStream(@RequestBody AiRequests.ChatRequest req) {
+        SseEmitter emitter = new SseEmitter(60_000L);
+        try {
+            AiResponses.ChatVO vo = assistantService.chat(req, delta -> {
+                try {
+                    emitter.send(SseEmitter.event().name("delta").data(delta, org.springframework.http.MediaType.TEXT_PLAIN));
+                } catch (IOException e) {
+                    throw new IllegalStateException("流式输出中断", e);
+                }
+            });
+            emitter.send(SseEmitter.event().name("done").data(vo));
+            emitter.complete();
+        } catch (Exception e) {
+            try {
+                emitter.send(SseEmitter.event().name("error").data(
+                        e instanceof com.laimengchao.sso.common.BizException ? e.getMessage() : "请求失败，请稍后重试",
+                        org.springframework.http.MediaType.TEXT_PLAIN));
+                emitter.complete();
+            } catch (Exception ignored) {
+                // 客户端已断开，无需重复发送
+            }
+        }
+        return emitter;
     }
 
     /** 按引用定位源系统原文（保留原排版），越权或无原文时返回 null。 */

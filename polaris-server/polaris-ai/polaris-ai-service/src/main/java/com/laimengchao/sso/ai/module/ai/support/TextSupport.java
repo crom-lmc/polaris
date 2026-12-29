@@ -27,6 +27,32 @@ public class TextSupport {
             "是什么", "是什", "有哪", "有哪些", "什么内容"
     );
 
+    /** 企业常用同义词/缩写：命中任一别名时扩展整组，改善口语提问召回。 */
+    private static final List<List<String>> SYNONYM_GROUPS = List.of(
+            List.of("年假", "年休假", "带薪年假", "休假", "假期"),
+            List.of("报销", "费用报销", "报销单"),
+            List.of("请假", "请假单", "休假"),
+            List.of("加班", "加班单", "加班申请"),
+            List.of("补卡", "补打卡", "漏打卡", "考勤补卡"),
+            List.of("转正", "转正申请", "试用期转正"),
+            List.of("会议室", "会议室预约", "会议室预定", "预定会议室"),
+            List.of("采购", "采购申请", "申购", "采购计划"),
+            List.of("合同", "合同台账", "采购合同", "销售合同"),
+            List.of("付款", "付款申请", "付款计划"),
+            List.of("资产", "固定资产", "资产卡片"),
+            List.of("报废", "报废处置", "资产报废"),
+            List.of("工单", "服务工单", "报修", "服务台"),
+            List.of("社保", "社会保险"),
+            List.of("公积金", "住房公积金"),
+            List.of("工资", "薪资", "薪酬"),
+            List.of("人事", "人力资源"),
+            List.of("审批", "审批流程", "审批单"),
+            List.of("出差", "出差申请", "差旅"),
+            List.of("离职", "离职申请", "离职手续"),
+            List.of("入职", "入职手续", "新员工"),
+            List.of("员工手册", "行为规范", "管理制度")
+    );
+
     /** 从文本提取去重的检索词（中文 2~4 字滑窗 + 英文数字词）。 */
     public Set<String> keywords(String text) {
         Set<String> out = new HashSet<>();
@@ -47,6 +73,25 @@ public class TextSupport {
                 // 跳过短数字（如「12」「26」），保留 19xx/20xx 年份用于区分同期资料
                 if (!token.matches("\\d+") || token.matches("(19|20)\\d{2}")) {
                     out.add(token.toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        out.removeAll(STOP_WORDS);
+        return out;
+    }
+
+    /** 在基础关键词上按同义词/缩写词典扩展，命中任一组别名时补入整组检索词。 */
+    public Set<String> expandKeywords(String text, Set<String> base) {
+        Set<String> out = new HashSet<>(base);
+        if (text == null || text.isBlank()) {
+            return out;
+        }
+        String q = text.toLowerCase(Locale.ROOT);
+        for (List<String> group : SYNONYM_GROUPS) {
+            for (String alias : group) {
+                if (q.contains(alias.toLowerCase(Locale.ROOT))) {
+                    out.addAll(group);
+                    break;
                 }
             }
         }

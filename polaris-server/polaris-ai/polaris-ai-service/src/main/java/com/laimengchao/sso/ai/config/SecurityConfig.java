@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.ai.security.SsoHeaderAuthFilter;
 import com.laimengchao.sso.common.ErrorCode;
 import com.laimengchao.sso.common.R;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -44,6 +45,9 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, e) ->
                                 writeJson(response, HttpServletResponse.SC_FORBIDDEN, ErrorCode.FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
+                        // SseEmitter 异步 dispatch 不重新经过 SsoHeaderAuthFilter，
+                        // 放行容器内部 ASYNC 分发（外部请求始终是 REQUEST，不影响认证）
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers("/api/ai/sso/**", "/actuator/**", "/internal/**").permitAll()
                         .requestMatchers("/api/ai/**").authenticated()
                         .anyRequest().permitAll())

@@ -37,7 +37,7 @@ public class BusinessRecordLookupSupport {
 
     private static final Pattern IDENT = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*$");
     private static final Pattern TABLE_NAME = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*\\.[a-zA-Z_][a-zA-Z0-9_]*$");
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-zA-Z_][a-zA-Z0-9_]*)\\}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-zA-Z_][a-zA-Z0-9_]*)(\\|lower)?\\}");
     /** 单号形态：2 位以上大写字母前缀 + 数字/连字符，如 BX-20260523-006499 / LV-2026-xxx */
     private static final Pattern DOC_NO = Pattern.compile("[A-Z]{2,}[-/]?[0-9][0-9A-Za-z-]{3,}");
     private static final Set<String> FILLERS = Set.of(
@@ -278,6 +278,9 @@ public class BusinessRecordLookupSupport {
         StringBuffer sb = new StringBuffer();
         while (m.find()) {
             String val = str(row.get(m.group(1)));
+            if (m.group(2) != null) {
+                val = val.toLowerCase(Locale.ROOT);
+            }
             m.appendReplacement(sb, Matcher.quoteReplacement(URLEncoder.encode(val, StandardCharsets.UTF_8)));
         }
         m.appendTail(sb);

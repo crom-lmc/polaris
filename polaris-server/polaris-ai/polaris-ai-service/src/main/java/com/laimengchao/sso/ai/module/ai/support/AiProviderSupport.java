@@ -1,5 +1,6 @@
 package com.laimengchao.sso.ai.module.ai.support;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.laimengchao.sso.ai.common.AiErrorCode;
 import com.laimengchao.sso.ai.module.ai.entity.AiModelConfig;
@@ -16,6 +17,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -105,6 +110,77 @@ public class AiProviderSupport {
         return s.length() < 100 && !s.matches("(?s).*[。！？.!?}\\]]$");
     }
 
+    /** OpenAI 兼容流式对话：逐段回调正文增量，返回累积文本与用量估算。 */
+    public Completion stream(AiModelConfig model, String systemPrompt, String userPrompt,
+                             Consumer<String> onDelta, int maxTimeoutMs) {
+        String apiKey = resolveApiKey(model);
+        if (apiKey == null) {
+            throw new BizException(AiErrorCode.MODEL_KEY_MISSING, "模型 " + model.getName() + " 的环境变量 " + model.getKeyEnv() + " 未配置");
+        }
+        String base = baseUrlOf(model);
+        Map<String, Object> body = buildBody(model, base, systemPrompt, userPrompt, true);
+        int timeoutMs = timeoutOf(model, maxTimeoutMs);
+        try {
+            String json = objectMapper.writeValueAsString(body);
+            HttpRequest request = HttpRequest.newBuilder(URI.create(base + "/chat/completions"))
+                    .timeout(Duration.ofMillis(timeoutMs))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "text/event-stream")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            HttpResponse<Stream<String>> response;
+            try {
+                response = CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofLines()).join();
+            } catch (CompletionException e) {
+                throw e.getCause() instanceof BizException biz ? biz
+                        : new BizException(AiErrorCode.MODEL_CALL_FAILED, "模型 " + model.getName() + " 暂不可用");
+            }
+            if (response.statusCode() == 401 || response.statusCode() == 403) {
+                throw new BizException(AiErrorCode.MODEL_KEY_MISSING, "模型鉴权失败（" + response.statusCode() + "），不切换备用模型");
+            }
+            if (response.statusCode() >= 400) {
+                throw new BizException(AiErrorCode.MODEL_CALL_FAILED, "模型返回 HTTP " + response.statusCode());
+            }
+            StringBuilder full = new StringBuilder();
+            try (Stream<String> lines = response.body()) {
+                for (String line : (Iterable<String>) lines::iterator) {
+                    String s = line.trim();
+                    if (!s.startsWith("data:")) {
+                        continue;
+                    }
+                    String data = s.substring(5).trim();
+                    if (data.isEmpty() || "[DONE]".equals(data)) {
+                        break;
+                    }
+                    JsonNode node = objectMapper.readTree(data);
+                    JsonNode choices = node.path("choices");
+                    if (!choices.isArray() || choices.isEmpty()) {
+                        continue;
+                    }
+                    JsonNode text = choices.get(0).path("delta").path("content");
+                    if (text.isTextual() && !text.asText().isEmpty()) {
+                        String piece = text.asText();
+                        full.append(piece);
+                        if (onDelta != null) {
+                            onDelta.accept(piece);
+                        }
+                    }
+                }
+            }
+            String content = full.toString();
+            int outputTokens = Math.max(1, content.length() / 2);
+            int inputTokens = Math.max(1, ((systemPrompt == null ? 0 : systemPrompt.length())
+                    + (userPrompt == null ? 0 : userPrompt.length())) / 2);
+            return new Completion(content, inputTokens, outputTokens, estimateCost(model, inputTokens, outputTokens));
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("模型流式调用失败：model={} err={}", model.getModelKey(), e.getMessage());
+            throw new BizException(AiErrorCode.MODEL_CALL_FAILED, "模型 " + model.getName() + " 暂不可用");
+        }
+    }
+
     private Completion invokeOnce(AiModelConfig model, String systemPrompt, String userPrompt) {
         return invokeOnce(model, systemPrompt, userPrompt, 25000);
     }
@@ -114,28 +190,9 @@ public class AiProviderSupport {
         if (apiKey == null) {
             throw new BizException(AiErrorCode.MODEL_KEY_MISSING, "模型 " + model.getName() + " 的环境变量 " + model.getKeyEnv() + " 未配置");
         }
-        String base = model.getBaseUrl() == null ? "" : model.getBaseUrl().trim().replaceAll("/+$", "");
-        if (base.isEmpty()) {
-            throw new BizException(AiErrorCode.MODEL_CALL_FAILED, "模型 " + model.getName() + " 未配置 baseUrl");
-        }
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", model.getModelId());
-        List<Map<String, String>> messages = new ArrayList<>();
-        if (systemPrompt != null && !systemPrompt.isBlank()) {
-            messages.add(Map.of("role", "system", "content", systemPrompt));
-        }
-        messages.add(Map.of("role", "user", "content", userPrompt == null ? "" : userPrompt));
-        body.put("messages", messages);
-        body.put("temperature", model.getTemperature() == null ? 0.2 : model.getTemperature().doubleValue());
-        body.put("max_tokens", model.getMaxInputTokens() == null ? 4000 : Math.min(model.getMaxInputTokens(), 4096));
-        // TokenHub 混元默认开启 reasoning_content，长上下文下会耗尽输出 token 或超时导致 content 为空；
-        // 关闭内部思考后直接生成正文，问答与字段抽取均更稳定，其他兼容协议模型不受影响
-        if (base.toLowerCase().contains("tokenhub") || (model.getModelId() != null && model.getModelId().startsWith("hy4"))) {
-            body.put("thinking", Map.of("type", "disabled"));
-        }
-
-        // 单次调用上限 25s，避免同模型重试 + 故障转移叠加超过网关 60s 读超时
-        int timeoutMs = Math.min(maxTimeoutMs, model.getTimeoutMs() == null ? 30000 : Math.max(5000, model.getTimeoutMs()));
+        String base = baseUrlOf(model);
+        Map<String, Object> body = buildBody(model, base, systemPrompt, userPrompt, false);
+        int timeoutMs = timeoutOf(model, maxTimeoutMs);
         try {
             String json = objectMapper.writeValueAsString(body);
             HttpRequest request = HttpRequest.newBuilder(URI.create(base + "/chat/completions"))
@@ -171,6 +228,41 @@ public class AiProviderSupport {
             log.warn("模型调用失败：model={} err={}", model.getModelKey(), e.getMessage());
             throw new BizException(AiErrorCode.MODEL_CALL_FAILED, "模型 " + model.getName() + " 暂不可用");
         }
+    }
+
+    private String baseUrlOf(AiModelConfig model) {
+        String base = model.getBaseUrl() == null ? "" : model.getBaseUrl().trim().replaceAll("/+$", "");
+        if (base.isEmpty()) {
+            throw new BizException(AiErrorCode.MODEL_CALL_FAILED, "模型 " + model.getName() + " 未配置 baseUrl");
+        }
+        return base;
+    }
+
+    private int timeoutOf(AiModelConfig model, int maxTimeoutMs) {
+        return Math.min(maxTimeoutMs, model.getTimeoutMs() == null ? 30000 : Math.max(5000, model.getTimeoutMs()));
+    }
+
+    private Map<String, Object> buildBody(AiModelConfig model, String base,
+                                          String systemPrompt, String userPrompt, boolean stream) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", model.getModelId());
+        List<Map<String, String>> messages = new ArrayList<>();
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            messages.add(Map.of("role", "system", "content", systemPrompt));
+        }
+        messages.add(Map.of("role", "user", "content", userPrompt == null ? "" : userPrompt));
+        body.put("messages", messages);
+        body.put("temperature", model.getTemperature() == null ? 0.2 : model.getTemperature().doubleValue());
+        body.put("max_tokens", model.getMaxInputTokens() == null ? 4000 : Math.min(model.getMaxInputTokens(), 4096));
+        if (stream) {
+            body.put("stream", true);
+        }
+        // TokenHub 混元默认开启 reasoning_content，长上下文下会耗尽输出 token 或超时导致 content 为空；
+        // 关闭内部思考后直接生成正文，问答与字段抽取均更稳定，其他兼容协议模型不受影响
+        if (base.toLowerCase().contains("tokenhub") || (model.getModelId() != null && model.getModelId().startsWith("hy4"))) {
+            body.put("thinking", Map.of("type", "disabled"));
+        }
+        return body;
     }
 
     public BigDecimal estimateCost(AiModelConfig model, int inputTokens, int outputTokens) {

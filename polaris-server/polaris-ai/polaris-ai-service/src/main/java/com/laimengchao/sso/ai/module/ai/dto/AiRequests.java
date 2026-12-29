@@ -103,6 +103,8 @@ public final class AiRequests {
         private String question;
         private String modelKey;
         private String scene;
+        /** 当前会话 ID：用于问答时带最近 2~3 轮历史，支持「再详细点」等追问；为空则单轮。 */
+        private String conversationId;
     }
 
     @Data

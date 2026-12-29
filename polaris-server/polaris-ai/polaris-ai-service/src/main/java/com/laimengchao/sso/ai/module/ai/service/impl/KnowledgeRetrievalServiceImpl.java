@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -49,14 +50,18 @@ public class KnowledgeRetrievalServiceImpl implements KnowledgeRetrievalService 
 
     @Override
     public List<AiKnowledgeChunk> search(String question, int topK) {
-        Set<String> keywords = textSupport.keywords(question);
+        Set<String> base = textSupport.keywords(question);
+        Set<String> keywords = textSupport.expandKeywords(question, base);
         if (keywords.isEmpty()) {
             return List.of();
         }
-        List<String> terms = keywords.stream()
-                .sorted(Comparator.comparingInt(String::length).reversed())
-                .limit(24)
-                .toList();
+        // SQL LIKE 名额优先留给问题原文词，再补同义词，避免扩展词挤掉「年假」这类核心短词
+        Comparator<String> byLength = Comparator.comparingInt(String::length).reversed();
+        List<String> ordered = new ArrayList<>(base);
+        ordered.sort(byLength);
+        List<String> extras = keywords.stream().filter(k -> !base.contains(k)).sorted(byLength).toList();
+        ordered.addAll(extras.subList(0, Math.min(12, extras.size())));
+        List<String> terms = ordered.size() > 32 ? new ArrayList<>(ordered.subList(0, 32)) : ordered;
         Set<String> roots = aclSupport.currentRoots();
         LambdaQueryWrapper<AiKnowledgeChunk> w = new LambdaQueryWrapper<>();
         aclSupport.applyChunkAcl(w, roots);
@@ -111,7 +116,23 @@ public class KnowledgeRetrievalServiceImpl implements KnowledgeRetrievalService 
             }
         }
         scored.sort(Comparator.comparingInt(Scored::score).reversed());
-        return scored.stream().limit(Math.max(1, topK)).map(Scored::chunk).collect(Collectors.toList());
+        // 同文档切片只留得分最高的一段，把 Top-K 名额让给不同文档，避免引用列表重复同一标题
+        Map<String, Integer> perDoc = new HashMap<>();
+        List<AiKnowledgeChunk> out = new ArrayList<>();
+        for (Scored s : scored) {
+            AiKnowledgeChunk c = s.chunk();
+            String doc = (c.getSourceKey() == null ? "" : c.getSourceKey()) + "|"
+                    + (c.getSourceId() == null ? "" : c.getSourceId());
+            if (perDoc.getOrDefault(doc, 0) >= 1) {
+                continue;
+            }
+            perDoc.put(doc, 1);
+            out.add(c);
+            if (out.size() >= Math.max(1, topK)) {
+                break;
+            }
+        }
+        return out;
     }
 
     /** 过滤仅命中零散 2 字泛词的结果：需命中长词、标题多词或达到足够关键词覆盖率。 */
