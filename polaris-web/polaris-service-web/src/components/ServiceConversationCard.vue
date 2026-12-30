@@ -111,18 +111,20 @@ function onChatClick(e: MouseEvent) {
     <div ref="chatRef" class="svc-chat" @click="onChatClick">
       <template v-for="item in chatItems" :key="item.key">
         <!-- 提单时的问题描述（含富文本插图）并入对话，排在派单日志之后 -->
-        <div v-if="item.kind === 'desc'" class="svc-chat-row other svc-chat-desc">
-          <div class="svc-chat-meta">发起人 · 问题描述</div>
-          <div class="svc-chat-bubble" v-html="richTextDisplayHtml(String(props.description))" />
-        </div>
-        <div v-if="item.kind === 'desc' && props.attachments?.length" class="svc-chat-row other">
-          <div class="svc-chat-meta">发起人 · 提单附件</div>
-          <div class="svc-chat-bubble">
-            <div class="svc-chat-attach">
-              <a v-for="f in props.attachments" :key="f.fileId || f.url" :href="f.url" target="_blank" rel="noopener noreferrer">📎 {{ f.name }}</a>
+        <template v-if="item.kind === 'desc'">
+          <div class="svc-chat-row other svc-chat-desc">
+            <div class="svc-chat-meta">发起人 · 问题描述</div>
+            <div class="svc-chat-bubble" v-html="richTextDisplayHtml(String(props.description))" />
+          </div>
+          <div v-if="props.attachments?.length" class="svc-chat-row other">
+            <div class="svc-chat-meta">发起人 · 提单附件</div>
+            <div class="svc-chat-bubble">
+              <div class="svc-chat-attach">
+                <a v-for="f in props.attachments" :key="f.fileId || f.url" :href="f.url" target="_blank" rel="noopener noreferrer">📎 {{ f.name }}</a>
+              </div>
             </div>
           </div>
-        </div>
+        </template>
         <template v-else>
           <div v-if="item.log.role === 'SYSTEM'" class="svc-chat-system">
             {{ item.log.operatorName || '系统' }} · {{ timeOf(item.log.createdAt) }} · {{ item.log.note }}

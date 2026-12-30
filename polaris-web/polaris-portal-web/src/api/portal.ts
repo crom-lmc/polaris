@@ -150,6 +150,8 @@ export interface ArticleItem {
   tagId?: number | null
   /** 标签名快照，多个用逗号分隔（历史多标签） */
   tag?: string
+  likesCount?: number
+  viewsCount?: number
 }
 
 export interface PageData<T> {

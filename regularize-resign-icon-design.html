@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>转正 / 离职 图标设计对比</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f6f8; margin: 0; padding: 32px 28px 60px; color: #111827;
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { color: #6b7280; font-size: 13px; margin-bottom: 26px; line-height: 1.7; }
+  .warn {
+    background: #fff7e6; border-left: 3px solid #fa8c16; border-radius: 0 8px 8px 0;
+    padding: 10px 14px; font-size: 13px; color: #8c5a00; margin-bottom: 28px; line-height: 1.6;
+  }
+  .scheme {
+    background: #fff; border-radius: 16px; padding: 22px 24px; margin-bottom: 20px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.05);
+  }
+  .scheme h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .scheme .hint { font-size: 12px; color: #9ca3af; margin: 0 0 18px; }
+  .badge { background: #2f54eb; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 500; }
+  .badge.gray { background: #9ca3af; }
+  .badge.rec { background: #12a06a; }
+  .icons { display: flex; gap: 30px; flex-wrap: wrap; }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 150px; }
+  .tile {
+    width: 72px; height: 72px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 5px 14px rgba(0,0,0,.16);
+  }
+  .tile svg { width: 42px; height: 42px; }
+  .tile.teal { background: linear-gradient(135deg, #2ec4c4, #13a8a8); }
+  .tile.red  { background: linear-gradient(135deg, #ff6b6b, #f53f3f); }
+  .tile.gray { background: linear-gradient(135deg, #b0b4bd, #8a8f99); }
+  .label { font-size: 13px; color: #374151; font-weight: 600; text-align: center; }
+  .desc { font-size: 12px; color: #9ca3af; margin-top: 12px; line-height: 1.7; text-align: center; }
+  .tag { display:inline-block; background:#eef2ff; color:#2f54eb; font-size:11px; padding:2px 8px; border-radius:6px; margin-left:6px;}
+  .tag.green { background:#e8f8f0; color:#12a06a; }
+
+  .compare { margin-top: 34px; }
+  .grid-hint { font-size: 12px; color: #9ca3af; margin-bottom: 14px; }
+  .app-grid {
+    background: #f5f6f8; border-radius: 16px; padding: 18px 20px; display: grid;
+    grid-template-columns: repeat(5, 1fr); gap: 18px 10px; max-width: 620px;
+  }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .app .ico { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+  .app .ico svg { width: 28px; height: 28px; }
+  .app .nm { font-size: 12px; color: #4e5969; }
+  .app .hl .ico { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #2f54eb; }
+
+  .note {
+    margin-top: 30px; background: #fff; border-radius: 16px; padding: 22px 24px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.05);
+  }
+  .note h2 { font-size: 16px; margin: 0 0 12px; }
+  .note p { font-size: 13px; color: #4e5969; line-height: 1.8; margin: 0 0 10px; }
+  .note code { background: #f2f3f5; padding: 2px 6px; border-radius: 4px; font-size: 12px; color: #2f54eb; }
+  .ask { background: #f7f9ff; border-left: 3px solid #2f54eb; border-radius: 0 8px 8px 0; padding: 12px 14px; font-size: 13px; line-height: 1.7; margin-top: 14px; }
+  .ask b { color: #2f54eb; }
+</style>
+</head>
+<body>
+  <h1>转正 / 离职 · 图标设计对比</h1>
+  <div class="sub">沿用 App 现有图标语言：24×24 白色线性描边（stroke-width 2、圆角端点），配彩色圆角底。转正用青绿 <b>#13a8a8</b>，离职用红 <b>#f53f3f</b> —— 与 features.ts 现有配色一致。</div>
+  <div class="warn">现状：这两个功能在 <code>src/services/icons.ts</code> 里没有专属图标，会回退到默认「圆圈加号」，所以看起来像占位符。本次为它们补上语义化图标。</div>
+
+  <!-- 转正：当前 -->
+  <div class="scheme">
+    <h2>转正申请 · 当前 <span class="badge gray">占位</span></h2>
+    <p class="hint">无专属图标，回退通用图标，无法表达「转正」语义。</p>
+    <div class="icons">
+      <div class="item">
+        <div class="tile gray"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></div>
+        <div class="label">默认图标</div>
+        <div class="desc">圆圈加号 · 通用占位</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 转正：三个方向 -->
+  <div class="scheme">
+    <h2>转正申请 · 设计方向</h2>
+    <p class="hint">核心语义：试用期 → 正式员工（身份确认 / 转正通过）。</p>
+    <div class="icons">
+      <!-- A 工牌+对勾 -->
+      <div class="item">
+        <div class="tile teal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5V3h6v2"/><rect x="3" y="5" width="18" height="15" rx="2"/>
+          <circle cx="9" cy="11" r="2"/><path d="M6 16c.4-1.7 1.4-2.6 3-2.6s2.6.9 3 2.6"/>
+          <path d="m14.5 13 1.8 1.8 3.5-3.6"/>
+        </svg></div>
+        <div class="label">方向 A · 工牌认证 <span class="tag green">推荐</span></div>
+        <div class="desc">工牌 + 对勾<br>「转为正式员工、身份确认」最贴语义</div>
+      </div>
+      <!-- B 文件盖章 -->
+      <div class="item">
+        <div class="tile teal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/>
+          <circle cx="12" cy="14" r="3"/><path d="m10.5 14 1 1 2-2"/>
+        </svg></div>
+        <div class="label">方向 B · 审批盖章</div>
+        <div class="desc">文件 + 印章对勾<br>强调「转正审批通过」</div>
+      </div>
+      <!-- C 成长 -->
+      <div class="item">
+        <div class="tile teal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 21h12"/><path d="M12 21v-9"/>
+          <path d="M12 13C12 9 15 6 19 6c0 4-3 7-7 7z"/>
+          <path d="M12 16c0-3-2-5-5-5 0 3 2 5 5 5z"/>
+        </svg></div>
+        <div class="label">方向 C · 试用期成长</div>
+        <div class="desc">新芽生长<br>表达「度过试用期、成长转正」</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 离职：当前 -->
+  <div class="scheme">
+    <h2>离职申请 · 当前 <span class="badge gray">占位</span></h2>
+    <p class="hint">同样是默认图标，与「转正」无法区分，只能靠文字和颜色辨认。</p>
+    <div class="icons">
+      <div class="item">
+        <div class="tile gray"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></div>
+        <div class="label">默认图标</div>
+        <div class="desc">圆圈加号 · 通用占位</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 离职：三个方向 -->
+  <div class="scheme">
+    <h2>离职申请 · 设计方向</h2>
+    <p class="hint">核心语义：离开公司 + 工作交接。避免负面情绪，用「出门 / 交接」的中性表达。</p>
+    <div class="icons">
+      <!-- A 门+外出箭头 -->
+      <div class="item">
+        <div class="tile red"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M2 21h20"/>
+          <path d="M11 12h9"/><path d="m17 9 3 3-3 3"/>
+        </svg></div>
+        <div class="label">方向 A · 出门离开 <span class="tag green">推荐</span></div>
+        <div class="desc">门 + 向外箭头<br>「离职离开」最直观、与转正形成进出对照</div>
+      </div>
+      <!-- B 交接纸箱 -->
+      <div class="item">
+        <div class="tile red"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="6" r="2.5"/><path d="M2 17c0-3 1.8-5 4-5s4 2 4 5"/>
+          <rect x="12" y="12" width="9" height="8" rx="1"/><path d="M12 16h9M16.5 12v8"/>
+        </svg></div>
+        <div class="label">方向 B · 工作交接</div>
+        <div class="desc">人 + 交接箱<br>强调离职交接，与离职申请单的交接内容呼应</div>
+      </div>
+      <!-- C 交还工牌 -->
+      <div class="item">
+        <div class="tile red"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="11" height="13" rx="2"/><path d="M7 10h3M7 13h3"/>
+          <path d="M16 12h5"/><path d="m18 9 3 3-3 3"/>
+        </svg></div>
+        <div class="label">方向 C · 交还工牌</div>
+        <div class="desc">工牌 + 交出箭头<br>「交还工牌、办理离职」仪式感强</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工作台实际效果 -->
+  <div class="scheme compare">
+    <h2>推荐组合在工作台的实际效果</h2>
+    <p class="hint">转正「工牌认证」+ 离职「出门离开」—— 一个「确认身份」、一个「走出门」，语义形成正反对照，小尺寸下一眼可辨。</p>
+    <div class="grid-hint">北极星宿·人事中心（蓝框为本次新增图标）</div>
+    <div class="app-grid">
+      <div class="app"><span class="ico" style="background:#2f54eb"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span><span class="nm">请假</span></div>
+      <div class="app"><span class="ico" style="background:#722ed1"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span class="nm">加班</span></div>
+      <div class="app hl"><span class="ico" style="background:#13a8a8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5V3h6v2"/><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.4-1.7 1.4-2.6 3-2.6s2.6.9 3 2.6"/><path d="m14.5 13 1.8 1.8 3.5-3.6"/></svg></span><span class="nm">转正申请</span></div>
+      <div class="app hl"><span class="ico" style="background:#f53f3f"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M2 21h20"/><path d="M11 12h9"/><path d="m17 9 3 3-3 3"/></svg></span><span class="nm">离职申请</span></div>
+      <div class="app"><span class="ico" style="background:#fa541c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 0 1 16 0z"/><path d="m9 10 2 2 4-4"/></svg></span><span class="nm">补卡</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <h2>落地说明</h2>
+    <p>在 <code>src/services/icons.ts</code> 的 <code>ICON_BODIES</code> 里新增 <code>regularize</code> 与 <code>resign</code> 两项，复用 <code>wrap()</code> 生成白色线性 SVG，其他页面（工作台宫格、功能页头部）自动生效，无需改页面代码。</p>
+    <div class="ask"><b>请确认：</b>转正选 A / B / C，离职选 A / B / C？若无特别偏好，我按推荐的「转正 A + 离职 A」落地。也可以直接说想要的意象（如转正用星星、离职用挥手），我重新画。</div>
+  </div>
+</body>
+</html>

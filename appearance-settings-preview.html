@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>北极星 · 外观设置效果预览</title>
+<style>
+  :root, :root[data-theme='light'] {
+    --bg-page: #f5f6f8;
+    --text-base: #1f2329;
+    --text-muted: #8a9099;
+    --header-bg: #ffffff;
+    --sider-bg: #ffffff;
+    --panel-bg: #ffffff;
+    --header-border: #e8e8e8;
+    --border-subtle: #eef0f4;
+    --hover-bg: rgba(0,0,0,.04);
+    --selected-bg: #e6ebff;
+    --selected-text: var(--primary);
+    --shadow: 0 8px 32px rgba(20,25,40,.08);
+    --drawer-bg: #ffffff;
+    --primary: #2f54eb;
+    --primary-soft: rgba(47,84,235,.10);
+    --sidebar-width: 208px;
+    --font-size-base: 14px;
+    --tag-private-bg: #e6f4ff;
+    --tag-private-text: #1677ff;
+    --tag-public-bg: #f6ffed;
+    --tag-public-text: #52c41a;
+  }
+  :root[data-theme='dark'] {
+    --bg-page: #0f1115;
+    --text-base: rgba(255,255,255,.85);
+    --text-muted: #9aa6b2;
+    --header-bg: #0f1115;
+    --sider-bg: #0f1115;
+    --panel-bg: #0f1115;
+    --header-border: rgba(255,255,255,.08);
+    --border-subtle: rgba(255,255,255,.08);
+    --hover-bg: rgba(255,255,255,.06);
+    --selected-bg: rgba(47,84,235,.20);
+    --selected-text: rgba(255,255,255,.95);
+    --shadow: 0 8px 32px rgba(0,0,0,.45);
+    --drawer-bg: #171a21;
+    --tag-private-bg: rgba(22,119,255,.16);
+    --tag-private-text: #69b1ff;
+    --tag-public-bg: rgba(82,196,26,.16);
+    --tag-public-text: #73d13d;
+  }
+  :root[data-header-theme='primary'] { --header-bg: var(--primary); --header-text: #fff; }
+  :root[data-header-theme='dark'] { --header-bg: #171a21; --header-text: rgba(255,255,255,.85); }
+  :root[data-sider-theme='dark'] { --sider-bg: #171a21; }
+  :root[data-sider-theme='primary'] { --sider-bg: var(--primary); }
+  :root[data-gray='1'] html, :root[data-gray='1'] body { filter: grayscale(1); }
+  :root[data-gray='1'] .shell, :root[data-gray='1'] .drawer { filter: grayscale(1); }
+  :root[data-weak='1'] .shell, :root[data-weak='1'] .drawer { filter: url(#protanopia); }
+
+  /* 深浅切换：从点击位置圆形向外扩散（View Transitions），新主题覆盖旧主题 */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) { z-index: 1; }
+  ::view-transition-new(root) { z-index: 2; }
+
+  /* 不支持 View Transitions 时的降级：目标主题底色圆形扩散 */
+  .theme-ripple {
+    position: fixed; inset: 0; pointer-events: none; z-index: 500;
+    clip-path: circle(0px at var(--ox) var(--oy));
+    transition: clip-path .62s cubic-bezier(.22,1,.36,1), opacity .24s ease;
+  }
+  .theme-ripple.expand { clip-path: circle(var(--r) at var(--ox) var(--oy)); }
+  .theme-ripple.fade { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-ripple { transition: none !important; }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: var(--font-size-base);
+    background: var(--bg-page);
+    color: var(--text-base);
+  }
+  button { font: inherit; cursor: pointer; }
+  .shell { display: flex; flex-direction: column; height: 100vh; }
+
+  /* 顶栏 */
+  .header {
+    height: 48px; flex: 0 0 48px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; background: var(--header-bg); border-bottom: 1px solid var(--header-border);
+    color: var(--header-text, var(--text-base));
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .2px; }
+  .logo-mark {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: linear-gradient(135deg, #c084fc 0%, var(--primary) 55%, #2dd4bf 100%);
+    display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700;
+  }
+  .icon-btn {
+    width: 30px; height: 30px; border: 0; background: transparent; color: inherit; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center; opacity: .85;
+  }
+  .icon-btn:hover { background: var(--hover-bg); opacity: 1; }
+  .icon-btn.active { color: var(--primary); background: var(--primary-soft); opacity: 1; }
+  .header-right { display: flex; align-items: center; gap: 6px; }
+  .who { display: flex; align-items: center; gap: 7px; margin-left: 4px; font-size: 13px; }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+  }
+  .top-tabs { display: flex; align-items: center; gap: 4px; margin-left: 18px; font-size: 12px; opacity: .8; }
+  .top-tabs span { padding: 3px 8px; border-radius: 4px; }
+  .top-tabs span.on { background: var(--hover-bg); opacity: 1; }
+
+  /* 主体 */
+  .body { flex: 1; display: flex; min-height: 0; }
+  .sider {
+    width: var(--sidebar-width); flex: 0 0 var(--sidebar-width); background: var(--sider-bg);
+    border-right: 1px solid var(--header-border); overflow: auto; padding: 8px 0;
+    transition: width .22s ease, flex-basis .22s ease, background-color .28s ease;
+  }
+  .sider.collapsed { width: 64px; flex-basis: 64px; }
+  .menu-group {
+    padding: 10px 16px 6px; font-size: 11px; color: var(--text-muted); letter-spacing: .5px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .menu-item {
+    display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px;
+    color: var(--text-base); font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden;
+    border-left: 3px solid transparent;
+  }
+  .menu-item:hover { background: var(--hover-bg); }
+  .menu-item.on { background: var(--selected-bg); color: var(--selected-text); border-left-color: var(--primary); font-weight: 600; }
+  .menu-dot { width: 14px; height: 14px; border-radius: 4px; border: 1.6px solid currentColor; opacity: .65; flex: 0 0 14px; }
+  .sider.collapsed .menu-item { justify-content: center; padding: 0; }
+  .sider.collapsed .menu-item span:last-child, .sider.collapsed .menu-group { display: none; }
+
+  /* 内容区 */
+  .content { flex: 1; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  .panel { background: var(--panel-bg); border: 1px solid var(--border-subtle); border-radius: 8px; display: flex; flex-direction: column; min-height: 240px; flex: 1; }
+  .toolbar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+  .input {
+    height: 30px; border: 1px solid var(--header-border); border-radius: 6px; background: var(--panel-bg);
+    color: var(--text-base); padding: 0 10px; font-size: 13px; min-width: 180px;
+  }
+  .btn {
+    height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--header-border);
+    background: var(--panel-bg); color: var(--text-base); font-size: 13px;
+  }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .table-wrap { flex: 1; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+  th { color: var(--text-muted); font-weight: 600; background: var(--panel-bg); position: sticky; top: 0; }
+  tbody tr:hover { background: var(--hover-bg); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 12px; }
+  .tag.private { background: var(--tag-private-bg); color: var(--tag-private-text); }
+  .tag.public { background: var(--tag-public-bg); color: var(--tag-public-text); }
+  .link { color: var(--primary); margin-right: 12px; cursor: pointer; }
+  .pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); }
+  .pager .pg { border: 1px solid var(--header-border); border-radius: 4px; padding: 3px 9px; }
+  .pager .pg.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* 抽屉 */
+  .mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.32); z-index: 90;
+    opacity: 0; pointer-events: none; transition: opacity .22s ease;
+  }
+  .mask.show { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 348px; max-width: 92vw; z-index: 100;
+    background: var(--drawer-bg); border-left: 1px solid var(--header-border); box-shadow: var(--shadow);
+    transform: translateX(100%); transition: transform .26s cubic-bezier(.2,.8,.2,1), background-color .28s ease;
+    display: flex; flex-direction: column;
+  }
+  .drawer.show { transform: translateX(0); }
+  .drawer-head {
+    height: 52px; flex: 0 0 52px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border-subtle); font-weight: 600; font-size: 15px;
+  }
+  .drawer-body { flex: 1; overflow: auto; padding: 4px 18px 20px; }
+  .drawer-section { padding: 14px 0; border-bottom: 1px solid var(--border-subtle); }
+  .drawer-section:last-child { border-bottom: 0; }
+  .sec-title { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; letter-spacing: .4px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 13px; }
+  .row + .row { margin-top: 4px; }
+  .row-sub { color: var(--text-muted); font-size: 11px; }
+
+  /* 开关 */
+  .switch { width: 34px; height: 19px; border-radius: 999px; border: 0; background: #bfbfbf; position: relative; flex: 0 0 34px; transition: background .2s ease; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .2s ease; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch.on { background: var(--primary); }
+  .switch.on::after { transform: translateX(15px); }
+
+  /* 色板 / 分段 / 布局卡 */
+  .swatches { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px; }
+  .swatch { width: 22px; height: 22px; border-radius: 5px; border: 2px solid transparent; position: relative; padding: 0; }
+  .swatch.on { border-color: var(--text-base); box-shadow: 0 0 0 2px var(--drawer-bg) inset; }
+  .swatch.on::after { content: '✓'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; }
+  .swatch.gradient { background: linear-gradient(135deg, #c084fc 0%, #2f54eb 50%, #2dd4bf 100%); }
+  .seg { display: inline-flex; border: 1px solid var(--header-border); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; background: var(--panel-bg); color: var(--text-base); padding: 4px 11px; font-size: 12px; }
+  .seg button + button { border-left: 1px solid var(--header-border); }
+  .seg button.on { background: var(--primary); color: #fff; }
+  .layouts { display: flex; gap: 8px; }
+  .layout-card {
+    flex: 1; height: 52px; border: 1.5px solid var(--header-border); border-radius: 6px; padding: 5px;
+    display: flex; gap: 4px; background: var(--panel-bg); cursor: pointer;
+  }
+  .layout-card.on { border-color: var(--primary); }
+  .lc-side { width: 28%; background: var(--border-subtle); border-radius: 3px; }
+  .lc-main { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .lc-top { height: 10px; background: var(--border-subtle); border-radius: 2px; }
+  .lc-body { flex: 1; background: var(--border-subtle); border-radius: 2px; opacity: .7; }
+  .layout-card[data-style='top'] { flex-direction: column; }
+  .layout-card[data-style='top'] .lc-side { width: 100%; height: 12px; }
+  .layout-card[data-style='top'] .lc-main { flex: 1; }
+  .layout-card[data-style='compact'] .lc-side { width: 16%; }
+
+  .drawer-foot { flex: 0 0 auto; padding: 12px 18px 16px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
+  .drawer-foot .btn { width: 100%; height: 34px; font-weight: 600; }
+  .drawer-foot .btn.primary { background: linear-gradient(135deg, #c084fc 0%, var(--primary) 60%, #2dd4bf 100%); border: 0; }
+  .drawer-foot .btn.danger { color: #ff4d4f; border-color: rgba(255,77,79,.5); background: transparent; }
+  .tip {
+    position: fixed; left: 50%; top: 18px; transform: translateX(-50%) translateY(-10px); z-index: 200;
+    background: #fff; color: #1f2329; padding: 8px 16px; border-radius: 8px; font-size: 13px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: all .22s ease;
+  }
+  .tip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="protanopia">
+    <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"/>
+  </filter>
+</svg>
+
+<div class="shell">
+  <header class="header">
+    <div class="logo">
+      <span class="logo-mark">北</span>
+      <span>北极星典 · 配置中心</span>
+      <div class="top-tabs">
+        <span class="on">仪表盘</span><span>应用管理</span><span>权限管理</span><span>审批配置</span><span>数据字典</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn" title="应用中心" onclick="toast('应用中心（示意）')">▦</button>
+      <button class="icon-btn" id="themeBtn" title="切换白天 / 黑夜模式（从点击处扩散）" onclick="toggleTheme(event)">☀</button>
+      <button class="icon-btn active" title="外观设置（唯一入口）" onclick="toggleDrawer()">⚙</button>
+      <span class="who"><span class="avatar">王</span>王浩然</span>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="sider" id="sider">
+      <div class="menu-group">系统管理</div>
+      <div class="menu-item" onclick="pickMenu(this)"><i class="menu-dot"></i><span>组织管理</span></div>
+      <div class="menu-item" onclick="pickMenu(this)"><i class="menu-dot"></i><span>用户管理</span></div>
+      <div class="menu-item on" onclick="pickMenu(this)"><i class="menu-dot"></i><span>系统设置</span></div>
+      <div class="menu-group">平台配置</div>
+      <div class="menu-item" onclick="pickMenu(this)"><i class="menu-dot"></i><span>审批流程管理</span></div>
+      <div class="menu-item" onclick="pickMenu(this)"><i class="menu-dot"></i><span>数据字典</span></div>
+      <div class="menu-item" onclick="pickMenu(this)"><i class="menu-dot"></i><span>编码规则</span></div>
+      <div class="menu-item" onclick="pickMenu(this)"><i class="menu-dot"></i><span>安全配置</span></div>
+    </aside>
+    <main class="content">
+      <section class="panel">
+        <div class="toolbar">
+          <input class="input" placeholder="操作人" />
+          <input class="input" placeholder="搜索" />
+          <button class="btn primary">查询</button>
+          <button class="btn">重置</button>
+          <div style="flex:1"></div>
+          <button class="btn" onclick="toggleDrawer()">外观设置 ⚙</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>序号</th><th>用户名称</th><th>创建时间</th><th>最后访问</th><th>超时时间</th><th>客户主机</th><th>用户类型</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>超级管理员</td><td>2026-12-03 14:23:39</td><td>2026-12-30 16:58:26</td><td>29分46秒</td><td>183.6.7.31</td><td>员工</td><td><span class="link">详情</span><span class="link">强退</span></td></tr>
+              <tr><td>2</td><td>王浩然</td><td>2026-01-12 09:10:02</td><td>2026-12-30 17:08:11</td><td>18分12秒</td><td>10.2.4.8</td><td>员工</td><td><span class="link">详情</span><span class="link">强退</span></td></tr>
+              <tr><td>3</td><td>谢强强</td><td>2026-02-18 11:02:45</td><td>2026-12-30 16:40:09</td><td>36分03秒</td><td>10.2.0.7</td><td>员工</td><td><span class="link">详情</span><span class="link">强退</span></td></tr>
+              <tr><td>4</td><td>陈志强</td><td>2026-03-05 15:41:20</td><td>2026-12-30 15:22:47</td><td>1时13分</td><td>183.6.7.19</td><td>员工</td><td><span class="link">详情</span><span class="link">强退</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">共 4 条 &nbsp; <span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span> &nbsp; 20 条/页</div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="mask" id="mask" onclick="toggleDrawer(false)"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><span>主题配置</span><button class="icon-btn" onclick="toggleDrawer(false)">✕</button></div>
+  <div class="drawer-body">
+    <div class="drawer-section">
+      <div class="sec-title">布局风格</div>
+      <div class="layouts">
+        <div class="layout-card on" data-style="classic" onclick="setLayout('classic',this)"><div class="lc-side"></div><div class="lc-main"><div class="lc-top"></div><div class="lc-body"></div></div></div>
+        <div class="layout-card" data-style="top" onclick="setLayout('top',this)"><div class="lc-side"></div><div class="lc-main"><div class="lc-top"></div><div class="lc-body"></div></div></div>
+        <div class="layout-card" data-style="compact" onclick="setLayout('compact',this)"><div class="lc-side"></div><div class="lc-main"><div class="lc-top"></div><div class="lc-body"></div></div></div>
+      </div>
+      <div class="row" style="margin-top:12px"><span>侧边栏宽度</span>
+        <span class="seg" id="segWidth">
+          <button onclick="setWidth(208,this)" class="on">208px</button>
+          <button onclick="setWidth(240,this)">240px</button>
+          <button onclick="setWidth(180,this)">紧凑</button>
+        </span></div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="sec-title">主题配色</div>
+      <div class="swatches" id="swatches"></div>
+      <div class="row" style="margin-top:12px"><span>顶栏主题</span>
+        <span class="seg" id="segHeader">
+          <button onclick="setPart('header','default',this)" class="on">默认</button>
+          <button onclick="setPart('header','primary',this)">品牌色</button>
+          <button onclick="setPart('header','dark',this)">深色</button>
+        </span></div>
+      <div class="row" style="margin-top:8px"><span>侧栏主题</span>
+        <span class="seg" id="segSider">
+          <button onclick="setPart('sider','default',this)" class="on">默认</button>
+          <button onclick="setPart('sider','dark',this)">深色</button>
+        </span></div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="sec-title">界面功能</div>
+      <div class="row"><span>折叠菜单</span><button class="switch" id="swCollapse" onclick="setOpt('collapse',!state.collapse)"></button></div>
+      <div class="row"><span>固定展开菜单</span><button class="switch on" id="swFixed" onclick="setOpt('fixed',!state.fixed)"></button></div>
+      <div class="row"><span>面包屑</span><button class="switch on" id="swCrumb" onclick="setOpt('crumb',!state.crumb)"></button></div>
+      <div class="row"><span>AI 助手按钮</span><button class="switch on" id="swAi" onclick="setOpt('ai',!state.ai)"></button></div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="sec-title">界面显示</div>
+      <div class="row"><span>字体大小基准</span>
+        <span class="seg" id="segFont">
+          <button onclick="setFont('13px',this)">13px</button>
+          <button onclick="setFont('14px',this)" class="on">14px</button>
+          <button onclick="setFont('15px',this)">15px</button>
+        </span></div>
+      <div class="row"><span>灰色模式</span><button class="switch" id="swGray" onclick="setOpt('gray',!state.gray)"></button></div>
+      <div class="row"><span>色弱模式</span><button class="switch" id="swWeak" onclick="setOpt('weak',!state.weak)"></button></div>
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <button class="btn primary" onclick="demoAnimation()">▶ 演示顶栏模式切换动画</button>
+    <button class="btn" onclick="resetAll()">恢复默认</button>
+    <button class="btn danger" onclick="toast('已清空缓存并刷新页面（示意）')">清空缓存并刷新页面</button>
+  </div>
+</aside>
+<div class="tip" id="tip"></div>
+
+<script>
+  const COLORS = [
+    { name: '星海蓝', value: '#2f54eb' },
+    { name: '暮光紫', value: '#722ed1' },
+    { name: '樱粉', value: '#eb2f96' },
+    { name: '青碧', value: '#13c2c2' },
+    { name: '森绿', value: '#389e0d' },
+    { name: '暖橙', value: '#fa8c16' },
+    { name: '绛红', value: '#cf1322' },
+    { name: '墨黑', value: '#1d1f27' },
+    { name: '粉紫蓝绿', value: 'gradient' }
+  ];
+  const DEFAULTS = { dark: false, primary: '#2f54eb', width: '208px', font: '14px',
+    header: 'default', sider: 'default', collapse: false, fixed: true, crumb: true, ai: true, gray: false, weak: false };
+  let state = { ...DEFAULTS };
+  const root = document.documentElement;
+
+  function apply() {
+    root.setAttribute('data-theme', state.dark ? 'dark' : 'light');
+    root.style.setProperty('--primary', state.primary === 'gradient' ? '#7c3aed' : state.primary);
+    root.style.setProperty('--primary-soft', state.primary === 'gradient' ? 'rgba(124,58,237,.12)' : state.primary + '1a');
+    root.style.setProperty('--sidebar-width', state.width);
+    root.style.setProperty('--font-size-base', state.font);
+    root.setAttribute('data-header-theme', state.header);
+    root.setAttribute('data-sider-theme', state.sider);
+    root.setAttribute('data-gray', state.gray ? '1' : '0');
+    root.setAttribute('data-weak', state.weak ? '1' : '0');
+    document.getElementById('sider').classList.toggle('collapsed', state.collapse);
+    document.getElementById('themeBtn').textContent = state.dark ? '☾' : '☀';
+    document.getElementById('swCollapse').classList.toggle('on', state.collapse);
+    document.getElementById('swFixed').classList.toggle('on', state.fixed);
+    document.getElementById('swCrumb').classList.toggle('on', state.crumb);
+    document.getElementById('swAi').classList.toggle('on', state.ai);
+    document.getElementById('swGray').classList.toggle('on', state.gray);
+    document.getElementById('swWeak').classList.toggle('on', state.weak);
+    document.querySelectorAll('.swatch').forEach(el => el.classList.toggle('on', el.dataset.value === state.primary));
+  }
+
+  function renderSwatches() {
+    const box = document.getElementById('swatches');
+    box.innerHTML = '';
+    COLORS.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (c.value === 'gradient' ? ' gradient' : '');
+      b.style.background = c.value === 'gradient' ? '' : c.value;
+      b.dataset.value = c.value;
+      b.title = c.name;
+      b.onclick = () => { state.primary = c.value; apply(); };
+      box.appendChild(b);
+    });
+  }
+  function segPick(id, idx) {
+    document.querySelectorAll('#' + id + ' button').forEach((b, i) => b.classList.toggle('on', i === idx));
+  }
+  function centerOf(el) {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  function maxRadius(x, y) {
+    return Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  }
+  function reducedMotion() {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function rippleFallback(x, y, r, targetDark, commit) {
+    const layer = document.createElement('div');
+    layer.className = 'theme-ripple';
+    layer.style.setProperty('--ox', x + 'px');
+    layer.style.setProperty('--oy', y + 'px');
+    layer.style.setProperty('--r', r + 'px');
+    layer.style.background = targetDark ? '#0f1115' : '#f5f6f8';
+    document.body.appendChild(layer);
+    requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('expand')));
+    setTimeout(() => { commit(); layer.classList.add('fade'); }, 360);
+    setTimeout(() => layer.remove(), 660);
+  }
+  let switching = false;
+  function setDark(v, ev, fallbackEl) {
+    if (v === state.dark || switching) return;
+    const pt = (ev && (ev.clientX || ev.clientY)) ? { x: ev.clientX, y: ev.clientY }
+      : (centerOf(fallbackEl) || { x: innerWidth / 2, y: innerHeight / 2 });
+    const r = maxRadius(pt.x, pt.y);
+    const commit = () => { state.dark = v; apply(); };
+    if (reducedMotion()) { commit(); return; }
+    if (!document.startViewTransition) { rippleFallback(pt.x, pt.y, r, v, commit); return; }
+    switching = true;
+    const vt = document.startViewTransition(commit);
+    vt.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${pt.x}px ${pt.y}px)`, `circle(${r}px at ${pt.x}px ${pt.y}px)`] },
+        { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(() => {});
+    vt.finished.finally(() => { switching = false; });
+  }
+  function toggleTheme(ev) { setDark(!state.dark, ev, document.getElementById('themeBtn')); }
+  function setLayout(style, el) {
+    document.querySelectorAll('.layout-card').forEach(c => c.classList.remove('on'));
+    el.classList.add('on');
+    if (style === 'top') { state.header = 'primary'; segPick('segHeader', 1); }
+    else if (style === 'compact') { state.width = '180px'; segPick('segWidth', 2); }
+    else { state.header = 'default'; segPick('segHeader', 0); state.width = '208px'; segPick('segWidth', 0); }
+    apply();
+  }
+  function setWidth(w, el) { state.width = w; segPick('segWidth', [...el.parentNode.children].indexOf(el)); apply(); }
+  function setPart(kind, val, el) { state[kind] = val; segPick(kind === 'header' ? 'segHeader' : 'segSider', [...el.parentNode.children].indexOf(el)); apply(); }
+  function setFont(v, el) { state.font = v; segPick('segFont', [...el.parentNode.children].indexOf(el)); apply(); }
+  function setOpt(k, v) { state[k] = v; apply(); }
+  function toggleDrawer(force) {
+    const show = force === undefined ? !document.getElementById('drawer').classList.contains('show') : force;
+    document.getElementById('drawer').classList.toggle('show', show);
+    document.getElementById('mask').classList.toggle('show', show);
+  }
+  function pickMenu(el) {
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('on'));
+    el.classList.add('on');
+  }
+  function resetAll() { state = { ...DEFAULTS }; apply(); syncSegs(); toast('已恢复默认外观'); }
+  function syncSegs() {
+    segPick('segWidth', state.width === '208px' ? 0 : state.width === '240px' ? 1 : 2);
+    segPick('segHeader', state.header === 'default' ? 0 : state.header === 'primary' ? 1 : 2);
+    segPick('segSider', state.sider === 'default' ? 0 : 1);
+    segPick('segFont', state.font === '13px' ? 0 : state.font === '14px' ? 1 : 2);
+    document.querySelectorAll('.layout-card').forEach((c, i) => c.classList.toggle('on', i === 0));
+  }
+  function demoAnimation() {
+    toast('观察从顶栏 ☀/☾ 位置向外圆形扩散');
+    const origin = centerOf(document.getElementById('themeBtn'));
+    setDark(!state.dark, null, origin);
+    setTimeout(() => setDark(!state.dark, null, origin), 1150);
+  }
+  let tipTimer;
+  function toast(msg) {
+    const t = document.getElementById('tip');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  renderSwatches();
+  apply();
+</script>
+</body>
+</html>

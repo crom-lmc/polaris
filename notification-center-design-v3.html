@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="design-rev" content="2026-12-22-11-25">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polaris App · 全页面 UI 设计稿</title>
+<style>
+  /* 与 App.vue 完全一致的浅色 / 深色双主题令牌；点右上角按钮切换全稿明暗预览 */
+  :root {
+    --d-canvas: #eef0f4;
+    --d-bg-page: #f5f6f8; --d-bg-card: #ffffff; --d-bg-soft: #f7f9ff; --d-bg-fill: #f2f3f5;
+    --d-line: #eef0f4; --d-line-brand: #e3eaff; --d-bezel: #1f2329;
+    --d-text-1: #1f2329; --d-text-2: #4e5969; --d-text-4: #6b7280; --d-text-5: #9ca3af;
+    --d-primary: #2f54eb; --d-dot: #f54a45;
+    --d-tint-brand: #eef2ff; --d-tint-purple: #f3f0ff; --d-tint-success: #e8f8f0;
+    --d-tint-warn: #fff7e6; --d-tint-danger: #fff1f0; --d-tint-cyan: #e6fffb; --d-tint-lime: #f6ffed;
+    --d-fg-brand: #2f54eb; --d-fg-purple: #722ed1; --d-fg-success: #12a06a;
+    --d-fg-warn: #d48806; --d-fg-danger: #f53f3f; --d-fg-cyan: #08979c; --d-fg-lime: #389e0d;
+    --d-on-accent: #ffffff;
+    --d-notif-bg: rgba(255,255,255,.96); --d-notif-fg: #1f2329;
+    --d-notif-sub: #4e5969; --d-notif-muted: #9ca3af; --d-notif-btn: #eef2ff;
+    --d-shadow: 0 2px 8px rgba(0,0,0,.03);
+  }
+  body.dark {
+    --d-canvas: #080a0f;
+    --d-bg-page: #0e1015; --d-bg-card: #191c23; --d-bg-soft: #151820; --d-bg-fill: #222631;
+    --d-line: #2b3040; --d-line-brand: #35406b; --d-bezel: #080a0f;
+    --d-text-1: #eef0f4; --d-text-2: #ccd2dd; --d-text-4: #9098a8; --d-text-5: #717a8a;
+    --d-primary: #5b7cfa; --d-dot: #ff7875;
+    --d-tint-brand: #1b2444; --d-tint-purple: #2c2140; --d-tint-success: #16302b;
+    --d-tint-warn: #3b2c18; --d-tint-danger: #391c22; --d-tint-cyan: #153136; --d-tint-lime: #1d3320;
+    --d-fg-brand: #7a95ff; --d-fg-purple: #b37feb; --d-fg-success: #3ad29f;
+    --d-fg-warn: #ffc069; --d-fg-danger: #ff7875; --d-fg-cyan: #4ad9d9; --d-fg-lime: #95de64;
+    --d-on-accent: #ffffff;
+    --d-notif-bg: rgba(28,32,42,.96); --d-notif-fg: #eef0f4;
+    --d-notif-sub: #ccd2dd; --d-notif-muted: #9098a8; --d-notif-btn: #2b3452;
+    --d-shadow: 0 2px 10px rgba(0,0,0,.2);
+  }
+  .theme-toggle {
+    position: fixed; right: 24px; top: 20px; z-index: 100; cursor: pointer;
+    background: var(--d-primary); color: #fff; border: none; border-radius: 10px;
+    padding: 10px 16px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  }
+  .lock-status, .lock-status svg { color: #fff !important; fill: #fff !important; stroke: #fff !important; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--d-canvas); margin: 0; padding: 32px 28px 60px; color: var(--d-text-1);
+  }
+  h1 { font-size: 24px; margin: 0 0 8px; letter-spacing: -.3px; }
+  .sub { color: var(--d-text-4); font-size: 13px; margin-bottom: 8px; line-height: 1.7; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0 30px; font-size: 12px; color: var(--d-text-4); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  .screens { display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-start; }
+
+  .screen-wrap { width: 375px; }
+  .screen-label {
+    font-size: 14px; font-weight: 600; margin: 0 0 4px; display: flex; align-items: center; gap: 8px;
+  }
+  .screen-label .num {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--d-primary); color: var(--d-on-accent);
+    font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .screen-desc { font-size: 12px; color: var(--d-text-5); margin: 0 0 12px; line-height: 1.6; min-height: 34px; }
+
+  .phone {
+    width: 375px; height: 760px; background: var(--d-bg-page); border-radius: 34px;
+    border: 8px solid var(--d-bezel); overflow: hidden; position: relative;
+    box-shadow: 0 14px 40px rgba(0,0,0,.18); display: flex; flex-direction: column;
+  }
+  .notch {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 150px; height: 26px; background: var(--d-bezel); border-radius: 0 0 16px 16px; z-index: 30;
+  }
+  .statusbar {
+    height: 40px; flex: 0 0 40px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px; font-size: 12px; font-weight: 600; color: var(--d-text-1); background: transparent; z-index: 20;
+  }
+  .statusbar .icons { display: flex; gap: 5px; align-items: center; }
+  .statusbar svg { width: 15px; height: 12px; }
+
+  .navbar {
+    height: 48px; flex: 0 0 48px; background: var(--d-bg-card); display: flex; align-items: center;
+    padding: 0 16px; justify-content: space-between; border-bottom: 1px solid var(--d-line);
+  }
+  .navbar .title { font-size: 17px; font-weight: 600; }
+  .navbar .side { display: flex; align-items: center; gap: 16px; color: var(--d-text-2); font-size: 13px; }
+  .navbar .side svg { width: 20px; height: 20px; }
+  .navbar .back { font-size: 22px; color: var(--d-text-1); line-height: 1; }
+
+  .body { flex: 1; overflow: hidden; position: relative; }
+  .body > .p-card:first-child, .body > .p-hero:first-child { margin-top:14px; }
+
+  /* ---- 屏1 通知栏 ---- */
+  .lock-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, #2b3a67 0%, #1c2747 45%, #111a30 100%);
+  }
+  .lock-time { text-align: center; color: var(--d-on-accent); padding-top: 26px; }
+  .lock-time .h { font-size: 62px; font-weight: 200; letter-spacing: -2px; line-height: 1; }
+  .lock-time .d { font-size: 14px; opacity: .8; margin-top: 8px; }
+  .notif-stack { position: absolute; left: 12px; right: 12px; bottom: 22px; display: flex; flex-direction: column; gap: 10px; }
+  .notif {
+    background: var(--d-notif-bg); border-radius: 16px; padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.3);
+  }
+  .notif-head { display: flex; align-items: center; gap: 8px; }
+  .app-ico { width: 22px; height: 22px; border-radius: 6px; background: var(--d-primary); display:flex; align-items:center; justify-content:center; }
+  .app-ico svg { width: 14px; height: 14px; }
+  .notif-app { font-size: 12px; font-weight: 600; color: var(--d-notif-sub); flex: 1; }
+  .notif-time { font-size: 11px; color: var(--d-notif-muted); }
+  .notif-title { font-size: 14px; font-weight: 600; color: var(--d-notif-fg); margin-top: 7px; }
+  .notif-text { font-size: 13px; color: var(--d-notif-sub); margin-top: 3px; line-height: 1.5; }
+  .notif-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .notif-btn {
+    flex: 1; text-align: center; font-size: 12px; padding: 7px 0; border-radius: 8px;
+    background: var(--d-notif-btn); color: var(--d-primary); font-weight: 600;
+  }
+  .notif-btn.primary { background: var(--d-primary); color: var(--d-on-accent); }
+  .lock-hint { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.6); font-size: 11px; }
+
+  /* ---- 通用列表 ---- */
+  .seg, .p-tabs { display: flex; background: var(--d-bg-card); padding: 8px 14px; gap: 8px; border-bottom: 1px solid var(--d-line); }
+  .seg-item, .p-tabs span {
+    flex: 1; text-align: center; font-size: 14px; padding: 5px 0; border-radius: 8px; color: var(--d-text-4); font-weight: 500;
+  }
+  .seg-item.on, .p-tabs span.on { background: var(--d-tint-brand); color: var(--d-primary); font-weight: 600; }
+  .body > .p-tabs + .p-card { margin-top: 12px; }
+  .body > .seg + .block-center { margin-top: 12px; }
+  .seg-item .n { font-size: 11px; margin-left: 2px; }
+  .searchbar {
+    margin: 12px 14px 4px; height: 36px; background: var(--d-bg-card); border-radius: 10px;
+    display: flex; align-items: center; padding: 0 12px; gap: 8px; color: var(--d-text-5); font-size: 13px;
+  }
+  .searchbar svg { width: 15px; height: 15px; }
+  .date-group { font-size: 12px; color: var(--d-text-5); padding: 14px 16px 6px; font-weight: 600; }
+  .msg-list { padding: 0 12px; }
+  .msg {
+    background: var(--d-bg-card); border-radius: 12px; padding: 13px 14px; margin-bottom: 9px;
+    display: flex; gap: 11px; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,.03);
+  }
+  .msg.unread { background: var(--d-tint-brand); }
+  .msg.unread::before {
+    content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px;
+    background: var(--d-primary); border-radius: 0 3px 3px 0;
+  }
+  .msg-ico {
+    width: 40px; height: 40px; border-radius: 11px; flex: 0 0 40px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .msg-ico svg { width: 21px; height: 21px; }
+  .i-approve { background: var(--d-tint-brand); color: var(--d-primary); }
+  .i-system  { background: var(--d-tint-purple); color: var(--d-fg-purple); }
+  .i-result  { background: var(--d-tint-success); color: var(--d-fg-success); }
+  .i-remind  { background: var(--d-tint-warn); color: var(--d-fg-warn); }
+  /* 通知公告分类 */
+  .i-notice-holiday { background: var(--d-tint-danger); color: var(--d-fg-danger); }
+  .i-notice-appoint { background: var(--d-tint-brand); color: var(--d-primary); }
+  .i-notice-hire    { background: var(--d-tint-purple); color: var(--d-fg-purple); }
+  .i-notice-rank    { background: var(--d-tint-warn); color: var(--d-fg-warn); }
+  .i-notice-dept    { background: var(--d-tint-cyan); color: var(--d-fg-cyan); }
+  .i-notice-praise  { background: var(--d-tint-lime); color: var(--d-fg-lime); }
+  .pin {
+    display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px;
+    background: var(--d-tint-danger); color: var(--d-fg-danger); font-weight: 600; margin-right: 4px;
+  }
+  .msg-main { flex: 1; min-width: 0; }
+  .msg-top { display: flex; align-items: center; gap: 6px; }
+  .msg-title { font-size: 14px; font-weight: 600; color: var(--d-text-1); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--d-dot); flex: 0 0 7px; }
+  .msg-time { font-size: 11px; color: var(--d-text-5); white-space: nowrap; }
+  .msg-sum { font-size: 13px; color: var(--d-text-4); margin-top: 5px; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tag { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 5px; margin-top: 7px; font-weight: 500; }
+  .t-approve { background: var(--d-tint-brand); color: var(--d-primary); }
+  .t-system { background: var(--d-tint-purple); color: var(--d-fg-purple); }
+  .t-result { background: var(--d-tint-success); color: var(--d-fg-success); }
+  .t-remind { background: var(--d-tint-warn); color: var(--d-fg-warn); }
+
+  .tabbar {
+    height: 58px; flex: 0 0 58px; background: var(--d-bg-card); border-top: 1px solid var(--d-line);
+    display: flex; align-items: center; justify-content: space-around; position: relative;
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; color: #9aa0ab; font-size: 10px; width: 60px; }
+  .tab.on { color: var(--d-primary); }
+  .tab svg { width: 21px; height: 21px; }
+  .badge {
+    position: absolute; top: -5px; right: 6px; background: var(--d-dot); color: var(--d-on-accent);
+    font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 4px;
+    display: flex; align-items: center; justify-content: center; font-weight: 600;
+  }
+
+  /* ---- 屏3 详情 ---- */
+  .detail-scroll { padding: 16px 16px 0; }
+  .detail-card { background: var(--d-bg-card); border-radius: 14px; padding: 18px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.03); }
+  .detail-meta { display: flex; align-items: center; justify-content: space-between; }
+  .detail-h1 { font-size: 17px; font-weight: 600; line-height: 1.4; margin: 14px 0 12px; }
+  .detail-text { font-size: 14px; color: var(--d-text-2); line-height: 1.8; }
+  .detail-time { font-size: 12px; color: var(--d-text-5); margin-top: 16px; }
+  .link-card {
+    margin-top: 14px; background: var(--d-bg-soft); border: 1px solid var(--d-line-brand); border-radius: 12px; padding: 13px 14px;
+  }
+  .link-head { display: flex; align-items: center; gap: 9px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--d-primary); color: var(--d-on-accent); display:flex; align-items:center; justify-content:center; font-size: 13px; font-weight:600; }
+  .link-name { font-size: 14px; font-weight: 600; }
+  .link-sub { font-size: 12px; color: var(--d-text-5); margin-top: 2px; }
+  .link-row { font-size: 13px; color: var(--d-text-2); margin-top: 10px; display: flex; justify-content: space-between; }
+  .link-go { margin-top: 12px; font-size: 13px; color: var(--d-primary); font-weight: 600; display:flex; align-items:center; justify-content:space-between; }
+  .detail-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; background: var(--d-bg-card); border-top: 1px solid var(--d-line); display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+  .btn { flex: 1; height: 44px; line-height: 44px; text-align: center; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .btn.md { height: 36px; line-height: 36px; padding: 0 14px; font-size: 13px; }
+  .btn.sm { height: 30px; line-height: 30px; padding: 0 12px; font-size: 12px; }
+  .btn.ghost { background: var(--d-bg-fill); color: var(--d-text-2); }
+  .btn.primary { background: var(--d-primary); color: var(--d-on-accent); }
+
+  /* ---- 屏4 设置 ---- */
+  .set-group { background: var(--d-bg-card); border-radius: 14px; margin: 14px 14px 0; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.03); }
+  .set-gtitle { font-size: 12px; color: var(--d-text-5); padding: 14px 16px 6px; font-weight: 600; }
+  .set-row { display: flex; align-items: center; padding: 13px 16px; gap: 11px; border-bottom: 1px solid var(--d-bg-fill); }
+  .set-row:last-child { border-bottom: none; }
+  .set-ico { width: 34px; height: 34px; border-radius: 9px; display:flex; align-items:center; justify-content:center; }
+  .set-ico svg { width: 18px; height: 18px; }
+  .set-main { flex: 1; }
+  .set-name { font-size: 14px; font-weight: 500; }
+  .set-sub { font-size: 12px; color: var(--d-text-5); margin-top: 2px; }
+  .switch { width: 42px; height: 24px; border-radius: 12px; background: var(--d-line); position: relative; flex: 0 0 42px; transition: .2s; }
+  .switch.on { background: var(--d-primary); }
+  .switch::after { content:''; position:absolute; width:20px; height:20px; border-radius:50%; background:var(--d-on-accent); top:2px; left:2px; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:.2s; }
+  .switch.on::after { left: 20px; }
+  .set-arrow { color: var(--d-line); font-size: 17px; }
+  .perm-banner { margin: 14px 14px 0; background: var(--d-tint-success); border-radius: 12px; padding: 12px 14px; display:flex; align-items:center; gap:10px; }
+  .perm-banner svg { width: 20px; height: 20px; color: var(--d-fg-success); }
+  .perm-banner .t { font-size: 13px; color: var(--d-fg-success); font-weight: 600; }
+  .perm-banner .s { font-size: 11px; color: var(--d-fg-success); margin-top: 2px; }
+
+  .note {
+    margin-top: 30px; background: var(--d-bg-card); border-radius: 16px; padding: 22px 24px; box-shadow: 0 2px 14px rgba(0,0,0,.05);
+  }
+  .note h2 { font-size: 17px; margin: 0 0 14px; }
+  .note ul { margin: 0; padding-left: 20px; font-size: 13px; color: var(--d-text-2); line-height: 1.9; }
+  .note li b { color: var(--d-text-1); }
+  .decisions { margin-top: 18px; }
+  .q { background: var(--d-bg-soft); border-left: 3px solid var(--d-primary); border-radius: 0 8px 8px 0; padding: 11px 14px; margin-bottom: 9px; font-size: 13px; line-height: 1.6; }
+  .q b { color: var(--d-primary); }
+
+  /* ---- 全页面设计系统区块 ---- */
+  .design-system { background: var(--d-bg-card); border-radius: 16px; padding: 22px 24px; box-shadow: 0 2px 14px rgba(0,0,0,.05); }
+  .design-system h2 { font-size: 17px; margin: 0 0 16px; }
+  .ds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
+  .ds-block b { display: block; font-size: 12px; color: var(--d-text-4); margin-bottom: 8px; }
+  .swatches, .rules { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .swatches code { font-size: 11px; color: var(--d-text-2); }
+  .sw { width: 16px; height: 16px; border-radius: 5px; display: inline-block; flex: 0 0 16px; }
+  .rules span { font-size: 12px; color: var(--d-text-2); }
+  .rules code { background: var(--d-bg-fill); padding: 2px 6px; border-radius: 4px; color: var(--d-primary); font-size: 11px; }
+  .ds-preview { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--d-line); }
+  .ds-label { display: block; font-size: 11px; color: var(--d-text-5); font-weight: 600; margin-bottom: 10px; }
+  .btn-row { display: flex; gap: 10px; }
+  .ds-empty { display: flex; flex-direction: column; align-items: center; background: var(--d-bg-soft); border-radius: 12px; padding: 16px 28px; }
+  .section-title { font-size: 17px; font-weight: 600; }
+
+  /* ---- 其余页面通用组件 ---- */
+  .punch-card {
+    margin: 12px 14px 0; background: var(--d-bg-card); border: 1px solid var(--d-line-brand); border-radius: 14px;
+    padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.03); display: flex; align-items: center; justify-content: space-between;
+  }
+  .punch-kicker { font-size: 12px; color: var(--d-text-4); }
+  .punch-times { font-size: 17px; font-weight: 600; color: var(--d-primary); margin-top: 4px; }
+  .punch-times small { font-size: 11px; color: var(--d-text-5); font-weight: 400; margin-right: 4px; }
+  .punch-btn { background: var(--d-primary); color: var(--d-on-accent); font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 10px; }
+  .chips { display: flex; gap: 8px; padding: 12px 14px 2px; white-space: nowrap; overflow: hidden; }
+  .chip { padding: 7px 14px; border-radius: 8px; background: var(--d-bg-card); color: var(--d-text-4); font-size: 12px; }
+  .chip.on { background: var(--d-tint-brand); color: var(--d-primary); font-weight: 600; }
+  .tile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; background: var(--d-bg-card); margin: 12px 14px 0; border-radius: 12px; padding: 16px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.03); }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--d-text-2); }
+  .tile-ico { width: 44px; height: 44px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+  .tile-ico svg { width: 22px; height: 22px; }
+  .hero-card {
+    margin: 12px 14px 0; background: var(--d-tint-brand); border: 1px solid var(--d-line-brand); border-radius: 14px;
+    padding: 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .hero-card .avatar { width: 48px; height: 48px; background: var(--d-bg-card); color: var(--d-primary); border: 1px solid var(--d-line-brand); font-size: 17px; }
+  .hero-card .name { font-size: 17px; font-weight: 600; color: var(--d-text-1); }
+  .hero-card .sub { font-size: 11px; color: var(--d-text-4); margin-top: 3px; }
+  .set-row .set-ico svg { width: 19px; height: 19px; }
+  .form-card { margin: 12px 14px 0; background: var(--d-bg-card); border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.03); }
+  .form-label { font-size: 12px; color: var(--d-text-2); margin: 12px 0 6px; }
+  .form-label:first-child { margin-top: 0; }
+  .form-control { height: 38px; background: var(--d-bg-soft); border: 1px solid var(--d-line); border-radius: 10px; display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--d-text-1); }
+  .form-control.ph { color: var(--d-text-5); }
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-control { flex: 1; }
+  .foot-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; background: var(--d-bg-card); border-top: 1px solid var(--d-line); display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+  .block-center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 18px; }
+  .block-card { width: 100%; background: var(--d-bg-card); border-radius: 14px; padding: 26px 18px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.03); }
+  .block-ico { width: 76px; height: 76px; margin: 0 auto; border-radius: 20px; background: var(--d-tint-warn); color: var(--d-fg-warn); display: flex; align-items: center; justify-content: center; }
+  .block-ico svg { width: 38px; height: 38px; }
+  .block-title { font-size: 17px; font-weight: 600; color: var(--d-text-1); margin-top: 16px; }
+  .block-desc { font-size: 13px; color: var(--d-text-4); line-height: 1.7; margin-top: 8px; }
+  .block-tip { margin-top: 14px; background: var(--d-bg-soft); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--d-text-4); text-align: left; }
+  .record-card { background: var(--d-bg-card); border-radius: 12px; padding: 12px 14px; margin: 0 12px 9px; box-shadow: 0 2px 8px rgba(0,0,0,.03); }
+  .record-top { display: flex; align-items: center; justify-content: space-between; }
+  .record-title { font-size: 14px; font-weight: 600; }
+  .record-sub { font-size: 11px; color: var(--d-text-5); margin-top: 6px; }
+  .status-tag { font-size: 10px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .st-wait { background: var(--d-tint-warn); color: var(--d-fg-warn); }
+  .st-done { background: var(--d-tint-success); color: var(--d-fg-success); }
+  .st-draft { background: var(--d-bg-fill); color: var(--d-text-4); }
+  .cal-card { margin: 12px 14px 0; background: var(--d-bg-card); border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.03); }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--d-text-4); margin-bottom: 10px; }
+  .cal-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .cal-day { background: var(--d-bg-soft); border-radius: 8px; padding: 8px 4px; text-align: center; }
+  .cal-day .d { font-size: 13px; font-weight: 600; }
+  .cal-day .s { font-size: 10px; color: var(--d-fg-success); margin-top: 4px; }
+  .cal-day.off { background: var(--d-bg-fill); }
+  .cal-day.off .s { color: var(--d-text-5); }
+  .process { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .process-item { flex: 1; text-align: center; font-size: 11px; color: var(--d-text-4); }
+  .process-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--d-tint-brand); color: var(--d-primary); margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .process-line { flex: 0 0 18px; height: 2px; background: var(--d-line); margin-bottom: 18px; }
+  .login-brand { text-align: center; padding: 34px 0 26px; }
+  .login-logo { width: 62px; height: 62px; margin: 0 auto; border-radius: 16px; background: var(--d-primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(47,84,235,.24); }
+  .login-logo svg { width: 32px; height: 32px; }
+  .login-name { font-size: 22px; font-weight: 600; margin-top: 14px; }
+  .login-sub { font-size: 12px; color: var(--d-text-5); margin-top: 4px; }
+  .forum-hero { margin: 12px 14px 0; background: var(--d-tint-brand); border: 1px solid var(--d-line-brand); border-radius: 12px; padding: 14px 16px; }
+  .forum-hero .t { font-size: 11px; color: var(--d-primary); font-weight: 600; letter-spacing: 1px; }
+  .forum-hero .h { font-size: 17px; font-weight: 600; margin-top: 3px; }
+  .forum-hero .s { font-size: 11px; color: var(--d-text-4); margin-top: 4px; }
+  .mini-tabbar { height: 58px; flex: 0 0 58px; background: var(--d-bg-card); border-top: 1px solid var(--d-line); display: flex; align-items: center; justify-content: space-around; }
+
+  /* ---- 设计规范 v1.0（Design Tokens） ---- */
+  .tokens {
+    background: var(--d-bg-card); border-radius: 16px; padding: 24px 26px 26px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.05); margin-bottom: 28px;
+  }
+  .tokens-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .tokens-head h2 { font-size: 17px; margin: 0 0 6px; }
+  .tokens-head .sub { margin: 0; }
+  .ver {
+    flex: 0 0 auto; font-size: 11px; font-weight: 600; padding: 5px 10px;
+    border-radius: 8px; background: var(--d-tint-brand); color: var(--d-primary);
+  }
+  .tok-h3 {
+    font-size: 14px; font-weight: 600; margin: 24px 0 10px; padding-left: 10px;
+    border-left: 3px solid var(--d-primary); line-height: 1.3;
+  }
+  .tok-h3 small { font-weight: 400; color: var(--d-text-5); font-size: 11px; margin-left: 8px; }
+  .tok-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tok-table th, .tok-table td {
+    text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--d-line); vertical-align: middle;
+  }
+  .tok-table th { color: var(--d-text-5); font-weight: 600; font-size: 11px; background: var(--d-bg-soft); }
+  .tok-table td code { color: var(--d-primary); font-size: 11px; }
+  .tok-table td .ex { color: var(--d-text-1); font-weight: 600; }
+  .tok-note { font-size: 12px; color: var(--d-text-4); line-height: 1.7; margin-top: 8px; }
+  .tok-note code { background: var(--d-bg-fill); color: var(--d-primary); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+  .tok-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .tok-scale { flex: 1 1 380px; display: flex; flex-direction: column; gap: 7px; }
+  .sp-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--d-text-4); }
+  .sp-row code { width: 108px; color: var(--d-primary); font-size: 11px; }
+  .sp-bar { height: 12px; border-radius: 3px; background: var(--d-tint-brand); border: 1px solid var(--d-line-brand); }
+  .sp-row b { color: var(--d-text-1); font-weight: 600; margin-left: auto; font-size: 11px; }
+  .skeleton {
+    flex: 0 0 340px; background: var(--d-bg-page); border: 1px solid var(--d-line);
+    border-radius: 14px; padding: 12px 14px 14px;
+  }
+  .sk-nav {
+    height: 32px; background: var(--d-bg-card); border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; color: var(--d-text-4); border-bottom: 1px solid var(--d-line);
+  }
+  .sk-ruler {
+    display: flex; align-items: center; justify-content: center; font-size: 10px;
+    color: var(--d-primary); height: 20px;
+  }
+  .sk-card {
+    background: var(--d-bg-card); border-radius: 12px; padding: 14px;
+    box-shadow: var(--d-shadow); border: 1px dashed var(--d-line-brand);
+  }
+  .sk-card + .sk-card { margin-top: 12px; }
+  .sk-label { font-size: 10px; color: var(--d-fg-warn); font-weight: 600; }
+  .sk-inner {
+    display: flex; align-items: center; gap: 12px; margin-top: 8px;
+    background: var(--d-bg-soft); border: 1px dashed var(--d-line); border-radius: 8px; padding: 8px;
+  }
+  .sk-ico { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 11px; background: var(--d-tint-brand); color: var(--d-primary); display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .sk-lines { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .sk-line { height: 8px; border-radius: 4px; background: var(--d-line); }
+  .sk-line.short { width: 62%; }
+  .sk-btn { height: 36px; border-radius: 10px; background: var(--d-primary); color: var(--d-on-accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; margin-top: 10px; }
+  .btn-specs { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; }
+  .btn-spec { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .btn-spec .cap { font-size: 10px; color: var(--d-text-4); }
+  .btn-spec .cap b { color: var(--d-primary); }
+  .bp-btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+  .bp-btn.lg { height: 44px; padding: 0 16px; font-size: 14px; min-width: 120px; }
+  .bp-btn.md { height: 36px; padding: 0 14px; font-size: 13px; min-width: 100px; }
+  .bp-btn.sm { height: 30px; padding: 0 12px; font-size: 12px; min-width: 76px; }
+  .bp-btn.primary { background: var(--d-primary); color: var(--d-on-accent); }
+  .bp-btn.ghost { background: var(--d-bg-fill); color: var(--d-text-2); }
+  .bp-btn.soft { background: var(--d-tint-brand); color: var(--d-primary); }
+  .bp-btn.outline { background: transparent; color: var(--d-primary); border: 1px solid var(--d-line-brand); }
+  .bp-btn.danger { background: var(--d-fg-danger); color: var(--d-bg-card); }
+  .tok-rules { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 20px; margin-top: 18px; }
+  .tok-rules li { font-size: 12px; color: var(--d-text-2); line-height: 1.7; }
+  .tok-rules code { background: var(--d-bg-fill); color: var(--d-primary); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+  .tok-rules b { color: var(--d-text-1); }
+  .spec-note { font-size: 10px; color: var(--d-fg-warn); font-weight: 600; }
+
+  /* ---- 全页面覆盖（屏16–41）统一规范组件 ---- */
+  .p-card { background:var(--d-bg-card); border-radius:14px; padding:14px; margin:0 14px 12px; box-shadow:var(--d-shadow); }
+  .body > .p-card:first-child { margin-top:14px; }
+  .p-card.flat { margin:0; }
+  .p-hero { margin:14px 14px; padding:14px 16px; background:var(--d-tint-brand); border:1px solid var(--d-line-brand); border-radius:14px; }
+  .p-hero .t { font-size:17px; font-weight:600; }
+  .p-hero .s { font-size:12px; color:var(--d-text-4); margin-top:4px; }
+  .p-kv { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid var(--d-line); font-size:13px; }
+  .p-kv:last-child { border-bottom:none; }
+  .p-kv .k { flex:0 0 84px; color:var(--d-text-4); font-size:12px; }
+  .p-kv .v { flex:1; color:var(--d-text-1); line-height:1.5; }
+  .p-label { font-size:12px; color:var(--d-text-4); margin:0 0 6px; }
+  .p-field { height:38px; background:var(--d-bg-soft); border:1px solid var(--d-line); border-radius:10px; padding:0 12px; display:flex; align-items:center; font-size:13px; color:var(--d-text-1); margin-bottom:12px; justify-content:space-between; }
+  .p-field.ph { color:var(--d-text-5); }
+  .p-search-row { display:flex; gap:8px; padding:12px 14px; align-items:stretch; }
+  .p-search-row .p-field, .p-search-row .btn { height:38px; line-height:38px; margin:0; }
+  .p-search-row .btn { flex:0 0 72px; padding:0 12px; }
+  .p-actions { display:flex; gap:10px; padding:12px 14px; }
+  .p-foot { height:66px; position:absolute; left:0; right:0; bottom:0; background:var(--d-bg-card); border-top:1px solid var(--d-line); display:flex; align-items:center; gap:10px; padding:0 14px; }
+  .p-row { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--d-line); font-size:13px; }
+  .p-row:last-child { border-bottom:none; }
+  .p-row .m { flex:1; min-width:0; }
+  .p-row .sub { font-size:11px; color:var(--d-text-5); margin-top:4px; }
+  .p-avatar { width:48px; height:48px; border-radius:50%; background:var(--d-tint-brand); color:var(--d-primary); display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:600; flex:0 0 48px; }
+
+  .p-slot-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .p-slot { height:38px; border-radius:10px; background:var(--d-bg-soft); border:1px solid var(--d-line); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--d-text-2); }
+  .p-slot.on { background:var(--d-primary); color:var(--d-on-accent); border-color:var(--d-primary); font-weight:600; }
+  .p-slot.off { background:var(--d-bg-fill); color:var(--d-text-5); }
+  .p-chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .p-chip { padding:6px 12px; border-radius:8px; background:var(--d-bg-card); border:1px solid var(--d-line); font-size:12px; color:var(--d-text-4); }
+  .p-chip.on { background:var(--d-tint-brand); color:var(--d-primary); border-color:var(--d-line-brand); font-weight:600; }
+  .p-stat { flex:1; text-align:center; }
+  .p-stat b { display:block; font-size:17px; font-weight:600; }
+  .p-stat span { font-size:11px; color:var(--d-text-5); }
+  .p-empty { padding:56px 20px; text-align:center; color:var(--d-text-5); font-size:12px; }
+  .p-empty .ico { width:56px; height:56px; border-radius:14px; background:var(--d-tint-brand); color:var(--d-primary); margin:0 auto 12px; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:600; }
+  .p-sep { font-size:12px; color:var(--d-text-5); padding:14px 16px 6px; font-weight:600; }
+  .p-check { width:18px; height:18px; border-radius:5px; border:1px solid var(--d-line); display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--d-on-accent); flex:0 0 18px; }
+  .p-check.on { background:var(--d-primary); border-color:var(--d-primary); }
+  .p-switch { width:40px; height:22px; border-radius:11px; background:var(--d-line); position:relative; flex:0 0 40px; }
+  .p-switch::after { content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:var(--d-on-accent); top:2px; left:2px; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .p-switch.on { background:var(--d-primary); }
+  .p-switch.on::after { left:20px; }
+  .p-tag { font-size:10px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--d-tint-brand); color:var(--d-primary); }
+  .p-tag.warn { background:var(--d-tint-warn); color:var(--d-fg-warn); }
+  .p-tag.done { background:var(--d-tint-success); color:var(--d-fg-success); }
+  .p-article { font-size:13px; color:var(--d-text-2); line-height:1.7; margin-top:12px; }
+  .splash-bg { position:absolute; inset:0; background:linear-gradient(160deg,#2b3a67 0%,#1c2747 45%,#111a30 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; }
+  .splash-logo { width:62px; height:62px; border-radius:16px; background:var(--d-on-accent); color:#2f54eb; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .splash-logo svg { width:32px; height:32px; }
+  .splash-name { font-size:22px; font-weight:600; margin-top:14px; }
+  .splash-sub { font-size:12px; opacity:.72; margin-top:4px; }
+  .splash-foot { position:absolute; bottom:34px; font-size:11px; opacity:.65; }
+
+  /* ---- 页面结构还原补充样式（仅规范风格，不改变结构） ---- */
+  .p-field.ph { color:var(--d-text-5); }
+  .p-card .m { flex: 1; min-width: 0; }
+  .p-card .k, .p-kv .k { font-size:12px; color:var(--d-text-4); flex:0 0 88px; }
+  .p-kv:last-child, .p-row:last-child { border-bottom: none; }
+  .p-hero .t { font-size:17px; font-weight:600; }
+  .p-hero .s { font-size:12px; color:var(--d-text-4); margin-top:6px; }
+  .sub-meta { font-size:11px; color:var(--d-text-5); margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; }
+  .status-tag { font-size:10px; font-weight:600; padding:3px 8px; border-radius:6px; background:var(--d-tint-warn); color:var(--d-fg-warn); }
+  .p-tag { margin-top: 0; }
+  .p-slot-row { display:flex; align-items:center; gap:10px; height:38px; padding:0 12px; border-radius:10px; font-size:13px; }
+  .p-slot-row .dot { width:8px; height:8px; border-radius:50%; background:var(--d-fg-success); }
+  .p-slot-row .time { font-weight:600; }
+  .p-slot-row .label { margin-left:auto; font-size:11px; color:var(--d-text-5); }
+  .p-slot-row.off { color:var(--d-text-5); background:var(--d-bg-fill); }
+  .p-slot-row.off .dot { background:var(--d-text-5); }
+  .p-slot-row.on { background:var(--d-tint-brand); color:var(--d-primary); }
+  .p-slot-row.on .dot { background:var(--d-primary); }
+  .p-slot-row.on .label { color:var(--d-primary); }
+  .p-table { width:100%; border-collapse:collapse; font-size:11px; }
+  .p-table th { color:var(--d-text-5); font-weight:600; text-align:left; padding:8px 4px; border-bottom:1px solid var(--d-line); }
+  .p-table td { padding:10px 4px; color:var(--d-text-2); border-bottom:1px solid var(--d-line); }
+  .p-table tr:last-child td { border-bottom:none; }
+  .p-table td.warn { color:var(--d-fg-warn); font-weight:600; }
+  .p-avatar-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .p-avatar.on { outline:2px solid var(--d-primary); outline-offset:2px; }
+  .p-checks { display:flex; flex-wrap:wrap; gap:6px 12px; margin:8px 0; }
+  .p-check { display:inline-flex; align-items:center; gap:4px; width:auto; height:auto; border:none; border-radius:0; font-size:11px; color:var(--d-text-5); white-space:nowrap; flex:0 0 auto; }
+  .p-check.ok { color:var(--d-fg-success); }
+  .p-check-mark { font-weight:600; }
+  .p-app-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px 6px; }
+  .p-app-item { position:relative; text-align:center; font-size:11px; color:var(--d-text-2); }
+  .p-app-icon { width:40px; height:40px; margin:0 auto 6px; border-radius:11px; background:var(--d-tint-brand); color:var(--d-primary);
+    display:flex; align-items:center; justify-content:center; }
+  .p-app-icon svg { width:20px; height:20px; }
+  .p-app-item .app-name { display:block; }
+  .app-check { position:absolute; top:-2px; right:10px; width:16px; height:16px; border-radius:50%;
+    background:var(--d-primary); color:var(--d-on-accent); font-size:10px; line-height:16px; text-align:center; }
+  .p-fab { position:absolute; right:14px; bottom:20px; width:44px; height:44px; border-radius:14px;
+    background:var(--d-primary); color:var(--d-on-accent); font-size:22px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(47,84,235,.28); }
+
+</style>
+</head>
+<body>
+  <button class="theme-toggle" type="button" onclick="document.body.classList.toggle('dark'); this.textContent = document.body.classList.contains('dark') ? '切换浅色模式' : '切换深色模式'">切换深色模式</button>
+  <h1>Polaris App · 全页面 UI 设计稿 <span style="font-size:11px;font-weight:500;color:var(--d-text-5);vertical-align:middle">rev 2026-12-22-11-25</span></h1>
+  <div class="sub">以「浅灰底 + 纯白圆角卡片 + 浅蓝强调 + 彩色浅底图标块」为统一视觉语言，覆盖通知中心完整链路以及工作台、我的、业务工作区、记录、考勤、审批、设置、论坛、登录等全部页面。全 App 共用一套 CSS 变量（<code>App.vue</code>）与基础样式类。</div>
+
+  <div class="design-system">
+    <h2>全页面统一设计系统</h2>
+    <div class="ds-grid">
+      <div class="ds-block"><b>底色与表面</b><div class="swatches">
+        <span class="sw" style="background:#f5f6f8"></span><code>var(--d-bg-page) 页面底</code>
+        <span class="sw" style="background:#ffffff;border:1px solid #e5e7eb"></span><code>var(--d-bg-card) 卡片</code>
+        <span class="sw" style="background:#eef2ff"></span><code>var(--d-tint-brand) 选中/未读</code>
+        <span class="sw" style="background:#f7f9ff"></span><code>var(--d-bg-soft) 次级块</code>
+        <span class="sw" style="background:#f2f3f5"></span><code>var(--d-bg-fill) 填充/次级按钮</code>
+      </div></div>
+      <div class="ds-block"><b>语义色</b><div class="swatches">
+        <span class="sw" style="background:#2f54eb"></span><code>var(--d-primary) 品牌蓝</code>
+        <span class="sw" style="background:#f54a45"></span><code>var(--d-dot) 未读/危险</code>
+        <span class="sw" style="background:#12a06a"></span><code>var(--d-fg-success) 成功</code>
+        <span class="sw" style="background:#e8860c"></span><code>var(--d-fg-warn) 提醒</code>
+        <span class="sw" style="background:#722ed1"></span><code>var(--d-fg-purple) 系统</code>
+        <span class="sw" style="background:#08979c"></span><code>var(--d-fg-cyan) 部门</code>
+      </div></div>
+      <div class="ds-block"><b>文字与线条</b><div class="swatches">
+        <span class="sw" style="background:#1f2329"></span><code>var(--d-text-1) 主标题</code>
+        <span class="sw" style="background:#4e5969"></span><code>var(--d-text-2) 正文</code>
+        <span class="sw" style="background:#6b7280"></span><code>var(--d-text-4) 辅助</code>
+        <span class="sw" style="background:#9ca3af"></span><code>var(--d-text-5) 时间/分组</code>
+        <span class="sw" style="background:#eef0f4"></span><code>var(--d-line) 分割线</code>
+      </div></div>
+      <div class="ds-block"><b>圆角与间距</b><div class="rules">
+        <span>卡片 <code>14px</code> / 列表卡 <code>12px</code></span><span>图标块 <code>11px</code></span>
+        <span>按钮/标签 <code>10px</code></span><span>页签选中 <code>8px</code></span>
+        <span>页面边距 <code>14px</code></span><span>卡片间距 <code>12px</code></span>
+        <span>投影 <code>0 2px 8px rgba(0,0,0,.03)</code></span>
+      </div></div>
+    </div>
+    <div class="ds-preview">
+      <div class="ds-p-group"><span class="ds-label">卡片 / 图标块 / 标签</span>
+        <div class="msg" style="margin:0;width:300px"><div class="msg-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2.5"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">标准列表卡片</span><span class="msg-dot"></span></div><div class="msg-sum">未读浅蓝底 + 左侧 3px 蓝条 + 红点</div><span class="tag t-approve">审批待办</span></div></div>
+      </div>
+      <div class="ds-p-group"><span class="ds-label">按钮 / 页签 / 开关</span>
+        <div class="btn-row"><span class="btn ghost" style="flex:0 0 120px">标记已读</span><span class="btn primary" style="flex:0 0 120px">去审批</span></div>
+        <div class="seg" style="padding:0;border:none;width:260px;justify-content:center"><span class="seg-item on" style="border-radius:8px">全部</span><span class="seg-item" style="border-radius:8px">待办</span><span class="seg-item" style="border-radius:8px">通知</span></div>
+      </div>
+      <div class="ds-p-group"><span class="ds-label">空态</span>
+        <div class="ds-empty"><div class="empty-big" style="width:56px;height:56px;border-radius:14px;font-size:22px">息</div><div style="font-weight:600;color:var(--d-text-1);margin-top:10px;font-size:13px">暂无内容</div><div style="font-size:11px;margin-top:4px">有新的内容会显示在这里</div></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============ 设计规范 v1.0：字体 / 间距 / 按钮 / 卡片 ============ -->
+  <div class="tokens">
+    <div class="tokens-head">
+      <div>
+        <h2>Polaris App 设计规范 v1.0 · Design Tokens</h2>
+        <p class="sub">本规范为全 App 唯一标准，<b>以后所有新页面必须按此实现</b>。设计稿单位 px × 2 = App 单位 rpx（以 375px 设计宽度为准）；颜色全部走明暗双主题变量，禁止写死色值。</p>
+      </div>
+      <span class="ver">v1.0 · 2026-12-22</span>
+    </div>
+
+    <h3 class="tok-h3">1. 字体阶梯 Typography <small>字体族 -apple-system / BlinkMacSystemFont / Segoe UI / PingFang SC / Microsoft YaHei；字重仅 400 / 500 / 600；时间金额用 tabular-nums</small></h3>
+    <table class="tok-table">
+      <thead><tr><th style="width:80px">级别</th><th style="width:150px">设计稿 / App</th><th style="width:130px">字重 / 行高</th><th>使用范围</th><th style="width:170px">示例</th></tr></thead>
+      <tbody>
+        <tr><td><code>T1</code></td><td><code>22px / 44rpx</code></td><td>600 / 1.4</td><td>登录品牌名、独立大标题（仅此一处）</td><td><span class="ex" style="font-size:22px;font-weight:600">北极星</span></td></tr>
+        <tr><td><code>T2</code></td><td><code>17px / 34rpx</code></td><td>600 / 1.4</td><td>导航栏标题、资料卡姓名、板块主标题</td><td><span class="ex" style="font-size:17px;font-weight:600">消息中心</span></td></tr>
+        <tr><td><code>T3</code></td><td><code>14px / 28rpx</code></td><td>600 / 1.4</td><td>卡片标题、消息标题、主按钮、表单提交</td><td><span class="ex" style="font-size:14px;font-weight:600">张伟提交了请假申请</span></td></tr>
+        <tr><td><code>B1</code></td><td><code>13px / 26rpx</code></td><td>400 / 1.5</td><td>正文、表单输入值、设置项名称、按钮常规字</td><td><span class="ex" style="font-size:13px">年假 3 天，等待您审批</span></td></tr>
+        <tr><td><code>B2</code></td><td><code>12px / 24rpx</code></td><td>400 / 1.5</td><td>卡片摘要、副标题、分组头、说明文字</td><td><span class="ex" style="font-size:12px;color:var(--d-text-4)">有新的内容会显示在这里</span></td></tr>
+        <tr><td><code>C1</code></td><td><code>11px / 22rpx</code></td><td>500 / 1.4</td><td>时间、状态描述、角标数字、次级标签</td><td><span class="ex" style="font-size:11px;color:var(--d-text-5)">12-22 09:41</span></td></tr>
+        <tr><td><code>C2</code></td><td><code>10px / 20rpx</code></td><td>600 / 1.3</td><td>状态标签、置顶标记、分组日期、微标注</td><td><span class="ex" style="font-size:10px;font-weight:600;color:var(--d-primary)">审批待办</span></td></tr>
+      </tbody>
+    </table>
+    <div class="tok-note">禁止出现 13.5px / 12.5px / 27rpx / 23rpx / 25rpx 等非阶梯字号；单行文本超出用 <code>text-overflow: ellipsis</code>，多行正文最多 2 行；不依赖系统加粗 700+。</div>
+
+    <h3 class="tok-h3">2. 间距与页面边距 Spacing <small>4px 基准 / 8px 网格；所有页面左右边距、卡片间距、卡片内边距统一</small></h3>
+    <div class="tok-cols">
+      <div class="tok-scale">
+        <div class="sp-row"><code>space-1 · 4px / 8rpx</code><div class="sp-bar" style="width:8px"></div><b>图标与文字微距</b></div>
+        <div class="sp-row"><code>space-2 · 8px / 16rpx</code><div class="sp-bar" style="width:16px"></div><b>标签 / 按钮组间距</b></div>
+        <div class="sp-row"><code>space-3 · 12px / 24rpx</code><div class="sp-bar" style="width:24px"></div><b>卡片间距 / 内容块间距</b></div>
+        <div class="sp-row"><code>space-4 · 16px / 32rpx</code><div class="sp-bar" style="width:32px"></div><b>按钮左右内边距 / 表单项间距</b></div>
+        <div class="sp-row"><code>space-5 · 20px / 40rpx</code><div class="sp-bar" style="width:40px"></div><b>分组标题上下留白</b></div>
+        <div class="sp-row"><code>space-6 · 24px / 48rpx</code><div class="sp-bar" style="width:48px"></div><b>空态与首屏留白</b></div>
+        <div class="sp-row"><code>page · 14px / 28rpx</code><div class="sp-bar" style="width:28px"></div><b>页面左右边距（唯一值）</b></div>
+        <div class="sp-row"><code>card-pad · 14px / 28rpx</code><div class="sp-bar" style="width:28px"></div><b>卡片内边距（唯一值）</b></div>
+        <div class="sp-row"><code>row-pad-y · 14px / 28rpx</code><div class="sp-bar" style="width:28px"></div><b>列表行上下内边距</b></div>
+      </div>
+      <div class="skeleton">
+        <div class="sk-nav">导航栏 44px · 白底深字</div>
+        <div class="sk-ruler">← 14px 页面边距（--space-page）→</div>
+        <div class="sk-card">
+          <span class="sk-label">↕ 14px 内边距（--card-pad）</span>
+          <div class="sk-inner">
+            <div class="sk-ico">44×44</div>
+            <div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div>
+          </div>
+          <div class="sk-btn">按钮高 44px · 圆角 10px</div>
+        </div>
+        <div class="sk-ruler">↕ 12px 卡片间距（--space-gap）</div>
+        <div class="sk-card"><span class="sk-label">第二张卡片 · 圆角 14px · 轻投影</span></div>
+      </div>
+    </div>
+    <div class="tok-note">页面容器统一 <code>padding: 0 28rpx</code> 或列表容器 <code>margin: 0 28rpx</code>；卡片之间统一 <code>24rpx</code>；内容少时不得出现滚动条与大片空白；底部固定操作栏高 <code>132rpx（66px）</code>，左右边距与页面一致。</div>
+
+    <h3 class="tok-h3">3. 按钮规范 Buttons <small>圆角统一 10px / 20rpx；主按钮品牌蓝底白字，禁止渐变与阴影</small></h3>
+    <div class="btn-specs">
+      <div class="btn-spec"><span class="bp-btn lg primary">主操作按钮</span><span class="cap">大 <b>44px 高</b> · 左右 16px · 14px/600</span></div>
+      <div class="btn-spec"><span class="bp-btn md soft">卡片操作</span><span class="cap">中 <b>36px 高</b> · 左右 14px · 13px/600</span></div>
+      <div class="btn-spec"><span class="bp-btn sm ghost">次要操作</span><span class="cap">小 <b>30px 高</b> · 左右 12px · 12px/600</span></div>
+    </div>
+    <div class="btn-specs" style="margin-top:16px">
+      <div class="btn-spec"><span class="bp-btn md primary">Primary</span><span class="cap">主操作（每屏仅 1 个）</span></div>
+      <div class="btn-spec"><span class="bp-btn md ghost">Ghost</span><span class="cap">次级操作</span></div>
+      <div class="btn-spec"><span class="bp-btn md soft">Soft</span><span class="cap">浅蓝强调 / 选中</span></div>
+      <div class="btn-spec"><span class="bp-btn md outline">Outline</span><span class="cap">描边</span></div>
+      <div class="btn-spec"><span class="bp-btn md danger">Danger</span><span class="cap">危险操作</span></div>
+    </div>
+    <div class="tok-note">按钮组间距 <code>20rpx（10px）</code>；全宽主按钮距离页面左右边缘 <code>28rpx</code>；禁用态透明度 0.5；按钮圆角 <code>--radius-btn: 20rpx</code>，不使用胶囊圆角（除筛选 chips）。</div>
+
+    <h3 class="tok-h3">4. 卡片、图标块与控件 <small>圆角阶梯：卡片 14px / 列表卡 12px / 图标块 11px / 按钮 10px / 标签 6px</small></h3>
+    <table class="tok-table">
+      <thead><tr><th style="width:130px">组件</th><th style="width:170px">尺寸 / 圆角</th><th style="width:190px">内边距 / 间距</th><th>规范说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>卡片 .ds-card</code></td><td><code>14px / 28rpx</code> 圆角</td><td><code>14px / 28rpx</code> 内边距</td><td>白底 + 轻投影；左右距屏 <code>14px</code>，卡片间 <code>12px</code></td></tr>
+        <tr><td><code>列表卡片</code></td><td><code>12px / 24rpx</code> 圆角</td><td><code>12px 14px / 24rpx 28rpx</code></td><td>未读态浅蓝底 + 左侧 3px 蓝条；已读态白底</td></tr>
+        <tr><td><code>列表行 .ds-set-row</code></td><td>分割线 <code>1px</code></td><td><code>26rpx 28rpx</code></td><td>左侧图标块 <code>44×44px</code> 圆角 11px，图标 <code>21×21px</code></td></tr>
+        <tr><td><code>输入框 / 搜索框</code></td><td>高 <code>38px / 76rpx</code>，圆角 <code>10px</code></td><td><code>0 12px / 0 24rpx</code></td><td>表单标签 <code>12px</code>，标签与控件间距 <code>6px / 12rpx</code></td></tr>
+        <tr><td><code>页签栏</code></td><td>高 <code>46px / 92rpx</code></td><td>上下 <code>8px</code>、左右 <code>14px</code>；胶囊圆角 <code>8px</code></td><td>选中胶囊四周均匀留白，浅蓝底 + 品牌蓝字 <code>13.5px→14px / 28rpx</code></td></tr>
+        <tr><td><code>标签 / 徽标</code></td><td>圆角 <code>6px / 12rpx</code></td><td><code>2px 8px / 4rpx 14rpx</code></td><td><code>10px / 20rpx</code> 600；分类色取对应 tint + fg 变量</td></tr>
+        <tr><td><code>分组标题</code></td><td><code>12px / 24rpx</code> 600</td><td><code>28rpx 28rpx 12rpx</code></td><td>时间分组、区块 header 统一此规格</td></tr>
+        <tr><td><code>空态 .ds-empty</code></td><td>图标块 <code>56px</code> 圆角 14px</td><td><code>96rpx 40rpx</code></td><td>标题 <code>14px/600</code>，描述 <code>12px</code>，色 <code>--text-5</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="tok-h3">5. 新页面落地规则 <small>Code Review 检查项</small></h3>
+    <ul class="tok-rules">
+      <li><b>字号</b>：只用 <code>--fs-t1 ~ --fs-c2</code> 七级令牌，不写非阶梯数值。</li>
+      <li><b>边距</b>：页面左右 <code>--space-page 28rpx</code>、卡片间距 <code>--space-gap 24rpx</code>、卡片内边距 <code>--card-pad 28rpx</code>。</li>
+      <li><b>按钮</b>：继承 <code>.ds-btn</code>（<code>--btn-h-lg/md/sm</code> + <code>--btn-pad-x</code>），不自定义圆角与渐变。</li>
+      <li><b>颜色</b>：只引用 <code>--bg-* / --text-* / --tint-* / --fg-* / --primary</code>，明暗双主题自动生效。</li>
+      <li><b>布局</b>：内容少时 <code>.page</code> 不溢出、不出滚动条；底部操作栏留 <code>env(safe-area-inset-bottom)</code>。</li>
+      <li><b>复用</b>：卡片 <code>.ds-card</code>、设置行 <code>.ds-set-row</code>、标签 <code>.ds-tag</code>、空态 <code>.ds-empty</code> 优先复用。</li>
+    </ul>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:var(--d-primary)"></i>审批待办</span>
+    <span><i class="dot" style="background:var(--d-fg-purple)"></i>系统消息</span>
+    <span><i class="dot" style="background:var(--d-fg-success)"></i>审批结果</span>
+    <span><i class="dot" style="background:var(--d-fg-warn)"></i>提醒事项</span>
+  </div>
+
+  <h2 class="section-title" style="margin:28px 0 18px">一、通知中心链路（屏 1 – 5）</h2>
+
+  <div class="screens">
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">1</span>系统通知栏（推送到达）</div>
+  <div class="screen-desc">在线推送弹系统栏，按业务分图标与颜色；审批待办类带「去审批 / 稍后处理」快捷按钮（本期实现），点「去审批」直达审批详情，点正文或「稍后处理」进消息中心。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar lock-status"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div>
+    <div class="body" style="padding-bottom:0"><div class="lock-bg"></div><div class="lock-time"><div class="h">9:41</div><div class="d">12月22日 星期二</div></div><div class="notif-stack"><div class="notif"><div class="notif-head"><span class="app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="var(--d-on-accent)" stroke-width="2.4"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span class="notif-app">Polaris · 审批待办</span><span class="notif-time">刚刚</span></div><div class="notif-title">张伟提交了请假申请</div><div class="notif-text">年假 3 天（12-28 至 12-30），等待您审批。</div><div class="notif-actions"><div class="notif-btn">稍后处理</div><div class="notif-btn primary">去审批</div></div></div><div class="notif"><div class="notif-head"><span class="app-ico" style="background:var(--d-fg-purple)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--d-on-accent)" stroke-width="2.4"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></span><span class="notif-app">Polaris · 系统消息</span><span class="notif-time">1小时前</span></div><div class="notif-title">系统维护通知</div><div class="notif-text">系统将于今晚 22:00–23:00 例行维护，期间暂停服务。</div></div></div><div class="lock-hint">「去审批」直达单据 · 「稍后处理」/点正文进消息中心</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">2</span>消息中心（全部页签）</div>
+  <div class="screen-desc">导航栏右侧「全部已读」；五个页签全部/待办/消息/审批/通知，前两个带未读角标；搜索、按日期分组、未读浅蓝底+左侧蓝条+红点。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="title">消息中心</span><span class="side"><span style="font-size:12px;color:var(--d-primary)">全部已读</span></span></div>
+    <div class="body"><div class="seg"><div class="seg-item on">全部 <span class="n">5</span></div><div class="seg-item">待办 <span class="n">2</span></div><div class="seg-item">消息</div><div class="seg-item">审批</div><div class="seg-item">通知</div></div><div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>搜索标题或内容</div><div class="date-group">今天</div><div class="msg-list"><div class="msg unread"><div class="msg-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2.5"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">张伟提交了请假申请</span><span class="msg-dot"></span><span class="msg-time">09:32</span></div><div class="msg-sum">年假 3 天（12-28 至 12-30），等待您审批。</div><span class="tag t-approve">审批待办</span></div></div><div class="msg unread"><div class="msg-ico i-system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">系统维护通知</span><span class="msg-dot"></span><span class="msg-time">08:15</span></div><div class="msg-sum">系统将于今晚 22:00–23:00 例行维护，期间暂停服务。</div><span class="tag t-system">系统消息</span></div></div></div><div class="date-group">昨天</div><div class="msg-list"><div class="msg"><div class="msg-ico i-result"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">您的报销单已通过</span><span class="msg-time">昨天 17:40</span></div><div class="msg-sum">差旅报销 ¥2,860.00 已完成审批，款项将近期到账。</div><span class="tag t-result">审批结果</span></div></div><div class="msg"><div class="msg-ico i-remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">试用期转正提醒</span><span class="msg-time">昨天 10:05</span></div><div class="msg-sum">3 名员工试用期即将届满，请安排转正评估。</div><span class="tag t-remind">提醒事项</span></div></div></div><div style="text-align:center;font-size:11px;color:var(--d-text-5);padding:8px 0 12px">— 已加载全部 4 条 —</div></div><div class="tabbar"><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>首页</div><div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></svg>消息<span class="badge">2</span></div><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>我的</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">3</span>消息中心（通知页签）</div>
+  <div class="screen-desc">走 EHR 公告数据（/api/ehr/announcements），置顶单独分组；其余按日期分组；分类色标签、发布人、通知范围与时间齐全。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="title">消息中心</span><span class="side"><span style="font-size:12px;color:var(--d-primary)">全部已读</span></span></div>
+    <div class="body"><div class="seg"><div class="seg-item">全部 <span class="n">5</span></div><div class="seg-item">待办 <span class="n">2</span></div><div class="seg-item">消息</div><div class="seg-item">审批</div><div class="seg-item on">通知</div></div><div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>搜索通知标题</div><div class="date-group">置顶</div><div class="msg-list"><div class="msg unread"><div class="msg-ico i-notice-holiday"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title"><span class="pin">置顶</span>2027年元旦放假安排</span><span class="msg-dot"></span><span class="msg-time">12-14 17:44</span></div><div class="msg-sum">全员（集团） · 发布人：wanghaoran</div><span class="tag" style="background:var(--d-tint-danger);color:var(--d-fg-danger)">节假日通知</span></div></div><div class="msg unread"><div class="msg-ico i-notice-holiday"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">2026年春节放假通知</span><span class="msg-dot"></span><span class="msg-time">12-14 17:44</span></div><div class="msg-sum">全员（集团） · 发布人：人力资源中心</div><span class="tag" style="background:var(--d-tint-danger);color:var(--d-fg-danger)">节假日通知</span></div></div></div><div class="date-group">更早</div><div class="msg-list"><div class="msg"><div class="msg-ico i-notice-appoint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">关于徐建国任采购中心采购总监的通知</span><span class="msg-time">11-25 11:00</span></div><div class="msg-sum">全员（集团） · 发布人：人力资源中心</div><span class="tag" style="background:var(--d-tint-brand);color:var(--d-primary)">部门任命</span></div></div><div class="msg"><div class="msg-ico i-notice-hire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2M3 12h18"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">关于启动2026年秋季内推招聘的通知</span><span class="msg-time">11-24 09:00</span></div><div class="msg-sum">全员（集团） · 发布人：人力资源中心</div><span class="tag" style="background:var(--d-tint-purple);color:var(--d-fg-purple)">招聘通知（内推）</span></div></div><div class="msg"><div class="msg-ico i-notice-rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/><path d="M12 12v4M9 20h6M10 16h4"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">关于2026年半年度职级评定结果的通知</span><span class="msg-time">11-20 17:00</span></div><div class="msg-sum">全员（集团） · 发布人：人力资源中心</div><span class="tag" style="background:var(--d-tint-warn);color:var(--d-fg-warn)">晋升通知</span></div></div></div></div><div class="tabbar"><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>首页</div><div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></svg>消息<span class="badge">3</span></div><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>我的</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">4</span>通知详情（announcement-detail）</div>
+  <div class="screen-desc">点公告落地此页：信息卡（分类/置顶/时间/发布人/通知范围）+ 富文本正文卡 + 附件卡，无底部固定操作栏。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">通知详情</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div class="detail-meta"><span class="p-tag">节假日通知</span><span class="pin">置顶</span><span class="detail-time" style="margin-left:auto">12-14 17:44</span></div><div class="detail-h1" style="font-size:17px;margin:12px 0 8px">2027年元旦放假安排</div><div class="sub-meta">发布人：wanghaoran · 通知范围：全员（集团）</div></div><div class="p-card"><div class="p-article" style="margin-top:0">根据国务院办公厅放假安排，2027年元旦假期为 1 月 1 日至 1 月 3 日，共 3 天。1 月 4 日（周一）正常上班。请各部门提前做好工作交接与值班安排，确保业务连续性。<br><br>节日期间请注意出行安全，祝愿各位同事元旦快乐。</div></div><div class="p-card"><div class="p-label">附件（1）</div><div class="p-row" style="padding:6px 0">📎 2027年节假日值班表.xlsx<span style="margin-left:auto;font-size:11px;color:var(--d-text-5)">24 KB</span></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">5</span>通知设置（notice-settings）</div>
+  <div class="screen-desc">权限状态横幅 + 分类推送四行开关（无图标）+ 免打扰（仅本机）一行 + 底部本机偏好说明。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">通知设置</span><span style="width:22px"></span></div>
+    <div class="body"><div class="perm-banner"><svg viewBox="0 0 24 24" fill="none" stroke="var(--d-fg-success)" stroke-width="2" style="width:20px;height:20px;flex:0 0 20px"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span><div class="t">✓ 系统通知权限已开启</div><div class="s">推送可正常送达通知栏。下方开关仅控制本机提醒展示偏好，服务端推送规则由管理员统一配置。</div></span></div><div class="set-gtitle">分类推送</div><div class="set-group"><div class="set-row"><span class="set-main"><div class="set-name">审批待办</div><div class="set-sub">有新单据需要我审批时提醒</div></span><span class="switch on"></span></div><div class="set-row"><span class="set-main"><div class="set-name">审批结果</div><div class="set-sub">我发起的单据被处理时提醒</div></span><span class="switch on"></span></div><div class="set-row"><span class="set-main"><div class="set-name">系统消息</div><div class="set-sub">公告、维护、账号等重要通知</div></span><span class="switch on"></span></div><div class="set-row"><span class="set-main"><div class="set-name">提醒事项</div><div class="set-sub">转正、考勤、待办截止等提醒</div></span><span class="switch"></span></div></div><div class="set-gtitle">免打扰（仅本机）</div><div class="set-group"><div class="set-row"><span class="set-main"><div class="set-name">夜间免打扰</div><div class="set-sub">22:00 – 08:00 关闭提醒横幅，审批待办仍提醒</div></span><span class="switch on"></span></div></div><div style="text-align:center;font-size:11px;color:var(--d-text-5);padding:20px 24px">提醒偏好保存在本机，不会同步到服务器。</div></div>
+  </div>
+</div>
+
+  </div>
+
+  <h2 class="section-title" style="margin:34px 0 18px">二、主流程页面（屏 6 – 15）</h2>
+  <div class="screens">
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">6</span>工作台（首页）</div>
+  <div class="screen-desc">紧凑宫格布局：今日打卡卡、搜索、分类 chips、常用分组与各业务分组四列宫格；图标块 11px 圆角、彩色线性图标。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="title">工作台</span></div>
+    <div class="body"><div class="punch-card"><div><div class="punch-kicker">今日打卡</div><div class="punch-times"><small>上班</small>09:02 · <small>下班</small>未打卡</div></div><div class="punch-btn">打卡</div></div><div class="searchbar" style="margin-top:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>搜索功能</div><div class="chips"><span class="chip on">全部</span><span class="chip">人事中心</span><span class="chip">财务中心</span><span class="chip">会议管理</span><span class="chip">资产中心</span></div><div class="date-group">常用 <span style="font-weight:400">3 项</span></div><div class="tile-grid"><div class="tile"><span class="tile-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>请假</div><div class="tile"><span class="tile-ico i-remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span>加班</div><div class="tile"><span class="tile-ico i-result"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>考勤</div></div><div class="date-group">人事中心 <span style="font-weight:400">6 项</span></div><div class="tile-grid"><div class="tile"><span class="tile-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>转正申请</div><div class="tile"><span class="tile-ico i-remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span>离职申请</div><div class="tile"><span class="tile-ico i-result"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>补卡</div><div class="tile"><span class="tile-ico i-notice-dept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span>通讯录</div><div class="tile"><span class="tile-ico i-notice-holiday"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>工资条</div></div><div class="date-group">财务中心 <span style="font-weight:400">2 项</span></div><div class="tile-grid"><div class="tile"><span class="tile-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>报销</div><div class="tile"><span class="tile-ico i-remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span>借款</div></div></div><div class="tabbar"><div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>首页</div><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></svg>消息<span class="badge">2</span></div><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>我的</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">7</span>我的</div>
+  <div class="screen-desc">浅蓝资料卡 + 单个功能分组卡（含「关于北极星」共 6 行）+ 独立退出登录卡；每行浅底图标块 + 主标题 + 副说明。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="title">我的</span></div>
+    <div class="body"><div class="hero-card"><span class="avatar">王</span><span style="flex:1"><div class="name">王浩然</div><div class="sub">wanghaoran · 北极星科技</div></span><span class="set-arrow">›</span></div><div class="set-group" style="margin-top:14px"><div class="set-row"><span class="set-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="set-main"><div class="set-name">扫一扫</div><div class="set-sub">扫码快速访问</div></span><span class="set-arrow">›</span></div><div class="set-row"><span class="set-ico i-notice-dept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span><span class="set-main"><div class="set-name">个人信息</div><div class="set-sub">头像、昵称与账号资料</div></span><span class="set-arrow">›</span></div><div class="set-row"><span class="set-ico i-system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></span><span class="set-main"><div class="set-name">修改密码</div><div class="set-sub">定期更新登录密码</div></span><span class="set-arrow">›</span></div><div class="set-row"><span class="set-ico i-notice-rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/><path d="M12 12v4M9 20h6M10 16h4"/></svg></span><span class="set-main"><div class="set-name">组织通讯录</div><div class="set-sub">查询同事与组织架构</div></span><span class="set-arrow">›</span></div><div class="set-row"><span class="set-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></span><span class="set-main"><div class="set-name">设置</div><div class="set-sub">消息通知、主题与偏好</div></span><span class="set-arrow">›</span></div><div class="set-row"><span class="set-ico i-notice-praise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.6 5.4 6 .8-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.4 9.2l6-.8z"/></svg></span><span class="set-main"><div class="set-name">关于北极星</div><div class="set-sub">版本信息与服务说明</div></span><span class="set-arrow">›</span></div></div><div class="set-group" style="margin-top:14px"><div class="set-row"><span class="set-ico i-notice-holiday"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="set-main"><div class="set-name" style="var(--d-fg-danger)">退出登录</div><div class="set-sub">退出当前账号登录状态</div></span><span class="set-arrow">›</span></div></div></div><div class="tabbar"><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>首页</div><div class="tab "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></svg>消息</div><div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>我的</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">8</span>业务工作区（发起申请）</div>
+  <div class="screen-desc">顶部「发起申请 / 我的记录」页签；表单按 features.ts 动态渲染（申请转正日期、试用期工作自评、工作业绩与成果、转正申请理由、转正后工作目标）；底部「保存 / 提交」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">转正申请</span><span style="width:22px"></span></div>
+    <div class="body" style="padding-bottom:66px"><div class="seg"><span class="seg-item on">发起申请</span><span class="seg-item">我的记录</span></div><div class="form-card" style="margin-top:12px"><div class="form-title" style="font-size:15px;font-weight:600;margin-bottom:14px">发起转正申请</div><div class="p-label" style="margin-top:12px">申请转正日期 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">2027-01-20 ▾</div><div class="p-label" style="margin-top:12px">试用期工作自评 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field ph" style="height:54px;align-items:flex-start;padding-top:10px;line-height:1.6">总结试用期的工作表现</div><div class="p-label" style="margin-top:12px">工作业绩与成果 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field ph" style="height:54px;align-items:flex-start;padding-top:10px;line-height:1.6">列出主要业绩与成果</div><div class="p-label" style="margin-top:12px">转正申请理由 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field ph" style="height:54px;align-items:flex-start;padding-top:10px;line-height:1.6">说明申请转正的理由</div><div class="p-label" style="margin-top:12px">转正后工作目标</div><div class="p-field ph" style="height:54px;align-items:flex-start;padding-top:10px;line-height:1.6">转正后的工作计划（选填）</div></div></div><div class="p-foot"><div class="btn ghost" style="flex:1">保存</div><div class="btn primary" style="flex:1">提交</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">9</span>资格拦截（FeatureWorkspace）</div>
+  <div class="screen-desc">整屏居中提示卡：暂不可发起徽标 + 图标块 + 拦截说明 + 重新入职提示 + 「查看我的转正申请 ›」文字入口，无按钮栏。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">转正申请</span><span style="width:22px"></span></div>
+    <div class="body"><div class="seg"><span class="seg-item">发起申请</span><span class="seg-item on">我的记录</span></div><div class="block-center"><div class="block-card"><div class="block-badge" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--d-tint-warn);color:var(--d-fg-warn);font-size:11px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#fa8c16"></span>暂不可发起</div><div class="block-icon" style="margin:24px auto 0;background:var(--d-tint-brand);color:var(--d-primary);width:76px;height:76px;border-radius:20px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="width:40px;height:40px"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></div><div class="block-title" style="margin-top:20px">仅试用期员工可提交转正申请，您当前已是正式员工</div><div class="block-tip" style="background:var(--d-bg-soft);border-radius:10px;padding:10px 12px;text-align:left;margin-top:16px;display:flex;gap:8px;font-size:12px;color:var(--d-text-4)"><span style="color:var(--d-primary);font-weight:600">i</span><span>如重新入职进入新试用期，可再次发起转正申请</span></div><div style="margin-top:20px;font-size:13px;font-weight:600;color:var(--d-primary)">查看我的转正申请 ›</div></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">10</span>我的记录（FeatureRecordList）</div>
+  <div class="screen-desc">转正单量少无状态筛选；搜索框 + 记录卡（分类/时间/标题/摘要/单号/状态 + 查看审批·撤回·编辑·删除·查看操作）。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">转正申请</span><span style="width:22px"></span></div>
+    <div class="body"><div class="seg"><span class="seg-item">发起申请</span><span class="seg-item on">我的记录</span></div><div class="searchbar" style="margin:12px 14px 8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>搜索转正日期或申请理由</div><div style="height:10px"></div><div class="record-card"><div class="record-top" style="display:flex;justify-content:space-between"><span class="p-tag">人事中心</span><span style="font-size:11px;color:var(--d-text-5)">12-18 14:26</span></div><div class="record-title" style="margin-top:8px">转正申请 · 王浩然</div><div class="record-sub">试用期工作表现自评与业绩成果汇总…</div><div class="record-sub" style="font-size:11px">REG-20261218-0021</div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--d-line);font-size:11px"><span style="color:var(--d-fg-warn);font-weight:600">审批中</span><span style="color:var(--d-primary)">查看审批 · 撤回审批 · 查看 ›</span></div></div><div class="record-card"><div class="record-top" style="display:flex;justify-content:space-between"><span class="p-tag">人事中心</span><span style="font-size:11px;color:var(--d-text-5)">10-21 09:12</span></div><div class="record-title" style="margin-top:8px">转正申请 · 王浩然</div><div class="record-sub">试用期工作总结草稿…</div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--d-line);font-size:11px"><span style="color:var(--d-text-5);font-weight:600">草稿</span><span style="color:var(--d-primary)">编辑 · 删除 · 查看 ›</span></div></div><div style="text-align:center;font-size:11px;color:var(--d-text-5);padding:8px 0">— 已加载全部 2 条 —</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">11</span>考勤记录（AttendancePanel）</div>
+  <div class="screen-desc">今日考勤卡（上班/下班打卡与已打卡标记）+ 异常提醒 + 本月记录标题与月份选择 + 日期/上班/下班/时长/状态五列表格。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">考勤</span><span style="width:22px"></span></div>
+    <div class="body"><div class="punch-card" style="width:auto;margin:12px 14px 0;display:block"><div class="punch-kicker">今日考勤 · 2026-12-22</div><div class="clocks" style="display:flex;margin-top:10px"><div style="flex:1;border-right:1px solid var(--d-line-brand);padding-right:10px"><div style="font-size:11px;color:var(--d-text-5)">上班打卡</div><div class="punch-times" style="font-size:17px;margin-top:4px">09:02</div><span class="p-tag" style="margin-top:4px">已打卡</span></div><div style="flex:1;padding-left:16px"><div style="font-size:11px;color:var(--d-text-5)">下班打卡</div><div class="punch-times" style="font-size:17px;margin-top:4px;color:var(--d-text-5)">--:--</div></div></div></div><div style="margin:12px 14px 0;background:var(--d-tint-warn);color:var(--d-fg-warn);border-radius:10px;padding:10px 12px;font-size:12px"><b>!</b> 本月有 1 条考勤异常，请尽快处理！</div><div class="date-group" style="display:flex;align-items:center;justify-content:space-between;padding:18px 16px 8px"><span>本月记录</span><span style="color:var(--d-primary);font-weight:500">2026-12 ▾</span></div><div class="p-card" style="padding:8px 10px"><table class="p-table"><thead><tr><th>日期</th><th>上班</th><th>下班</th><th>时长</th><th>状态</th></tr></thead><tbody><tr><td>12-22</td><td>09:02</td><td>--</td><td>--</td><td class="warn">进行中</td></tr><tr><td>12-21</td><td>09:00</td><td>18:05</td><td>9.1h</td><td>正常</td></tr><tr><td>12-20</td><td>09:04</td><td>18:02</td><td>9.0h</td><td>正常</td></tr><tr><td>12-19</td><td>--</td><td>--</td><td>--</td><td>休息</td></tr><tr><td>12-18</td><td>08:58</td><td>17:20</td><td>8.4h</td><td class="warn">缺卡</td></tr></tbody></table></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">12</span>审批详情（approval-detail）</div>
+  <div class="screen-desc">通知栏「去审批」直达此页：单据头部卡（标题/状态/单号/发起时间）+ 按 PC 版式铺开的信息分组卡 + 底部「驳回 / 通过」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">审批详情</span><span style="width:22px"></span></div>
+    <div class="body" style="padding-bottom:66px"><div class="p-hero"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:600">张伟的请假申请</span><span class="status-tag st-wait">待您审批</span></div><div style="font-size:11px;color:var(--d-text-5);margin-top:6px">LV20261228001 · 12-22 09:32 发起</div></div><div class="p-card"><div class="p-label">基本信息</div><div class="p-kv"><span class="k">申请人</span><span class="v">张伟</span></div><div class="p-kv"><span class="k">请假类型</span><span class="v">年假</span></div><div class="p-kv"><span class="k">开始日期</span><span class="v">2026-12-28</span></div><div class="p-kv"><span class="k">结束日期</span><span class="v">2026-12-30</span></div><div class="p-kv"><span class="k">请假时长</span><span class="v">3 天</span></div><div class="p-kv"><span class="k">请假事由</span><span class="v">年假休息</span></div></div><div class="p-card"><div class="p-label">审批意见</div><div class="p-field ph" style="margin:0">请输入审批意见（选填）</div></div><div style="height:8px"></div></div><div class="p-foot"><div class="btn ghost" style="flex:1">驳回</div><div class="btn primary" style="flex:1">通过</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">13</span>设置（settings）</div>
+  <div class="screen-desc">六个分组：通用/消息通知/审批配置/考勤/安全与存储/常用应用；每行彩色浅底图标块；主题模式与工作台布局由底部动作面板选择。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">设置</span><span style="width:22px"></span></div>
+    <div class="body"><div class="set-gtitle">通用</div><div class="set-group"><div class="set-row"><span class="set-ico i-system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></span><span class="set-main"><div class="set-name">主题模式</div></span><span style="font-size:12px;color:var(--d-text-5)">浅色模式</span><span class="set-arrow">›</span></div><div class="set-row"><span class="set-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="set-main"><div class="set-name">工作台布局</div></span><span style="font-size:12px;color:var(--d-text-5)">紧凑宫格</span><span class="set-arrow">›</span></div></div><div class="set-gtitle">消息通知</div><div class="set-group"><div class="set-row"><span class="set-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></span><span class="set-main"><div class="set-name">消息通知设置</div><div class="set-sub">分类提醒、夜间免打扰</div></span><span class="set-arrow">›</span></div></div><div class="set-gtitle">审批配置</div><div class="set-group"><div class="set-row"><span class="set-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2.5"/></svg></span><span class="set-main"><div class="set-name">转签配置</div></span><span class="set-arrow">›</span></div><div class="set-row"><span class="set-ico i-notice-dept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span class="set-main"><div class="set-name">常用审批语</div></span><span class="set-arrow">›</span></div></div><div class="set-gtitle">考勤</div><div class="set-group"><div class="set-row"><span class="set-ico i-notice-dept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span class="set-main"><div class="set-name">自动打卡</div><div class="set-sub">打卡范围内自动完成上下班打卡</div></span><span class="switch on"></span></div></div><div class="set-gtitle">安全与存储</div><div class="set-group"><div class="set-row"><span class="set-ico i-result"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/></svg></span><span class="set-main"><div class="set-name">生物锁</div><div class="set-sub">从后台返回时验证指纹或面容</div></span><span class="switch"></span></div><div class="set-row"><span class="set-ico i-notice-dept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="set-main"><div class="set-name">清除缓存</div></span><span style="font-size:12px;color:var(--d-text-5)">接口数据缓存</span><span class="set-arrow">›</span></div></div><div class="set-gtitle">常用应用</div><div class="set-group"><div class="set-row"><span class="set-ico i-notice-rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/><path d="M12 12v4M9 20h6M10 16h4"/></svg></span><span class="set-main"><div class="set-name">常用应用</div><div class="set-sub">设置工作台顶部常用功能</div></span><span style="font-size:12px;color:var(--d-text-5)">已选 3 项</span><span class="set-arrow">›</span></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">14</span>员工社区（forum）</div>
+  <div class="screen-desc">品牌头（POLARIS · COMMUNITY / 北极星空 · 员工社区）+ 一级/二级版块导航 + 搜索与最新/热门 + 帖子卡 + 悬浮发帖 ＋ + 社区/消息/我的底导。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="title">员工社区</span></div>
+    <div class="body"><div class="forum-hero"><div class="t">POLARIS · COMMUNITY</div><div class="h">北极星空 · 员工社区</div><div class="s">交流 · 分享 · 成长，让每个想法都被看见</div></div><div class="chips" style="padding-top:12px"><span class="chip on">全部</span><span class="chip">综合讨论</span><span class="chip">研发交流</span><span class="chip">综合公告</span></div><div class="chips" style="padding-top:6px"><span class="chip on" style="padding:5px 12px">全部</span><span class="chip" style="padding:5px 12px">前端</span><span class="chip" style="padding:5px 12px">后端</span></div><div style="display:flex;align-items:center;gap:8px;padding:10px 14px"><div class="searchbar" style="flex:1;margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>搜索帖子 / 标签</div><div style="display:flex;gap:12px;font-size:12px;flex:0 0 auto"><span style="color:var(--d-primary);font-weight:600">最新</span><span style="color:var(--d-text-4)">热门</span></div></div><div class="p-card"><div style="display:flex;gap:6px"><span class="p-tag">置顶</span><span class="p-tag" style="background:var(--d-tint-warn);color:var(--d-fg-warn)">已解决</span><span style="font-size:11px;color:var(--d-text-5);margin-left:auto">综合公告</span></div><div style="font-size:14px;font-weight:600;margin-top:8px">2026 年度体检安排与预约说明</div><div style="font-size:12px;color:var(--d-text-4);line-height:1.6;margin-top:4px">体检时间为 12 月 28 日至次年 1 月 15 日，请在 OA 内完成预约。</div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:11px;color:var(--d-text-5)"><span>👤 人力资源中心</span><span>💬 12 · 👍 24 · 12-20</span></div></div><div class="p-card"><div style="font-size:14px;font-weight:600">分享一个批量处理表格的小技巧</div><div style="font-size:12px;color:var(--d-text-4);line-height:1.6;margin-top:4px">最近整理考勤数据时发现……</div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:11px;color:var(--d-text-5)"><span>👤 李明</span><span>💬 6 · 👍 18 · 12-21</span></div></div><div class="p-fab">＋</div></div><div class="mini-tabbar"><div class="tab on" style="font-size:11px">社区</div><div class="tab " style="font-size:11px">消息</div><div class="tab " style="font-size:11px">我的</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">15</span>登录（login）</div>
+  <div class="screen-desc">品牌区（logo + 北极星 + 一个账号，通行所有应用）+ 表单卡内「账号密码 / 邮箱验证码」页签、登录名与密码、登录按钮。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div>
+    <div class="body" style="background:linear-gradient(160deg,var(--d-tint-brand) 0%,var(--d-bg-page) 45%)"><div class="login-brand"><div class="login-logo"><svg viewBox="0 0 24 24" fill="none" stroke="var(--d-on-accent)" stroke-width="2.2"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="m8 12 2.5 2.5L16 9"/></svg></div><div class="login-name">北极星</div><div class="login-sub">一个账号，通行所有应用</div></div><div class="form-card" style="padding:18px 16px"><div class="seg" style="padding:0 0 12px;border:none;background:transparent"><span class="seg-item on">账号密码</span><span class="seg-item">邮箱验证码</span></div><div class="p-label" style="margin-top:12px">登录名</div><div class="p-field ph">请输入登录名</div><div class="p-label" style="margin-top:12px">密码</div><div class="p-field ph">请输入密码</div><div class="btn primary" style="margin-top:16px">登录</div><div style="text-align:center;font-size:11px;color:var(--d-text-5);margin-top:14px">北极星 · 来源标记为 app</div></div></div>
+  </div>
+</div>
+
+  </div>
+
+  <h2 class="section-title" style="margin:34px 0 18px">三、全路由页面设计（屏 16 – 41 · 覆盖 pages.json 全部路由）</h2>
+  <div class="screens">
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">16</span>启动页（splash）</div>
+  <div class="screen-desc">品牌启动页：启动 logo + 北极星 + 一个账号，通行所有应用 + 正在进入…；有新版本时弹出更新提示，无「稍后」入口。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div>
+    <div class="body" style="padding-bottom:0"><div class="splash-bg"><div class="splash-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="m8 12 2.5 2.5L16 9"/></svg></div><div class="splash-name">北极星</div><div class="splash-sub">一个账号，通行所有应用</div><div class="splash-foot">正在进入…</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">17</span>消息详情（message-detail）</div>
+  <div class="screen-desc">消息卡（分类标签/时间/标题/正文）+ 关联审批单卡片（头像/名称/单号/当前状态/查看审批单 ›），无底部按钮栏。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">消息详情</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div class="detail-meta"><span class="tag t-approve">审批待办</span><span class="detail-time" style="margin-left:auto">今天 09:32</span></div><div class="detail-h1" style="font-size:14px;margin:12px 0 8px">张伟提交了请假申请</div><div class="detail-text" style="font-size:13px">年假 3 天（12-28 至 12-30），等待您审批。审批通过后将自动同步考勤。</div><div class="link-card"><div class="link-head"><span class="avatar">张</span><span><div class="link-name">张伟 · 请假申请</div><div class="link-sub">单号 LV20261228001</div></span></div><div class="link-row"><span>当前状态</span><span style="color:var(--d-fg-warn)">待您审批</span></div><div class="link-go">查看审批单 <span>›</span></div></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">18</span>审批列表（approval）</div>
+  <div class="screen-desc">独立审批聚合入口，复用 WorkListPanel：搜索 + 按日期分组消息卡，支持下拉刷新；无重复页签。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">审批</span><span style="width:22px"></span></div>
+    <div class="body"><div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>搜索待办、消息或审批</div><div class="date-group">今天</div><div class="msg-list"><div class="msg unread"><div class="msg-ico i-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2.5"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">张伟提交了请假申请</span><span class="msg-dot"></span><span class="msg-time">09:32</span></div><div class="msg-sum">年假 3 天（12-28 至 12-30），等待您审批。</div><span class="tag t-approve">审批待办</span></div></div></div><div class="date-group">昨天</div><div class="msg-list"><div class="msg"><div class="msg-ico i-result"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></div><div class="msg-main"><div class="msg-top"><span class="msg-title">李娜的报销单已通过</span><span class="msg-time">昨天</span></div><div class="msg-sum">差旅报销 ¥2,860.00 已完成审批。</div><span class="tag t-result">审批结果</span></div></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">19</span>选择时段（booking-slot）</div>
+  <div class="screen-desc">会议室头部卡 + 提示 + 时段列表行（圆点/时间/状态，已占用灰显、已选品牌蓝）+ 底部「已选 10:00–11:00 / 去预定」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">选择时段</span><span style="width:22px"></span></div>
+    <div class="body" style="padding-bottom:66px"><div class="p-hero"><div class="t" style="font-size:17px;font-weight:600">3 楼 · 星河会议室</div><div class="s" style="font-size:12px;color:var(--d-text-4);margin-top:6px">2026-12-23 · 30 分钟一格</div></div><div style="font-size:12px;color:var(--d-text-4);padding:0 14px 10px">点开始时间，再点更晚的空闲时间确定结束</div><div class="p-card" style="padding:6px 10px"><div class="p-slot-row off"><span class="dot"></span><span class="time">09:00</span><span class="label">已占用</span></div><div class="p-slot-row off"><span class="dot"></span><span class="time">09:30</span><span class="label">已占用</span></div><div class="p-slot-row on"><span class="dot"></span><span class="time">10:00</span><span class="label">已选</span></div><div class="p-slot-row on"><span class="dot"></span><span class="time">10:30</span><span class="label">已选</span></div><div class="p-slot-row free"><span class="dot"></span><span class="time">11:00</span><span class="label">空闲</span></div><div class="p-slot-row free"><span class="dot"></span><span class="time">11:30</span><span class="label">空闲</span></div></div><div style="height:8px"></div></div><div class="p-foot"><span style="font-size:12px;color:var(--d-text-4);flex:1">已选 10:00–11:00</span><div class="btn primary" style="flex:0 0 96px">去预定</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">20</span>新建预定（booking-form）</div>
+  <div class="screen-desc">头部回显会议室与时段；表单卡依次为会议室、日期/时段、会议主题*、参会人数*（超舒适人数提示）、邀请参会人、备注；底部「取消 / 确定预定」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">新建预定</span><span style="width:22px"></span></div>
+    <div class="body" style="padding-bottom:66px"><div class="p-hero"><div class="t" style="font-size:17px;font-weight:600">新建预定</div><div class="s" style="font-size:12px;color:var(--d-text-4);margin-top:6px">3 楼 · 星河会议室 · 2026-12-23 10:00–11:00</div></div><div class="p-card"><div class="p-label">会议室</div><div class="p-field">3 楼 · 星河会议室</div><div class="p-label">日期 / 时段</div><div class="p-field">2026-12-23 · 10:00–11:00</div><div class="p-label">会议主题 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">Q4 产品迭代评审</div><div class="p-label">参会人数 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">8 人</div><div style="font-size:11px;color:var(--d-fg-warn);margin-top:-8px;margin-bottom:10px">超过舒适人数，建议换更大房间</div><div class="p-label">邀请参会人（可选）</div><div class="p-field ph">输入姓名/工号搜索</div><div class="p-label">备注</div><div class="p-field ph" style="height:64px;align-items:flex-start;padding-top:10px">补充说明（可选）</div></div></div><div class="p-foot"><div class="btn ghost" style="flex:1">取消</div><div class="btn primary" style="flex:1">确定预定</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">21</span>修改预定（booking-edit）</div>
+  <div class="screen-desc">头部卡（主题/单号/城市）+ 日期·会议室·主题·人数卡 + 开始/结束时间与时段列表卡 + 邀请参会人·备注卡；底部「取消 / 保存修改」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">修改预定</span><span style="width:22px"></span></div>
+    <div class="body" style="padding-bottom:66px"><div class="p-hero"><div class="t" style="font-size:17px;font-weight:600">Q4 产品迭代评审</div><div class="s" style="font-size:12px;color:var(--d-text-4);margin-top:6px">BOOK-20261223-008 · 上海总部</div></div><div class="p-card"><div class="p-label">日期 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">2026-12-23 ▾</div><div class="p-label">会议室 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">3 楼 · 星河会议室 ▾</div><div class="p-label">会议主题 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">Q4 产品迭代评审</div><div class="p-label">参会人数 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">8 人</div></div><div class="p-card" style="padding:12px 10px"><div class="p-label">开始 / 结束时间 <span style="color:var(--d-fg-danger)">*</span></div><div class="p-field">10:00 – 11:00</div><div style="font-size:11px;color:var(--d-text-5);margin-bottom:8px">第一次点选开始，第二次点的格子计入会议（取该格结束时间）</div><div class="p-slot-row off"><span class="dot"></span><span class="time">09:00</span><span class="label">已占用</span></div><div class="p-slot-row off"><span class="dot"></span><span class="time">09:30</span><span class="label">已占用</span></div><div class="p-slot-row on"><span class="dot"></span><span class="time">10:00</span><span class="label">已选</span></div><div class="p-slot-row on"><span class="dot"></span><span class="time">10:30</span><span class="label">已选</span></div><div class="p-slot-row free"><span class="dot"></span><span class="time">11:00</span><span class="label">空闲</span></div><div class="p-slot-row free"><span class="dot"></span><span class="time">11:30</span><span class="label">空闲</span></div></div><div class="p-card"><div class="p-label">邀请参会人（可选）</div><div class="p-field ph">输入姓名/工号搜索</div><div class="p-label">备注</div><div class="p-field ph" style="height:60px;align-items:flex-start;padding-top:10px">补充说明（可选）</div></div></div><div class="p-foot"><div class="btn ghost" style="flex:1">取消</div><div class="btn primary" style="flex:1">保存修改</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">22</span>会议室简介（room-intro）</div>
+  <div class="screen-desc">单张详情卡：名称/编号 + 位置·类型·容量·设备·预约键值 + 备注说明，无底部按钮栏。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">会议室简介</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div style="font-size:17px;font-weight:600">星河会议室<span style="font-size:13px;color:var(--d-text-4);font-weight:400">（3F-01）</span></div><div class="p-kv"><span class="k">位置</span><span class="v">上海总部 3 楼东侧</span></div><div class="p-kv"><span class="k">类型</span><span class="v">中型会议室</span></div><div class="p-kv"><span class="k">容量</span><span class="v">最多 12 人（舒适 8 人）</span></div><div class="p-kv"><span class="k">设备</span><span class="v">投影仪、视频会议、白板、无线投屏</span></div><div class="p-kv"><span class="k">预约</span><span class="v">需审批</span></div><div style="font-size:12px;color:var(--d-text-4);line-height:1.6;padding-top:10px">请提前 10 分钟到场；会议结束后请及时释放会议室资源。</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">23</span>记录详情（record-detail）</div>
+  <div class="screen-desc">头部卡（标题/状态/单号/提交时间）+ 基本信息卡（类型/状态/提交时间 + 表单字段）+ 附件卡；底部按单据状态显示删除/撤回审批/查看审批/编辑。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">记录详情</span><span style="width:22px"></span></div>
+    <div class="body" style="padding-bottom:66px"><div class="p-hero"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:600">转正申请</span><span class="status-tag st-wait">审批中</span></div><div style="font-size:11px;color:var(--d-text-5);margin-top:6px">REG-20261220-0031 · 12-20 14:26 提交</div></div><div class="p-card"><div class="p-label">基本信息</div><div class="p-kv"><span class="k">类型</span><span class="v">人事中心</span></div><div class="p-kv"><span class="k">状态</span><span class="v">审批中</span></div><div class="p-kv"><span class="k">提交时间</span><span class="v">12-20 14:26</span></div><div class="p-kv"><span class="k">申请转正日期</span><span class="v">2027-01-20</span></div><div class="p-kv"><span class="k">试用期工作自评</span><span class="v">完成核心模块交付与线上稳定性治理…</span></div></div><div class="p-card"><div class="p-label">附件（1）</div><div class="p-row" style="padding:6px 0"><span class="k" style="color:var(--d-text-5)">附件 1</span><span style="margin-left:auto;color:var(--d-primary)">试用期工作总结.pdf</span></div></div></div><div class="p-foot"><div class="btn ghost" style="flex:1">撤回审批</div><div class="btn primary" style="flex:1">查看审批</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">24</span>编辑草稿（record-edit）</div>
+  <div class="screen-desc">此屏展示资格受限态：仅「编辑草稿」标题与状态提示，无底栏、不渲染静态虚构字段；正常状态按 features.ts 动态表单渲染并显示底部「保存 / 提交」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">编辑草稿</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div style="font-size:14px;font-weight:600;margin-bottom:12px">编辑草稿</div><div style="font-size:13px;color:var(--d-text-4);line-height:1.7">您当前不是试用期员工，不能提交转正申请。如重新入职进入新试用期，可再次发起。</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">25</span>信息详情（info-detail）</div>
+  <div class="screen-desc">通用键值详情卡，用于公告、人事/薪酬等只读信息展示。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">详情</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div class="p-kv"><span class="k">姓名</span><span class="v">王浩然</span></div><div class="p-kv"><span class="k">工号</span><span class="v">EMP-20241220-018</span></div><div class="p-kv"><span class="k">部门</span><span class="v">产品研发中心 / 平台研发部</span></div><div class="p-kv"><span class="k">岗位</span><span class="v">高级前端工程师</span></div><div class="p-kv"><span class="k">入职日期</span><span class="v">2024-12-20</span></div><div class="p-kv"><span class="k">员工状态</span><span class="v"><span class="p-tag">在职</span></span></div><div class="p-kv"><span class="k">办公地点</span><span class="v">上海总部 3 楼</span></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">26</span>转签配置（delegate-config）</div>
+  <div class="screen-desc">优先级提示 + 正在生效/已过期分组（卡片含委托人→被委托人、起止时间、适用范围与状态标签）+ 页内「＋ 新增转签」按钮（点击弹底部表单）。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">转签配置</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-hero" style="font-size:12px;color:var(--d-text-4);line-height:1.6">优先级：具体类型 &gt; 应用 &gt; 全局。同一维度同一时间段只能有一笔，时间范围为必填。</div><div class="p-sep" style="display:flex;align-items:center;gap:6px">● 正在生效 <span style="color:var(--d-fg-success)">1</span></div><div class="p-card"><div class="p-row" style="padding:10px 0"><div class="m"><div style="font-weight:600">王浩然 → 李明</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">2026-12-20 至 2026-12-31</div><span class="p-tag" style="margin-top:6px">审批 · 全部类型</span></div><span class="p-tag" style="background:var(--d-tint-success);color:var(--d-fg-success)">启用</span></div></div><div class="p-sep">已过期 <span style="font-weight:400">2</span></div><div class="p-card"><div class="p-row" style="padding:10px 0;opacity:.65"><div class="m"><div style="font-weight:600">王浩然 → 张伟</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">2026-11-01 至 2026-11-30</div><span class="p-tag" style="margin-top:6px">全局</span></div><span class="p-tag" style="background:var(--d-bg-fill);color:var(--d-text-5)">已结束</span></div></div><div style="padding:4px 14px"><div class="btn primary">＋ 新增转签</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">27</span>常用审批语（opinion-config）</div>
+  <div class="screen-desc">「通过意见 / 驳回意见」页签 + 常用语列表（内容/排序/归属应用）+ 页内「＋ 新增常用语」；编辑弹层含分组、归属应用、意见内容、排序、删除/取消/保存。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">常用审批语</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-tabs"><span class="on">通过意见</span><span>驳回意见</span></div><div class="p-card"><div class="p-row" style="padding:10px 0"><div class="m"><div style="font-weight:600">同意，按流程办理</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">全局</div></div><span style="font-size:12px;color:var(--d-text-5)">1</span></div><div class="p-row" style="padding:10px 0"><div class="m"><div style="font-weight:600">情况属实，同意报销</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">应用：报销审批</div></div><span style="font-size:12px;color:var(--d-text-5)">2</span></div></div><div style="padding:4px 14px"><div class="btn primary">＋ 新增常用语</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">28</span>选择人员（person-picker）</div>
+  <div class="screen-desc">搜索框 + 搜索按钮 + 平铺人员列表（头像/姓名/工号与部门/箭头）+ 没有更多了，无外层分组卡。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">选择人员</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-search-row"><div class="p-field ph" style="flex:1">搜索姓名 / 工号</div><div class="btn primary">搜索</div></div><div class="p-row" style="background:var(--d-bg-card);margin:0 14px 8px;border-radius:12px;box-shadow:var(--d-shadow)"><div class="p-avatar">李</div><div class="m"><div style="font-weight:600">李明</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">EMP-20230112-006 · 平台研发部</div></div></div><div class="p-row" style="background:var(--d-bg-card);margin:0 14px 8px;border-radius:12px;box-shadow:var(--d-shadow)"><div class="p-avatar" style="background:var(--d-tint-purple);color:var(--d-fg-purple)">张</div><div class="m"><div style="font-weight:600">张伟</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">EMP-20230508-021 · 产品设计部</div></div></div><div style="text-align:center;font-size:11px;color:var(--d-text-5);padding:10px">没有更多了</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">29</span>常用应用（common-apps）</div>
+  <div class="screen-desc">说明卡 + 单张分组应用卡（按业务分组展示图标宫格与勾选角标）+ 底部「已选 3 / 8 · 保存」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">常用应用</span><span style="width:22px"></span></div>
+    <div class="body" style="padding-bottom:66px"><div class="p-card"><div style="font-size:14px;font-weight:600">选择常用应用</div><div style="font-size:12px;color:var(--d-text-4);line-height:1.6;margin-top:6px">勾选后需点击底部「保存」才会生效，工作台常用区按此顺序展示，最多 8 项。</div></div><div class="p-card"><div class="p-label" style="margin-top:14px">人事中心</div><div class="p-app-grid"><div class="p-app-item on"><div class="p-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="app-name">考勤</div><div class="app-check">✓</div></div><div class="p-app-item on"><div class="p-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="app-name">请假</div><div class="app-check">✓</div></div><div class="p-app-item"><div class="p-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="app-name">加班</div></div><div class="p-app-item"><div class="p-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="app-name">转正申请</div></div></div><div class="p-label" style="margin-top:14px">财务中心</div><div class="p-app-grid"><div class="p-app-item"><div class="p-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="app-name">报销</div></div><div class="p-app-item"><div class="p-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="app-name">借款</div></div></div><div class="p-label" style="margin-top:14px">会议管理</div><div class="p-app-grid"><div class="p-app-item on"><div class="p-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><div class="app-name">会议室</div><div class="app-check">✓</div></div></div></div></div><div class="p-foot"><span style="font-size:12px;color:var(--d-text-4);flex:1">已选 3 / 8</span><div class="btn primary" style="flex:0 0 96px">保存</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">30</span>个人信息（profile）</div>
+  <div class="screen-desc">资料头 + 头像设置卡（头像预览 + 8 个内置卡通头像 + 自行上传/移除头像）+ 基本信息卡 + 账号信息卡。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">个人信息</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-hero" style="display:flex;align-items:center;gap:12px"><div class="p-avatar" style="width:48px;height:48px">王</div><div><div style="font-size:17px;font-weight:600">王浩然</div><div style="font-size:11px;color:var(--d-text-4);margin-top:3px">wanghaoran</div></div></div><div class="p-card"><div class="p-label">头像设置</div><div style="font-size:12px;color:var(--d-text-4);line-height:1.6">选一个卡通头像，或自行上传；设置后全端同步</div><div class="p-avatar-grid"><div class="p-avatar on" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">1</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">2</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">3</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">4</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">5</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">6</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">7</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">8</div></div><div style="display:flex;gap:10px;margin-top:12px"><div class="btn soft" style="flex:1">自行上传</div><div class="btn ghost" style="flex:1">移除头像</div></div></div><div class="p-card"><div class="p-label">基本信息</div><div class="p-kv"><span class="k">昵称</span><span class="v">王浩然</span></div><div class="p-kv"><span class="k">部门</span><span class="v">平台研发部</span></div></div><div class="p-card"><div class="p-label">账号信息</div><div class="p-kv"><span class="k">账号</span><span class="v">wanghaoran</span></div><div class="p-kv"><span class="k">手机号</span><span class="v">138****6621</span></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">31</span>修改密码（change-password）</div>
+  <div class="screen-desc">账号安全卡内：说明 + 原密码/新密码/确认新密码（密码可见切换）+ 新密码强度校验清单 + 卡内主按钮，无底部固定栏。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">修改密码</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div style="font-size:14px;font-weight:600">账号安全</div><div style="font-size:12px;color:var(--d-text-4);line-height:1.6;margin:6px 0 16px">修改密码后需要重新登录，请使用新密码登录后再返回应用。</div><div class="p-label" style="margin-top:12px">原密码</div><div class="p-field ph">请输入当前密码</div><div class="p-label" style="margin-top:12px">新密码</div><div class="p-field ph">请设置新密码</div><div class="p-checks"><div class="p-check ok"><span class="p-check-mark">✓</span>至少 8 位</div><div class="p-check ok"><span class="p-check-mark">✓</span>包含大写字母</div><div class="p-check"><span class="p-check-mark">○</span>包含小写字母</div><div class="p-check ok"><span class="p-check-mark">✓</span>包含数字</div><div class="p-check"><span class="p-check-mark">○</span>包含特殊字符</div></div><div style="font-size:11px;color:var(--d-fg-danger);margin:6px 0 12px">两次输入不一致</div><div class="p-label" style="margin-top:12px">确认新密码</div><div class="p-field ph">再次输入新密码</div><div class="btn primary" style="margin-top:16px">确认修改</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">32</span>关于北极星（about）</div>
+  <div class="screen-desc">自定义顶部品牌区（logo + 北极星 + 版本号）+ 六行入口卡（检测更新/版本说明/帮助与反馈/服务协议/隐私政策/版权信息）+ 版权脚注。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">关于</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-hero" style="text-align:center;padding:26px 16px"><div class="login-logo" style="margin:0 auto"><svg viewBox="0 0 24 24" fill="none" stroke="var(--d-on-accent)" stroke-width="2.2"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="m8 12 2.5 2.5L16 9"/></svg></div><div style="font-size:17px;font-weight:600;margin-top:12px">北极星</div><div style="font-size:11px;color:var(--d-text-4);margin-top:4px">版本号 1.0.5</div></div><div class="p-card" style="padding:0 14px"><div class="p-row"><div class="m">检测更新</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">版本说明</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">帮助与反馈</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">服务协议</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">隐私政策</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">版权信息</div><span style="color:var(--d-text-5)">›</span></div></div><div style="text-align:center;font-size:11px;color:var(--d-text-5);margin-top:20px">北极星科技 · 保留所有权利</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">33</span>版本说明 / 文档（doc）</div>
+  <div class="screen-desc">读取后台已发布版本倒序展示为版本卡（版本号/日期/更新说明），尾部「— 全文完 —」；其他文档回退静态段落。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">版本说明</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-sep" style="padding-top:14px">版本更新记录</div><div class="p-card"><div style="display:flex;align-items:center;justify-content:space-between"><span class="p-tag">V1.0.5</span><span style="font-size:11px;color:var(--d-text-5)">2026-12-22</span></div><div class="p-article" style="margin-top:8px">通知中心样式统一与深色模式适配；全页面字体、按钮与边距规范落地；历史月份与年份选择放开。</div></div><div class="p-card"><div style="display:flex;align-items:center;justify-content:space-between"><span class="p-tag">V1.0.4</span><span style="font-size:11px;color:var(--d-text-5)">2026-12-19</span></div><div class="p-article" style="margin-top:8px">优化应用更新下载链路，改用系统浏览器下载安装，修复安装失败问题。</div></div><div style="text-align:center;font-size:11px;color:var(--d-text-5);margin-top:12px">— 全文完 —</div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">34</span>知识详情（wiki-detail）</div>
+  <div class="screen-desc">头部卡（标题/分类与空间标签）+ 作者/更新/浏览元信息 + 富文本正文卡 + 附件列表卡。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">知识详情</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-hero"><div style="font-size:17px;font-weight:600;line-height:1.4">新员工入职指引</div><div style="display:flex;gap:8px;margin-top:10px"><span class="p-tag">人事制度</span><span class="p-tag" style="background:var(--d-bg-fill);color:var(--d-text-4)">员工手册</span></div></div><div style="padding:0 16px 10px;font-size:11px;color:var(--d-text-5)">作者：人力资源中心 · 更新：12-18 · 浏览：328</div><div class="p-card"><div class="p-article" style="margin-top:0">一、报到流程<br>入职当日请携带身份证件至人力资源部办理报到，完成账号开通与工位分配。<br><br>二、考勤与假期<br>工作时间 09:00–18:00，请假、加班、外出均需在北极星提交申请并完成审批。<br><br>三、试用期与转正<br>试用期满前 30 天系统将提醒发起转正申请。</div></div><div class="p-card"><div class="p-label">附件（1）</div><div class="p-row" style="padding:6px 0">📎 入职材料清单.pdf<span style="margin-left:auto;color:var(--d-primary)">↗</span></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">35</span>帖子详情（forum-detail）</div>
+  <div class="screen-desc">主卡（标签/标题/作者/阅读评论数/正文/分享举报点赞）+ 评论卡（富文本编辑器与发布评论 + 评论列表与点赞/回复/举报），无底部固定栏。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">帖子详情</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div style="display:flex;gap:6px"><span class="p-tag" style="background:var(--d-tint-success);color:var(--d-fg-success)">已解决</span><span class="p-tag" style="background:var(--d-tint-warn);color:var(--d-fg-warn)">悬赏 20</span></div><div style="font-size:17px;font-weight:600;line-height:1.4;margin-top:8px">如何快速配置常用审批语？</div><div style="display:flex;align-items:center;gap:8px;margin-top:10px"><div class="p-avatar" style="width:34px;height:34px;font-size:12px;flex:0 0 34px">李</div><div><div style="font-size:13px;font-weight:600">李明</div><div style="font-size:11px;color:var(--d-text-5)">平台研发部 · 2 小时前</div></div></div><div style="font-size:11px;color:var(--d-text-5);margin-top:8px">👁 126 阅读 · 💬 2 评论</div><div class="p-article" style="margin-top:10px">在「我的 → 设置 → 常用审批语」新增，可设置归属应用与分组，审批时一键选择即可。</div><div style="display:flex;gap:16px;font-size:12px;color:var(--d-text-4);margin-top:14px;padding-top:10px;border-top:1px solid var(--d-line)"><span>🔗 分享</span><span>🚩 举报</span><span>♡ 12</span></div></div><div class="p-card"><div class="p-label">全部评论（2）</div><div class="p-field ph" style="height:auto;min-height:60px;align-items:flex-start;padding-top:10px">分享你的观点，可插入图片…</div><div class="btn primary">发布评论</div><div class="p-row" style="padding:10px 0"><div class="p-avatar" style="width:28px;height:28px;font-size:12px;flex:0 0 28px">陈</div><div class="m" style="flex:1"><div style="font-size:13px;font-weight:600">陈静</div><div style="font-size:12px;color:var(--d-text-2);margin-top:4px">设置后按排序展示，很方便。</div><div style="font-size:11px;color:var(--d-text-5);margin-top:6px">👍 3 · 回复 · 举报</div></div></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">36</span>发布内容（forum-post）</div>
+  <div class="screen-desc">版块选择/二级栏目 chips/标题/富文本正文/内容标签/附件/投票开关，卡内底部「保存草稿 / 发布」，无固定操作栏。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">发布内容</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div class="p-label">所属版块</div><div class="p-field">研发交流 ▾</div><div class="p-label">二级栏目 <span style="color:var(--d-text-5)">单选，可选</span></div><div class="p-chips" style="margin-bottom:12px"><span class="p-chip on">前端</span><span class="p-chip">后端</span><span class="p-chip">测试</span></div><div class="p-label">标题 <span style="color:var(--d-text-5)">18/80</span></div><div class="p-field">分享一个 uni-app 下拉刷新封装</div><div class="p-label">正文内容</div><div class="p-field" style="height:100px;align-items:flex-start;padding-top:10px;line-height:1.6">最近整理了一套页面级下拉刷新方案…</div><div class="p-label">内容标签 <span style="color:var(--d-text-5)">最多 5 个，逗号分隔</span></div><div class="p-field ph">如：经验分享, 新人必读</div><div class="p-label">附件</div><div style="font-size:12px;color:var(--d-primary)">＋ 添加附件</div><div class="p-label" style="margin-top:12px">投票（可选）</div><div style="font-size:12px;color:var(--d-text-4)">☐ 启用投票</div></div><div style="display:flex;gap:10px;padding:0 14px"><div class="btn ghost" style="flex:1">保存草稿</div><div class="btn primary" style="flex:1">发布</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">37</span>我的社区（forum-me）</div>
+  <div class="screen-desc">资料卡 + 经验/点赞/获赞/签到天统计卡 + 等级签到条 + 更多服务列表（积分明细/积分排行/等级/抽奖兑换）+ 功能宫格。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="title">我的社区</span></div>
+    <div class="body"><div class="p-hero" style="display:flex;align-items:center;gap:12px"><div class="p-avatar" style="width:48px;height:48px">王</div><div style="flex:1"><div style="font-size:17px;font-weight:600">王浩然</div><div style="font-size:11px;color:var(--d-text-4);margin-top:3px">资深成员 · 点击编辑个人资料</div></div><span style="font-size:12px;color:var(--d-primary)">编辑 ›</span></div><div class="p-card"><div style="display:flex"><div class="p-stat"><b style="font-size:17px">128</b><span style="display:block;font-size:11px;color:var(--d-text-5);margin-top:3px">经验</span></div><div class="p-stat"><b style="font-size:17px">24</b><span style="display:block;font-size:11px;color:var(--d-text-5);margin-top:3px">点赞</span></div><div class="p-stat"><b style="font-size:17px">36</b><span style="display:block;font-size:11px;color:var(--d-text-5);margin-top:3px">获赞</span></div><div class="p-stat"><b style="font-size:17px">15</b><span style="display:block;font-size:11px;color:var(--d-text-5);margin-top:3px">签到天</span></div></div></div><div style="margin:0 14px 12px;background:var(--d-tint-brand);border:1px solid var(--d-line-brand);border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;color:var(--d-text-4)">资深成员 · 累计经验 128</span><span style="font-size:12px;font-weight:600;color:var(--d-primary)">每日签到 +积分</span></div><div class="p-card" style="padding:0 14px"><div class="p-row"><div class="m">积分明细</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">积分排行</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">等级</div><span style="color:var(--d-text-5)">›</span></div><div class="p-row"><div class="m">抽奖兑换</div><span style="color:var(--d-text-5)">›</span></div></div><div class="tile-grid" style="margin-top:0"><div class="tile"><span style="font-size:22px">📝</span>我的帖子</div><div class="tile"><span style="font-size:22px">⭐</span>我的收藏</div><div class="tile"><span style="font-size:22px">📄</span>草稿箱</div><div class="tile"><span style="font-size:22px">🏅</span>我的徽章</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">38</span>社区个人资料（forum-profile-edit）</div>
+  <div class="screen-desc">头像卡（预览 + 8 个内置头像 + 自行上传/移除头像）+ 基本信息卡（显示名/简介/所在地/个人主页）+ 卡内「保存资料」。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">个人资料</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div style="font-size:14px;font-weight:600">头像</div><div style="font-size:11px;color:var(--d-text-5);margin-top:4px">全端通用 · 最大 5MB</div><div style="text-align:center;margin:14px 0"><div class="p-avatar" style="width:60px;height:60px;font-size:20px;margin:0 auto">王</div></div><div class="p-avatar-grid"><div class="p-avatar on" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">1</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">2</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">3</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">4</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">5</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">6</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">7</div><div class="p-avatar" style="width:42px;height:42px;font-size:14px;flex:0 0 42px">8</div></div><div style="display:flex;gap:10px;margin-top:12px"><div class="btn ghost" style="flex:1">自行上传头像</div><div class="btn ghost" style="flex:1">移除头像</div></div></div><div class="p-card"><div style="font-size:14px;font-weight:600">基本信息 <span style="font-size:11px;color:var(--d-text-5);font-weight:400">公开显示</span></div><div class="p-label" style="margin-top:12px">论坛显示名</div><div class="p-field">王浩然</div><div class="p-label" style="margin-top:12px">个人简介</div><div class="p-field ph">介绍一下自己…</div><div class="p-label" style="margin-top:12px">所在地</div><div class="p-field">上海</div><div class="p-label" style="margin-top:12px">个人主页</div><div class="p-field ph">https://example.com</div></div><div style="padding:0 14px"><div class="btn primary">保存资料</div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">39</span>社区消息通知（forum-notifications）</div>
+  <div class="screen-desc">分类页签（全部/评论/回复/点赞/徽章）+ 全部标为已读 + 平铺消息列表（图标/标题/摘要/时间/未读红点），无外层分组卡。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">消息通知</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-tabs"><span class="on">全部</span><span>评论</span><span>回复</span><span>点赞</span><span>徽章</span></div><div style="text-align:right;padding:10px 14px 0;font-size:12px;color:var(--d-primary)">全部标为已读</div><div style="background:var(--d-bg-card);margin:8px 14px 0;border-radius:12px;overflow:hidden;box-shadow:var(--d-shadow)"><div class="p-row" style="background:var(--d-tint-brand)"><div class="p-avatar" style="width:34px;height:34px;font-size:13px;flex:0 0 34px">陈</div><div class="m" style="flex:1"><div style="font-weight:600">陈静 评论了你的帖子</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">设置后按排序展示，很方便。</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">2 小时前</div></div><span class="msg-dot" style="margin-top:0"></span></div><div class="p-row"><div class="p-avatar" style="width:34px;height:34px;font-size:13px;flex:0 0 34px;background:var(--d-tint-warn);color:var(--d-fg-warn)">赞</div><div class="m" style="flex:1"><div>李明 赞了你的评论</div><div class="sub" style="font-size:11px;color:var(--d-text-5);margin-top:4px">昨天</div></div></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">40</span>社区个人主页（forum-member）</div>
+  <div class="screen-desc">资料卡（头像/昵称/等级/帖子·粉丝·关注/关注按钮）+ 简介与所在地积分 + TA 的帖子列表，无页签。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">个人主页</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-hero" style="display:flex;align-items:center;gap:12px"><div class="p-avatar" style="width:48px;height:48px">李</div><div style="flex:1"><div style="font-size:17px;font-weight:600">李明</div><div style="font-size:11px;color:var(--d-text-4);margin-top:3px">资深成员</div><div style="font-size:11px;color:var(--d-text-5);margin-top:3px">12 帖子 · 38 粉丝 · 20 关注</div></div><div class="btn primary" style="flex:0 0 76px;padding:0 10px">+ 关注</div></div><div style="padding:0 16px;font-size:12px;color:var(--d-text-4)">平台研发工程师，关注前端工程化与协作效率。</div><div style="padding:8px 16px;font-size:11px;color:var(--d-text-5)">📍 上海 · ⭐ 128 积分</div><div class="p-sep">TA 的帖子</div><div class="p-card"><div class="p-row" style="display:block"><div style="font-size:14px;font-weight:600">如何快速配置常用审批语？</div><div style="font-size:11px;color:var(--d-text-5);margin-top:6px">2 小时前 · 6 回复</div></div><div class="p-row" style="display:block"><div style="font-size:14px;font-weight:600">会议室预定小贴士</div><div style="font-size:11px;color:var(--d-text-5);margin-top:6px">12-18 · 11 回复</div></div></div></div>
+  </div>
+</div>
+
+<div class="screen-wrap">
+  <div class="screen-label"><span class="num">41</span>社区列表（forum-more）</div>
+  <div class="screen-desc">按类型展示「我的帖子 / 我的收藏 / 积分明细」等聚合列表：单列帖子行（标题/时间或作者·回复/箭头），无数据时显示空态文案。</div>
+  <div class="phone">
+    <div class="notch"></div><div class="statusbar"><span>9:41</span><span class="icons"><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="var(--d-text-1)"><path d="M8 11 1 4.5a10 10 0 0 1 14 0z"/></svg><svg viewBox="0 0 20 12" fill="none" stroke="var(--d-text-1)"><rect x="1" y="1" width="15" height="10" rx="2"/><rect x="3" y="3" width="10" height="6" fill="var(--d-text-1)"/><path d="M18 4v4" stroke-width="2"/></svg></span></div><div class="navbar"><span class="back">‹</span><span class="title">我的帖子</span><span style="width:22px"></span></div>
+    <div class="body"><div class="p-card"><div class="p-row" style="display:block"><div style="font-size:14px;font-weight:600">分享一个 uni-app 下拉刷新封装</div><div style="font-size:11px;color:var(--d-text-5);margin-top:6px">12-22 · 6 回复</div></div><div class="p-row" style="display:block"><div style="font-size:14px;font-weight:600">新员工入职指引补充建议</div><div style="font-size:11px;color:var(--d-text-5);margin-top:6px">12-19 · 9 回复</div></div></div></div>
+  </div>
+</div>
+
+  </div>
+
+  <h2>全页面落地范围（统一设计系统）</h2>
+    <ul>
+      <li><b>全局令牌</b>：<code>App.vue</code> 统一定义底色、卡片、浅底强调、语义色、文字层级、分割线与圆角；<code>theme.ts</code> 原生导航栏浅色同步为 <code>var(--d-bg-card)</code>，深色模式保留独立暗色映射。</li>
+      <li><b>基础组件</b>：提供 <code>.ds-card / .ds-icon / .ds-tag / .ds-btn / .ds-seg / .ds-search / .ds-set-row / .ds-empty</code> 公共类；<code>icons.ts</code> 新增 <code>tintedIconUri()</code> 输出彩色描边图标，配浅底图标块使用。</li>
+      <li><b>页面覆盖</b>：全稿 <b>41 屏</b>覆盖 <code>pages.json</code> 全部 <b>36 个路由页</b> + 系统通知栏与资格拦截/通知页签等状态；含通知中心链路、工作台、我的、业务工作区、会议室预定、记录、审批、转签/常用语、人员/常用应用选择、个人资料与密码、关于与文档、知识库、员工社区全链路、登录与启动页。</li>
+      <li><b>视觉准则</b>：不用重渐变与柔光头图，一律浅底卡片 + 轻投影；选中态统一浅蓝底 <code>#eef2ff</code> + 品牌蓝字；字体只用 7 级阶梯（22/17/14/13/12/11/10px）；页面左右边距 14px、卡片间距 12px、卡片内边距 14px；按钮高 44/36/30px、左右内边距 16/14/12px、圆角 10px；不因内容少产生滚动条或空白。</li>
+      <li><b>深色 / 浅色双主题</b>：App 设置页支持「浅色 / 深色 / 跟随系统」，切换时原生导航栏、tabBar 与 CSS 变量同步切换；深色下页面底 <code>#0e1015</code>、卡片 <code>#191c23</code>、浅蓝强调 <code>#1b2444</code>、品牌蓝提亮为 <code>#5b7cfa</code>，彩色图标与标签前景色同步提亮保证对比度。本设计稿右上角可切换明暗预览全部 41 屏。</li>
+    </ul>
+    <h2>路由页全覆盖对照（36 / 36）</h2>
+    <div class="ds-grid" style="font-size:12px;color:var(--d-text-2);line-height:1.9">
+      <div><b>启动与认证</b><br>启动页 <code>16</code> · 登录 <code>15</code></div>
+      <div><b>主入口</b><br>工作台 <code>6</code> · 消息中心 <code>2</code> · 我的 <code>7</code></div>
+      <div><b>通知与消息</b><br>消息详情 <code>17</code> · 通知详情 <code>4</code> · 通知设置 <code>5</code> · 通知页签 <code>3</code></div>
+      <div><b>审批</b><br>审批列表 <code>18</code> · 审批详情 <code>12</code> · 常用审批语 <code>27</code> · 转签配置 <code>26</code></div>
+      <div><b>业务功能</b><br>业务工作区 <code>8</code> · 资格拦截 <code>9</code> · 我的记录 <code>10</code> · 考勤记录 <code>11</code> · 选择人员 <code>28</code> · 常用应用 <code>29</code></div>
+      <div><b>会议室预定</b><br>选择时段 <code>19</code> · 新建预定 <code>20</code> · 修改预定 <code>21</code> · 会议室简介 <code>22</code></div>
+      <div><b>单据与信息</b><br>记录详情 <code>23</code> · 编辑草稿 <code>24</code> · 信息详情 <code>25</code> · 知识详情 <code>34</code></div>
+      <div><b>个人与设置</b><br>设置 <code>13</code> · 个人信息 <code>30</code> · 修改密码 <code>31</code> · 关于 <code>32</code> · 版本说明/文档 <code>33</code></div>
+      <div><b>员工社区（一）</b><br>员工社区 <code>14</code> · 帖子详情 <code>35</code> · 发布内容 <code>36</code> · 我的社区 <code>37</code></div>
+      <div><b>员工社区（二）</b><br>个人资料 <code>38</code> · 消息通知 <code>39</code> · 个人主页 <code>40</code> · 社区列表 <code>41</code></div>
+    </div>
+    <h2>通知中心设计说明 & 拍板结论（已定稿）</h2>
+    <ul>
+      <li><b>聚合入口</b>：把现有「待办」页升级为「消息中心」，五个页签：全部 / 待办 / 消息 / 审批 / <b>通知</b>。前四类来自消息中心 feed 与审批中心，<b>「通知」页签接入 EHR 公告数据</b>（截图2 的节假日通知、部门任命、招聘、晋升、部门通知、表彰等），替代现在消息、待办两栏并列。</li>
+      <li><b>通知数据来源</b>：走现成的 <code>GET /api/ehr/announcements</code>（已发布且对当前人可见，支持分类/关键字筛选、带 read 标记、置顶），详情 <code>/{id}</code> 打开即记读并返回富文本正文。<b>后端无需改动</b>，App 直接对接即可。</li>
+      <li><b>通知卡片</b>：按 category 分色分图标（节假日红 / 任命蓝 / 招聘紫 / 晋升橙 / 部门青 / 表彰绿），置顶标记 + 未读红点 + 通知范围 + 发布人 + 时间，点开看富文本正文与附件。</li>
+      <li><b>深链闭环</b>：审批待办类通知栏带「去审批 / 稍后处理」按钮——「去审批」直达审批详情（bizId），「稍后处理」/点正文进消息中心；系统/结果类通知落到消息中心详情。与已落地的推送 payload（bizType + bizId）一致。Android 用 plus.android 调 Notification.Builder.addAction() 实现真按钮，无需原生插件/自定义基座。</li>
+      <li><b>未读体验</b>：未读浅蓝底 + 左侧竖条 + 红点；按日期分组——今天 / 昨天 / 具体日期（2~6 天，如 12-20~12-16）/ 更早（≥7 天，如 12-15 及之前），通知置顶单独一组；底部「消息」tab 显示未读角标（站内未读，与页签「全部」同口径，不叠加公告未读）。</li>
+      <li><b>打扰控制</b>：分类开关 + 夜间免打扰本期落地，控制本机通知栏提醒；后端 NoticeRule 仅管理员配置，App 只做本机偏好。</li>
+    </ul>
+    <div class="decisions">
+      <div class="q"><b>① 入口</b>：✅ 升级现有待办页为消息中心，<b>去掉原「待办」和「审批」两个底部 tab</b>，底部只留 工作台 / 消息 / 我的 三个入口。</div>
+      <div class="q"><b>② 分类粒度</b>：✅ 四类（审批待办/结果/系统/提醒）够用，<b>不再按人事/财务/合同细分一层</b>。</div>
+      <div class="q"><b>③ 通知栏操作</b>：✅ <b>本期保留并实现「去审批 / 稍后处理」快捷按钮</b>——点「去审批」直达审批详情，点「稍后处理」或正文进消息中心（决策变更：原定去掉，改为实现）。</div>
+      <div class="q"><b>④ 免打扰</b>：✅ <b>本期实现</b>夜间免打扰 + 分类开关；设置入口从消息中心移到「我的 → 设置 → 消息通知设置」。</div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>领用归还 / 调拨管理 图标设计对比</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; background: #f5f6f8; margin: 0; padding: 28px; color: #111827; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { color: #6b7280; font-size: 13px; margin-bottom: 26px; }
+  .scheme { background: #fff; border-radius: 16px; padding: 22px 24px; margin-bottom: 20px; box-shadow: 0 2px 14px rgba(0,0,0,.05); }
+  .scheme h2 { font-size: 16px; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; }
+  .badge { background: #2f54eb; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 500; }
+  .badge.gray { background: #9ca3af; }
+  .icons { display: flex; gap: 30px; flex-wrap: wrap; }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .tile { width: 68px; height: 68px; border-radius: 18px; background: linear-gradient(135deg, #3a6ff7, #2f54eb); display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 14px rgba(47,84,235,.28); }
+  .tile svg { width: 40px; height: 40px; }
+  .label { font-size: 13px; color: #374151; font-weight: 500; }
+  .desc { font-size: 12px; color: #9ca3af; margin-top: 14px; line-height: 1.7; }
+  .tag { display:inline-block; background:#eef2ff; color:#2f54eb; font-size:11px; padding:2px 8px; border-radius:6px; margin-left:6px;}
+</style>
+</head>
+<body>
+  <h1>领用归还 / 调拨管理 · 图标设计对比</h1>
+  <div class="sub">三个设计方向，每个方向都做到"方向一眼可辨"。蓝底白线，24×24 viewBox，与 App 实际渲染一致。</div>
+
+  <!-- 当前方案 -->
+  <div class="scheme">
+    <h2>当前方案 <span class="badge gray">现有</span></h2>
+    <div class="icons">
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18.5 6.5A8.5 8.5 0 1 1 20 9.5"/><path d="M21.8 11 18.2 9.4 19.8 6Z" fill="#fff" stroke="none"/>
+          <rect x="8.5" y="8.5" width="7" height="7" rx="1.4"/><path d="M8.5 11h7"/>
+        </svg></div>
+        <div class="label">领用归还</div>
+      </div>
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="6" height="12" rx="1.5"/><rect x="16" y="6" width="6" height="12" rx="1.5"/>
+          <path d="M9 10h5"/><path d="M15.5 10 12.6 8.2 12.6 11.8Z" fill="#fff" stroke="none"/>
+          <path d="M15 14h-5"/><path d="M8.5 14 11.4 12.2 11.4 15.8Z" fill="#fff" stroke="none"/>
+        </svg></div>
+        <div class="label">调拨管理</div>
+      </div>
+    </div>
+    <div class="desc">循环箭头 + 中心资产箱 / 双卡片 + 双向箭头 — 小尺寸下箭头方向不易辨认。</div>
+  </div>
+
+  <!-- 方案 A -->
+  <div class="scheme">
+    <h2>方案 A · 交接 / 转运</h2>
+    <div class="icons">
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 14h17l-2 5a2 2 0 0 1-1.9 1.3H7.4a2 2 0 0 1-1.9-1.3z"/>
+          <rect x="9" y="6.5" width="6" height="6" rx="1"/>
+          <path d="M12 2v3"/><path d="m10.5 3.8 1.5 1.5 1.5-1.5"/>
+        </svg></div>
+        <div class="label">领用归还</div>
+      </div>
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7.5" width="6" height="9" rx="1.5"/><rect x="16" y="7.5" width="6" height="9" rx="1.5"/>
+          <path d="M9 12h5.5"/><path d="m12.5 9.5 2.5 2.5-2.5 2.5"/>
+        </svg></div>
+        <div class="label">调拨管理</div>
+      </div>
+    </div>
+    <div class="desc">领用归还 = 托盘交接物品 + 放入箭头；调拨管理 = 两个位置之间一条明确向右的转运箭头。语义区分清晰，方向一眼可辨。</div>
+  </div>
+
+  <!-- 方案 B -->
+  <div class="scheme">
+    <h2>方案 B · 出入库 / 部门转运 <span class="badge">已应用</span></h2>
+    <div class="icons">
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M3 4h18"/>
+          <path d="M7 10h9"/><path d="m13.5 7.5 2.5 2.5-2.5 2.5"/>
+          <path d="M17 15H8"/><path d="m10.5 12.5L8 15l2.5 2.5"/>
+        </svg></div>
+        <div class="label">领用归还</div>
+      </div>
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="10" width="7" height="10" rx="1"/><path d="M4 10V6h3v4"/>
+          <rect x="15" y="10" width="7" height="10" rx="1"/><path d="M17 10V6h3v4"/>
+          <path d="M10 14h4"/><path d="m12 11.5 2.5 2.5L12 16.5"/>
+        </svg></div>
+        <div class="label">调拨管理</div>
+      </div>
+    </div>
+    <div class="desc">领用归还 = 库门 + 一进一出双向箭头；调拨管理 = 两个部门建筑 + 单向调拨箭头。更贴近"出入库 / 部门间流转"的业务语义。</div>
+  </div>
+
+  <!-- 方案 C -->
+  <div class="scheme">
+    <h2>方案 C · 单据 / 流程</h2>
+    <div class="icons">
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="3" width="14" height="18" rx="2"/>
+          <path d="M9 8h6M9 12h6"/><path d="m8 16 2 2 4-4"/>
+        </svg></div>
+        <div class="label">领用归还</div>
+      </div>
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/>
+          <path d="M8 12h8"/><path d="m13.5 9.5 2.5 2.5-2.5 2.5"/>
+        </svg></div>
+        <div class="label">调拨管理</div>
+      </div>
+    </div>
+    <div class="desc">领用归还 = 领用清单 + 完成勾选；调拨管理 = 两张单据 + 流转箭头。偏"单据审批"方向，与工单类图标风格接近。</div>
+  </div>
+</body>
+</html>

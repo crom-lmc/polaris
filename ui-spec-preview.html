@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Polaris 前端统一 UI 规范 · 可视化预览</title>
+<style>
+  :root, :root[data-theme='light'] {
+    --bg-page:#f5f6f8; --panel-bg:#ffffff; --header-bg:#ffffff; --sider-bg:#ffffff;
+    --text-base:#1f2329; --muted:#8a9099; --header-border:#e8e8e8;
+    --border-subtle:#eef0f4; --header-hover:rgba(0,0,0,.04); --code-bg:#f2f3f5;
+    --selected-bg:#e6ebff; --primary:#2f54eb; --primary-soft:rgba(47,84,235,.10);
+    --ok:#52c41a; --ok-bg:#f6ffed; --info:#1677ff; --info-bg:#e6f4ff;
+    --warn:#faad14; --warn-bg:#fffbe6; --err:#ff4d4f; --err-bg:#fff2f0;
+    --shadow:0 8px 32px rgba(20,25,40,.08);
+  }
+  :root[data-theme='dark'] {
+    --bg-page:#0f1115; --panel-bg:#0f1115; --header-bg:#0f1115; --sider-bg:#0f1115;
+    --text-base:rgba(255,255,255,.85); --muted:#9aa6b2; --header-border:rgba(255,255,255,.08);
+    --border-subtle:rgba(255,255,255,.12); --header-hover:rgba(255,255,255,.06); --code-bg:rgba(255,255,255,.12);
+    --selected-bg:rgba(47,84,235,.20); --primary:#2f54eb; --primary-soft:rgba(47,84,235,.20);
+    --ok:#73d13d; --ok-bg:rgba(82,196,26,.16); --info:#69b1ff; --info-bg:rgba(22,119,255,.16);
+    --warn:#fadb14; --warn-bg:rgba(250,173,20,.16); --err:#ff7875; --err-bg:rgba(255,77,79,.16);
+    --shadow:0 8px 32px rgba(0,0,0,.45);
+  }
+  ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal }
+  ::view-transition-old(root) { z-index:1 }
+  ::view-transition-new(root) { z-index:2 }
+  .theme-ripple {
+    position:fixed; inset:0; pointer-events:none; z-index:500;
+    clip-path:circle(0px at var(--ox) var(--oy));
+    transition:clip-path .62s cubic-bezier(.22,1,.36,1), opacity .24s ease;
+  }
+  .theme-ripple.expand { clip-path:circle(var(--r) at var(--ox) var(--oy)) }
+  .theme-ripple.fade { opacity:0 }
+  @media (prefers-reduced-motion: reduce) { .theme-ripple { transition:none !important } }
+  * { box-sizing:border-box }
+  html,body { height:100%; margin:0 }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px; line-height:1.5; background:var(--bg-page); color:var(--text-base) }
+  .shell { display:flex; flex-direction:column; height:100vh; overflow:hidden }
+  .header { height:48px; flex:0 0 48px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 20px; background:var(--header-bg); border-bottom:1px solid var(--header-border) }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px }
+  .brand-mark { width:24px; height:24px; border-radius:6px; color:#fff; font-size:13px; font-weight:700;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#c084fc 0%,var(--primary) 55%,#2dd4bf 100%) }
+  .brand small { font-weight:400; font-size:12px; color:var(--muted) }
+  .h-actions { display:flex; align-items:center; gap:8px }
+  .btn { height:30px; padding:0 12px; border:1px solid var(--header-border); border-radius:6px;
+    background:var(--panel-bg); color:var(--text-base); font-size:13px; cursor:pointer; white-space:nowrap }
+  .btn:hover { background:var(--header-hover) }
+  .btn.primary { background:var(--primary); border-color:var(--primary); color:#fff }
+  .btn.primary:hover { filter:brightness(1.08) }
+  .btn.danger { color:var(--err); border-color:var(--err) }
+  .btn.link { border:0; background:transparent; color:var(--primary); padding:0 6px }
+  .btn.disabled { color:var(--muted); cursor:not-allowed }
+  .body { flex:1; display:flex; min-height:0 }
+  .sider { width:196px; flex:0 0 196px; background:var(--sider-bg); border-right:1px solid var(--header-border);
+    padding:12px 0; overflow:auto }
+  .nav-cap { font-size:11px; font-weight:600; color:var(--muted); padding:8px 18px 6px; letter-spacing:.5px }
+  .nav { display:flex; align-items:center; height:34px; padding:0 18px; font-size:13px; cursor:pointer;
+    border-left:3px solid transparent; text-decoration:none; color:var(--text-base) }
+  .nav:hover { background:var(--header-hover) }
+  .nav.on { background:var(--selected-bg); border-left-color:var(--primary); color:var(--primary); font-weight:600 }
+  .content { flex:1; min-width:0; padding:16px; overflow:auto }
+  .page-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:12px }
+  .page-head h1 { font-size:20px; font-weight:600; margin:0 }
+  .page-head p { margin:4px 0 0; font-size:12px; color:var(--muted) }
+  .card { background:var(--panel-bg); border:1px solid var(--border-subtle); border-radius:8px; padding:16px; margin-bottom:16px }
+  .card h2 { font-size:15px; font-weight:600; margin:0 0 4px }
+  .card .desc { font-size:12px; color:var(--muted); margin:0 0 14px }
+  .grid { display:grid; gap:12px }
+  .g4 { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)) }
+  .g3 { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)) }
+  .g2 { grid-template-columns:repeat(auto-fill,minmax(320px,1fr)) }
+  .swatch-cell { border:1px solid var(--border-subtle); border-radius:6px; padding:10px; display:flex; align-items:center; gap:10px }
+  .swatch-box { width:32px; height:32px; border-radius:6px; flex:0 0 32px; border:1px solid var(--header-border) }
+  .swatch-meta { min-width:0 }
+  .swatch-name { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .swatch-val { font-size:11px; color:var(--muted); font-family:ui-monospace,Consolas,monospace }
+  .palette { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px }
+  .swatch { width:28px; height:28px; border-radius:6px; border:2px solid transparent; cursor:pointer; position:relative }
+  .swatch.on { border-color:var(--text-base) }
+  .swatch.on::after { content:'✓'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:12px; font-weight:700 }
+  .gradient { background:linear-gradient(135deg,#c084fc,#2f54eb,#2dd4bf) }
+  .tag { display:inline-block; padding:1px 8px; border-radius:4px; font-size:12px; font-weight:500 }
+  .tag.ok { background:var(--ok-bg); color:var(--ok) }
+  .tag.info { background:var(--info-bg); color:var(--info) }
+  .tag.warn { background:var(--warn-bg); color:var(--warn) }
+  .tag.err { background:var(--err-bg); color:var(--err) }
+  table { width:100%; border-collapse:collapse; font-size:13px }
+  th,td { padding:9px 12px; border-bottom:1px solid var(--border-subtle); text-align:left; white-space:nowrap }
+  th { color:var(--muted); font-weight:600; font-size:12px }
+  td.num,th.num { text-align:right; font-variant-numeric:tabular-nums }
+  .cell-ellipsis { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .toolbar { display:flex; gap:12px; align-items:center; margin-bottom:12px; flex-wrap:wrap }
+  .sample-input { height:30px; border:1px solid var(--header-border); border-radius:6px; background:var(--panel-bg);
+    color:var(--text-base); padding:0 10px; font-size:13px; min-width:160px }
+  .form-row { display:flex; align-items:flex-start; gap:12px; margin-bottom:14px; font-size:13px }
+  .form-label { width:110px; flex:0 0 110px; text-align:left; padding-left:14px; position:relative; line-height:30px }
+  .form-label .req { position:absolute; left:0; top:50%; transform:translateY(-50%); color:var(--err) }
+  .tip-icon { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; margin-left:5px;
+    border-radius:50%; border:1px solid var(--muted); color:var(--muted); font-size:10px; cursor:help }
+  .ruler { display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap }
+  .ruler-item { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:var(--muted) }
+  .ruler-bar { background:var(--primary-soft); border:1px solid var(--primary); border-radius:2px }
+  .skeleton { display:flex; gap:0; border:1px solid var(--border-subtle); border-radius:6px; overflow:hidden; font-size:12px }
+  .sk { padding:10px 8px; background:var(--code-bg); border-right:1px solid var(--border-subtle); text-align:center }
+  .sk:last-child { border-right:0 }
+  .sk.hi { background:var(--primary-soft); color:var(--primary); font-weight:600 }
+  .modal-demo { border:1px solid var(--header-border); border-radius:8px; background:var(--panel-bg);
+    box-shadow:var(--shadow); width:340px; max-width:100%; overflow:hidden }
+  .modal-head { padding:12px 16px; border-bottom:1px solid var(--border-subtle); font-weight:600; font-size:14px;
+    display:flex; justify-content:space-between }
+  .modal-body { padding:14px 16px; font-size:13px; color:var(--muted) }
+  .modal-foot { padding:10px 16px; border-top:1px solid var(--border-subtle); display:flex; justify-content:flex-end; gap:8px }
+  .empty { border:1px dashed var(--header-border); border-radius:6px; padding:32px 16px; text-align:center;
+    color:var(--muted); font-size:13px }
+  .check { display:flex; gap:8px; align-items:flex-start; padding:5px 0; font-size:13px; cursor:pointer }
+  .check input { margin-top:3px; accent-color:var(--primary) }
+  .code { font-family:ui-monospace,Consolas,monospace; font-size:11px; background:var(--code-bg);
+    padding:2px 6px; border-radius:4px; color:var(--text-base) }
+  .two-col { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px }
+  .note { font-size:12px; color:var(--muted); background:var(--code-bg); border-left:3px solid var(--primary);
+    padding:8px 12px; border-radius:0 6px 6px 0 }
+  @media(max-width:900px) { .sider { display:none } .content { padding:12px } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="protanopia"><feColorMatrix type="matrix"
+    values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div class="shell">
+  <header class="header">
+    <div class="brand"><span class="brand-mark">北</span><span>Polaris 前端统一 UI 规范</span><small>v1.0 · 15 个后台应用</small></div>
+    <div class="h-actions">
+      <button class="btn" onclick="demo()">▶ 演示深浅切换动画</button>
+      <button class="btn primary" id="themeBtn" onclick="setDark(!state.dark, event)">☀ 浅色</button>
+    </div>
+  </header>
+  <div class="body">
+    <nav class="sider">
+      <div class="nav-cap">基础</div>
+      <a class="nav on" href="#s1">1. 色彩系统</a>
+      <a class="nav" href="#s2">2. 字体与字号</a>
+      <a class="nav" href="#s3">3. 间距与圆角</a>
+      <div class="nav-cap">布局与组件</div>
+      <a class="nav" href="#s4">4. 布局骨架</a>
+      <a class="nav" href="#s5">5. 组件规范</a>
+      <a class="nav" href="#s6">6. 交互与动效</a>
+      <div class="nav-cap">交付</div>
+      <a class="nav" href="#s7">7. 主题与个人偏好</a>
+      <a class="nav" href="#s8">8. 上线验收清单</a>
+    </nav>
+    <main class="content">
+      <div class="page-head">
+        <div><h1>统一 UI 规范</h1><p>基于 15 个后台应用现有代码基线提炼 · 与 frontend-00..03 开发规范配套 · 零新依赖</p></div>
+        <div><span class="tag info">Ant Design Vue 4.2.6</span> <span class="tag ok">CSS 变量驱动</span></div>
+      </div>
+
+      <section class="card" id="s1">
+        <h2>1. 色彩系统</h2>
+        <p class="desc">所有颜色走 CSS 变量，浅/深成对定义；禁止组件内硬编码主题色值。</p>
+        <div class="grid g4" id="semanticGrid"></div>
+        <div style="margin-top:16px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">主色预设（个人外观偏好可选档，点击试试）</div>
+          <div class="palette" id="palette"></div>
+          <p class="desc" style="margin-top:10px">品牌渐变仅用于登录页、品牌标识、外观配置主按钮与推广页，不铺满业务表格。</p>
+        </div>
+        <div class="grid g4" style="margin-top:14px">
+          <div class="swatch-cell"><span class="swatch-box" style="background:var(--ok-bg);border-color:var(--ok)"></span><div><div class="swatch-name">成功 / 公开</div><div class="swatch-val">#52c41a / #73d13d</div></div></div>
+          <div class="swatch-cell"><span class="swatch-box" style="background:var(--info-bg);border-color:var(--info)"></span><div><div class="swatch-name">信息 / 私有</div><div class="swatch-val">#1677ff / #69b1ff</div></div></div>
+          <div class="swatch-cell"><span class="swatch-box" style="background:var(--warn-bg);border-color:var(--warn)"></span><div><div class="swatch-name">警告 / 待办</div><div class="swatch-val">#faad14 / #fadb14</div></div></div>
+          <div class="swatch-cell"><span class="swatch-box" style="background:var(--err-bg);border-color:var(--err)"></span><div><div class="swatch-name">错误 / 危险</div><div class="swatch-val">#ff4d4f / #ff7875</div></div></div>
+        </div>
+        <div style="margin-top:12px"><span class="tag ok">已生效</span> <span class="tag info">私有</span> <span class="tag warn">待审批</span> <span class="tag err">已驳回</span></div>
+      </section>
+
+      <section class="card" id="s2">
+        <h2>2. 字体与字号</h2>
+        <p class="desc">字体栈统一；基准 <span class="code">--font-size-base: 14px</span>，个人可切 13 / 14 / 15px。</p>
+        <table><thead><tr><th>层级</th><th>字号</th><th>字重</th><th>样张</th><th>场景</th></tr></thead><tbody>
+          <tr><td>页面标题</td><td class="num">18px</td><td>600</td><td style="font-size:18px;font-weight:600">合同台账</td><td>独立页头</td></tr>
+          <tr><td>区块标题</td><td class="num">15px</td><td>600</td><td style="font-size:15px;font-weight:600">基本信息</td><td>抽屉标题、卡片分组</td></tr>
+          <tr><td>正文 / 表格</td><td class="num">13~14px</td><td>400</td><td>北京分公司数字化建设项目</td><td>列表、表单、详情</td></tr>
+          <tr><td>辅助 / 表头</td><td class="num">12px</td><td>600</td><td style="font-size:12px;color:var(--muted)">创建时间 · 共 128 条</td><td>表头、提示、分页</td></tr>
+          <tr><td>分组标签</td><td class="num">11px</td><td>600</td><td style="font-size:11px;color:var(--muted)">系统管理</td><td>侧栏分组</td></tr>
+        </tbody></table>
+        <p class="desc" style="margin-top:10px">金额、编号、时间列统一 <span class="code">font-variant-numeric: tabular-nums</span>；列表时间带年份 <span class="code">YYYY-MM-DD HH:mm</span>。</p>
+      </section>
+
+      <section class="card" id="s3">
+        <h2>3. 间距、圆角与阴影</h2>
+        <p class="desc">8px 栅格；留白只由外层 <span class="code">.content</span> 的 16px padding 提供，禁止叠加成 32px。</p>
+        <div class="ruler" id="ruler"></div>
+        <div class="two-col" style="margin-top:16px">
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:8px">圆角</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <span class="tag ok" style="border-radius:4px;padding:3px 10px">4px · 标签</span>
+              <span class="btn" style="border-radius:6px">6px · 按钮/输入</span>
+              <span style="border:1px solid var(--border-subtle);border-radius:8px;padding:6px 12px">8px · 卡片/弹窗</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:8px">阴影（浮层）</div>
+            <div class="note">浅：0 8px 32px rgba(20,25,40,.08)<br>深：0 8px 32px rgba(0,0,0,.45)</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="s4">
+        <h2>4. 布局骨架</h2>
+        <p class="desc">顶栏 48px、侧栏 208px（可调 180/240）、内容区 padding 16px；列表页高度铺满 + 空态铺满。</p>
+        <div class="skeleton">
+          <div class="sk" style="flex:0 0 70px">.shell</div>
+          <div class="sk" style="flex:1">
+            <div class="sk hi" style="border:0;border-bottom:1px solid var(--border-subtle)">.header 48px</div>
+            <div style="display:flex">
+              <div class="sk" style="flex:0 0 90px">.sider<br>208px</div>
+              <div class="sk hi" style="flex:1">.content padding:16px → .ft-page → section.panel.ft-grow → .ft-head + .ft-table</div>
+            </div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:12px">断点遵循 <span class="code">_shared/styles/responsive.css</span>（1024 / 768 / 640 / 480）；分页固定右下 <span class="code">ft-bottom</span>，横向滚动条在分页正上方由 <span class="code">v-top-scrollbar</span> 代理。</div>
+      </section>
+
+      <section class="card" id="s5">
+        <h2>5. 组件规范</h2>
+        <p class="desc">按钮、表格、表单、弹窗、空态统一口径。</p>
+        <div class="grid g2">
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:10px">按钮（30px 工具栏 / 32px 表单）</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button class="btn primary">主按钮</button><button class="btn">次按钮</button>
+              <button class="btn link">行内操作</button><button class="btn disabled">禁用（不缩字号）</button>
+              <button class="btn danger">危险操作</button>
+            </div>
+            <div style="font-size:12px;font-weight:600;margin:18px 0 8px">表单（标签左对齐、星号不挤字）</div>
+            <div class="form-row"><label class="form-label"><span class="req">*</span>合同名称</label><input class="sample-input" style="flex:1" value="2026 年度数字化服务采购合同" /></div>
+            <div class="form-row"><label class="form-label">业务类型<span class="tip-icon" title="说明走悬浮提示">?</span></label><input class="sample-input" style="flex:1" value="技术服务" /></div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:10px">弹窗（居中用 centered prop）</div>
+            <div class="modal-demo">
+              <div class="modal-head"><span>新增用户</span><span style="color:var(--muted)">✕</span></div>
+              <div class="modal-body">弹窗居中一律用 <span class="code">centered</span>，禁止 <span class="code">display:flex !important</span> 覆盖遮罩；嵌套选择弹窗只抬 z-index。</div>
+              <div class="modal-foot"><button class="btn">取消</button><button class="btn primary">确定</button></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:18px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px">表格（表头不换行 · 省略+悬浮 · 操作列 sticky right · pageSize 20）</div>
+          <div class="toolbar">
+            <input class="sample-input" placeholder="搜索" /><button class="btn primary">查询</button>
+            <button class="btn">重置</button><span style="flex:1"></span><button class="btn">新增</button>
+          </div>
+          <div style="overflow:auto;border:1px solid var(--border-subtle);border-radius:6px">
+            <table>
+              <thead><tr><th style="width:56px">序号</th><th style="width:160px">合同名称</th><th style="width:110px">状态</th><th class="num" style="width:120px">金额 (¥)</th><th style="width:150px">创建时间</th><th style="width:120px;position:sticky;right:0;background:var(--panel-bg)">操作</th></tr></thead>
+              <tbody>
+                <tr><td class="num">1</td><td title="北京分公司数字化建设与智能运维平台采购合同"><span class="cell-ellipsis">北京分公司数字化建设与智能运维平台采购合同</span></td><td><span class="tag ok">已生效</span></td><td class="num">¥1,280,000.00</td><td>2026-12-30 14:23</td><td style="position:sticky;right:0;background:var(--panel-bg)"><button class="btn link">查看</button><button class="btn link">编辑</button></td></tr>
+                <tr><td class="num">2</td><td>集团财务共享中心升级项目技术服务合同</td><td><span class="tag warn">审批中</span></td><td class="num">¥860,000.00</td><td>2026-12-29 09:10</td><td style="position:sticky;right:0;background:var(--panel-bg)"><button class="btn link">查看</button><button class="btn link disabled">编辑</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="empty" style="margin-top:12px">空态：a-empty 垂直居中铺满 panel-body，禁用 tr/td height:100% 链</div>
+        </div>
+      </section>
+
+      <section class="card" id="s6">
+        <h2>6. 交互与动效</h2>
+        <div class="grid g3">
+          <div class="swatch-cell"><div><div class="swatch-name">hover / focus</div><div class="swatch-val">150~200ms ease</div></div></div>
+          <div class="swatch-cell"><div><div class="swatch-name">深浅切换</div><div class="swatch-val">620ms · 点击处圆形扩散</div></div></div>
+          <div class="swatch-cell"><div><div class="swatch-name">抽屉进出</div><div class="swatch-val">260ms cubic-bezier(.2,.8,.2,1)</div></div></div>
+        </div>
+        <div class="note" style="margin-top:12px">优先 <span class="code">document.startViewTransition()</span>，新主题 <span class="code">::view-transition-new(root)</span> 从点击点按 <span class="code">clip-path: circle(0 → R)</span> 向外扩散覆盖旧主题，R 取点击点到视口四角最大距离；不支持时降级为目标主题底色扩散层。首屏不带动画，<span class="code">prefers-reduced-motion: reduce</span> 直接切换。</div>
+      </section>
+
+      <section class="card" id="s7">
+        <h2>7. 主题与个人偏好</h2>
+        <p class="desc">个人级浏览器偏好，不是管理员全局下发；settings 唯一入口，其余 14 个后台应用通过共享 cookie 同步。</p>
+        <div class="two-col">
+          <div class="note">首屏 <span class="code">index.html</span> 优先级：cookie <span class="code">polaris_theme</span> &gt; 本应用 localStorage &gt; <span class="code">prefers-color-scheme</span></div>
+          <div class="note">存储：<span class="code">polaris_appearance</span> + <span class="code">polaris_theme</span> 同顶级域共享 cookie；<span class="code">focus</span> 同步其他应用变更</div>
+        </div>
+      </section>
+
+      <section class="card" id="s8">
+        <h2>8. 上线验收清单</h2>
+        <p class="desc">新页面 / 新应用上线前逐项核对。</p>
+        <div class="two-col" id="checks"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  const COLORS = [
+    { name:'星海蓝', value:'#2f54eb' }, { name:'暮光紫', value:'#722ed1' },
+    { name:'樱粉', value:'#eb2f96' }, { name:'青碧', value:'#13c2c2' },
+    { name:'森绿', value:'#389e0d' }, { name:'暖橙', value:'#fa8c16' },
+    { name:'绛红', value:'#cf1322' }, { name:'墨黑', value:'#1d1f27' },
+    { name:'粉紫蓝绿', value:'gradient' }
+  ];
+  const SEMANTIC = [
+    ['--bg-page','#f5f6f8','#0f1115','页面底色'],
+    ['--panel-bg','#ffffff','var(--bg-page)','面板/卡片'],
+    ['--header-bg','#ffffff','#0f1115','顶栏'],
+    ['--sider-bg','#ffffff','#0f1115','侧栏'],
+    ['--text-base','#1f2329','rgba(255,255,255,.85)','正文'],
+    ['--muted','#8a9099','#9aa6b2','次要文字'],
+    ['--border-subtle','#eef0f4','rgba(255,255,255,.12)','内边框'],
+    ['--primary','#2f54eb','预设档','主色/选中']
+  ];
+  const CHECKS = [
+    '浅色 / 深色两套主题均验证，无硬编码色值',
+    'PC / Pad 两种宽度验证，侧栏收起正常',
+    '留白 16px、暂无数据铺满整屏、分页固定右下、横向滚动条固定在分页条上方',
+    '表头不换行、操作列固定不折叠、长文本省略+悬浮',
+    '列宽可拖拽放大/缩小并记忆、动态排序下推后端',
+    '各应用 Tab 与卡片样式一致（下划线 Tab、8px 圆角卡片）',
+    '字典/枚举字段显示 label，不直出编码',
+    '表单标签左对齐、必填星号不挤字、说明走 hover',
+    '弹窗 centered、无 display:flex !important 覆盖',
+    '无演示提示、无写死计数角标、空数据真实空态',
+    '深浅切换从点击处圆形扩散（620ms）、首屏无动画',
+    '字号 5 档/最小 12px/行高 1.5、间距 4/8/12/16/24/32 token、无 magic number',
+    '同行控件高度一致、图标 14/16/18/20px、焦点与对比度达标',
+    '金额/日期/空值格式统一、z-index 层级不越表',
+    'vue-tsc --noEmit + vite build 通过'
+  ];
+  const state = { dark:false, primary:'#2f54eb' };
+  const root = document.documentElement;
+
+  function apply() {
+    root.setAttribute('data-theme', state.dark ? 'dark' : 'light');
+    root.style.setProperty('--primary', state.primary === 'gradient' ? '#7c3aed' : state.primary);
+    root.style.setProperty('--primary-soft', state.primary === 'gradient' ? 'rgba(124,58,237,.14)' : state.primary + '1a');
+    document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s.dataset.color === state.primary));
+    document.getElementById('themeBtn').textContent = state.dark ? '☾ 深色' : '☀ 浅色';
+  }
+  function centerOf(el) {
+    const r = el.getBoundingClientRect();
+    return { x:r.left + r.width / 2, y:r.top + r.height / 2 };
+  }
+  function rippleFallback(x, y, r, targetDark, commit) {
+    const layer = document.createElement('div');
+    layer.className = 'theme-ripple';
+    layer.style.setProperty('--ox', x + 'px');
+    layer.style.setProperty('--oy', y + 'px');
+    layer.style.setProperty('--r', r + 'px');
+    layer.style.background = targetDark ? '#0f1115' : '#f5f6f8';
+    document.body.appendChild(layer);
+    requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('expand')));
+    setTimeout(() => { commit(); layer.classList.add('fade'); }, 360);
+    setTimeout(() => layer.remove(), 660);
+  }
+  let switching = false;
+  function setDark(v, ev, fallbackEl) {
+    if (v === state.dark || switching) return;
+    const pt = (ev && (ev.clientX || ev.clientY)) ? { x:ev.clientX, y:ev.clientY }
+      : (fallbackEl ? centerOf(fallbackEl) : { x:innerWidth / 2, y:innerHeight / 2 });
+    const r = Math.hypot(Math.max(pt.x, innerWidth - pt.x), Math.max(pt.y, innerHeight - pt.y));
+    const commit = () => { state.dark = v; apply(); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { commit(); return; }
+    if (!document.startViewTransition) { rippleFallback(pt.x, pt.y, r, v, commit); return; }
+    switching = true;
+    const vt = document.startViewTransition(commit);
+    vt.ready.then(() => root.animate(
+      { clipPath:[`circle(0px at ${pt.x}px ${pt.y}px)`, `circle(${r}px at ${pt.x}px ${pt.y}px)`] },
+      { duration:620, easing:'cubic-bezier(.22,1,.36,1)', pseudoElement:'::view-transition-new(root)' }
+    )).catch(() => {});
+    vt.finished.finally(() => { switching = false; });
+  }
+  function demo() {
+    const origin = centerOf(document.getElementById('themeBtn'));
+    setDark(!state.dark, null, origin);
+    setTimeout(() => setDark(!state.dark, null, origin), 1150);
+  }
+
+  document.getElementById('semanticGrid').innerHTML = SEMANTIC.map(([n,l,d,u]) =>
+    `<div class="swatch-cell"><span class="swatch-box" style="background:var(${n})"></span><div class="swatch-meta">
+      <div class="swatch-name">${n}</div><div class="swatch-val">${l} / ${d}</div><div style="font-size:11px;color:var(--muted)">${u}</div></div></div>`).join('');
+  document.getElementById('palette').innerHTML = COLORS.map(c =>
+    `<button class="swatch ${c.value==='gradient'?'gradient':''}" data-color="${c.value}" title="${c.name}"
+      style="background:${c.value==='gradient'?'':c.value}" onclick="state.primary='${c.value}';apply(false)"></button>`).join('');
+  document.getElementById('ruler').innerHTML = [4,8,12,16,24,32].map(v =>
+    `<div class="ruler-item"><div class="ruler-bar" style="width:${v*4}px;height:${v}px"></div><span>${v}px</span></div>`).join('');
+  document.getElementById('checks').innerHTML = CHECKS.map((t,i) =>
+    `<label class="check"><input type="checkbox" id="c${i}"/><span>${t}</span></label>`).join('');
+  document.querySelectorAll('.nav').forEach(a => a.onclick = () => {
+    document.querySelectorAll('.nav').forEach(n => n.classList.remove('on')); a.classList.add('on');
+  });
+  apply();
+</script>
+</body>
+</html>

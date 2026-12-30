@@ -72,6 +72,8 @@ function clickTag(index: number, name: string) {
               <span v-if="article.categoryName" class="cat">{{ article.categoryName }}</span>
               <span v-if="article.authorName">{{ article.authorName }}</span>
               <span>{{ fmtDate(article.publishedAt) }}</span>
+              <span class="stat">浏览 {{ article.viewsCount || 0 }}</span>
+              <span class="stat">点赞 {{ article.likesCount || 0 }}</span>
             </div>
             <div class="cover" v-if="article.cover">
               <img :src="article.cover" :alt="article.title" />

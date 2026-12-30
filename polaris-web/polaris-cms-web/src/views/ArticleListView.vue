@@ -104,7 +104,7 @@ const columns = [
   { title: '状态', key: 'status', width: 90 },
   { title: '标记', key: 'flags', width: 110 },
   { title: '作者', dataIndex: 'authorName', width: 100 },
-  { title: '更新时间', dataIndex: 'updatedAt', width: 160 },
+  { title: '发布时间', dataIndex: 'publishedAt', width: 160 },
   { title: '操作', key: 'action', width: 320 }
 ]
 
