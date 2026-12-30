@@ -52,6 +52,8 @@ public class ArticleVO {
     private String tag;
 
     private Long versionCount;
+    private Integer likesCount;
+    private Integer viewsCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

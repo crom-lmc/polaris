@@ -71,6 +71,12 @@ public class Article {
     /** 所属组织编码（数据权限冗余字段） */
     private String orgCode;
 
+    /** 点赞数（与 cms_article_like 一致） */
+    private Integer likesCount;
+
+    /** 浏览数（与 cms_article_view 一致） */
+    private Integer viewsCount;
+
     /** 逻辑删除：1=回收站 */
     @TableLogic
     private Integer deleted;

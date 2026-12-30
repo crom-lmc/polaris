@@ -226,6 +226,8 @@ public final class AiResponses {
         private String aclMode;
         private String detailUrl;
         private String valueLabels;
+        private String dateField;
+        private String dateScope;
         private Integer limitSize;
         private Boolean enabled;
     }

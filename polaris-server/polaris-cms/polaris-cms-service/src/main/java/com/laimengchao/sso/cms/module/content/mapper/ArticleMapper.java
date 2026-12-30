@@ -48,13 +48,13 @@ public interface ArticleMapper extends BaseMapper<Article> {
     /** ngram 全文检索（已发布）；失败时 service 层回退 LIKE */
     @Select("SELECT * FROM cms_article WHERE deleted = 0 AND status = 3 "
             + "AND MATCH(title, content) AGAINST(#{kw} IN NATURAL LANGUAGE MODE) "
-            + "ORDER BY pinned DESC, published_at DESC LIMIT #{limit}")
+            + "ORDER BY pinned DESC, published_at DESC, id DESC LIMIT #{limit}")
     List<Article> searchFulltext(@Param("kw") String kw, @Param("limit") int limit);
 
     /** 全文检索兜底 */
     @Select("SELECT * FROM cms_article WHERE deleted = 0 AND status = 3 "
             + "AND (title LIKE CONCAT('%', #{kw}, '%') OR content LIKE CONCAT('%', #{kw}, '%')) "
-            + "ORDER BY pinned DESC, published_at DESC LIMIT #{limit}")
+            + "ORDER BY pinned DESC, published_at DESC, id DESC LIMIT #{limit}")
     List<Article> searchLike(@Param("kw") String kw, @Param("limit") int limit);
 
     /** 统计某分类的文章数（不含回收站，按数据范围过滤，避免跨组织数量泄露） */

@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** 知识同步调度：wiki / CMS 30 分钟增量，制度文件每日 08:00，业务库只读摘要每日 06:00。 */
+/** 知识同步调度：wiki / CMS 30 分钟增量，业务库只读摘要每日 06:00。 */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -22,11 +22,6 @@ public class KnowledgeSyncJob {
     @Scheduled(cron = "0 5/30 * * * ?")
     public void syncCms() {
         run("cms");
-    }
-
-    @Scheduled(cron = "0 0 8 * * ?")
-    public void syncPolicy() {
-        run("policy");
     }
 
     @Scheduled(cron = "0 0 6 * * ?")

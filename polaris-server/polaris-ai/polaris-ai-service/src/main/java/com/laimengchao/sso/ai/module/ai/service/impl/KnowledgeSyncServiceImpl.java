@@ -4,11 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.laimengchao.sso.ai.module.ai.dto.AiResponses;
 import com.laimengchao.sso.ai.module.ai.entity.AiKnowledgeChunk;
-import com.laimengchao.sso.ai.module.ai.entity.AiPolicyDocument;
 import com.laimengchao.sso.ai.module.ai.entity.AiSourceConfig;
 import com.laimengchao.sso.ai.module.ai.entity.AiSyncLog;
 import com.laimengchao.sso.ai.module.ai.mapper.AiKnowledgeChunkMapper;
-import com.laimengchao.sso.ai.module.ai.mapper.AiPolicyDocumentMapper;
 import com.laimengchao.sso.ai.module.ai.mapper.AiSyncLogMapper;
 import com.laimengchao.sso.ai.module.ai.service.KnowledgeSyncService;
 import com.laimengchao.sso.ai.module.ai.service.SourceConfigService;
@@ -33,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
- * 知识同步调度实现：按配置水位增量采集 wiki / CMS / 制度文件 / 业务库只读摘要，
+ * 知识同步调度实现：按配置水位增量采集 wiki / CMS / 业务库只读摘要，
  * 切片入库时绑定 ACL 权限标签；单源失败记日志、不阻塞其他源与在线问答。
  */
 @Slf4j
@@ -49,7 +47,6 @@ public class KnowledgeSyncServiceImpl implements KnowledgeSyncService {
 
     private final SourceConfigService sourceConfigService;
     private final AiKnowledgeChunkMapper chunkMapper;
-    private final AiPolicyDocumentMapper policyMapper;
     private final AiSyncLogMapper syncLogMapper;
     private final JdbcTemplate jdbcTemplate;
     private final TextSupport textSupport;
@@ -91,7 +88,6 @@ public class KnowledgeSyncServiceImpl implements KnowledgeSyncService {
             SyncResult result = switch (sourceKey) {
                 case "wiki" -> syncWiki(cfg);
                 case "cms" -> syncCms(cfg);
-                case "policy" -> syncPolicy(cfg);
                 case "summary" -> syncSummary(cfg);
                 default -> throw new BizException(com.laimengchao.sso.common.ErrorCode.BIZ_ERROR,
                         "未实现知识源同步：" + sourceKey);
@@ -243,28 +239,6 @@ public class KnowledgeSyncServiceImpl implements KnowledgeSyncService {
             nextCursor = cursor;
             if (rows.size() < size) {
                 break;
-            }
-        }
-        return new SyncResult(added, 0, nextCursor);
-    }
-
-    private SyncResult syncPolicy(AiSourceConfig cfg) {
-        String cursor = cursorOf(cfg);
-        LocalDateTime after = parseCursor(cursor);
-        List<AiPolicyDocument> docs = policyMapper.selectList(new LambdaQueryWrapper<AiPolicyDocument>()
-                .gt(AiPolicyDocument::getUpdatedAt, after)
-                .orderByAsc(AiPolicyDocument::getUpdatedAt)
-                .last("LIMIT " + batchSize()));
-        int added = 0;
-        String nextCursor = cursor;
-        for (AiPolicyDocument doc : docs) {
-            String visibility = "ORG".equalsIgnoreCase(doc.getVisibility()) ? "ORG" : "PUBLIC";
-            String acl = "PUBLIC".equals(visibility) ? "全员可见"
-                    : (StringUtils.hasText(doc.getSpecifiedOrgs()) ? "指定组织：" + doc.getSpecifiedOrgs() : "组织：" + doc.getOrgCode());
-            added += replaceChunks("policy", doc.getDocNo(), doc.getTitle(), doc.getContent(),
-                    visibility, doc.getOrgCode(), doc.getSpecifiedOrgs(), acl, doc.getUpdatedAt());
-            if (doc.getUpdatedAt() != null) {
-                nextCursor = doc.getUpdatedAt().format(TIME_FMT);
             }
         }
         return new SyncResult(added, 0, nextCursor);

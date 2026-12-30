@@ -198,7 +198,8 @@ public class ArticleServiceImpl implements ArticleService {
         if (q.getTagId() != null) {
             w.eq(Article::getTagId, q.getTagId());
         }
-        w.orderByDesc(Article::getPinned).orderByDesc(Article::getUpdatedAt);
+        // 置顶优先，置顶内与非置顶均按发布时间倒序，id 兜底保证同时间稳定
+        w.orderByDesc(Article::getPinned).orderByDesc(Article::getPublishedAt).orderByDesc(Article::getId);
         IPage<Article> p = articleMapper.selectPage(Page.of(q.getPage(), q.getSize()), w);
         return R.Page.of(p.getRecords().stream().map(a -> toVO(a, false)).toList(), p.getTotal());
     }
@@ -596,7 +597,7 @@ public class ArticleServiceImpl implements ArticleService {
         if (tagId != null) {
             w.eq(Article::getTagId, tagId);
         }
-        w.orderByDesc(Article::getPinned).orderByDesc(Article::getPublishedAt);
+        w.orderByDesc(Article::getPinned).orderByDesc(Article::getPublishedAt).orderByDesc(Article::getId);
         IPage<Article> p = articleMapper.selectPage(Page.of(page, size), w);
         return R.Page.of(p.getRecords().stream().map(a -> toVO(a, false)).toList(), p.getTotal());
     }
@@ -761,6 +762,8 @@ public class ArticleServiceImpl implements ArticleService {
         vo.setTag(nvl(a.getTag()));
         vo.setVersionCount(versionMapper.selectCount(new LambdaQueryWrapper<ArticleVersion>()
                 .eq(ArticleVersion::getArticleId, a.getId())));
+        vo.setLikesCount(a.getLikesCount() == null ? 0 : a.getLikesCount());
+        vo.setViewsCount(a.getViewsCount() == null ? 0 : a.getViewsCount());
         return vo;
     }
 }

@@ -26,7 +26,8 @@ public class BusinessRecordSourceServiceImpl implements BusinessRecordSourceServ
     private static final Pattern IDENT = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*$");
     private static final Pattern TABLE = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*\\.[a-zA-Z_][a-zA-Z0-9_]*$");
     private static final Set<String> ACL_MODES = Set.of("SELF", "ORG", "PUBLIC");
-    private static final Set<String> OWNER_MODES = Set.of("ACCOUNT", "NAME", "BOTH");
+    private static final Set<String> OWNER_MODES = Set.of("ACCOUNT", "NAME", "BOTH", "EMPLOYEE_ID");
+    private static final Set<String> DATE_SCOPES = Set.of("", "MONTH", "RANGE");
 
     private final AiBusinessRecordSourceMapper mapper;
 
@@ -93,7 +94,7 @@ public class BusinessRecordSourceServiceImpl implements BusinessRecordSourceServ
         }
         String ownerMode = req.getOwnerMode() == null ? "ACCOUNT" : req.getOwnerMode().trim().toUpperCase();
         if (!OWNER_MODES.contains(ownerMode)) {
-            throw new BizException(ErrorCode.PARAM_ERROR, "归属人匹配模式仅支持 ACCOUNT / NAME / BOTH");
+            throw new BizException(ErrorCode.PARAM_ERROR, "归属人匹配模式仅支持 ACCOUNT / NAME / BOTH / EMPLOYEE_ID");
         }
         for (String col : split(req.getDisplayFields())) {
             String name = col.contains(":") ? col.substring(0, col.indexOf(':')).trim() : col;
@@ -106,10 +107,14 @@ public class BusinessRecordSourceServiceImpl implements BusinessRecordSourceServ
                 throw new BizException(ErrorCode.PARAM_ERROR, "非法检索列：" + col);
             }
         }
-        for (String col : new String[]{req.getNoField(), req.getOwnerField(), req.getOrgField()}) {
+        for (String col : new String[]{req.getNoField(), req.getOwnerField(), req.getOrgField(), req.getDateField()}) {
             if (!isBlank(col) && !IDENT.matcher(col.trim()).matches()) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "非法列名：" + col);
             }
+        }
+        String scope = req.getDateScope() == null ? "" : req.getDateScope().trim().toUpperCase();
+        if (!DATE_SCOPES.contains(scope)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "时间过滤模式仅支持 MONTH / RANGE");
         }
     }
 
@@ -127,6 +132,8 @@ public class BusinessRecordSourceServiceImpl implements BusinessRecordSourceServ
         row.setAclMode(req.getAclMode() == null ? "SELF" : req.getAclMode().trim().toUpperCase());
         row.setDetailUrl(req.getDetailUrl());
         row.setValueLabels(req.getValueLabels());
+        row.setDateField(trimToNull(req.getDateField()));
+        row.setDateScope(trimToNull(req.getDateScope()));
         row.setLimitSize(req.getLimitSize() == null ? 8 : Math.max(1, Math.min(req.getLimitSize(), 20)));
         row.setEnabled(req.getEnabled() == null || req.getEnabled());
     }
@@ -138,7 +145,8 @@ public class BusinessRecordSourceServiceImpl implements BusinessRecordSourceServ
                 .tableName(s.getTableName()).noField(s.getNoField()).searchFields(s.getSearchFields())
                 .displayFields(s.getDisplayFields()).ownerField(s.getOwnerField()).ownerMode(s.getOwnerMode())
                 .orgField(s.getOrgField()).aclMode(s.getAclMode()).detailUrl(s.getDetailUrl())
-                .valueLabels(s.getValueLabels()).limitSize(s.getLimitSize()).enabled(s.getEnabled())
+                .valueLabels(s.getValueLabels()).dateField(s.getDateField()).dateScope(s.getDateScope())
+                .limitSize(s.getLimitSize()).enabled(s.getEnabled())
                 .build();
     }
 

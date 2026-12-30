@@ -24,6 +24,10 @@ public class AiBusinessRecordSource extends BaseEntity {
     private String aclMode;
     private String detailUrl;
     private String valueLabels;
+    /** 日期/月份列；配合 dateScope 做 SQL 层时间过滤（如 month / work_date / created_at）。 */
+    private String dateField;
+    /** MONTH：识别到年月或本月/上月时按该月过滤；RANGE：识别到时间范围时按范围过滤。 */
+    private String dateScope;
     private Integer limitSize;
     private Boolean enabled;
 }

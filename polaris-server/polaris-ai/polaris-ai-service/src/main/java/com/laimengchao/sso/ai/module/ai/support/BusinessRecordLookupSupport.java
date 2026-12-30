@@ -13,6 +13,8 @@ import org.springframework.stereotype.Component;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -40,10 +42,14 @@ public class BusinessRecordLookupSupport {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-zA-Z_][a-zA-Z0-9_]*)(\\|lower)?\\}");
     /** 单号形态：2 位以上大写字母前缀 + 数字/连字符，如 BX-20260523-006499 / LV-2026-xxx */
     private static final Pattern DOC_NO = Pattern.compile("[A-Z]{2,}[-/]?[0-9][0-9A-Za-z-]{3,}");
+    /** 第一人称主语（排除「帮我 / 给我们 / 我们」等组织范围或代查句式） */
+    private static final Pattern SELF_SUBJECT = Pattern.compile("(?<![帮给为替])我(?!们)");
     private static final Set<String> FILLERS = Set.of(
             "查一下", "查询", "查查", "帮我", "我的", "记录", "单据", "数据", "详情", "请问", "最近",
             "所有", "列出", "看看", "一下", "单号", "有没有", "多少", "的", "了", "吗", "呢", "啊", "请",
-            "给我", "找一下", "搜一下", "检索", "关于", "和", "与", "或", "在", "是", "有", "几张", "哪张");
+            "给我", "找一下", "搜一下", "检索", "关于", "和", "与", "或", "在", "是", "有", "几张", "哪张",
+            "本月", "这个月", "当月", "上月", "上个月", "今年", "本年", "内", "情况",
+            "查看", "看下", "查下", "统计", "汇总", "列表", "信息", "帮我查", "台账");
 
     private final AiBusinessRecordSourceMapper sourceMapper;
     private final JdbcTemplate jdbcTemplate;
@@ -58,6 +64,10 @@ public class BusinessRecordLookupSupport {
     }
 
     private record TableMeta(boolean hasDeleted, boolean hasCreatedAt) {
+    }
+
+    /** 从问题解析的时间范围：month 为 YYYY-MM（仅月粒度），start/end 为左闭右开日期边界。 */
+    private record DateRange(String month, String start, String end) {
     }
 
     public List<AiBusinessRecordSource> enabledSources() {
@@ -101,38 +111,46 @@ public class BusinessRecordLookupSupport {
             }
         }
 
-        // 2) 关键词识别单据类型（取命中的第一个配置源，避免跨单据混淆）
+        // 2) 关键词打分识别业务类型：最长命中词优先，避免「考勤」被排在前面的「补卡单」等词抢走
         String q = question.toLowerCase(Locale.ROOT);
         AiBusinessRecordSource matched = null;
+        int bestScore = 0;
         for (AiBusinessRecordSource src : sources) {
+            int score = 0;
             for (String kw : split(src.getKeywords())) {
                 if (kw.length() >= 2 && q.contains(kw.toLowerCase(Locale.ROOT))) {
-                    matched = src;
-                    break;
+                    score = Math.max(score, kw.length() * 10 + 1);
                 }
             }
-            if (matched != null) break;
+            if (score > bestScore) {
+                bestScore = score;
+                matched = src;
+            }
         }
         if (matched == null) return Optional.empty();
 
         List<String> terms = extractTerms(question, matched);
-        boolean mineOnly = question.contains("我的") || question.contains("我提交") || question.contains("我申请");
+        boolean mineOnly = question.contains("我的") || question.contains("我提交")
+                || question.contains("我申请") || question.contains("本人")
+                || SELF_SUBJECT.matcher(question).find();
         List<AiResponses.BusinessRecordVO> rows = queryRecords(matched, "", terms,
-                accountId, username, displayName, mineOnly ? Set.of() : orgRoots, mineOnly);
+                accountId, username, displayName, orgRoots, mineOnly,
+                parseDateRange(question));
         return Optional.of(new Result(false, rows, matched.getName()));
     }
 
     private List<AiResponses.BusinessRecordVO> queryRecords(AiBusinessRecordSource src, String exactNo,
                                                             List<String> terms, String accountId, String username,
                                                             String displayName, Set<String> orgRoots) {
-        return queryRecords(src, exactNo, terms, accountId, username, displayName, orgRoots, false);
+        return queryRecords(src, exactNo, terms, accountId, username, displayName, orgRoots, false, null);
     }
 
     private List<AiResponses.BusinessRecordVO> queryRecords(AiBusinessRecordSource src, String exactNo,
                                                             List<String> terms, String accountId, String username,
-                                                            String displayName, Set<String> orgRoots, boolean mineOnly) {
+                                                            String displayName, Set<String> orgRoots, boolean mineOnly,
+                                                            DateRange range) {
         if (!safeTable(src.getTableName())) return List.of();
-        Acl acl = aclClause(src, accountId, username, displayName, mineOnly ? Set.of() : orgRoots);
+        Acl acl = aclClause(src, accountId, username, displayName, orgRoots);
         if (acl == null) return List.of(); // fail-closed
 
         StringBuilder sql = new StringBuilder("SELECT * FROM ").append(src.getTableName())
@@ -164,9 +182,18 @@ public class BusinessRecordLookupSupport {
         }
         sql.append(acl.sql());
         args.addAll(acl.args());
+        // 「我的 XX」在可见组织范围内进一步限定本人归属；无归属列时 fail-closed，不返回他人数据
+        if (mineOnly && !"PUBLIC".equals(upper(src.getAclMode(), "SELF"))) {
+            List<Object> mineVals = ownerValues(src, accountId, username, displayName);
+            if (mineVals.isEmpty() || !safeIdent(src.getOwnerField())) return List.of();
+            sql.append(" AND ").append(ownerCondition("`" + src.getOwnerField() + "`", mineVals.size()));
+            args.addAll(mineVals);
+        }
+        appendDateClause(sql, args, src, range);
         int limit = src.getLimitSize() == null ? 8 : Math.max(1, Math.min(src.getLimitSize(), 20));
         sql.append(" ORDER BY ").append(orderColumn(src)).append(" DESC LIMIT ").append(limit);
 
+        log.info("业务单据检索：tpl={} sql={} args={}", src.getTplKey(), sql, args);
         List<Map<String, Object>> rows;
         try {
             rows = jdbcTemplate.queryForList(sql.toString(), args.toArray());
@@ -223,6 +250,21 @@ public class BusinessRecordLookupSupport {
         String ownerMode = upper(src.getOwnerMode(), "ACCOUNT");
         List<Object> vals = new ArrayList<>();
         if (!safeIdent(src.getOwnerField())) return vals;
+        if ("EMPLOYEE_ID".equals(ownerMode)) {
+            // 业务表按 ehr_employee.id 归属时，先由登录账号解析员工 ID，再在 SQL 层硬过滤
+            if (accountId == null || accountId.isBlank()) return vals;
+            try {
+                for (Map<String, Object> row : jdbcTemplate.queryForList(
+                        "SELECT id FROM ehr.ehr_employee WHERE deleted = 0 AND account_id = ?",
+                        Long.parseLong(accountId))) {
+                    Object empId = row.get("id");
+                    if (empId != null && !vals.contains(empId)) vals.add(empId);
+                }
+            } catch (Exception ignored) {
+                // 员工档案不可用时返回空集，由 aclClause fail-closed
+            }
+            return vals;
+        }
         if (!"NAME".equals(ownerMode)) {
             addIf(vals, accountId);
             addIf(vals, username);
@@ -234,12 +276,75 @@ public class BusinessRecordLookupSupport {
     }
 
     private String ownerCondition(String ownerCol, int count) {
-        StringBuilder sb = new StringBuilder("(");
+        StringBuilder sb = new StringBuilder(ownerCol).append(" IN (");
         for (int i = 0; i < count; i++) {
-            if (i > 0) sb.append(" OR ");
-            sb.append(ownerCol).append(" = ?");
+            if (i > 0) sb.append(", ");
+            sb.append('?');
         }
-        return sb.append(")").toString();
+        return sb.append(')').toString();
+    }
+
+    /** 时间过滤仅在问题中出现时间词时生效，避免误伤「全部记录」类问答。
+     *  未显式配置业务日期列时，用表自带 created_at 兜底，避免时间词被静默忽略。 */
+    private void appendDateClause(StringBuilder sql, List<Object> args,
+                                  AiBusinessRecordSource src, DateRange range) {
+        if (range == null) return;
+        String field = src.getDateField();
+        String scope = upper(src.getDateScope(), "");
+        if (!safeIdent(field) || scope.isEmpty()) {
+            if (!meta(src.getTableName()).hasCreatedAt()) return;
+            field = "created_at";
+            scope = "RANGE";
+        }
+        String col = "`" + field + "`";
+        if ("MONTH".equals(scope) && range.month() != null) {
+            if ("month".equalsIgnoreCase(field)) {
+                sql.append(" AND ").append(col).append(" = ?");
+                args.add(range.month());
+            } else {
+                sql.append(" AND ").append(col).append(" >= ? AND ").append(col).append(" < ?");
+                args.add(range.start());
+                args.add(range.end());
+            }
+        } else if ("RANGE".equals(scope) && range.start() != null) {
+            sql.append(" AND ").append(col).append(" >= ?");
+            args.add(range.start());
+            if (range.end() != null) {
+                sql.append(" AND ").append(col).append(" < ?");
+                args.add(range.end());
+            }
+        }
+    }
+
+    private static DateRange parseDateRange(String question) {
+        if (question == null || question.isBlank()) return null;
+        LocalDate today = LocalDate.now();
+        Matcher ym = Pattern.compile("(20\\d{2})\\s*[-/年]\\s*(\\d{1,2})\\s*月?").matcher(question);
+        if (ym.find()) {
+            int y = Integer.parseInt(ym.group(1));
+            int m = Integer.parseInt(ym.group(2));
+            if (m >= 1 && m <= 12) {
+                YearMonth month = YearMonth.of(y, m);
+                return new DateRange(month.toString(), month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString());
+            }
+        }
+        if (question.contains("本月") || question.contains("这个月") || question.contains("当月")) {
+            YearMonth month = YearMonth.from(today);
+            return new DateRange(month.toString(), month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString());
+        }
+        if (question.contains("上月") || question.contains("上个月")) {
+            YearMonth month = YearMonth.from(today).minusMonths(1);
+            return new DateRange(month.toString(), month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString());
+        }
+        if (question.contains("今年") || question.contains("本年")) {
+            return new DateRange(null, today.withDayOfYear(1).toString(), today.plusYears(1).withDayOfYear(1).toString());
+        }
+        Matcher days = Pattern.compile("(?:近|最近)\\s*(\\d{1,3})\\s*天").matcher(question);
+        if (days.find()) {
+            int n = Math.max(1, Math.min(366, Integer.parseInt(days.group(1))));
+            return new DateRange(null, today.minusDays(n).toString(), today.plusDays(1).toString());
+        }
+        return null;
     }
 
     private AiResponses.BusinessRecordVO toVO(AiBusinessRecordSource src, Map<String, Object> row, JsonNode labels) {
@@ -319,8 +424,10 @@ public class BusinessRecordLookupSupport {
 
     private static List<String> extractTerms(String question, AiBusinessRecordSource src) {
         String s = question.trim();
-        // 先剥离触发词与单据类型名，避免「报销单」这类词被当成内容关键词去匹配业务列
-        for (String kw : split(src.getKeywords())) {
+        // 长词优先剥离触发词，避免「合同」先剥离破坏「合同台账」等长词
+        List<String> kws = new ArrayList<>(split(src.getKeywords()));
+        kws.sort((a, b) -> Integer.compare(b.length(), a.length()));
+        for (String kw : kws) {
             s = s.replace(kw, " ");
         }
         if (src.getName() != null && !src.getName().isBlank()) {
